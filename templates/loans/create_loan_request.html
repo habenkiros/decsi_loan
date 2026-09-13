@@ -1,20 +1,17 @@
 {% extends "base.html" %}
 
-{% block title %}{% if is_credit_origin %}Create Head Office Credit Loan{% else %}Create Loan Request{% endif %}{% endblock %}
+{% block title %}{% if is_credit_origin %}Create Head Office Credit Loan{% else %}Register loan request{% endif %}{% endblock %}
 
 {% block content %}
-<div class="lw-wrap" style="max-width:42rem;">
-  <h1 class="lw-identity" style="font-size:1.45rem;">{% if is_credit_origin %}Create Head Office Credit Loan{% else %}Register loan request{% endif %}</h1>
-  <p class="lw-identity-sub" style="margin-bottom:1rem;">
-    {% if is_credit_origin %}
-    Head-office Credit loans skip Branch Cooperative intake.
-    {% else %}
-    Branch registration starts with the <strong>DECSI customer number</strong>. Look up the customer, then confirm amount and product.
-    {% endif %}
+<div class="lw-wrap lw-compact reg-desk">
+  <p class="help lw-back"><a href="{% url 'view_loan_requests' %}">← Loan requests</a></p>
+  <h1 class="lw-identity">{% if is_credit_origin %}Head Office Credit loan{% else %}Register loan request{% endif %}</h1>
+  <p class="lw-identity-sub">
+    Look up the <strong>customer number</strong>, then confirm product and amount.
     {% if customer_api_live %}
-    <br><span class="lw-badge lw-ok" style="margin-top:0.4rem;">Core banking API live</span>
+    <span class="lw-badge lw-ok">Core banking live</span>
     {% else %}
-    <br><span class="lw-badge lw-muted" style="margin-top:0.4rem;">Demo lookup (set DECSI_BASE_URL for live party API)</span>
+    <span class="lw-badge lw-muted">Demo lookup</span>
     {% endif %}
   </p>
 
@@ -25,83 +22,80 @@
   <form method="post" id="staff-loan-create-form" class="lw-panel" novalidate>
     {% csrf_token %}
 
-    <h3 style="margin-top:0;">1 · Customer number</h3>
-    <div class="form-group">
-      <label for="{{ form.customer_number.id_for_label }}"><strong>{{ form.customer_number.label }}</strong></label>
-      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:stretch;margin-top:0.25rem;">
+    <h2 class="reg-h">Customer</h2>
+    <div class="reg-lookup">
+      <div class="reg-field" style="flex:1; min-width:12rem;">
+        <label for="{{ form.customer_number.id_for_label }}">{{ form.customer_number.label }}</label>
         {{ form.customer_number }}
-        <button type="button" class="btn btn-blue" id="staff-customer-lookup-btn" style="white-space:nowrap;">
-          Look up customer
-        </button>
+        {{ form.customer_number.errors }}
       </div>
-      {% if form.customer_number.help_text %}<p class="help">{{ form.customer_number.help_text }}</p>{% endif %}
-      {{ form.customer_number.errors }}
-      <p class="help" id="staff-lookup-status" style="min-height:1.2em;margin-top:0.35rem;"></p>
+      <button type="button" class="btn btn-blue" id="staff-customer-lookup-btn">Look up</button>
     </div>
+    <p class="help" id="staff-lookup-status" style="min-height:1.15em;margin:0.3rem 0 0;"></p>
 
-    <div id="staff-profile-card" class="lw-panel" style="display:none;margin:0.75rem 0;background:#f3f8f5;border:1px solid #c9dbd1;box-shadow:none;">
-      <strong style="color:#064420;">Customer record</strong>
-      <span id="sp-source-badge" class="lw-badge lw-muted" style="margin-left:0.5rem;display:none;"></span>
-      <div class="lw-facts" style="margin-top:0.5rem;">
-        <span class="lbl">Name</span><span id="sp-name">—</span>
-        <span class="lbl">Phone</span><span id="sp-phone">—</span>
-        <span class="lbl">Type / rating</span><span id="sp-status">—</span>
-        <span class="lbl">Address</span><span id="sp-addr">—</span>
-        <span class="lbl">Gender / age</span><span id="sp-demo">—</span>
-        <span class="lbl">Town / AO</span><span id="sp-geo">—</span>
+    <div id="staff-profile-card" class="reg-profile" hidden>
+      <strong>Customer record</strong>
+      <span id="sp-source-badge" class="lw-badge lw-muted" hidden></span>
+      <div class="lw-facts-grid" style="margin-top:0.45rem;">
+        <div class="lw-fact"><span class="lbl">Name</span><span class="val" id="sp-name">—</span></div>
+        <div class="lw-fact"><span class="lbl">Phone</span><span class="val" id="sp-phone">—</span></div>
+        <div class="lw-fact"><span class="lbl">Type / rating</span><span class="val" id="sp-status">—</span></div>
+        <div class="lw-fact"><span class="lbl">Address</span><span class="val" id="sp-addr">—</span></div>
+        <div class="lw-fact"><span class="lbl">Gender / age</span><span class="val" id="sp-demo">—</span></div>
+        <div class="lw-fact"><span class="lbl">Town / AO</span><span class="val" id="sp-geo">—</span></div>
       </div>
     </div>
 
-    <h3>2 · Confirm identity</h3>
-    <div class="form-group">
-      <label for="{{ form.applicant_name.id_for_label }}">{{ form.applicant_name.label }}</label>
-      {{ form.applicant_name }}
-      {% if form.applicant_name.help_text %}<p class="help">{{ form.applicant_name.help_text }}</p>{% endif %}
-      {{ form.applicant_name.errors }}
-    </div>
-    <div class="form-group">
-      <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
-      {{ form.phone_number }}
-      {% if form.phone_number.help_text %}<p class="help">{{ form.phone_number.help_text }}</p>{% endif %}
-      {{ form.phone_number.errors }}
-    </div>
-    <div class="form-group">
-      <label for="{{ form.customer_history.id_for_label }}">{{ form.customer_history.label }}</label>
-      {{ form.customer_history }}
-      {{ form.customer_history.errors }}
-    </div>
-
-    <h3>3 · Loan details</h3>
-    {% if form.branch %}
-    <div class="form-group">
-      <label for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
-      {{ form.branch }}
-      {% if form.branch.help_text %}<p class="help">{{ form.branch.help_text }}</p>{% endif %}
-      {{ form.branch.errors }}
-    </div>
-    {% endif %}
-    <div class="form-group">
-      <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
-      {{ form.category }}
-      {{ form.category.errors }}
-    </div>
-    <div class="form-group">
-      <label for="{{ form.collateral.id_for_label }}">{{ form.collateral.label }}</label>
-      {{ form.collateral }}
-      {{ form.collateral.errors }}
-    </div>
-    <div class="form-group">
-      <label for="{{ form.amount_requested.id_for_label }}">{{ form.amount_requested.label }}</label>
-      {{ form.amount_requested }}
-      {{ form.amount_requested.errors }}
-    </div>
-    <div class="form-group">
-      <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
-      {{ form.reason }}
-      {{ form.reason.errors }}
+    <div class="reg-grid">
+      <div class="reg-field">
+        <label for="{{ form.applicant_name.id_for_label }}">{{ form.applicant_name.label }}</label>
+        {{ form.applicant_name }}
+        {{ form.applicant_name.errors }}
+      </div>
+      <div class="reg-field">
+        <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+        {{ form.phone_number }}
+        {{ form.phone_number.errors }}
+      </div>
+      <div class="reg-field">
+        <label for="{{ form.customer_history.id_for_label }}">{{ form.customer_history.label }}</label>
+        {{ form.customer_history }}
+        {{ form.customer_history.errors }}
+      </div>
     </div>
 
-    <div class="list-actions" style="margin-top:1.25rem;">
+    <h2 class="reg-h">Loan</h2>
+    <div class="reg-grid">
+      {% if form.branch %}
+      <div class="reg-field">
+        <label for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
+        {{ form.branch }}
+        {{ form.branch.errors }}
+      </div>
+      {% endif %}
+      <div class="reg-field">
+        <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+        {{ form.category }}
+        {{ form.category.errors }}
+      </div>
+      <div class="reg-field">
+        <label for="{{ form.collateral.id_for_label }}">{{ form.collateral.label }}</label>
+        {{ form.collateral }}
+        {{ form.collateral.errors }}
+      </div>
+      <div class="reg-field">
+        <label for="{{ form.amount_requested.id_for_label }}">{{ form.amount_requested.label }}</label>
+        {{ form.amount_requested }}
+        {{ form.amount_requested.errors }}
+      </div>
+      <div class="reg-field reg-field-full">
+        <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+        {{ form.reason }}
+        {{ form.reason.errors }}
+      </div>
+    </div>
+
+    <div class="lw-actions-bar" style="margin-top:1rem;">
       <button type="submit" class="btn btn-green">Create loan request</button>
       <a class="btn btn-gray" href="{% url 'view_loan_requests' %}">Cancel</a>
     </div>
@@ -133,14 +127,14 @@
       [p.city, p.branch_code ? ('AO ' + p.branch_code) : ''].filter(Boolean).join(' · ') || '—';
     var badge = document.getElementById('sp-source-badge');
     if (badge && dataSource && dataSource.label) {
-      badge.style.display = 'inline-block';
+      badge.hidden = false;
       badge.textContent = dataSource.label;
       badge.className = 'lw-badge ' + (
         dataSource.code === 'live' ? 'lw-ok' :
         dataSource.code === 'fallback' ? 'lw-warn' : 'lw-muted'
       );
     }
-    card.style.display = 'block';
+    card.hidden = false;
   }
 
   function fillForm(p) {
@@ -151,7 +145,6 @@
     if (phoneEl && p.phone_number) phoneEl.value = p.phone_number;
     if (cn && p.customer_number) cn.value = p.customer_number;
     if (histEl && !histEl.value) {
-      // Prefer existing when party profile is found
       for (var i = 0; i < histEl.options.length; i++) {
         if (histEl.options[i].value === 'existing') {
           histEl.selectedIndex = i;
@@ -165,7 +158,7 @@
     var val = (cn.value || '').trim();
     if (val.length < 4) {
       setStatus('Enter a customer number first.', false);
-      card.style.display = 'none';
+      card.hidden = true;
       return;
     }
     setStatus('Looking up…', true);
@@ -179,7 +172,7 @@
         btn.disabled = false;
         if (!res.ok || !res.j.ok) {
           setStatus((res.j && res.j.error) || 'Customer not found.', false);
-          card.style.display = 'none';
+          card.hidden = true;
           return;
         }
         setStatus(res.j.message || 'Customer found.', true, (res.j.data_source || {}).code === 'fallback');
@@ -196,6 +189,11 @@
   cn.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
       e.preventDefault();
+      lookup();
+    }
+  });
+  cn.addEventListener('blur', function () {
+    if ((cn.value || '').trim().length >= 4 && !document.getElementById('id_applicant_name').value) {
       lookup();
     }
   });

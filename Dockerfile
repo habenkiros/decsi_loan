@@ -1,11 +1,11 @@
 # Use an official Python runtime as a parent image
 FROM python:3.9
 
-# Set the working directory in the container
 WORKDIR /app
 
-# Tesseract OCR for scanned document text extraction (optional checks)
+# Tesseract OCR for scanned document text extraction
 # WeasyPrint needs Pango/Cairo for HTML→PDF appraisal packs
+# gosu drops to appuser when USE_GUNICORN=1
 RUN apt-get update && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
@@ -17,24 +17,23 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     shared-mime-info \
     fonts-dejavu-core \
-    && rm -rf /var/lib/apt/lists/*
+    gosu \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 --shell /usr/sbin/nologin appuser
 
-# Install any needed packages specified in requirements.txt
 COPY requirements.txt /app/
 RUN pip install --upgrade pip \
     && pip install --no-cache-dir --default-timeout=120 --retries=10 -r requirements.txt
 
-# Copy the current directory contents into the container at /app
 COPY . /app/
 
-# Make port 8000 available to the world outside this container
 EXPOSE 8000
 
-# Dev default: runserver. Production / on-prem: USE_GUNICORN=1 (migrate + collectstatic + gunicorn).
 COPY scripts/docker_entrypoint.sh /app/scripts/docker_entrypoint.sh
-RUN chmod +x /app/scripts/docker_entrypoint.sh
-CMD ["sh", "-c", "if [ \"${USE_GUNICORN:-0}\" = \"1\" ]; then exec /app/scripts/docker_entrypoint.sh; else exec python manage.py runserver 0.0.0.0:8000; fi"]
+RUN chmod +x /app/scripts/docker_entrypoint.sh \
+    && mkdir -p /app/media /app/staticfiles \
+    && chown -R appuser:appuser /app
 
-# Budget based loans based on loan category
-
-# Date round from to
+# Production: USE_GUNICORN=1 (migrate + collectstatic + gunicorn as appuser).
+# Local: runserver as root so the compose bind-mount can write pyc files.
+CMD ["/app/scripts/docker_entrypoint.sh"]

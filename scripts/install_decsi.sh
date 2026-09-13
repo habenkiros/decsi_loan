@@ -118,16 +118,17 @@ LICENSE_GRACE_DAYS=7
 
 LOGIN_MAX_FAILED_ATTEMPTS=5
 LOGIN_LOCKOUT_MINUTES=15
-MFA_REQUIRED=False
+MFA_REQUIRED=True
 MFA_TOTP_ISSUER=DECSI Loan Hub
 SESSION_IDLE_TIMEOUT=1800
+USE_GUNICORN=1
 
 DECSI_CUSTOMER_FALLBACK_MOCK=True
 DECSI_CBS_USE_MOCK_LEDGER=True
 CHAPA_FORCE_MOCK=True
 DOCUMENT_OCR_LANG=eng+amh
 EOF
-  ok "Wrote .env (DEBUG=False, mocks on for pilot)"
+  ok "Wrote .env (DEBUG=False, MFA on, gunicorn; CBS/Chapa mocks until cutover)"
 else
   ok ".env already exists — leaving it unchanged"
   if [[ -n "$LICENSE" ]] && ! grep -q '^LICENSE_KEY=SEQLA1' .env 2>/dev/null; then

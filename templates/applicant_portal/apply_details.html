@@ -2,18 +2,81 @@
 {% block title %}Application details{% endblock %}
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=1 %}
-<div class="ap-card">
+<div class="ap-card ap-apply-card">
   <h1 class="ap-hero-title">Loan details</h1>
-  <p class="ap-sub">Choose district and branch carefully. Only branches in the selected district are shown. Documents depend on loan type.</p>
-  <form method="post" id="ap-details-form">
+  <p class="ap-sub">District first, then branch. Document checklist follows the loan type.</p>
+  {% with snap=application.applicant.customer_profile_snapshot %}
+  {% if snap.home_address %}
+  <p class="ap-help" style="margin:-0.35rem 0 0.85rem;">Address on file: {{ snap.home_address|truncatechars:80 }}</p>
+  {% endif %}
+  {% endwith %}
+  <form method="post" id="ap-details-form" class="ap-apply-form">
     {% csrf_token %}
     {{ form.non_field_errors }}
-    {% for field in form %}
-      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-      {{ field }}
-      {% if field.help_text %}<p class="ap-help">{{ field.help_text }}</p>{% endif %}
-      {{ field.errors }}
-    {% endfor %}
+
+    <h2 class="ap-form-h">You</h2>
+    <div class="ap-form-grid">
+      <div class="ap-field">
+        <label for="{{ form.applicant_name.id_for_label }}">{{ form.applicant_name.label }}</label>
+        {{ form.applicant_name }}
+        {{ form.applicant_name.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.phone_number.id_for_label }}">{{ form.phone_number.label }}</label>
+        {{ form.phone_number }}
+        {{ form.phone_number.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.customer_number.id_for_label }}">{{ form.customer_number.label }}</label>
+        {{ form.customer_number }}
+        {{ form.customer_number.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.customer_history.id_for_label }}">{{ form.customer_history.label }}</label>
+        {{ form.customer_history }}
+        {{ form.customer_history.errors }}
+      </div>
+    </div>
+
+    <h2 class="ap-form-h">Product &amp; branch</h2>
+    <div class="ap-form-grid">
+      <div class="ap-field">
+        <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+        {{ form.category }}
+        {{ form.category.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.collateral.id_for_label }}">{{ form.collateral.label }}</label>
+        {{ form.collateral }}
+        {{ form.collateral.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.district.id_for_label }}">{{ form.district.label }}</label>
+        {{ form.district }}
+        {{ form.district.errors }}
+      </div>
+      <div class="ap-field">
+        <label for="{{ form.branch.id_for_label }}">{{ form.branch.label }}</label>
+        {{ form.branch }}
+        {{ form.branch.errors }}
+      </div>
+    </div>
+
+    <h2 class="ap-form-h">Request</h2>
+    <div class="ap-form-grid">
+      <div class="ap-field">
+        <label for="{{ form.amount_requested.id_for_label }}">{{ form.amount_requested.label }}</label>
+        {{ form.amount_requested }}
+        <p class="ap-help">ETB, numbers only</p>
+        {{ form.amount_requested.errors }}
+      </div>
+      <div class="ap-field ap-field-full">
+        <label for="{{ form.reason.id_for_label }}">{{ form.reason.label }}</label>
+        {{ form.reason }}
+        {{ form.reason.errors }}
+      </div>
+    </div>
+
     <div class="ap-btn-row">
       <button class="ap-btn ap-btn-primary" type="submit">Save &amp; continue to documents</button>
       <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:home' %}">Back</a>
@@ -61,7 +124,6 @@
     loadBranches(district.value, '');
   });
 
-  // On first load, ensure options match district if branch was preselected server-side
   if (district.value && branch.options.length <= 1) {
     loadBranches(district.value, selectedBranch);
   }

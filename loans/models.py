@@ -2579,6 +2579,8 @@ class LoanNotification(models.Model):
     KIND_DISBURSEMENT_READY = 'disbursement_ready'
     KIND_DISBURSED = 'disbursed'
     KIND_COMPLIANCE_CASE_OPENED = 'compliance_case_opened'
+    KIND_AGING_APPRAISAL = 'aging_appraisal'
+    KIND_COMMITTEE_SLA = 'committee_sla'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -2597,6 +2599,8 @@ class LoanNotification(models.Model):
         (KIND_DISBURSEMENT_READY, 'Ready for disbursement'),
         (KIND_DISBURSED, 'Disbursed'),
         (KIND_COMPLIANCE_CASE_OPENED, 'Compliance case opened'),
+        (KIND_AGING_APPRAISAL, 'Aging appraisal'),
+        (KIND_COMMITTEE_SLA, 'Committee SLA'),
     ]
 
     user = models.ForeignKey(

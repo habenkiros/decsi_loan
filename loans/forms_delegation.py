@@ -1,18 +1,20 @@
 """Staff delegation create / list forms."""
 
+from datetime import timedelta
+
 from django import forms
 from django.utils import timezone
-from datetime import timedelta
 
 from loans.delegation import (
     eligible_delegates_queryset,
     native_scopes_for,
     scope_choices_for,
 )
+from loans.forms import HubModelForm
 from loans.models import StaffDelegation
 
 
-class StaffDelegationForm(forms.ModelForm):
+class StaffDelegationForm(HubModelForm):
     scopes = forms.MultipleChoiceField(
         choices=[],
         widget=forms.CheckboxSelectMultiple,

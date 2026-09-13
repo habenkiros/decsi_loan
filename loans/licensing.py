@@ -157,7 +157,7 @@ def _read_license_key_from_env_or_file() -> str:
 
 def license_enforced() -> bool:
     """Enforce when LICENSE_ENFORCE is on, or when DEBUG is off (on-prem default)."""
-    raw = (os.getenv('LICENSE_ENFORCE') or getattr(settings, 'LICENSE_ENFORCE', '') or '').strip().lower()
+    raw = str(getattr(settings, 'LICENSE_ENFORCE', '') or os.getenv('LICENSE_ENFORCE', '') or '').strip().lower()
     if raw in ('1', 'true', 'yes', 'on'):
         return True
     if raw in ('0', 'false', 'no', 'off'):

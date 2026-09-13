@@ -423,6 +423,41 @@ textarea { resize: vertical; min-height: 4.5rem; }
 
 .ap-field-row > :first-child { flex: 1 1 10rem; min-width: 0; }
 
+.ap-apply-card .ap-hero-title { font-size: clamp(1.25rem, 2.4vw, 1.55rem); margin-bottom: 0.25rem; }
+.ap-apply-card .ap-sub { margin-bottom: 0.85rem; font-size: 0.95rem; }
+.ap-form-h {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0.85rem 0 0.45rem;
+}
+.ap-form-h:first-of-type { margin-top: 0; }
+.ap-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 0.85rem;
+}
+.ap-apply-form .ap-field label {
+  margin: 0 0 0.2rem;
+  font-size: 0.82rem;
+}
+.ap-apply-form .ap-input,
+.ap-apply-form input,
+.ap-apply-form select,
+.ap-apply-form textarea {
+  min-height: 2.4rem;
+  padding: 0.45rem 0.65rem;
+}
+.ap-apply-form textarea { min-height: 3.4rem; }
+.ap-field-full { grid-column: 1 / -1; }
+.ap-apply-form .ap-help { margin: 0.2rem 0 0; font-size: 0.78rem; }
+.ap-apply-form .ap-btn-row { margin-top: 1rem; }
+@media (max-width: 640px) {
+  .ap-form-grid { grid-template-columns: 1fr; }
+}
+
 /* ——— Buttons ——— */
 .ap-btn {
   display: inline-flex;

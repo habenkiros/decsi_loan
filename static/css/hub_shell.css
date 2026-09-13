@@ -411,27 +411,71 @@ body > .container form label {
   color: var(--hub-ink);
 }
 
+.form-control,
 body > .container form input[type="text"],
 body > .container form input[type="password"],
 body > .container form input[type="email"],
 body > .container form input[type="number"],
+body > .container form input[type="date"],
+body > .container form input[type="tel"],
+body > .container form input[type="search"],
+body > .container form input[type="datetime-local"],
+body > .container form input[type="url"],
 body > .container form input:not([type]),
 body > .container form select,
 body > .container form textarea {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   border: 1px solid var(--hub-line);
   border-radius: 8px;
-  padding: 0.55rem 0.7rem;
+  padding: 0.5rem 0.7rem;
+  margin: 0;
   font: inherit;
+  line-height: 1.35;
+  color: var(--hub-ink, #1a2e22);
   background: #fff;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  appearance: auto;
+}
+
+body > .container form input[type="checkbox"],
+body > .container form input[type="radio"],
+.form-check-input {
+  display: inline-block;
+  width: 1.05rem;
+  height: 1.05rem;
+  max-width: none;
+  margin: 0 0.35rem 0 0;
+  padding: 0;
+  vertical-align: middle;
+  accent-color: #064420;
 }
 
 body > .container form input:focus,
 body > .container form select:focus,
-body > .container form textarea:focus {
+body > .container form textarea:focus,
+.form-control:focus {
   outline: none;
   border-color: #8fbfa0;
   box-shadow: 0 0 0 3px rgba(10, 107, 46, 0.12);
+}
+
+body > .container form textarea,
+textarea.form-control {
+  min-height: 2.6rem;
+  resize: vertical;
+}
+
+body > .container table input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+body > .container table select,
+body > .container table textarea,
+body > .container table .form-control {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.35rem 0.45rem;
 }
 
 /* Tables — cleaner default on hub pages */
@@ -685,6 +729,60 @@ body > .container {
 @keyframes hub-page-in {
   from { opacity: 0; transform: translateY(6px); }
   to { opacity: 1; transform: none; }
+}
+
+/* Compact document checklist (loan detail + upload) */
+body > .container table.doc-check {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: visible;
+}
+body > .container table.doc-check th,
+body > .container table.doc-check td {
+  padding: 0.5rem 0.55rem;
+  border: none;
+  border-bottom: 1px solid #eef3ef;
+  background: transparent;
+  vertical-align: middle;
+}
+body > .container table.doc-check th {
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  background: transparent;
+}
+body > .container table.doc-check tr:nth-child(even),
+body > .container table.doc-check tr:hover {
+  background: transparent;
+}
+body > .container table.doc-check tr.doc-row-requested td {
+  background: #fff8e5;
+}
+body > .container table.doc-check tr.doc-row-missing td {
+  background: #fafbfa;
+}
+body > .container .reg-h {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hub-muted);
+  margin: 0.85rem 0 0.4rem;
+  border: 0;
+  padding: 0;
+}
+body > .container .reg-desk .reg-field label {
+  margin: 0 0 0.18rem;
+  font-size: 0.82rem;
+}
+input[type="file"].form-control,
+input[type="file"].loan-doc-file-input {
+  border-style: dashed;
+  border-color: #b7d9c8;
+  background: #f7faf8;
+  padding: 0.45rem 0.5rem;
+  max-width: 28rem;
 }
 
 @media (max-width: 640px) {

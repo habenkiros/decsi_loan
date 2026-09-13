@@ -56,8 +56,6 @@
 
   <div class="appraisal-card">
     <h2>Sheet 6: {{ step_title }}</h2>
-    <p class="meta">Recommend terms for committee. The explainable scorecard is the system source of truth (not the Excel key-indicator matrix).
-      Thresholds come from <strong>Admin → Loan analysis policy</strong>.</p>
 
     {% if form.errors or risk_formset.non_form_errors or cond_formset.non_form_errors or risk_formset.errors or cond_formset.errors %}
     <div class="lw-panel lw-panel-bad">
@@ -90,8 +88,9 @@
     {% endif %}
 
     {% if scorecard %}
-    <div class="lw-panel">
-      <h3>Decision snapshot</h3>
+    <details class="lw-fold">
+      <summary>Decision snapshot <span class="lw-fold-hint">{{ scorecard.total|floatformat:1 }}/100 · {{ scorecard.band_label }}</span></summary>
+      <div class="lw-fold-body">
       <div class="lw-score-hero">
         <div class="total">{{ scorecard.total|floatformat:1 }} <span>/ 100</span></div>
         <span class="lw-badge {% if scorecard.band == 'strong' %}lw-strong{% elif scorecard.band == 'acceptable' %}lw-ok{% elif scorecard.band == 'weak' %}lw-warn{% else %}lw-bad{% endif %}">
@@ -118,14 +117,16 @@
         </tbody>
       </table>
       <p class="meta" style="margin:0.5rem 0 0;">Algorithm <code>CREDIT_SCORE_ALGORITHM_V2</code> — assistive only; your recommendation still required.</p>
-    </div>
+      </div>
+    </details>
     {% endif %}
 
     {% include "loans/_ci_decision_card.html" %}
 
     {% if analysis_assist and analysis_assist.insights %}
-    <div class="lw-panel lw-panel-info">
-      <h3>Analysis assist</h3>
+    <details class="lw-fold">
+      <summary>Analysis assist <span class="lw-fold-hint">{{ analysis_assist.insights|length }} prompt{{ analysis_assist.insights|length|pluralize }}</span></summary>
+      <div class="lw-fold-body">
       <p class="meta" style="margin-top:0;">Read-only prompts — not an auto-approve decision.</p>
       <ul style="margin:0.5rem 0 0 1.1rem; padding:0;">
         {% for tip in analysis_assist.insights %}
@@ -136,16 +137,19 @@
         </li>
         {% endfor %}
       </ul>
-    </div>
+      </div>
+    </details>
     {% endif %}
 
     {% if officer_checklist %}
-    <div class="lw-panel">
-      <h3>Officer checklist ({{ mode_label }})</h3>
+    <details class="lw-fold">
+      <summary>Officer checklist ({{ mode_label }})</summary>
+      <div class="lw-fold-body">
       <ul style="margin:0.35rem 0 0 1.1rem;">
         {% for item in officer_checklist %}<li>{{ item }}</li>{% endfor %}
       </ul>
-    </div>
+      </div>
+    </details>
     {% endif %}
 
     <div class="lw-panel" id="sheet6-recommendation">
@@ -174,8 +178,9 @@
       </div>
     </div>
 
-    <div class="lw-panel">
-      <h3>Key risks &amp; mitigations</h3>
+    <details class="lw-fold">
+      <summary>Key risks &amp; mitigations</summary>
+      <div class="lw-fold-body">
       {{ risk_formset.management_form }}
       <div class="table-container">
         <table class="sheet6-table">
@@ -205,10 +210,12 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="lw-panel">
-      <h3>Conditions precedent &amp; covenants</h3>
+    <details class="lw-fold">
+      <summary>Conditions precedent &amp; covenants</summary>
+      <div class="lw-fold-body">
       {{ cond_formset.management_form }}
       <div class="table-container">
         <table class="sheet6-table">
@@ -238,7 +245,8 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="lw-panel" style="border-color:#064420;">
       <h3>Submit to committee</h3>

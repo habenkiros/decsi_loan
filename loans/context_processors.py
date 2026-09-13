@@ -91,11 +91,18 @@ def agent_assistant(request):
 
 def staff_nav(request):
     """Role-based nav visibility (avoid duplicate dashboards / committee links)."""
+    from loans.middleware import idle_timeout_seconds, idle_warning_seconds
     from loans.nav import nav_flags_for
 
     if not request.user.is_authenticated:
-        return nav_flags_for(None)
-    return nav_flags_for(request.user)
+        flags = nav_flags_for(None)
+        flags['session_idle_timeout'] = 0
+        flags['session_idle_warning'] = 0
+        return flags
+    flags = nav_flags_for(request.user)
+    flags['session_idle_timeout'] = idle_timeout_seconds()
+    flags['session_idle_warning'] = idle_warning_seconds()
+    return flags
 
 
 def product_license(request):

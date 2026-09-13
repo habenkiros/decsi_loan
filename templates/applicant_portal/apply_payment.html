@@ -78,7 +78,7 @@
   var cfg = JSON.parse(cfgEl.textContent);
   var returnUrl = cfg.returnUrl;
   try {
-    var chapa = new ChapaCheckout({
+    var opts = {
       publicKey: cfg.publicKey,
       amount: cfg.amount,
       currency: cfg.currency || 'ETB',
@@ -88,7 +88,6 @@
       phoneNumber: cfg.phoneNumber,
       txRef: cfg.txRef,
       availablePaymentMethods: ['telebirr', 'cbebirr', 'ebirr', 'mpesa', 'chapa'],
-      callbackUrl: cfg.callbackUrl,
       returnUrl: returnUrl,
       customizations: {
         buttonText: 'Pay processing fee',
@@ -104,7 +103,9 @@
       onClose: function () {
         if (statusEl) statusEl.textContent = 'If you finished paying, tap “I already paid — verify”.';
       }
-    });
+    };
+    if (cfg.callbackUrl) opts.callbackUrl = cfg.callbackUrl;
+    var chapa = new ChapaCheckout(opts);
     chapa.initialize('chapa-inline-form');
     if (statusEl) statusEl.textContent = '';
   } catch (err) {

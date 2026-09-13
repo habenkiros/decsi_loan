@@ -4,7 +4,7 @@
 <div class="lw-wrap">
   <h1>Reports &amp; exports</h1>
   <p class="help" style="margin-bottom:0.35rem;">
-    Filter the pipeline, open the dashboard, or download Excel. Appraisal packs print to PDF from the browser.
+    Filter the pipeline, open the chart dashboard, or download Excel (pipeline, product, monthly, score, officer, aging). Appraisal packs print to PDF from the browser.
   </p>
   <p class="help" style="margin-top:0;">
     <strong>Your scope:</strong> {{ scope_label|default:"—" }}
@@ -57,22 +57,32 @@
     <h3>Scope snapshot</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0.75rem;">
       <div><div class="help">Loans</div><strong>{{ stats.total }}</strong></div>
+      <div><div class="help">Requested</div><strong>{{ stats.amount_requested|floatformat:0 }}</strong></div>
       <div><div class="help">Approval rate</div><strong>{{ stats.approval_rate }}%</strong></div>
       <div><div class="help">Committee pending</div><strong>{{ stats.committee_pending }}</strong></div>
       <div><div class="help">Disbursed</div><strong>{{ stats.disbursed }}</strong></div>
+      <div><div class="help">Disburse conversion</div><strong>{{ stats.disbursement_conversion }}%</strong></div>
       <div>
         <div class="help">Avg credit score</div>
         <strong>{% if stats.avg_credit_score != None %}{{ stats.avg_credit_score }}{% else %}—{% endif %}</strong>
       </div>
       <div><div class="help">Weak / unacceptable</div><strong>{{ stats.weak_band_share }}%</strong></div>
+      <div><div class="help">Open 90+ days</div><strong>{{ stats.stuck_90 }}</strong></div>
+      <div>
+        <div class="help">End-to-end TAT</div>
+        <strong>{% if stats.tat_end_to_end_days != None %}{{ stats.tat_end_to_end_days }}d{% else %}—{% endif %}</strong>
+      </div>
     </div>
+    <p class="help" style="margin:0.85rem 0 0;">
+      Open the <a href="{% url 'branch_report_dashboard' %}">portfolio dashboard</a> for funnel, monthly trend, product mix, and aging charts.
+    </p>
   </div>
 
   <div class="lw-panel" style="border-color:#064420;">
     <h3>Quick links</h3>
     <div class="list-actions list-actions-lg">
       {% url 'branch_report_dashboard' as dash_url %}
-      {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Portfolio dashboard" tone="green" only %}
+      {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Portfolio dashboard (charts)" tone="green" only %}
       {% url 'view_report' as table_url %}
       {% include "includes/list_action.html" with href=table_url icon="list" label="Pipeline table" tone="blue" only %}
       {% url 'generate_report' as export_url %}
@@ -107,6 +117,7 @@
           {% endfor %}
         </select>
       </div>
+      {% include "loans/_report_extra_filters.html" %}
       {% if can_pick_geo %}
       <div>
         <label for="district_id"><strong>District</strong></label><br>

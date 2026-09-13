@@ -4,9 +4,7 @@
 {% include "loans/_appraisal_stepper.html" %}
 
 <style>
-.sheet2-section { background: #f8faf8; border: 1px solid #e0e8e0; border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
-.sheet2-section h3 { margin: 0 0 1rem 0; color: #064420; font-size: 1.1rem; border-bottom: 2px solid #064420; padding-bottom: 0.4rem; }
-.sheet2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.75rem 1.5rem; align-items: end; }
+.sheet2-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0.55rem 1.25rem; align-items: end; }
 .sheet2-grid .field { display: flex; flex-direction: column; gap: 0.25rem; }
 .sheet2-grid .field label { font-weight: 600; color: #333; font-size: 0.9rem; }
 .sheet2-grid .field.checkbox { flex-direction: row; align-items: center; }
@@ -32,7 +30,6 @@
   {% csrf_token %}
   <div class="appraisal-card">
     <h2>Sheet 2: {{ step_title }}</h2>
-    <p class="meta">NBE credit report, existing loans/leases, 10 qualitative factors, and business &amp; character assessment (per Excel).</p>
 
     {% if form.errors or credit_formset.non_form_errors or qual_formset.non_form_errors %}
     <div class="form-errors" style="background:#fee; border:1px solid #c00; padding:0.75rem; margin-bottom:1rem; border-radius:6px;">
@@ -42,8 +39,9 @@
     </div>
     {% endif %}
 
-    <div class="sheet2-section">
-      <h3>Client &amp; business information (reference)</h3>
+    <details class="lw-fold">
+      <summary>Client &amp; business (reference) <span class="lw-fold-hint">from Sheet 1</span></summary>
+      <div class="lw-fold-body">
       <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">Read-only reference from Sheet 1 (matches the Excel header on Sheet 2).</p>
       <div class="table-container">
         <table class="sheet2-summary">
@@ -75,10 +73,11 @@
           </tr>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="sheet2-section">
-      <h3>NBE Credit Report</h3>
+      <h3>NBE credit</h3>
       <div class="sheet2-grid">
         <div class="field checkbox">
           {{ form.nbe_credit_report_obtained }}
@@ -90,12 +89,10 @@
       </div>
     </div>
 
-    <div class="sheet2-section">
-      <h3>Live account transactions (banking conduct)</h3>
-      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">
-        Feeds the <strong>Banking &amp; bureau</strong> pillar on the Sheet 6 scorecard (MSME &amp; corporate).
-        Uses core banking when configured; otherwise a deterministic mock from the customer number.
-      </p>
+    <details class="lw-fold">
+      <summary>Live account transactions <span class="lw-fold-hint">banking conduct</span></summary>
+      <div class="lw-fold-body">
+      <p class="help" style="margin:0 0 0.5rem;">Feeds the Banking &amp; bureau pillar on Sheet 6. Uses core banking when configured.</p>
       {% with bb=banking_behavior %}
       <div class="sheet2-grid">
         <div class="field"><label>Provider</label><div>{{ bb.provider|default:"—" }}</div></div>
@@ -106,17 +103,18 @@
         <div class="field"><label>NSF / bounces</label><div>{{ bb.nsf_count|default:"—" }}</div></div>
         <div class="field"><label>Neg. balance days</label><div>{{ bb.negative_balance_days|default:"—" }}</div></div>
         <div class="field"><label>Credit months</label><div>{{ bb.credit_months|default:"—" }}</div></div>
-        <div class="field"><label>Last refresh</label><div>{{ appraisal.banking_refreshed_at|default:bb.refreshed_at|default:"—" }}</div></div>
+        <div class="field"><label>Last refresh</label><div>{% if appraisal.banking_refreshed_at %}{{ appraisal.banking_refreshed_at }}{% elif bb.refreshed_at %}{{ bb.refreshed_at }}{% else %}—{% endif %}</div></div>
       </div>
       {% endwith %}
       <p style="margin-top:0.75rem;">
-        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue">Refresh banking transactions</button>
-        <span class="help" style="margin-left:0.5rem;">Requires customer number on the loan / Sheet 1.</span>
+        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue btn-sm">Refresh banking transactions</button>
       </p>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet2-section">
-      <h3>Credit score / bureau summary (optional)</h3>
+    <details class="lw-fold">
+      <summary>Credit score / bureau summary <span class="lw-fold-hint">optional</span></summary>
+      <div class="lw-fold-body">
       <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">Use this section when you have a bureau report or internal score. It supports banding, thin-file cases, and key bureau flags.</p>
       <div class="sheet2-grid">
         <div class="field">{{ form.bureau_score.label_tag }}{{ form.bureau_score }}</div>
@@ -139,11 +137,12 @@
           <label for="id_bureau_thin_file">Thin file / no bureau</label>
         </div>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet2-section">
-      <h3>Existing loans / leases</h3>
-      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">For each existing loan or lease: Lender, Amount, Balance, Maturity, Purpose, Status, Repayment, Letter from lender, Score.</p>
+    <details class="lw-fold">
+      <summary>Existing loans / leases <span class="lw-fold-hint">optional rows</span></summary>
+      <div class="lw-fold-body">
       {{ credit_formset.management_form }}
       <div class="table-container">
         <table class="sheet2-table">
@@ -179,11 +178,12 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="sheet2-section">
-      <h3>10 qualitative factors (rate and justify each)</h3>
-      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">Each factor has its own rating options (per Excel). Earned score updates when you pick a rating. Add observation / justification in Notes.</p>
+      <h3>10 qualitative factors</h3>
+      <p class="help" style="margin:0 0 0.5rem;">Rate each factor. Earned score updates live. Notes are optional.</p>
       {{ qual_formset.management_form }}
       <div class="table-container">
         <table class="sheet2-table" id="qual-factors-table">
@@ -234,17 +234,19 @@
         <div class="field">{{ form.qualitative_total_score.label_tag }}{{ form.qualitative_total_score }}</div>
       </div>
       <div class="sheet2-pass-box">
-        <label>{{ form.qualitative_passed }} Applicant passed qualitative assessment (≥75%): Proceed to Cashflow Analysis. If not checked: Borrower failed – DO NOT PROCEED.</label>
+        <label>{{ form.qualitative_passed }} Passed qualitative (≥75%) — proceed to cashflow. Unchecked: do not proceed.</label>
       </div>
     </div>
 
-    <div class="sheet2-section">
-      <h3>Business assessment &amp; Character assessment</h3>
-      <div style="display:grid; gap:1rem;">
+    <details class="lw-fold">
+      <summary>Business &amp; character notes <span class="lw-fold-hint">narrative</span></summary>
+      <div class="lw-fold-body">
+      <div style="display:grid; gap:0.65rem;">
         <div class="field">{{ form.business_assessment.label_tag }}{{ form.business_assessment }}</div>
         <div class="field">{{ form.character_assessment.label_tag }}{{ form.character_assessment }}</div>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 3</button>

@@ -1,0 +1,15 @@
+---
+description: This workspace is DECSI product only — DBE implementation lives on the Mac
+alwaysApply: true
+---
+
+# Workspace split: DECSI here, DBE elsewhere
+
+This computer and `decsi_loan` repo are **DECSI Loan Hub only**.
+
+- **Do** implement, fix, test, and document DECSI credit-factory and queue/admin work here.
+- **Do not** add DBE-specific product code: 12-stage DBE process spine, Credit Review desk as a DBE module, committee pend-for-DBE, IFB/Murabaha/Ijarah, lease-financing product, consumer housing/car packs, idea/equity financing, 218.26 facility objects, or a DBE tenant/brand fork.
+- DBE **proposal** files under `presentation/` (cover letter, decks, PDFs) may stay as sales leave-behinds. Do not turn them into a second product in this codebase.
+- If the user asks to build DBE features, remind them that implementation is on the Mac M5, and only do DECSI work here unless they explicitly override this split.
+
+DBE AS-IS source (for the other machine): `docs/Types of Loans and loan process at the bank.pdf`.

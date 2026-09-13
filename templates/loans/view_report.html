@@ -34,6 +34,7 @@
         {% endfor %}
       </select>
     </div>
+    {% include "loans/_report_extra_filters.html" %}
     {% if can_pick_geo %}
     <div>
       <label for="district_id"><strong>District</strong></label><br>

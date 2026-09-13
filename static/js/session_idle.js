@@ -1,114 +1,65 @@
-/**
- * Idle session warning + keepalive for authenticated staff pages.
- * Expects window.SESSION_SECURITY = { timeout, warning, keepaliveUrl, logoutUrl }
- */
 (function () {
-  var cfg = window.SESSION_SECURITY;
-  if (!cfg || !cfg.timeout || cfg.timeout <= 0) return;
+  var timeout = parseInt(document.body.getAttribute('data-idle-timeout') || '0', 10);
+  var warning = parseInt(document.body.getAttribute('data-idle-warning') || '120', 10);
+  var keepaliveUrl = document.body.getAttribute('data-idle-keepalive') || '';
+  if (!timeout || timeout <= 0 || !keepaliveUrl) return;
 
-  var timeoutMs = cfg.timeout * 1000;
-  var warningMs = Math.min((cfg.warning || 120) * 1000, Math.max(timeoutMs - 1000, 1000));
-  var lastActive = Date.now();
-  var lastKeepalive = 0;
+  var lastActivity = Date.now();
   var warned = false;
-  var banner = null;
-  var keepaliveMinGap = 60000;
+  var banner;
 
-  function csrfToken() {
-    var m = document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+  function ping() {
+    var csrf = (document.cookie.match(/(?:^|; )csrftoken=([^;]+)/) || [])[1] || '';
+    try {
+      fetch(keepaliveUrl, {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': decodeURIComponent(csrf),
+          'X-Requested-With': 'XMLHttpRequest',
+        },
+        credentials: 'same-origin',
+      });
+    } catch (e) {}
   }
 
-  function ensureBanner() {
-    if (banner) return banner;
-    banner = document.createElement('div');
-    banner.id = 'session-idle-banner';
-    banner.setAttribute('role', 'alert');
-    banner.style.cssText = [
-      'display:none',
-      'position:fixed',
-      'z-index:99999',
-      'left:50%',
-      'bottom:24px',
-      'transform:translateX(-50%)',
-      'max-width:420px',
-      'width:calc(100% - 32px)',
-      'background:#fff8e6',
-      'border:1px solid #e0c36a',
-      'color:#5c4800',
-      'padding:14px 16px',
-      'border-radius:8px',
-      'box-shadow:0 8px 24px rgba(0,0,0,.12)',
-      'font:14px/1.4 Arial,sans-serif',
-    ].join(';');
-    banner.innerHTML =
-      '<strong>Session expiring</strong>' +
-      '<p style="margin:8px 0 12px">You will be signed out soon due to inactivity.</p>' +
-      '<button type="button" id="session-stay-btn" style="background:#07ae18;color:#fff;border:0;padding:8px 12px;border-radius:5px;cursor:pointer;margin-right:8px">Stay signed in</button>' +
-      '<button type="button" id="session-logout-btn" style="background:transparent;border:1px solid #999;padding:8px 12px;border-radius:5px;cursor:pointer">Sign out</button>';
-    document.body.appendChild(banner);
-    document.getElementById('session-stay-btn').addEventListener('click', function () {
-      extendSession(true);
-    });
-    document.getElementById('session-logout-btn').addEventListener('click', function () {
-      window.location.href = cfg.logoutUrl;
-    });
-    return banner;
-  }
-
-  function showWarning() {
-    warned = true;
-    ensureBanner().style.display = 'block';
+  function showWarning(secondsLeft) {
+    if (!banner) {
+      banner = document.createElement('div');
+      banner.setAttribute('role', 'alertdialog');
+      banner.style.cssText = 'position:fixed;z-index:9999;left:50%;bottom:1.5rem;transform:translateX(-50%);max-width:28rem;background:#14241c;color:#fff;padding:0.85rem 1.1rem;border-radius:8px;font:500 0.95rem/1.4 system-ui,sans-serif;';
+      document.body.appendChild(banner);
+    }
+    banner.textContent = 'Your session will end in ' + secondsLeft + ' seconds due to inactivity. Move the mouse or press a key to stay signed in.';
+    banner.hidden = false;
   }
 
   function hideWarning() {
+    if (banner) banner.hidden = true;
     warned = false;
-    if (banner) banner.style.display = 'none';
-  }
-
-  function extendSession(force) {
-    var now = Date.now();
-    if (!force && now - lastKeepalive < keepaliveMinGap) return;
-    lastKeepalive = now;
-    fetch(cfg.keepaliveUrl, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'X-CSRFToken': csrfToken(),
-        'X-Requested-With': 'XMLHttpRequest',
-      },
-    })
-      .then(function (r) {
-        if (!r.ok) throw new Error('keepalive failed');
-        return r.json();
-      })
-      .then(function () {
-        lastActive = Date.now();
-        hideWarning();
-      })
-      .catch(function () {
-        if (force) window.location.href = cfg.logoutUrl;
-      });
   }
 
   function onActivity() {
-    lastActive = Date.now();
-    extendSession(false);
-    if (warned) extendSession(true);
+    lastActivity = Date.now();
+    if (warned) {
+      hideWarning();
+      ping();
+    }
   }
 
-  ['click', 'keydown', 'mousemove', 'scroll', 'touchstart'].forEach(function (evt) {
+  ['mousemove', 'keydown', 'click', 'touchstart'].forEach(function (evt) {
     document.addEventListener(evt, onActivity, { passive: true });
   });
 
   setInterval(function () {
-    var idle = Date.now() - lastActive;
-    if (idle >= timeoutMs) {
-      window.location.href = cfg.logoutUrl;
+    var idle = (Date.now() - lastActivity) / 1000;
+    var left = Math.max(0, Math.floor(timeout - idle));
+    if (left <= 0) {
+      window.location.href = document.body.getAttribute('data-idle-login') || '/hub/login/';
       return;
     }
-    if (idle >= timeoutMs - warningMs) {
-      showWarning();
+    if (left <= warning) {
+      warned = true;
+      showWarning(left);
     }
-  }, 5000);
+  }, 1000);
 })();

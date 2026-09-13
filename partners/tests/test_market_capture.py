@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from collateral.models import MainWork, SubWork
@@ -10,6 +10,8 @@ from loans.models import City, Region, Zone
 from partners.models import MarketActor, MarketObservation
 
 
+@override_settings(MFA_REQUIRED=False)
+@override_settings(MFA_REQUIRED=False)
 class ExternalMarketPortalTests(TestCase):
     def setUp(self):
         self.region = Region.objects.create(name='Portal Region')
@@ -18,7 +20,7 @@ class ExternalMarketPortalTests(TestCase):
         self.mw = MainWork.objects.create(name='Concrete P')
         self.sw = SubWork.objects.create(main_work=self.mw, name='Slab')
 
-    def test_staff_market_nav_removed(self):
+    def test_staff_market_nav_on_hub(self):
         from django.contrib.auth import get_user_model
         User = get_user_model()
         lo = User.objects.create_user(
@@ -28,7 +30,11 @@ class ExternalMarketPortalTests(TestCase):
         client = Client()
         client.force_login(lo)
         res = client.get('/partners/')
-        self.assertIn(res.status_code, (404, 301, 302))
+        self.assertIn(res.status_code, (301, 302, 404))
+        if res.status_code in (301, 302):
+            self.assertIn('/hub/partners', res.url)
+        hub = client.get('/hub/partners/')
+        self.assertEqual(hub.status_code, 200)
 
     def test_guest_two_step_catalog(self):
         client = Client()

@@ -25,10 +25,10 @@
 |---------|--------|---------------|
 | Unique staff accounts + roles | Done | `loans.models.CustomUser.role` + view `@user_passes_test` |
 | Strong passwords | Done | `PASSWORD_MIN_LENGTH` (default 10) + Django validators |
-| MFA (TOTP) | Done | `loans/auth_views.py`, `MFA_REQUIRED` (default on when `DEBUG=False`) |
+| MFA (TOTP) | Done | `loans/auth_views.py`, `EnforceMfaMiddleware`, `MFA_REQUIRED` (install sets True) |
 | Login lockout (user + IP) | Done | `loans/security.py`, `LOGIN_MAX_*` |
-| Password reset (email token) | Done | `/password-reset/`, audited |
-| Password change (logged-in) | Done | `/security/password/change/` |
+| Password reset (email token) | Done | `/hub/password-reset/`, audited |
+| Password change (logged-in) | Done | `/hub/password-change/` |
 | Idle session timeout + UI warning | Done | `IdleSessionMiddleware`, `static/js/session_idle.js` |
 | Session cookie hardening | Done | HttpOnly, SameSite, optional Secure |
 | Django admin | Present | Protect via network ACL + MFA-enrolled superusers |
@@ -58,7 +58,7 @@
 | TLS termination | Ops | `docker-compose.https.yml` + `deploy/https/nginx.conf` (use public CA in prod) |
 | HSTS / secure cookies | Done when HTTPS | `USE_HTTPS_PROXY=1`, `HTTPS_SECURE_COOKIES=1` |
 | MFA secrets encrypted | Done | Fernet derived from `SECRET_KEY` (`loans/security.py`) |
-| Media (KYC/collateral) not public | Done | Login-required `/media/` when `DEBUG=False` |
+| Media (KYC/collateral) not public | Done | Login-required `/media/` (`loans/media_views.py`); signature drawings remain public for remote OTP |
 | DB encryption at rest | **Hosting** | Enable PostgreSQL volume encryption / disk encryption |
 | Backups encrypted | **Hosting** | Bank backup policy |
 
@@ -69,11 +69,13 @@
 | Control | Status | Where |
 |---------|--------|-------|
 | No DEBUG in production | Done | `DEBUG=False` required; inverted bug fixed |
-| Strong `SECRET_KEY` / `DB_PASSWORD` | Done | Refused if weak when `DEBUG=False` |
-| `ALLOWED_HOSTS` required | Done | settings |
-| Production server | Done | gunicorn (not `runserver`) |
-| Non-root container user | Done | Dockerfile `appuser` |
-| Static via WhiteNoise | Done | settings |
+| Strong `SECRET_KEY` / `DB_PASSWORD` | Done | Refused if weak when `DEBUG=False` (`decsi_loan/production_checks.py`) |
+| `ALLOWED_HOSTS` required | Done | Must be explicit when `DEBUG=False` (field tablets may set `HTTPS_ALLOW_ANY_HOST=1`) |
+| Production server | Done | gunicorn when `USE_GUNICORN=1` (`scripts/docker_entrypoint.sh`) |
+| Non-root container user | Done | Dockerfile `appuser` + gosu when gunicorn |
+| Static via WhiteNoise | Done | `whitenoise.middleware.WhiteNoiseMiddleware` |
+| Health check | Done | `GET /healthz/` (DB ping, license-exempt) |
+| Go-live status | Done | `/hub/ops/` for admin / VP IT / auditor |
 | Env template | Done | `.env.example` |
 | CI tests + image build | Done | `.github/workflows/docker-image.yml` |
 
@@ -150,10 +152,12 @@ CBS may remain mock until live access: `DECSI_CBS_USE_MOCK_LEDGER=True`.
 
 | Gap | Owner |
 |-----|-------|
-| Live CBS / bureau integration security review | Bank + vendor when credentials exist |
+| Valid Year-1 license key | Seqela issues; bank installs `LICENSE_KEY` |
+| Live CBS / Chapa / SMTP / SMS credentials | Bank IT — visible on `/hub/ops/` |
 | External penetration test | Bank / INSA-approved lab |
 | Formal ISMS policies (AUP, IRP, BCP) | Bank |
 | Privileged access management for servers | Bank infra |
+| Django 5.2 LTS + Python 3.12 upgrade | Seqela (after cutover, not in the same window) |
 | Optional: SSO / LDAP / Active Directory | Future enhancement |
 
 ---
@@ -169,4 +173,7 @@ CBS may remain mock until live access: `DECSI_CBS_USE_MOCK_LEDGER=True`.
 | Audit export builders | `loans/security_export.py` |
 | Models | `loans/models.py` (`SecurityAuditLog`, MFA fields) |
 | Idle UI | `static/js/session_idle.js` |
+| Protected media | `loans/media_views.py` |
+| Health | `GET /healthz/` |
+| Go-live status | `/hub/ops/` |
 | HTTPS nginx | `deploy/https/nginx.conf` |

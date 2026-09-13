@@ -92,3 +92,10 @@ class LicenseMiddlewareTests(SimpleTestCase):
             c = Client()
             r = c.get('/license/')
             self.assertEqual(r.status_code, 200)
+
+    def test_healthz_not_blocked(self):
+        with override_settings(LICENSE_KEY='SEQLA1.notavalid.license'):
+            clear_license_cache()
+            c = Client()
+            r = c.get('/healthz/')
+            self.assertIn(r.status_code, (200, 503))

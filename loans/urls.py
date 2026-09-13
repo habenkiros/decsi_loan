@@ -11,11 +11,13 @@ from . import views_book
 from . import views_compliance
 from . import views_legal
 from . import views_policy
+from . import views_ops
 from applicant_portal import hub_views as applicant_hub_views
 
 urlpatterns = [
     path('', views.home, name='home'),
     path('classic-home/', views.classic_home, name='classic_home'),
+    path('ops/', views_ops.ops_go_live, name='ops_go_live'),
     path('risk/', views_risk.risk_desk, name='risk_desk'),
     path(
         'risk/loans/<int:loan_request_id>/review/',

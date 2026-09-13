@@ -1,119 +1,25 @@
 {% comment %}Progress stepper for page-based loan appraisal. Expects: loan_request, step, total_steps, steps. {% endcomment %}
-<style>
-.appraisal-stepper {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin: 1.5rem 0 2rem;
-  padding: 0 0.5rem;
-  counter-reset: step;
-}
-.appraisal-stepper .step-item {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  position: relative;
-}
-.appraisal-stepper .step-item span {
-  font-size: 0.8rem;
-  display: block;
-}
-.appraisal-stepper .step-item::before {
-  counter-increment: step;
-  content: counter(step);
-  display: block;
-  width: 2.25rem;
-  height: 2.25rem;
-  line-height: 2.25rem;
-  margin: 0 auto 0.5rem;
-  border-radius: 50%;
-  background: #e0e0e0;
-  color: #555;
-  font-weight: bold;
-  font-size: 0.95rem;
-}
-.appraisal-stepper .step-item.current::before {
-  background: #064420;
-  color: white;
-  box-shadow: 0 0 0 3px rgba(6,68,32,0.3);
-}
-.appraisal-stepper .step-item.done::before {
-  background: #28a745;
-  color: white;
-}
-.appraisal-stepper .step-item a {
-  text-decoration: none;
-  color: #333;
-  font-size: 0.85rem;
-  display: block;
-}
-.appraisal-stepper .step-item.current a {
-  color: #064420;
-  font-weight: bold;
-}
-.appraisal-stepper .step-item a:hover {
-  text-decoration: underline;
-}
-.appraisal-stepper .step-connector {
-  flex: 0 0 2rem;
-  height: 3px;
-  background: #e0e0e0;
-  margin-bottom: 2rem;
-}
-.appraisal-stepper .step-connector.done {
-  background: #28a745;
-}
-.appraisal-header {
-  border-bottom: 2px solid #064420;
-  padding-bottom: 0.75rem;
-  margin-bottom: 1.5rem;
-}
-.appraisal-header h1 { margin: 0 0 0.25rem 0; font-size: 1.5rem; }
-.appraisal-header .meta { color: #555; font-size: 0.95rem; }
-.appraisal-card {
-  background: #fff;
-  border: 1px solid #ddd;
-  border-radius: 10px;
-  padding: 1.5rem 2rem;
-  margin-bottom: 1.5rem;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
-}
-.appraisal-card h2 { margin-top: 0; color: #064420; font-size: 1.2rem; }
-.appraisal-actions { margin-top: 1.5rem; display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
-.appraisal-lock-banner {
-  background: #fff8e5;
-  border: 1px solid #e0b84a;
-  border-radius: 8px;
-  padding: 0.85rem 1.1rem;
-  margin: 0 0 1.25rem 0;
-  color: #5c4500;
-}
-.appraisal-lock-banner.final {
-  background: #e8f5e9;
-  border-color: #28a745;
-  color: #155724;
-}
-</style>
-<div class="appraisal-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem;">
+<div class="appraisal-sticky">
+<div class="appraisal-header">
   <div>
     <h1>Loan appraisal – {{ loan_request.loan_request_id }}
       {% if mode_label %}
-      <span style="font-size:0.85rem; font-weight:600; vertical-align:middle; margin-left:0.5rem; padding:0.2rem 0.55rem; border-radius:999px; border:1px solid {% if is_corporate %}#1e40af{% else %}#064420{% endif %}; color:{% if is_corporate %}#1e40af{% else %}#064420{% endif %}; background:{% if is_corporate %}#eff6ff{% else %}#e8f4ec{% endif %};">{{ mode_label }}</span>
+      <span style="font-size:0.75rem; font-weight:600; vertical-align:middle; margin-left:0.4rem; padding:0.12rem 0.45rem; border-radius:999px; border:1px solid {% if is_corporate %}#1e40af{% else %}#064420{% endif %}; color:{% if is_corporate %}#1e40af{% else %}#064420{% endif %}; background:{% if is_corporate %}#eff6ff{% else %}#e8f4ec{% endif %};">{{ mode_label }}</span>
       {% endif %}
       {% if appraisal_locked %}
-      <span style="font-size:0.8rem; font-weight:600; vertical-align:middle; margin-left:0.35rem; padding:0.2rem 0.55rem; border-radius:999px; background:#5c4500; color:#fff;">LOCKED</span>
+      <span style="font-size:0.72rem; font-weight:600; vertical-align:middle; margin-left:0.3rem; padding:0.12rem 0.45rem; border-radius:999px; background:#5c4500; color:#fff;">LOCKED</span>
       {% endif %}
     </h1>
-    <p class="meta">Applicant: <strong>{{ loan_request.applicant_name }}</strong> · Phone: {{ loan_request.phone_number }} · Amount: <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong>
-      {% if is_corporate %} · <em>Entity / corporate appraisal</em>{% endif %}
+    <p class="meta">{{ loan_request.applicant_name }} · {{ loan_request.phone_number }} · <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong>
+      {% if is_corporate %} · Entity / corporate{% endif %}
+      · <a href="{% url 'loan_request_detail' loan_request.id %}">Loan detail</a>
     </p>
   </div>
-  <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue" style="flex-shrink: 0;">View steps guide</a>
+  <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue" style="flex-shrink:0; font-size:0.85rem;">Guide</a>
 </div>
 {% if appraisal_locked %}
 <div class="appraisal-lock-banner {% if appraisal_lock_code == 'committee_approved' %}final{% endif %}">
   <strong>Read-only.</strong> {{ appraisal_lock_reason }}
-  <a href="{% url 'loan_request_detail' loan_request.id %}" style="margin-left:0.5rem;">Back to loan detail</a>
 </div>
 {% elif appraisal_lock_code == 'returned' and appraisal_lock_reason %}
 <div class="appraisal-lock-banner" style="background:#eef6ff;border-color:#6b9bd1;color:#1e3a5f;">
@@ -124,15 +30,53 @@
   {% for s in steps %}
   <div class="step-item {% if s.0 == step %}current{% elif s.0 < step or appraisal_locked %}done{% endif %}">
     {% if s.0 != step %}
-      <a href="{% url 'loan_appraisal_step' loan_request.id s.0 %}">{{ s.1 }}</a>
+      <a href="{% url 'loan_appraisal_step' loan_request.id s.0 %}">
+        <span class="step-num">{{ s.0 }}</span>
+        {% if s.0 == 1 %}Basic
+        {% elif s.0 == 2 %}Character
+        {% elif s.0 == 3 %}Cashflow
+        {% elif s.0 == 4 %}E&amp;S
+        {% elif s.0 == 5 %}Collateral
+        {% elif s.0 == 6 %}Decision
+        {% elif s.0 == 7 %}Schedule
+        {% else %}{{ s.1 }}{% endif %}
+      </a>
     {% else %}
-      <span>{{ s.1 }}</span>
+      <span>
+        <span class="step-num">{{ s.0 }}</span>
+        {% if s.0 == 1 %}Basic
+        {% elif s.0 == 2 %}Character
+        {% elif s.0 == 3 %}Cashflow
+        {% elif s.0 == 4 %}E&amp;S
+        {% elif s.0 == 5 %}Collateral
+        {% elif s.0 == 6 %}Decision
+        {% elif s.0 == 7 %}Schedule
+        {% else %}{{ s.1 }}{% endif %}
+      </span>
     {% endif %}
   </div>
-  {% if not forloop.last %}<div class="step-connector {% if forloop.counter < step or appraisal_locked %}done{% endif %}"></div>{% endif %}
   {% endfor %}
 </div>
 {% include "loans/_sheet_requirements_panel.html" %}
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('form').forEach(function (form) {
+    form.addEventListener('invalid', function (e) {
+      var d = e.target.closest('details');
+      if (d) d.open = true;
+    }, true);
+    form.addEventListener('submit', function () {
+      form.querySelectorAll('details').forEach(function (d) {
+        if (d.querySelector(':invalid')) d.open = true;
+      });
+    });
+  });
+  document.querySelectorAll('details.lw-fold').forEach(function (d) {
+    if (d.querySelector('.errorlist, .form-errors, .text-danger')) d.open = true;
+  });
+});
+</script>
 {% if appraisal_locked %}
 <script>
 document.addEventListener('DOMContentLoaded', function () {

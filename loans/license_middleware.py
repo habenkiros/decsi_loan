@@ -17,8 +17,8 @@ class LicenseEnforcementMiddleware:
 
     EXEMPT_PREFIXES = (
         '/static/',
-        '/media/',
         '/license/',
+        '/healthz/',
         '/favicon.ico',
     )
 

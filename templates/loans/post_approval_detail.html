@@ -1,93 +1,65 @@
 {% extends "base.html" %}
 {% block title %}Post-approval — {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
-<style>
-.pa-wrap { max-width: 980px; }
-.pa-strip {
-  position: sticky; top: 0; z-index: 15;
-  background:#fff; border:2px solid #064420; border-radius:10px;
-  padding:0.85rem 1.1rem; margin:0 0 1.25rem;
-  box-shadow:0 4px 14px rgba(0,0,0,0.06);
-}
-.pa-panel { background:#f8f9fa; border:1px solid #dee2e6; border-radius:8px; padding:1rem 1.25rem; margin:1rem 0; }
-.pa-badge { display:inline-block; padding:0.15rem 0.45rem; border-radius:4px; font-size:0.8rem; font-weight:600; background:#fff3cd; color:#856404; }
-.pa-ok { background:#d4edda; color:#155724; }
-.pa-bad { background:#f8d7da; color:#721c24; }
-.pa-muted { background:#e9ecef; color:#495057; }
-.pack-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:0.65rem; margin:0.75rem 0 0.25rem; }
-.pack-card { background:#fff; border:1px solid #d5ddd8; border-radius:8px; padding:0.75rem 0.9rem; }
-.pack-card.ok { border-color:#0a6b2e; background:#e8f4ec; }
-.pack-card.open { border-color:#c9a227; }
-.pack-card h3 { margin:0 0 0.25rem; font-size:0.92rem; }
-.pack-card p { margin:0; font-size:0.82rem; color:#444; }
-.legal-grid { display:grid; grid-template-columns:1fr 1fr; gap:0.85rem; }
-@media (max-width: 760px) { .legal-grid { grid-template-columns:1fr; } }
-.legal-card { background:#fff; border:1px solid #d5ddd8; border-radius:8px; padding:0.9rem 1rem; }
-.legal-card h3 { margin:0 0 0.35rem; font-size:1.02rem; }
-.legal-form label { display:block; font-size:0.82rem; margin:0.35rem 0 0.1rem; }
-.legal-form input, .legal-form select, .legal-form textarea { width:100%; max-width:100%; }
-.doc-row { border-top:1px solid #eee; padding:0.55rem 0; font-size:0.88rem; }
-.sig-slots { display:flex; flex-wrap:wrap; gap:0.5rem; margin:0.5rem 0; }
-.sig-slot { background:#fff; border:1px dashed #bbb; border-radius:6px; padding:0.4rem 0.6rem; font-size:0.82rem; min-width:8.5rem; }
-.sig-slot.done { border-style:solid; border-color:#0a6b2e; background:#e8f4ec; }
-.sig-slot img { display:block; height:36px; margin-top:0.25rem; }
-</style>
-
-<div class="pa-wrap">
-  <p class="help">
+<div class="lw-wrap lw-compact pa-desk">
+  <p class="help lw-back">
     <a href="{% url 'post_approval_queue' %}">← Post-approval queue</a>
     · <a href="{% url 'loan_request_detail' loan_request.id %}">Loan detail</a>
     {% if appraisal %}· <a href="{% url 'committee_appraisal_pack' loan_request.id %}">Appraisal pack</a>{% endif %}
   </p>
-  <h1 style="margin-bottom:0.35rem;">Post-approval &amp; disbursement</h1>
-  <p style="margin-top:0;">
-    <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
-    · {{ loan_request.branch.name }}
-    · Final amount: <strong>{{ final_amount|floatformat:2 }}</strong>
-  </p>
 
-  <div class="pa-strip">
-    <div style="display:flex; flex-wrap:wrap; gap:0.75rem 1.25rem; align-items:center; justify-content:space-between;">
-      <div>
-      <span class="pa-badge {% if loan_request.disbursement_status == 'disbursed' or loan_request.disbursement_status == 'ready_for_disbursement' %}pa-ok{% endif %}">
-        {{ loan_request.get_disbursement_status_display|default:"Not started" }}
-      </span>
-      {% if loan_request.cbs_booking_status %}
-        {% if loan_request.cbs_booking_status == 'mock' %}
-        <span class="pa-badge pa-muted">CBS: mock booked</span>
-        {% elif loan_request.cbs_booking_status == 'booked' %}
-        <span class="pa-badge pa-ok">CBS: booked</span>
-        {% elif loan_request.cbs_booking_status == 'failed' %}
-        <span class="pa-badge pa-bad">CBS: failed</span>
-        {% else %}
-        <span class="pa-badge pa-muted">CBS: {{ loan_request.cbs_booking_status }}</span>
+  <div class="lw-strip">
+    <div class="lw-row">
+      <div class="lw-meta">
+        <h1 class="lw-identity">Post-approval</h1>
+        <p class="lw-identity-sub">
+          <strong>{{ loan_request.loan_request_id }}</strong> · {{ loan_request.applicant_name }}
+          · {{ loan_request.branch.name }}
+          · {{ final_amount|floatformat:2 }} ETB
+        </p>
+        <p style="margin:0.35rem 0 0; display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center;">
+          <span class="lw-badge {% if loan_request.disbursement_status == 'disbursed' or loan_request.disbursement_status == 'ready_for_disbursement' %}lw-ok{% else %}lw-warn{% endif %}">
+            {{ loan_request.get_disbursement_status_display|default:"Not started" }}
+          </span>
+          {% if loan_request.cbs_booking_status == 'booked' %}
+          <span class="lw-badge lw-ok">CBS booked</span>
+          {% elif loan_request.cbs_booking_status == 'failed' %}
+          <span class="lw-badge lw-bad">CBS failed</span>
+          {% elif loan_request.cbs_booking_status %}
+          <span class="lw-badge lw-muted">CBS {{ loan_request.cbs_booking_status }}</span>
+          {% endif %}
+          {% if closing_pack %}
+          <span class="lw-badge {% if closing_pack.ok %}lw-ok{% else %}lw-warn{% endif %}">Pack {{ closing_pack.done }}/{{ closing_pack.total }}</span>
+          {% endif %}
+        </p>
+        {% if readiness.blockers %}
+        <p class="help" style="color:#c62828; margin:0.35rem 0 0;">{{ readiness.blockers|join:" · " }}</p>
         {% endif %}
-        {% if loan_request.cbs_booking_ref %}<small> · {{ loan_request.cbs_booking_ref }}</small>{% endif %}
-      {% endif %}
-      {% if loan_request.committee_decided_at %}
-      <small> · Committee approved {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}</small>
-      {% endif %}
-      {% if readiness.blockers %}
-      <br><small style="color:#c62828;">{{ readiness.blockers|join:" · " }}</small>
-      {% elif loan_request.disbursement_status != 'disbursed' %}
-      <br><small style="color:#155724;">Ready for next step</small>
-      {% endif %}
       </div>
-      <div class="list-actions">
+      <div class="lw-ctas list-actions">
         {% url 'loan_audit_pack_zip' loan_request.id as audit_url %}
-        {% include "includes/list_action.html" with href=audit_url icon="download" label="Download audit pack (ZIP)" tone="gray" only %}
+        {% include "includes/list_action.html" with href=audit_url icon="download" label="Audit pack" tone="gray" only %}
       </div>
     </div>
   </div>
 
-  <div class="pa-panel">
-    <h2 style="margin-top:0; font-size:1.15rem;">1. Conditions precedent &amp; covenants</h2>
+  <nav class="appraisal-jump" aria-label="Post-approval sections">
+    <a href="#pa-conditions">Conditions</a>
+    <a href="#pa-closing">Closing pack</a>
+    <a href="#pa-schedule">Schedule</a>
+    <a href="#pa-disburse">Disbursement</a>
+  </nav>
+
+  <details class="lw-fold" id="pa-conditions"{% if conditions %} open{% endif %}>
+    <summary>Conditions precedent <span class="lw-fold-hint">{% if conditions %}{{ conditions|length }}{% else %}none{% endif %}</span></summary>
+    <div class="lw-fold-body">
     {% if conditions %}
-    <table style="width:100%; border-collapse:collapse;">
+    <div class="table-container">
+    <table class="doc-check">
       <thead>
         <tr>
-          <th style="text-align:left;">Type</th>
-          <th style="text-align:left;">Condition</th>
+          <th>Type</th>
+          <th>Condition</th>
           <th>Required</th>
           <th>Status</th>
           {% if can_manage_conditions %}<th></th>{% endif %}
@@ -95,36 +67,35 @@
       </thead>
       <tbody>
         {% for c in conditions %}
-        <tr style="border-top:1px solid #eee;">
+        <tr>
           <td>{{ c.get_condition_type_display|default:"—" }}</td>
           <td>
             {{ c.description|linebreaksbr }}
-            {% if c.responsible_party %}<br><small>Owner: {{ c.responsible_party }}</small>{% endif %}
-            {% if c.evidence_note %}<br><small><em>Evidence:</em> {{ c.evidence_note }}</small>{% endif %}
+            {% if c.responsible_party %}<span class="doc-meta">Owner: {{ c.responsible_party }}</span>{% endif %}
+            {% if c.evidence_note %}<span class="doc-meta">{{ c.evidence_note }}</span>{% endif %}
           </td>
-          <td style="text-align:center;">{% if c.required_before_disbursement %}Yes{% else %}No{% endif %}</td>
-          <td style="text-align:center;">
+          <td>{% if c.required_before_disbursement %}<span class="lw-badge lw-warn">Yes</span>{% else %}<span class="lw-badge lw-muted">No</span>{% endif %}</td>
+          <td>
             {% if c.fulfilled %}
-              <span class="pa-badge pa-ok">Fulfilled</span>
-              {% if c.fulfilled_at %}<br><small>{{ c.fulfilled_at|date:"Y-m-d" }}</small>{% endif %}
+              <span class="lw-badge lw-ok">Fulfilled</span>
             {% else %}
-              <span class="pa-badge pa-bad">Open</span>
+              <span class="lw-badge lw-bad">Open</span>
             {% endif %}
           </td>
           {% if can_manage_conditions %}
           <td>
             {% if not c.fulfilled %}
-            <form method="post" action="{% url 'post_approval_condition_toggle' loan_request.id c.id %}" style="margin:0.25rem 0;">
+            <form method="post" action="{% url 'post_approval_condition_toggle' loan_request.id c.id %}">
               {% csrf_token %}
               <input type="hidden" name="fulfilled" value="1">
-              <input type="text" name="evidence_note" placeholder="Evidence note" style="width:100%; max-width:220px;" {% if c.required_before_disbursement %}required minlength="5"{% endif %}>
-              <button type="submit" class="btn btn-green" style="font-size:0.85rem; margin-top:0.25rem;">Mark fulfilled</button>
+              <input type="text" name="evidence_note" class="form-control" placeholder="Evidence note" {% if c.required_before_disbursement %}required minlength="5"{% endif %}>
+              <button type="submit" class="btn btn-green btn-sm" style="margin-top:0.3rem;">Mark fulfilled</button>
             </form>
             {% else %}
             <form method="post" action="{% url 'post_approval_condition_toggle' loan_request.id c.id %}">
               {% csrf_token %}
               <input type="hidden" name="fulfilled" value="0">
-              <button type="submit" class="btn btn-gray" style="font-size:0.8rem;">Reopen</button>
+              <button type="submit" class="btn btn-gray btn-sm">Reopen</button>
             </form>
             {% endif %}
           </td>
@@ -133,97 +104,247 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
     {% else %}
-    <p class="help">No conditions on Sheet 6. You can still confirm the schedule and proceed.</p>
+    <p class="help" style="margin:0;">No conditions on Sheet 6. Confirm the schedule when ready.</p>
     {% endif %}
-  </div>
+    </div>
+  </details>
 
-  <div class="pa-panel" id="closing-pack">
-    <h2 style="margin-top:0; font-size:1.15rem;">1b. Closing pack — restriction, POA &amp; signatures</h2>
-    <p class="help" style="margin-top:0;">
-      These three items sit between committee approval and disbursement.
-      Restriction is the government paper that freezes the collateral; POA is only needed when
-      the pledged asset is held through a power of attorney; the loan agreement is signed on a
-      tablet or PC at the branch.
-    </p>
-    <p>
-      Pack
-      {% if closing_pack.ok %}
-        <span class="pa-badge pa-ok">Complete {{ closing_pack.done }}/{{ closing_pack.total }}</span>
-      {% else %}
-        <span class="pa-badge pa-bad">{{ closing_pack.done }}/{{ closing_pack.total }} complete</span>
-      {% endif %}
-    </p>
+  <details class="lw-fold" id="pa-closing"{% if not closing_pack.ok %} open{% endif %}>
+    <summary>Closing pack <span class="lw-fold-hint">{{ closing_pack.done }}/{{ closing_pack.total }}</span></summary>
+    <div class="lw-fold-body">
     <div class="pack-grid">
       {% for item in closing_pack.items %}
       <div class="pack-card {% if item.ok %}ok{% else %}open{% endif %}">
         <h3>{{ item.title }}</h3>
         <p>
-          {% if item.ok %}<span class="pa-badge pa-ok">{{ item.label }}</span>
-          {% elif not item.required %}<span class="pa-badge pa-muted">{{ item.label }}</span>
-          {% else %}<span class="pa-badge pa-bad">{{ item.label }}</span>{% endif %}
+          {% if item.ok %}<span class="lw-badge lw-ok">{{ item.label }}</span>
+          {% elif not item.required %}<span class="lw-badge lw-muted">{{ item.label }}</span>
+          {% else %}<span class="lw-badge lw-bad">{{ item.label }}</span>{% endif %}
         </p>
       </div>
       {% endfor %}
     </div>
 
     {% if can_manage_conditions %}
-    <form method="post" action="{% url 'post_approval_collateral_flags' loan_request.id %}" style="margin:0.85rem 0 0.4rem;">
-      {% csrf_token %}
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="require_collateral_restriction" value="1"
-               {% if collateral_legal.require_restriction %}checked{% endif %}
-               {% if closing_locks.require_collateral_restriction %}disabled{% endif %}>
-        Require government Collateral Restriction before disbursement
-        {% if closing_locks.require_collateral_restriction %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="collateral_held_via_poa" value="1"
-               {% if collateral_legal.via_poa %}checked{% endif %}>
-        Collateral is held under Loan Collateral Power of Attorney
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="require_agreement_signatures" value="1"
-               {% if agreement_signing.required %}checked{% endif %}
-               {% if closing_locks.require_agreement_signatures %}disabled{% endif %}>
-        Require digital loan agreement signatures before disbursement
-        {% if closing_locks.require_agreement_signatures %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="require_title_search" value="1"
-               {% if collateral_legal.require_title_search %}checked{% endif %}
-               {% if closing_locks.require_title_search %}disabled{% endif %}>
-        Require title / ownership search
-        {% if closing_locks.require_title_search %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="require_mortgage_registration" value="1"
-               {% if collateral_legal.require_mortgage_registration %}checked{% endif %}
-               {% if closing_locks.require_mortgage_registration %}disabled{% endif %}>
-        Require mortgage / restriction registration proof
-        {% if closing_locks.require_mortgage_registration %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="require_notary_stamp" value="1"
-               {% if collateral_legal.require_notary_stamp %}checked{% endif %}
-               {% if closing_locks.require_notary_stamp %}disabled{% endif %}>
-        Require notary / stamp-duty receipt
-        {% if closing_locks.require_notary_stamp %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <label style="display:block; margin:0.3rem 0;">
-        <input type="checkbox" name="own_contribution_required" value="1"
-               {% if own_contribution_required %}checked{% endif %}
-               {% if closing_locks.own_contribution_required %}disabled{% endif %}>
-        Require borrower own-contribution / equity before first disbursement
-        {% if closing_locks.own_contribution_required %}<span class="help">(bank policy)</span>{% endif %}
-      </label>
-      <button type="submit" class="btn btn-gray" style="font-size:0.85rem; margin-top:0.35rem;">Save requirements</button>
-    </form>
+    <details class="lw-fold" style="margin-top:0.65rem;">
+      <summary>Requirements <span class="lw-fold-hint">policy flags</span></summary>
+      <div class="lw-fold-body">
+      <form method="post" action="{% url 'post_approval_collateral_flags' loan_request.id %}">
+        {% csrf_token %}
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="require_collateral_restriction" value="1"
+                 {% if collateral_legal.require_restriction %}checked{% endif %}
+                 {% if closing_locks.require_collateral_restriction %}disabled{% endif %}>
+          Collateral Restriction
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="collateral_held_via_poa" value="1"
+                 {% if collateral_legal.via_poa %}checked{% endif %}>
+          Collateral via Power of Attorney
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="require_agreement_signatures" value="1"
+                 {% if agreement_signing.required %}checked{% endif %}
+                 {% if closing_locks.require_agreement_signatures %}disabled{% endif %}>
+          Digital agreement signatures
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="require_title_search" value="1"
+                 {% if collateral_legal.require_title_search %}checked{% endif %}
+                 {% if closing_locks.require_title_search %}disabled{% endif %}>
+          Title / ownership search
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="require_mortgage_registration" value="1"
+                 {% if collateral_legal.require_mortgage_registration %}checked{% endif %}
+                 {% if closing_locks.require_mortgage_registration %}disabled{% endif %}>
+          Mortgage / restriction registration
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="require_notary_stamp" value="1"
+                 {% if collateral_legal.require_notary_stamp %}checked{% endif %}
+                 {% if closing_locks.require_notary_stamp %}disabled{% endif %}>
+          Notary / stamp-duty
+        </label>
+        <label class="help" style="display:block; margin:0.25rem 0;">
+          <input type="checkbox" name="own_contribution_required" value="1"
+                 {% if own_contribution_required %}checked{% endif %}
+                 {% if closing_locks.own_contribution_required %}disabled{% endif %}>
+          Own contribution / equity
+        </label>
+        <p style="margin:0.45rem 0 0;"><button type="submit" class="btn btn-gray btn-sm">Save requirements</button></p>
+      </form>
+      </div>
+    </details>
     {% endif %}
 
+    <div class="legal-grid" style="margin-top:0.65rem;">
+      <div class="legal-card" id="restriction-card">
+        <h3>Collateral Restriction</h3>
+        <p>
+          {% if collateral_legal.restriction_ok %}
+            <span class="lw-badge lw-ok">{% if collateral_legal.require_restriction %}Verified{% else %}Not required{% endif %}</span>
+          {% else %}
+            <span class="lw-badge lw-bad">Required — not verified</span>
+          {% endif %}
+        </p>
+        {% if can_manage_conditions and collateral_legal.require_restriction and loan_request.disbursement_status != 'disbursed' %}
+        <details class="lw-fold"{% if not collateral_legal.restriction_docs %} open{% endif %}>
+          <summary>Upload restriction</summary>
+          <div class="lw-fold-body">
+          <form method="post" action="{% url 'post_approval_collateral_legal_upload' loan_request.id %}"
+                enctype="multipart/form-data" class="legal-form">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="collateral_restriction">
+            <label>Restriction / title ref.</label>
+            <input type="text" name="reference_number" class="form-control" required placeholder="e.g. LR-MK-2026-441">
+            <label>Issuing office</label>
+            <input type="text" name="issuing_office" class="form-control" required placeholder="Land Administration">
+            <label>Plot / parcel</label>
+            <input type="text" name="parcel_reference" class="form-control">
+            <label>Location</label>
+            <input type="text" name="property_location" class="form-control">
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <div style="flex:1; min-width:8rem;">
+                <label>Issue date</label>
+                <input type="date" name="issue_date" class="form-control">
+              </div>
+              <div style="flex:1; min-width:8rem;">
+                <label>Expiry</label>
+                <input type="date" name="expiry_date" class="form-control">
+              </div>
+            </div>
+            <label>Scan / photo</label>
+            <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+            <label>Notes</label>
+            <input type="text" name="notes" class="form-control">
+            <p style="margin:0.45rem 0 0;"><button type="submit" class="btn btn-green btn-sm">Upload restriction</button></p>
+          </form>
+          </div>
+        </details>
+        {% endif %}
+        {% for d in collateral_legal.restriction_docs %}
+        <div class="doc-row">
+          <strong>{{ d.reference_number|default:"No ref." }}</strong>
+          {% if d.status == 'verified' %}<span class="lw-badge lw-ok">Verified</span>
+          {% elif d.status == 'rejected' %}<span class="lw-badge lw-bad">Rejected</span>
+          {% else %}<span class="lw-badge lw-warn">Pending</span>{% endif %}
+          <span class="doc-meta">
+            {{ d.issuing_office|default:"—" }}
+            {% if d.file %} · <a href="{{ d.file.url }}" target="_blank" rel="noopener">Open</a>{% endif %}
+          </span>
+          {% if can_manage_conditions and d.status != 'verified' %}
+          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.3rem;">
+            {% csrf_token %}
+            <input type="hidden" name="approve" value="1">
+            <input type="text" name="note" class="form-control" placeholder="Note (optional)">
+            <button type="submit" class="btn btn-green btn-sm" style="margin-top:0.25rem;">Verify</button>
+          </form>
+          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.25rem;">
+            {% csrf_token %}
+            <input type="hidden" name="approve" value="0">
+            <input type="text" name="note" class="form-control" required minlength="5" placeholder="Reject reason">
+            <button type="submit" class="btn btn-gray btn-sm" style="margin-top:0.25rem;">Reject</button>
+          </form>
+          {% endif %}
+        </div>
+        {% empty %}
+        {% if collateral_legal.require_restriction %}
+        <p class="help">No restriction paper yet.</p>
+        {% endif %}
+        {% endfor %}
+      </div>
+
+      <div class="legal-card" id="poa-card">
+        <h3>Power of Attorney</h3>
+        <p>
+          {% if not collateral_legal.via_poa %}
+            <span class="lw-badge lw-muted">Not used</span>
+          {% elif collateral_legal.poa_ok %}
+            <span class="lw-badge lw-ok">Verified</span>
+          {% else %}
+            <span class="lw-badge lw-bad">Required — not verified</span>
+          {% endif %}
+        </p>
+        {% if can_manage_conditions and collateral_legal.via_poa and loan_request.disbursement_status != 'disbursed' %}
+        <details class="lw-fold"{% if not collateral_legal.poa_docs %} open{% endif %}>
+          <summary>Upload POA</summary>
+          <div class="lw-fold-body">
+          <form method="post" action="{% url 'post_approval_collateral_legal_upload' loan_request.id %}"
+                enctype="multipart/form-data" class="legal-form">
+            {% csrf_token %}
+            <input type="hidden" name="kind" value="power_of_attorney">
+            <label>Deed / notary ref.</label>
+            <input type="text" name="reference_number" class="form-control" required>
+            <label>Notary / office</label>
+            <input type="text" name="issuing_office" class="form-control">
+            <label>Grantor (owner)</label>
+            <input type="text" name="grantor_name" class="form-control" required>
+            <label>Attorney-in-fact</label>
+            <input type="text" name="attorney_name" class="form-control" required value="{{ loan_request.applicant_name }}">
+            <label>Property / parcel</label>
+            <input type="text" name="parcel_reference" class="form-control">
+            <label>Location</label>
+            <input type="text" name="property_location" class="form-control">
+            <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+              <div style="flex:1; min-width:8rem;">
+                <label>Issue date</label>
+                <input type="date" name="issue_date" class="form-control">
+              </div>
+              <div style="flex:1; min-width:8rem;">
+                <label>Expiry</label>
+                <input type="date" name="expiry_date" class="form-control">
+              </div>
+            </div>
+            <label>Scan / photo</label>
+            <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+            <label>Notes</label>
+            <input type="text" name="notes" class="form-control">
+            <p style="margin:0.45rem 0 0;"><button type="submit" class="btn btn-green btn-sm">Upload POA</button></p>
+          </form>
+          </div>
+        </details>
+        {% endif %}
+        {% for d in collateral_legal.poa_docs %}
+        <div class="doc-row">
+          <strong>{{ d.grantor_name|default:d.reference_number|default:"POA" }}</strong>
+          {% if d.attorney_name %} → {{ d.attorney_name }}{% endif %}
+          {% if d.status == 'verified' %}<span class="lw-badge lw-ok">Verified</span>
+          {% elif d.status == 'rejected' %}<span class="lw-badge lw-bad">Rejected</span>
+          {% else %}<span class="lw-badge lw-warn">Pending</span>{% endif %}
+          <span class="doc-meta">
+            {{ d.reference_number|default:"—" }}
+            {% if d.file %} · <a href="{{ d.file.url }}" target="_blank" rel="noopener">Open</a>{% endif %}
+          </span>
+          {% if can_manage_conditions and d.status != 'verified' %}
+          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.3rem;">
+            {% csrf_token %}
+            <input type="hidden" name="approve" value="1">
+            <input type="text" name="note" class="form-control" placeholder="Note (optional)">
+            <button type="submit" class="btn btn-green btn-sm" style="margin-top:0.25rem;">Verify</button>
+          </form>
+          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.25rem;">
+            {% csrf_token %}
+            <input type="hidden" name="approve" value="0">
+            <input type="text" name="note" class="form-control" required minlength="5" placeholder="Reject reason">
+            <button type="submit" class="btn btn-gray btn-sm" style="margin-top:0.25rem;">Reject</button>
+          </form>
+          {% endif %}
+        </div>
+        {% empty %}
+        {% if collateral_legal.via_poa %}
+        <p class="help">No POA deed yet.</p>
+        {% endif %}
+        {% endfor %}
+      </div>
+    </div>
+
     {% if can_manage_conditions and loan_request.disbursement_status != 'disbursed' %}
-    <div class="legal-card" style="margin-top:0.85rem;">
-      <h3>Additional legal papers</h3>
+    <details class="lw-fold" style="margin-top:0.65rem;">
+      <summary>Additional legal papers <span class="lw-fold-hint">title, mortgage, notary</span></summary>
+      <div class="lw-fold-body">
       <form method="post" action="{% url 'post_approval_collateral_legal_upload' loan_request.id %}"
             enctype="multipart/form-data" class="legal-form">
         {% csrf_token %}
@@ -238,192 +359,22 @@
         <label>Issuing office</label>
         <input type="text" name="issuing_office" class="form-control" required>
         <label>Scan / photo</label>
-        <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
-        <p><button type="submit" class="btn btn-green" style="font-size:0.85rem;">Upload</button></p>
+        <input type="file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png" required>
+        <p style="margin:0.45rem 0 0;"><button type="submit" class="btn btn-green btn-sm">Upload</button></p>
       </form>
-    </div>
+      </div>
+    </details>
     {% endif %}
 
-    <div class="legal-grid" style="margin-top:0.85rem;">
-      <div class="legal-card" id="restriction-card">
-        <h3>Collateral Restriction</h3>
-        <p class="help" style="margin-top:0;">
-          Land / municipality paper that restricts sale or transfer of the pledged property
-          until DECSI releases it.
-        </p>
-        <p>
-          {% if collateral_legal.restriction_ok %}
-            <span class="pa-badge pa-ok">{% if collateral_legal.require_restriction %}Verified{% else %}Not required{% endif %}</span>
-          {% else %}
-            <span class="pa-badge pa-bad">Required — not verified</span>
-          {% endif %}
-        </p>
-        {% if can_manage_conditions and collateral_legal.require_restriction and loan_request.disbursement_status != 'disbursed' %}
-        <form method="post" action="{% url 'post_approval_collateral_legal_upload' loan_request.id %}"
-              enctype="multipart/form-data" class="legal-form">
-          {% csrf_token %}
-          <input type="hidden" name="kind" value="collateral_restriction">
-          <label>Restriction / title ref. <span style="color:#c62828;">*</span></label>
-          <input type="text" name="reference_number" class="form-control" required placeholder="e.g. LR-MK-2026-441">
-          <label>Issuing office <span style="color:#c62828;">*</span></label>
-          <input type="text" name="issuing_office" class="form-control" required placeholder="Land Administration / Municipality">
-          <label>Plot / parcel / kebele</label>
-          <input type="text" name="parcel_reference" class="form-control" placeholder="Parcel or title plot no.">
-          <label>Property location</label>
-          <input type="text" name="property_location" class="form-control" placeholder="Woreda / kebele / site">
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <div style="flex:1; min-width:8rem;">
-              <label>Issue date</label>
-              <input type="date" name="issue_date" class="form-control">
-            </div>
-            <div style="flex:1; min-width:8rem;">
-              <label>Expiry (if any)</label>
-              <input type="date" name="expiry_date" class="form-control">
-            </div>
-          </div>
-          <label>Scan / photo (PDF, JPG, PNG) <span style="color:#c62828;">*</span></label>
-          <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
-          <label>Notes</label>
-          <input type="text" name="notes" class="form-control" placeholder="Optional">
-          <p><button type="submit" class="btn btn-green" style="font-size:0.85rem;">Upload restriction</button></p>
-        </form>
-        {% endif %}
-        {% for d in collateral_legal.restriction_docs %}
-        <div class="doc-row">
-          <strong>{{ d.reference_number|default:"No ref." }}</strong>
-          {% if d.status == 'verified' %}<span class="pa-badge pa-ok">Verified</span>
-          {% elif d.status == 'rejected' %}<span class="pa-badge pa-bad">Rejected</span>
-          {% else %}<span class="pa-badge">Pending verify</span>{% endif %}
-          <br>
-          <small>
-            {{ d.issuing_office|default:"—" }}
-            {% if d.parcel_reference %} · parcel {{ d.parcel_reference }}{% endif %}
-            {% if d.property_location %} · {{ d.property_location }}{% endif %}
-            {% if d.issue_date %} · {{ d.issue_date|date:"Y-m-d" }}{% endif %}
-            {% if d.file %} · <a href="{{ d.file.url }}" target="_blank" rel="noopener">Open file</a>{% endif %}
-          </small>
-          {% if d.verification_note %}<br><small><em>{{ d.verification_note }}</em></small>{% endif %}
-          {% if can_manage_conditions and d.status != 'verified' %}
-          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.35rem;">
-            {% csrf_token %}
-            <input type="hidden" name="approve" value="1">
-            <input type="text" name="note" class="form-control" placeholder="Verification note (optional)" style="max-width:16rem; display:inline-block;">
-            <button type="submit" class="btn btn-green" style="font-size:0.8rem;">Verify</button>
-          </form>
-          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.25rem;">
-            {% csrf_token %}
-            <input type="hidden" name="approve" value="0">
-            <input type="text" name="note" class="form-control" required minlength="5" placeholder="Reason for rejection" style="max-width:16rem; display:inline-block;">
-            <button type="submit" class="btn btn-gray" style="font-size:0.8rem;">Reject</button>
-          </form>
-          {% endif %}
-        </div>
-        {% empty %}
-        {% if collateral_legal.require_restriction %}
-        <p class="help">No restriction paper uploaded yet.</p>
-        {% endif %}
-        {% endfor %}
-      </div>
-
-      <div class="legal-card" id="poa-card">
-        <h3>Loan Collateral Power of Attorney</h3>
-        <p class="help" style="margin-top:0;">
-          Needed when the owner of the collateral is not the borrower, or when the pledge
-          is executed through an attorney-in-fact.
-        </p>
-        <p>
-          {% if not collateral_legal.via_poa %}
-            <span class="pa-badge pa-muted">Not used on this loan</span>
-          {% elif collateral_legal.poa_ok %}
-            <span class="pa-badge pa-ok">Verified</span>
-          {% else %}
-            <span class="pa-badge pa-bad">Required — not verified</span>
-          {% endif %}
-        </p>
-        {% if can_manage_conditions and collateral_legal.via_poa and loan_request.disbursement_status != 'disbursed' %}
-        <form method="post" action="{% url 'post_approval_collateral_legal_upload' loan_request.id %}"
-              enctype="multipart/form-data" class="legal-form">
-          {% csrf_token %}
-          <input type="hidden" name="kind" value="power_of_attorney">
-          <label>Deed / notary ref. <span style="color:#c62828;">*</span></label>
-          <input type="text" name="reference_number" class="form-control" required placeholder="e.g. POA-2026-12">
-          <label>Notary / issuing office</label>
-          <input type="text" name="issuing_office" class="form-control" placeholder="Notary Public — Mekelle">
-          <label>Grantor (owner) <span style="color:#c62828;">*</span></label>
-          <input type="text" name="grantor_name" class="form-control" required placeholder="Collateral owner">
-          <label>Attorney-in-fact <span style="color:#c62828;">*</span></label>
-          <input type="text" name="attorney_name" class="form-control" required value="{{ loan_request.applicant_name }}">
-          <label>Property / parcel</label>
-          <input type="text" name="parcel_reference" class="form-control" placeholder="Optional plot / deed">
-          <label>Location</label>
-          <input type="text" name="property_location" class="form-control">
-          <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
-            <div style="flex:1; min-width:8rem;">
-              <label>Issue date</label>
-              <input type="date" name="issue_date" class="form-control">
-            </div>
-            <div style="flex:1; min-width:8rem;">
-              <label>Expiry</label>
-              <input type="date" name="expiry_date" class="form-control">
-            </div>
-          </div>
-          <label>Scan / photo (PDF, JPG, PNG) <span style="color:#c62828;">*</span></label>
-          <input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required>
-          <label>Notes</label>
-          <input type="text" name="notes" class="form-control">
-          <p><button type="submit" class="btn btn-green" style="font-size:0.85rem;">Upload POA</button></p>
-        </form>
-        {% endif %}
-        {% for d in collateral_legal.poa_docs %}
-        <div class="doc-row">
-          <strong>{{ d.grantor_name|default:d.reference_number|default:"POA" }}</strong>
-          {% if d.attorney_name %} → {{ d.attorney_name }}{% endif %}
-          {% if d.status == 'verified' %}<span class="pa-badge pa-ok">Verified</span>
-          {% elif d.status == 'rejected' %}<span class="pa-badge pa-bad">Rejected</span>
-          {% else %}<span class="pa-badge">Pending verify</span>{% endif %}
-          <br>
-          <small>
-            {{ d.reference_number|default:"—" }}
-            {% if d.issuing_office %} · {{ d.issuing_office }}{% endif %}
-            {% if d.file %} · <a href="{{ d.file.url }}" target="_blank" rel="noopener">Open deed</a>{% endif %}
-          </small>
-          {% if d.verification_note %}<br><small><em>{{ d.verification_note }}</em></small>{% endif %}
-          {% if can_manage_conditions and d.status != 'verified' %}
-          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.35rem;">
-            {% csrf_token %}
-            <input type="hidden" name="approve" value="1">
-            <input type="text" name="note" class="form-control" placeholder="Verification note (optional)" style="max-width:16rem; display:inline-block;">
-            <button type="submit" class="btn btn-green" style="font-size:0.8rem;">Verify</button>
-          </form>
-          <form method="post" action="{% url 'post_approval_collateral_legal_verify' loan_request.id d.id %}" style="margin-top:0.25rem;">
-            {% csrf_token %}
-            <input type="hidden" name="approve" value="0">
-            <input type="text" name="note" class="form-control" required minlength="5" placeholder="Reason for rejection" style="max-width:16rem; display:inline-block;">
-            <button type="submit" class="btn btn-gray" style="font-size:0.8rem;">Reject</button>
-          </form>
-          {% endif %}
-        </div>
-        {% empty %}
-        {% if collateral_legal.via_poa %}
-        <p class="help">No POA deed uploaded yet.</p>
-        {% endif %}
-        {% endfor %}
-      </div>
-    </div>
-
-    <div class="legal-card" id="agreement-card" style="margin-top:0.85rem;">
-      <h3 style="margin-top:0;">Loan agreement — digital signatures</h3>
-      <p class="help" style="margin-top:0;">
-        Generate the agreement from approved terms. Each signer draws on the pad, types their name,
-        and (for borrower / guarantor) records an ID number. The mark is bound to a SHA-256 hash of the text.
-      </p>
+    <div class="legal-card" id="agreement-card" style="margin-top:0.65rem;">
+      <h3>Loan agreement</h3>
       <p>
         {% if not agreement_signing.required %}
-          <span class="pa-badge pa-muted">Not required</span>
+          <span class="lw-badge lw-muted">Not required</span>
         {% elif agreement_signing.ok %}
-          <span class="pa-badge pa-ok">Fully signed</span>
+          <span class="lw-badge lw-ok">Fully signed</span>
         {% else %}
-          <span class="pa-badge pa-bad">Required — not complete</span>
+          <span class="lw-badge lw-bad">Required — not complete</span>
         {% endif %}
       </p>
       {% if agreement_signing.slots %}
@@ -444,66 +395,53 @@
       </div>
       {% endif %}
       {% if agreement_signing.latest_loan %}
-      <p class="help" style="margin:0.4rem 0;">
-        {{ agreement_signing.latest_loan.title }}
-        · {{ agreement_signing.latest_loan.get_status_display }}
-        · hash <code>{{ agreement_signing.latest_loan.content_hash|slice:":16" }}…</code>
+      <p class="help" style="margin:0.35rem 0;">
+        {{ agreement_signing.latest_loan.get_status_display }}
+        · <code>{{ agreement_signing.latest_loan.content_hash|slice:":12" }}…</code>
       </p>
-      <p style="display:flex; flex-wrap:wrap; gap:0.4rem;">
+      <div class="lw-actions-bar" style="margin:0.35rem 0;">
         {% if can_manage_conditions and agreement_signing.latest_loan.status != 'fully_signed' %}
-        <a class="btn btn-green" href="{% url 'post_approval_agreement_sign' loan_request.id agreement_signing.latest_loan.id %}">
-          Open signature pad
-        </a>
+        <a class="btn btn-green btn-sm" href="{% url 'post_approval_agreement_sign' loan_request.id agreement_signing.latest_loan.id %}">Signature pad</a>
         {% endif %}
-        <a class="btn btn-gray" href="{% url 'post_approval_agreement_print' loan_request.id agreement_signing.latest_loan.id %}">Print / view</a>
-        <a class="btn btn-gray" href="{% url 'post_approval_agreement_pdf' loan_request.id agreement_signing.latest_loan.id %}">Download PDF</a>
-      </p>
+        <a class="btn btn-gray btn-sm" href="{% url 'post_approval_agreement_print' loan_request.id agreement_signing.latest_loan.id %}">Print</a>
+        <a class="btn btn-gray btn-sm" href="{% url 'post_approval_agreement_pdf' loan_request.id agreement_signing.latest_loan.id %}">PDF</a>
+      </div>
       {% endif %}
       {% if can_manage_conditions and loan_request.disbursement_status != 'disbursed' %}
-      <form method="post" action="{% url 'post_approval_agreement_generate' loan_request.id %}" style="margin-top:0.5rem;">
+      <form method="post" action="{% url 'post_approval_agreement_generate' loan_request.id %}" style="margin-top:0.4rem;">
         {% csrf_token %}
-        <label style="margin-right:1rem;">
-          <input type="checkbox" name="require_guarantor" value="1">
-          Also require guarantor
-        </label>
-        <label style="margin-right:1rem;">
-          <input type="checkbox" name="require_branch_manager" value="1">
-          Also require branch manager
-        </label>
-        <button type="submit" class="btn btn-gray" style="font-size:0.85rem;">
-          {% if agreement_signing.latest_loan %}Regenerate agreement{% else %}Generate loan agreement{% endif %}
+        <label class="help" style="margin-right:0.75rem;"><input type="checkbox" name="require_guarantor" value="1"> Guarantor</label>
+        <label class="help" style="margin-right:0.75rem;"><input type="checkbox" name="require_branch_manager" value="1"> Branch manager</label>
+        <button type="submit" class="btn btn-gray btn-sm">
+          {% if agreement_signing.latest_loan %}Regenerate{% else %}Generate agreement{% endif %}
         </button>
       </form>
-      <p class="help">Regenerating voids prior signatures so they bind to the new text (including any restriction / POA refs now on file).</p>
       {% endif %}
     </div>
-  </div>
+    </div>
+  </details>
 
-  <div class="pa-panel">
-    <h2 style="margin-top:0; font-size:1.15rem;">2. Repayment schedule</h2>
-    <p>
-      Amount <strong>{{ readiness.schedule.amount|floatformat:2 }}</strong>
-      · {{ readiness.schedule.term_months }} months
-      · {{ readiness.schedule.rate_pct }}%
-      · {{ readiness.schedule.row_count }} instalments
+  <details class="lw-fold" id="pa-schedule"{% if not readiness.schedule.confirmed %} open{% endif %}>
+    <summary>Repayment schedule <span class="lw-fold-hint">{% if readiness.schedule.confirmed %}confirmed{% else %}{{ readiness.schedule.row_count }} rows{% endif %}</span></summary>
+    <div class="lw-fold-body">
+    <p style="margin:0 0 0.45rem;">
+      {{ readiness.schedule.amount|floatformat:2 }} · {{ readiness.schedule.term_months }} mo · {{ readiness.schedule.rate_pct }}%
       {% if readiness.schedule.has_full_schedule %}
-        · Principal sum {{ readiness.schedule.principal_sum|floatformat:2 }}
         {% if readiness.schedule.amount_matches %}
-          <span class="pa-badge pa-ok">Matches final amount</span>
+          <span class="lw-badge lw-ok">Matches amount</span>
         {% else %}
-          <span class="pa-badge pa-bad">Does not match</span>
+          <span class="lw-badge lw-bad">Does not match</span>
         {% endif %}
       {% endif %}
+      {% if readiness.schedule.confirmed %}<span class="lw-badge lw-ok">Confirmed</span>{% endif %}
     </p>
-    {% if readiness.schedule.confirmed %}
-    <p><span class="pa-badge pa-ok">Confirmed</span>
-      {% if loan_request.schedule_confirmed_at %} {{ loan_request.schedule_confirmed_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
-      {% if loan_request.schedule_confirmed_by %} by {{ loan_request.schedule_confirmed_by.username }}{% endif %}
-    </p>
-    {% endif %}
     {% if readiness.schedule.entries %}
-    <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
-      <tr><th>#</th><th>Date</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>
+    <div class="table-container">
+    <table class="doc-check">
+      <thead>
+        <tr><th>#</th><th>Date</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>
+      </thead>
+      <tbody>
       {% for row in readiness.schedule.entries %}
       <tr>
         <td>{{ row.period_number }}</td>
@@ -514,85 +452,80 @@
         <td>{{ row.balance_after|floatformat:2 }}</td>
       </tr>
       {% endfor %}
+      </tbody>
     </table>
-    {% if readiness.schedule.row_count > 6 %}<p class="help">Showing first 6 of {{ readiness.schedule.row_count }} periods.</p>{% endif %}
+    </div>
+    {% if readiness.schedule.row_count > 6 %}<p class="help">First 6 of {{ readiness.schedule.row_count }} periods.</p>{% endif %}
     {% endif %}
     {% if can_confirm_schedule and loan_request.disbursement_status != 'disbursed' %}
-    <p style="margin-top:0.75rem; display:flex; flex-wrap:wrap; gap:0.4rem;">
+    <div class="lw-actions-bar" style="margin-top:0.55rem;">
       <form method="post" action="{% url 'post_approval_regen_schedule' loan_request.id %}">{% csrf_token %}
-        <button type="submit" class="btn btn-gray">Regenerate from final terms</button>
+        <button type="submit" class="btn btn-gray btn-sm">Regenerate</button>
       </form>
       {% if not readiness.schedule.confirmed %}
       <form method="post" action="{% url 'post_approval_confirm_schedule' loan_request.id %}">{% csrf_token %}
-        <button type="submit" class="btn btn-green">Confirm schedule</button>
+        <button type="submit" class="btn btn-green btn-sm">Confirm schedule</button>
       </form>
       {% endif %}
-    </p>
+    </div>
     {% endif %}
-  </div>
+    </div>
+  </details>
 
-  <div class="pa-panel" style="border-color:#064420;">
-    <h2 style="margin-top:0; font-size:1.15rem;">3. Disbursement</h2>
+  <details class="lw-fold" id="pa-disburse"{% if readiness.ok or loan_request.disbursement_status == 'ready_for_disbursement' or loan_request.disbursement_status == 'disbursed' %} open{% endif %}>
+    <summary>Disbursement <span class="lw-fold-hint">{{ loan_request.get_disbursement_status_display|default:"pending" }}</span></summary>
+    <div class="lw-fold-body">
     {% if own_contribution_required %}
     <p>
       Own contribution:
       {% if loan_request.own_contribution_verified_at %}
-        <span class="pa-badge pa-ok">Verified {{ loan_request.own_contribution_verified_at|date:"SHORT_DATETIME_FORMAT" }}</span>
-        {% if loan_request.own_contribution_amount %} · {{ loan_request.own_contribution_amount|floatformat:2 }}{% endif %}
+        <span class="lw-badge lw-ok">Verified</span>
+        {% if loan_request.own_contribution_amount %} {{ loan_request.own_contribution_amount|floatformat:2 }}{% endif %}
       {% else %}
-        <span class="pa-badge pa-bad">Required — not verified</span>
+        <span class="lw-badge lw-bad">Not verified</span>
       {% endif %}
     </p>
     {% if can_manage_conditions and not loan_request.own_contribution_verified_at %}
     <form method="post" action="{% url 'post_approval_verify_equity' loan_request.id %}">
       {% csrf_token %}
       <label>Amount (optional)</label>
-      <input type="number" step="0.01" name="own_contribution_amount" class="form-control" style="max-width:12rem;">
+      <input type="number" step="0.01" name="own_contribution_amount" class="form-control">
       <label>Evidence note</label>
       <input type="text" name="own_contribution_note" class="form-control" placeholder="Receipt / date / source">
-      <p><button type="submit" class="btn btn-green" style="font-size:0.85rem;">Verify own contribution</button></p>
+      <p><button type="submit" class="btn btn-green btn-sm">Verify own contribution</button></p>
     </form>
     {% endif %}
     {% endif %}
     {% if tranches %}
-    <p><strong>Tranches</strong></p>
-    <ul>
+    <p style="margin:0 0 0.35rem;"><strong>Tranches</strong></p>
+    <ul style="margin:0 0 0.65rem 1.1rem;">
       {% for t in tranches %}
       <li>T{{ t.sequence }} · {{ t.amount|floatformat:2 }} · {{ t.get_status_display }}{% if t.note %} — {{ t.note }}{% endif %}</li>
       {% endfor %}
     </ul>
     {% endif %}
     {% if can_manage_conditions and loan_request.disbursement_status != 'disbursed' and tranches_enabled %}
-    <form method="post" action="{% url 'post_approval_add_tranche' loan_request.id %}" style="margin-bottom:0.75rem;">
+    <form method="post" action="{% url 'post_approval_add_tranche' loan_request.id %}" style="margin-bottom:0.65rem;">
       {% csrf_token %}
       <label>Add tranche amount</label>
-      <input type="number" step="0.01" name="amount" required class="form-control" style="max-width:12rem;">
+      <input type="number" step="0.01" name="amount" required class="form-control">
       <label>Note</label>
-      <input type="text" name="note" class="form-control" placeholder="e.g. civil works draw">
-      <p><button type="submit" class="btn btn-gray" style="font-size:0.85rem;">Add tranche</button></p>
+      <input type="text" name="note" class="form-control">
+      <p><button type="submit" class="btn btn-gray btn-sm">Add tranche</button></p>
     </form>
     {% endif %}
     {% if loan_request.disbursement_status == 'disbursed' %}
-    <p><span class="pa-badge pa-ok">Disbursed</span>
+    <p><span class="lw-badge lw-ok">Disbursed</span>
       {{ loan_request.disbursed_at|date:"SHORT_DATETIME_FORMAT" }}
       {% if loan_request.disbursed_by %} by {{ loan_request.disbursed_by.username }}{% endif %}
     </p>
     {% if loan_request.cbs_booking_ref %}
-    <p class="help">
-      CBS {{ loan_request.get_cbs_booking_status_display|default:loan_request.cbs_booking_status }}
-      · ref <code>{{ loan_request.cbs_booking_ref }}</code>
-      {% if loan_request.cbs_loan_account %} · account <code>{{ loan_request.cbs_loan_account }}</code>{% endif %}
-      {% if loan_request.cbs_outstanding_at_booking is not None %}
-      · customer outstanding at booking {{ loan_request.cbs_outstanding_at_booking|floatformat:2 }} ETB
-      {% endif %}
-    </p>
+    <p class="help">CBS {{ loan_request.get_cbs_booking_status_display|default:loan_request.cbs_booking_status }} · <code>{{ loan_request.cbs_booking_ref }}</code></p>
     {% endif %}
     {% elif loan_request.disbursement_status == 'ready_for_disbursement' or loan_request.disbursement_status == 'partially_disbursed' %}
-    <p><span class="pa-badge pa-ok">Ready for disbursement</span>
-      {% if loan_request.ready_for_disbursement_at %} since {{ loan_request.ready_for_disbursement_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
-    </p>
+    <p><span class="lw-badge lw-ok">Ready for disbursement</span></p>
     {% if loan_request.finance_disbursement_approval %}
-    <p><span class="pa-badge pa-ok">Finance disbursement approved</span></p>
+    <p><span class="lw-badge lw-ok">Finance approved</span></p>
     {% elif can_approve_finance_disbursement %}
     <form method="post" action="{% url 'update_finance_manager_approval' loan_request.id %}">
       {% csrf_token %}
@@ -600,27 +533,27 @@
       <p><button type="submit" class="btn btn-green">Approve disbursement (Finance)</button></p>
     </form>
     {% else %}
-    <p class="help">Waiting for Finance department to approve disbursement.</p>
+    <p class="help">Waiting for Finance.</p>
     {% endif %}
     {% if can_mark_disbursed %}
     {% if not loan_request.customer_number %}
-    <p class="help" style="color:#c0392b;">Set a core-banking <strong>customer number</strong> on the loan (Sheet 1) before confirming CBS disbursement.</p>
+    <p class="help" style="color:#c0392b;">Set a customer number on Sheet 1 before CBS confirm.</p>
     {% endif %}
     <form method="post" action="{% url 'post_approval_mark_disbursed' loan_request.id %}">
       {% csrf_token %}
-      <label>Booking / CBS note (optional)</label><br>
-      <textarea name="disbursement_notes" rows="2" style="width:100%; max-width:480px;"></textarea>
+      <label>CBS note (optional)</label>
+      <textarea name="disbursement_notes" rows="2" class="form-control"></textarea>
       <p><button type="submit" class="btn btn-green" onclick="return confirm('Book in CBS (or mock) and mark this loan as disbursed?');"{% if not loan_request.customer_number %} disabled{% endif %}>Confirm disbursement (CBS)</button></p>
     </form>
     {% elif loan_request.finance_disbursement_approval %}
-    <p class="help">Assigned loan officer confirms disbursement once funds are released (CBS booking runs on confirm).</p>
+    <p class="help">Assigned officer confirms once funds are released.</p>
     {% endif %}
     {% else %}
     {% if can_mark_ready %}
     <form method="post" action="{% url 'post_approval_mark_ready' loan_request.id %}">
       {% csrf_token %}
-      <label>Notes for disbursement desk (optional)</label><br>
-      <textarea name="disbursement_notes" rows="2" style="width:100%; max-width:480px;"></textarea>
+      <label>Notes (optional)</label>
+      <textarea name="disbursement_notes" rows="2" class="form-control"></textarea>
       <p><button type="submit" class="btn btn-green" {% if not readiness.ok %}disabled{% endif %}>Mark ready for disbursement</button></p>
     </form>
     {% if not readiness.ok %}
@@ -631,6 +564,7 @@
     {% if loan_request.disbursement_notes %}
     <p class="help"><strong>Notes:</strong> {{ loan_request.disbursement_notes|linebreaksbr }}</p>
     {% endif %}
-  </div>
+    </div>
+  </details>
 </div>
 {% endblock %}

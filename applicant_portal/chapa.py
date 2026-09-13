@@ -7,11 +7,13 @@ Docs: https://developer.chapa.co/docs
 
 from __future__ import annotations
 
+import ipaddress
 import logging
 import re
 import uuid
 from decimal import Decimal
 from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
@@ -78,21 +80,61 @@ def payment_return_url(application, tx_ref: str, *, request=None) -> str:
     return f'{checkout_base_url(request)}{path}?tx_ref={tx_ref}'
 
 
+def _webhook_path() -> str:
+    return reverse('applicant_portal:chapa_webhook')
+
+
+def _explicit_callback_url() -> str:
+    """CHAPA_CALLBACK_URL may be a full webhook URL or an HTTPS origin."""
+    raw = (getattr(settings, 'CHAPA_CALLBACK_URL', '') or '').strip()
+    if not raw:
+        return ''
+    path = _webhook_path()
+    parsed = urlparse(raw)
+    if parsed.scheme and parsed.netloc:
+        if parsed.path.rstrip('/').endswith('payments/chapa/webhook'):
+            return raw if raw.endswith('/') else f'{raw}/'
+        return f'{raw.rstrip("/")}{path}'
+    return f'{raw.rstrip("/")}{path}'
+
+
 def payment_callback_url(*, request=None) -> str:
-    path = reverse('applicant_portal:chapa_webhook')
+    """Webhook Chapa POSTs to.
+
+    Browser origin is the wrong host for this: live Chapa must reach the
+    server from the internet. Prefer CHAPA_CALLBACK_URL, then public SITE_URL,
+    then the request origin (which may be localhost on-prem).
+    """
+    path = _webhook_path()
+    explicit = _explicit_callback_url()
+    if explicit:
+        return explicit
+    site_cb = f'{_site_url()}{path}'
+    if callback_url_is_public_https(site_cb):
+        return site_cb
     return f'{checkout_base_url(request)}{path}'
 
 
-def callback_url_is_public_https(url: str) -> bool:
-    """Live Chapa requires a publicly reachable HTTPS callback (not localhost)."""
-    from urllib.parse import urlparse
+def public_payment_callback_url(*, request=None) -> str:
+    """Callback to send to Chapa, or empty when it is not publicly reachable."""
+    url = payment_callback_url(request=request)
+    return url if callback_url_is_public_https(url) else ''
 
+
+def callback_url_is_public_https(url: str) -> bool:
+    """True when Chapa's cloud can POST this HTTPS URL (not localhost / LAN)."""
     parsed = urlparse((url or '').strip())
     if parsed.scheme != 'https':
         return False
     host = (parsed.hostname or '').lower()
     if not host or host in ('localhost', '127.0.0.1', '::1') or host.endswith('.local'):
         return False
+    try:
+        ip = ipaddress.ip_address(host)
+        if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
+            return False
+    except ValueError:
+        pass
     return True
 
 
@@ -142,7 +184,7 @@ def build_initialize_payload(application, *, tx_ref: str, return_url: str, callb
         phone_digits = '0' + phone_digits[3:]
     elif len(phone_digits) == 9:
         phone_digits = '0' + phone_digits
-    return {
+    payload = {
         'amount': f'{Decimal(amount):.2f}',
         'currency': getattr(settings, 'CHAPA_CURRENCY', 'ETB') or 'ETB',
         'email': _chapa_email(application),
@@ -150,7 +192,6 @@ def build_initialize_payload(application, *, tx_ref: str, return_url: str, callb
         'last_name': last,
         'phone_number': phone_digits[:10],
         'tx_ref': tx_ref,
-        'callback_url': callback_url,
         'return_url': return_url,
         'customization': {
             'title': 'DECSI apply fee',  # 15 chars; Chapa max 16
@@ -161,6 +202,9 @@ def build_initialize_payload(application, *, tx_ref: str, return_url: str, callb
             'hide_receipt': True,
         },
     }
+    if callback_url:
+        payload['callback_url'] = callback_url
+    return payload
 
 
 def initialize_checkout(application, *, request=None) -> Tuple[bool, str, Optional[str]]:
@@ -179,7 +223,7 @@ def initialize_checkout(application, *, request=None) -> Tuple[bool, str, Option
 
     tx_ref = make_tx_ref(application)
     return_url = payment_return_url(application, tx_ref, request=request)
-    callback_url = payment_callback_url(request=request)
+    callback_url = public_payment_callback_url(request=request)
 
     application.chapa_tx_ref = tx_ref
     application.payment_method = 'chapa'
@@ -195,18 +239,13 @@ def initialize_checkout(application, *, request=None) -> Tuple[bool, str, Option
         ])
         return True, 'Mock checkout ready (Chapa not configured).', mock_url
 
-    if not callback_url_is_public_https(callback_url):
-        return False, (
-            'Live Chapa requires a public HTTPS callback URL. '
-            'Set SITE_URL=https://your-domain (or open Digital Apply via HTTPS) '
-            'and ensure /payments/chapa/webhook/ is reachable. '
-            f'Current callback: {callback_url}'
-        ), None
-    if not callback_url_is_public_https(return_url.split('?')[0]):
-        return False, (
-            'Live Chapa return URL must be HTTPS (not localhost). '
-            f'Current return base is not public HTTPS.'
-        ), None
+    if not callback_url:
+        logger.warning(
+            'Live Chapa webhook is not public HTTPS (SITE_URL=%s). '
+            'Initializing without callback_url; payment confirms via verify API. '
+            'Set CHAPA_CALLBACK_URL or SITE_URL to a public HTTPS origin for server-to-server webhooks.',
+            _site_url(),
+        )
 
     payload = build_initialize_payload(
         application,
@@ -263,7 +302,7 @@ def inline_checkout_config(application, *, request=None) -> Optional[dict]:
         application,
         tx_ref=tx_ref,
         return_url=payment_return_url(application, tx_ref, request=request),
-        callback_url=payment_callback_url(request=request),
+        callback_url=public_payment_callback_url(request=request),
     )
     return {
         'publicKey': chapa_public_key(),
@@ -274,7 +313,7 @@ def inline_checkout_config(application, *, request=None) -> Optional[dict]:
         'lastName': payload['last_name'],
         'phoneNumber': payload.get('phone_number') or '',
         'txRef': tx_ref,
-        'callbackUrl': payload['callback_url'],
+        'callbackUrl': payload.get('callback_url') or '',
         'returnUrl': payload['return_url'],
         'checkoutUrl': (application.chapa_checkout_url or '')[:500],
     }

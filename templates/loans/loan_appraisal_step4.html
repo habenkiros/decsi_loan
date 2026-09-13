@@ -4,8 +4,6 @@
 {% include "loans/_appraisal_stepper.html" %}
 
 <style>
-.sheet4-section { background: #f8faf8; border: 1px solid #e0e8e0; border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
-.sheet4-section h3 { margin: 0 0 1rem 0; color: #064420; font-size: 1.1rem; border-bottom: 2px solid #064420; padding-bottom: 0.4rem; }
 .sheet4-es-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.88rem; }
 .sheet4-es-table th, .sheet4-es-table td { border: 1px solid #ddd; padding: 0.5rem 0.45rem; text-align: left; vertical-align: top; }
 .sheet4-es-table th { background: #064420; color: white; font-weight: 600; }
@@ -21,7 +19,6 @@
   {% csrf_token %}
   <div class="appraisal-card">
     <h2>Sheet 4: {{ step_title }}</h2>
-    <p class="meta">Environmental &amp; social checklist (detail per Excel), then risk category, eligibility, reviewers, and notes.</p>
 
     {% if form.errors or es_formset.non_form_errors %}
     <div class="form-errors" style="background:#fee; border:1px solid #c00; padding:0.75rem; margin-bottom:1rem; border-radius:6px;">
@@ -33,8 +30,9 @@
     {{ es_formset.management_form }}
 
     {% for group in es_checklist_groups %}
-    <div class="sheet4-section">
-      <h3>{{ group.section_label }}</h3>
+    <details class="lw-fold">
+      <summary>{{ group.section_label }} <span class="lw-fold-hint">{{ group.forms|length }} items</span></summary>
+      <div class="lw-fold-body">
       <div class="table-container">
         <table class="sheet4-es-table">
           <thead>
@@ -62,16 +60,13 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
     {% endfor %}
 
-    <div class="sheet4-section">
-      <h3>Risk category, eligibility &amp; loan-officer sign-off</h3>
-      <p class="meta" style="margin-top:-0.5rem;margin-bottom:1rem;color:#445;">
-        The <strong>loan officer</strong> screens, checks, and confirms E&amp;S eligibility here.
-        The <strong>credit committee</strong> signs the overall loan decision later on the
-        committee appraisal pack / voting — not on this sheet.
-      </p>
+    <details class="lw-fold">
+      <summary>Risk category, eligibility &amp; sign-off</summary>
+      <div class="lw-fold-body">
       <div class="table-container">
         <table class="form-table sheet4-summary-table">
           <tr><td>{{ form.es_risk_category.label }}</td><td>{{ form.es_risk_category }}{% if form.es_risk_category.help_text %}<div class="helptext">{{ form.es_risk_category.help_text }}</div>{% endif %}</td></tr>
@@ -83,7 +78,8 @@
           <tr><td>{{ form.es_notes.label }}</td><td>{{ form.es_notes }}</td></tr>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 5</button>

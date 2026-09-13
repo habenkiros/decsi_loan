@@ -5,11 +5,9 @@
 {% include "loans/_appraisal_stepper.html" %}
 
 <style>
-.sheet1-section { background: #f8faf8; border: 1px solid #e0e8e0; border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
-.sheet1-section h3 { margin: 0 0 1rem 0; color: #064420; font-size: 1.1rem; border-bottom: 2px solid #064420; padding-bottom: 0.4rem; }
-.sheet1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem 2rem; }
-.sheet1-grid .field { display: flex; flex-direction: column; gap: 0.25rem; }
-.sheet1-grid .field label { font-weight: 600; color: #333; font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.sheet1-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem 0.85rem; }
+.sheet1-grid .field { display: flex; flex-direction: column; gap: 0.15rem; }
+.sheet1-grid .field label { font-weight: 600; color: #333; font-size: 0.82rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
 .sheet1-grid .field.full { grid-column: 1 / -1; }
 .src-badge {
   display: inline-block;
@@ -37,6 +35,7 @@
 }
 .sheet1-import-bar .help { color: #555; font-size: 0.85rem; }
 .sheet1-legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem 0; font-size: 0.8rem; color: #555; }
+@media (max-width: 1100px) { .sheet1-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 768px) { .sheet1-grid { grid-template-columns: 1fr; } }
 </style>
 
@@ -44,10 +43,16 @@
   {% csrf_token %}
   <div class="appraisal-card">
     <h2>Sheet 1: {{ step_title }}</h2>
-    <p class="meta">Client and business information. Applicant name, phone and amount are from the loan request. Badges show where each value came from. Fill order: <strong>core banking → documents → officer</strong>.</p>
+    <nav class="appraisal-jump" aria-label="Sheet 1 sections">
+      <a href="#s1-banking">Banking</a>
+      {% if is_corporate %}<a href="#s1-entity">Entity</a><a href="#s1-contact">Contact</a>
+      {% else %}<a href="#s1-personal">Personal</a><a href="#s1-business">Business</a><a href="#s1-purpose">Purpose</a>{% endif %}
+      <a href="#s1-terms">Loan terms</a>
+    </nav>
 
-    <div class="sheet1-section" style="background:#eff6ff; border-color:#bfdbfe;">
-      <h3 style="border-color:#1e40af; color:#1e40af;">Core banking lookup</h3>
+    <details class="lw-fold" id="s1-banking"{% if banking_conflicts %} open{% endif %}>
+      <summary>Core banking lookup <span class="lw-fold-hint">{% if loan_request.customer_number %}{{ loan_request.customer_number }}{% else %}customer number{% endif %}</span></summary>
+      <div class="lw-fold-body">
       <div class="sheet1-grid">
         <div class="field">
           <label for="id_customer_number">Customer number</label>
@@ -56,15 +61,12 @@
                  placeholder="e.g. 1001 (use DEMO offline)">
         </div>
         <div class="field" style="justify-content:flex-end;">
-          <button type="submit" name="banking_lookup" value="1" class="btn btn-blue" formnovalidate>
-            Look up &amp; fill from core banking
+          <button type="submit" name="banking_lookup" value="1" class="btn btn-blue btn-sm" formnovalidate>
+            Look up &amp; fill
           </button>
         </div>
       </div>
-      <p class="help" style="margin:0.5rem 0 0; color:#555; font-size:0.85rem;">
-        Empty fields fill automatically. Differing values appear below for confirmation (banking wins when accepted).
-        {% if not loan_request.customer_number %}Without a live API, mock profiles work for any customer number except MISSING.{% endif %}
-      </p>
+      <p class="help" style="margin:0.4rem 0 0;">Empty fields fill automatically. Banking wins when you accept a conflict.</p>
       {% if banking_profile %}
       {% with src=banking_profile.data_source %}
       <p style="margin:0.65rem 0 0;">
@@ -89,7 +91,8 @@
         {% endif %}
       </p>
       {% endif %}
-    </div>
+      </div>
+    </details>
 
     {% if banking_conflicts %}
     <div style="background:#fff7ed; border:1px solid #fdba74; padding:0.75rem 1rem; margin-bottom:1rem; border-radius:6px;">
@@ -157,29 +160,33 @@
     </div>
     {% endif %}
 
-    <div class="sheet1-import-bar">
-      <button type="submit" name="import_documents" value="1" class="btn btn-green" formnovalidate>
-        Re-import from documents
-      </button>
-      <button type="submit" name="import_sources" value="1" class="btn btn-blue" formnovalidate>
-        Re-import banking, registration &amp; docs
-      </button>
-      <span class="help">Fills empty fields only — your edits are kept.</span>
-    </div>
-
-    <div class="sheet1-legend">
-      <span class="src-badge src-document">Document</span>
-      <span class="src-badge src-registration">Registration</span>
-      <span class="src-badge src-banking">Core banking</span>
-      <span class="src-badge src-manual">Officer</span>
-      <span class="src-badge src-default">Default</span>
-    </div>
+    <details class="lw-fold">
+      <summary>Import &amp; sources <span class="lw-fold-hint">empty fields only</span></summary>
+      <div class="lw-fold-body">
+      <div class="sheet1-import-bar">
+        <button type="submit" name="import_documents" value="1" class="btn btn-green btn-sm" formnovalidate>
+          Re-import from documents
+        </button>
+        <button type="submit" name="import_sources" value="1" class="btn btn-blue btn-sm" formnovalidate>
+          Re-import banking, registration &amp; docs
+        </button>
+      </div>
+      <div class="sheet1-legend">
+        <span class="src-badge src-document">Document</span>
+        <span class="src-badge src-registration">Registration</span>
+        <span class="src-badge src-banking">Core banking</span>
+        <span class="src-badge src-manual">Officer</span>
+        <span class="src-badge src-default">Default</span>
+      </div>
+      </div>
+    </details>
 
     {% if basic_form.errors %}<div class="form-errors" style="background:#fee; border:1px solid #c00; padding:0.75rem; margin-bottom:1rem; border-radius:6px;">{{ basic_form.errors }}</div>{% endif %}
 
     {% if is_corporate %}
-    <div class="sheet1-section">
-      <h3>Entity (corporate)</h3>
+    <details class="lw-fold" id="s1-entity" open>
+      <summary>Entity (corporate)</summary>
+      <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "business_name" full=True %}
         {% field_with_badge basic_form field_sources "legal_registration_number" %}
@@ -196,10 +203,12 @@
         {% field_with_badge basic_form field_sources "employees_full_time" %}
         {% field_with_badge basic_form field_sources "employees_part_time" %}
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet1-section">
-      <h3>Contact person (optional)</h3>
+    <details class="lw-fold" id="s1-contact">
+      <summary>Contact person <span class="lw-fold-hint">optional</span></summary>
+      <div class="lw-fold-body">
       <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Personal demographics are optional for corporate borrowers.</p>
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "gender" %}
@@ -208,10 +217,12 @@
         {% field_with_badge basic_form field_sources "father_name" %}
         {% field_with_badge basic_form field_sources "grandfather_name" %}
       </div>
-    </div>
+      </div>
+    </details>
     {% else %}
-    <div class="sheet1-section">
-      <h3>Personal (client)</h3>
+    <details class="lw-fold" id="s1-personal" open>
+      <summary>Personal (client)</summary>
+      <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "tin_number" %}
         {% field_with_badge basic_form field_sources "gender" %}
@@ -224,10 +235,12 @@
         {% field_with_badge basic_form field_sources "father_name" %}
         {% field_with_badge basic_form field_sources "grandfather_name" %}
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet1-section">
-      <h3>Business</h3>
+    <details class="lw-fold" id="s1-business">
+      <summary>Business <span class="lw-fold-hint">activity &amp; staff</span></summary>
+      <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "business_name" full=True %}
         {% field_with_badge basic_form field_sources "business_description" full=True %}
@@ -247,12 +260,14 @@
         {% field_with_badge basic_form field_sources "lowest_sales_percent" %}
         {% field_with_badge basic_form field_sources "number_business_owners" %}
       </div>
-    </div>
+      </div>
+    </details>
     {% endif %}
 
     {% if not is_corporate %}
-    <div class="sheet1-section">
-      <h3>Purpose / investment lines</h3>
+    <details class="lw-fold" id="s1-purpose">
+      <summary>Purpose / investment lines <span class="lw-fold-hint">optional rows</span></summary>
+      <div class="lw-fold-body">
       <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Excel Sheet 1: description, quantity × unit price → value. Leave blank rows empty.</p>
       {{ purpose_formset.management_form }}
       <div style="overflow-x:auto;">
@@ -283,7 +298,8 @@
       <div class="form-errors" style="margin-top:0.5rem;background:#fee;border:1px solid #c00;padding:0.5rem;border-radius:6px;">{{ purpose_formset.non_form_errors }}</div>
       {% endif %}
       {% if purpose_formset.errors %}<div class="form-errors" style="margin-top:0.5rem;">{{ purpose_formset.errors }}</div>{% endif %}
-    </div>
+      </div>
+    </details>
     {% else %}
       {# Corporate: keep purpose lines server-side; do not POST a partial formset #}
       <input type="hidden" name="purpose-TOTAL_FORMS" value="0">
@@ -292,8 +308,9 @@
       <input type="hidden" name="purpose-MAX_NUM_FORMS" value="1000">
     {% endif %}
 
-    <div class="sheet1-section">
-      <h3>Loan request (additional)</h3>
+    <details class="lw-fold" id="s1-terms">
+      <summary>Loan request (additional) <span class="lw-fold-hint">term, rate, repayment</span></summary>
+      <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "term_months" %}
         {% field_with_badge basic_form field_sources "repayment_frequency" %}
@@ -304,7 +321,8 @@
         {% field_with_badge basic_form field_sources "instalments_per_year" %}
         {% field_with_badge basic_form field_sources "cash_contribution" %}
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 2</button>

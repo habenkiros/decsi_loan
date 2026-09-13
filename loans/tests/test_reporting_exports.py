@@ -28,7 +28,7 @@ class ReportingExportTests(TestCase):
         district = District.objects.create(name='Report Dist')
         self.branch = Branch.objects.create(name='Report Branch', district=district)
         collateral = CollateralType.objects.create(name='Report Coll')
-        category = LoanCategory.objects.create(name='Report MSME')
+        self.category = LoanCategory.objects.create(name='Report MSME')
         self.bm = User.objects.create_user(
             username='rep_bm', password='pass', phone_number='0911999001',
             role='branch_manager', branch=self.branch,
@@ -43,7 +43,7 @@ class ReportingExportTests(TestCase):
             phone_number='0911999003',
             amount_requested=Decimal('50000'),
             reason='WC',
-            category=category,
+            category=self.category,
             branch=self.branch,
             collateral=collateral,
             status='Approved',
@@ -70,6 +70,11 @@ class ReportingExportTests(TestCase):
         wb = load_workbook(BytesIO(bio.getvalue()))
         self.assertIn('Pipeline', wb.sheetnames)
         self.assertIn('By branch', wb.sheetnames)
+        self.assertIn('By product', wb.sheetnames)
+        self.assertIn('Monthly', wb.sheetnames)
+        self.assertIn('Score bands', wb.sheetnames)
+        self.assertIn('By officer', wb.sheetnames)
+        self.assertIn('Aging', wb.sheetnames)
         rows = list(wb['Pipeline'].iter_rows(values_only=True))
         self.assertTrue(any(r[0] == 'LR-REP-1' for r in rows[1:]))
 
@@ -94,6 +99,36 @@ class ReportingExportTests(TestCase):
         self.assertContains(dash, 'Portfolio reporting dashboard')
         self.assertContains(dash, 'LR-REP-1')
         self.assertContains(dash, 'Report Branch')  # scope label
+        self.assertContains(dash, 'reportFunnelChart')
+        self.assertContains(dash, 'reportMonthlyChart')
+        self.assertContains(dash, 'reportAgingChart')
+        self.assertContains(dash, 'Pipeline funnel')
+        self.assertContains(dash, 'Open-file aging')
+        self.assertContains(dash, 'By officer')
+        self.assertContains(dash, 'window.REPORT_CHARTS')
+
+    def test_dashboard_stats_and_category_filter(self):
+        from loans.reporting import branch_dashboard_stats, dashboard_charts_json
+
+        qs = filtered_reporting_queryset(self.bm, {})
+        stats = branch_dashboard_stats(qs)
+        self.assertEqual(stats['total'], 1)
+        self.assertTrue(stats['funnel'])
+        self.assertEqual(stats['funnel'][0]['n'], 1)
+        self.assertTrue(stats['aging_buckets'])
+        self.assertEqual(stats['by_category'][0]['name'], 'Report MSME')
+        self.assertEqual(stats['by_officer'][0]['total'], 1)
+        payload = dashboard_charts_json(stats)
+        self.assertIn('funnel', payload)
+        self.assertIn('aging', payload)
+
+        other = LoanCategory.objects.create(name='Other Product')
+        empty = filtered_reporting_queryset(self.bm, {'category_id': str(other.pk)})
+        self.assertEqual(empty.count(), 0)
+        matched = filtered_reporting_queryset(self.bm, {'category_id': str(self.category.pk)})
+        self.assertEqual(matched.count(), 1)
+        none_submitted = filtered_reporting_queryset(self.bm, {'committee_status': 'not_submitted'})
+        self.assertEqual(none_submitted.count(), 0)
 
     def test_appraisal_pack_excel(self):
         client = Client()

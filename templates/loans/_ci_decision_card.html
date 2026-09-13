@@ -19,38 +19,41 @@
     </div>
   </header>
 
-  <div class="ci-decision-grid">
-    <div>
-      <h4>Positive indicators</h4>
-      <ul>
-        {% for p in decision_card.positives %}
-        <li>{{ p }}</li>
-        {% empty %}
-        <li class="muted">None flagged yet</li>
-        {% endfor %}
-      </ul>
+  <details class="ci-more">
+    <summary>Indicators &amp; required actions</summary>
+    <div class="ci-decision-grid">
+      <div>
+        <h4>Positive indicators</h4>
+        <ul>
+          {% for p in decision_card.positives %}
+          <li>{{ p }}</li>
+          {% empty %}
+          <li class="muted">None flagged yet</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h4>Risk / warning indicators</h4>
+        <ul>
+          {% for r in decision_card.risks %}
+          <li>{{ r }}</li>
+          {% empty %}
+          <li class="muted">No elevated risks from scorecard</li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div>
+        <h4>Required actions</h4>
+        <ul>
+          {% for a in decision_card.required_actions %}
+          <li>{{ a }}</li>
+          {% empty %}
+          <li class="muted">Continue appraisal sheets</li>
+          {% endfor %}
+        </ul>
+      </div>
     </div>
-    <div>
-      <h4>Risk / warning indicators</h4>
-      <ul>
-        {% for r in decision_card.risks %}
-        <li>{{ r }}</li>
-        {% empty %}
-        <li class="muted">No elevated risks from scorecard</li>
-        {% endfor %}
-      </ul>
-    </div>
-    <div>
-      <h4>Required actions</h4>
-      <ul>
-        {% for a in decision_card.required_actions %}
-        <li>{{ a }}</li>
-        {% empty %}
-        <li class="muted">Continue appraisal sheets</li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
+  </details>
   <p class="ci-decision-disclaimer">{{ decision_card.disclaimer }}</p>
 </article>
 {% endif %}

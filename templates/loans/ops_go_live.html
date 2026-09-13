@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Go-live status — AI-powered Credit Intelligence{% endblock %}
+{% block content %}
+<h2>Go-live status</h2>
+<p class="muted">
+  Configuration only — this page does not call CBS, Chapa, or SMS.
+  {{ summary.ok_count }} of {{ summary.total }} checks passing.
+  {% if summary.ready %}
+  Blocker and high items are clear; remaining medium items can wait until after cutover.
+  {% else %}
+  {{ summary.blocker_count }} blocker · {{ summary.high_count }} high — do not cut over until those are green.
+  {% endif %}
+</p>
+
+<div class="table-container">
+<table>
+  <thead>
+    <tr>
+      <th>Check</th>
+      <th>Status</th>
+      <th>Detail</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for c in checks %}
+    <tr>
+      <td>{{ c.label }}</td>
+      <td>
+        {% if c.ok %}<strong>OK</strong>
+        {% else %}<strong>{{ c.severity }}</strong>{% endif %}
+      </td>
+      <td>{{ c.detail }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<p class="muted">
+  Live CBS and Chapa keys are DECSI IT. Year-1 license is issued by Seqela.
+  After changing <code>.env</code>, restart: <code>docker compose restart web</code>.
+</p>
+{% endblock %}

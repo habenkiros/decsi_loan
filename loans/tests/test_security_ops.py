@@ -83,6 +83,54 @@ class SessionKeepaliveTests(TestCase):
         self.assertEqual(data['idle_timeout'], 1800)
 
 
+@override_settings(MFA_REQUIRED=False, SESSION_IDLE_TIMEOUT=60)
+class IdleSessionEnforcedTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='idleout',
+            password='CorrectHorse1!',
+            phone_number='0911222666',
+            role='loan_officer',
+        )
+        self.client.login(username='idleout', password='CorrectHorse1!')
+
+    def test_idle_timeout_logs_out(self):
+        import time
+        self.client.get(reverse('home'))
+        session = self.client.session
+        session['security_last_activity'] = int(time.time()) - 120
+        session.save()
+        resp = self.client.get(reverse('home'), follow=False)
+        self.assertEqual(resp.status_code, 302)
+        self.assertIn('/hub/login', resp.url)
+        self.assertTrue(
+            SecurityAuditLog.objects.filter(
+                event_type=SecurityAuditLog.EVT_SESSION_TIMEOUT,
+                username='idleout',
+            ).exists()
+        )
+
+
+@override_settings(MFA_REQUIRED=True)
+class MfaEnrollMiddlewareTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username='needsmfa',
+            password='CorrectHorse1!',
+            phone_number='0911222777',
+            role='loan_officer',
+            mfa_enabled=False,
+        )
+        self.client.login(username='needsmfa', password='CorrectHorse1!')
+
+    def test_hub_redirects_to_mfa_setup(self):
+        resp = self.client.get(reverse('home'), follow=False)
+        self.assertEqual(resp.status_code, 302)
+        self.assertEqual(resp.url, reverse('mfa_setup'))
+
+
 @override_settings(MFA_REQUIRED=False)
 class AuditExportTests(TestCase):
     def setUp(self):

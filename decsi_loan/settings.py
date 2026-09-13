@@ -1,12 +1,15 @@
 # loan_system/settings.py
 
 import os
+import sys
 from pathlib import Path
 import environ
 import dj_database_url
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 from datetime import timedelta
+
+from decsi_loan.production_checks import is_manage_py_test, production_setting_errors
 
 # Load environment variables from .env file
 load_dotenv()
@@ -62,6 +65,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -73,6 +77,8 @@ MIDDLEWARE = [
     # After apps URLs: bare staff paths (/manage_users/ …) → /hub/…
     'loans.legacy_hub_redirect.StaffHubLegacyRedirectMiddleware',
     'loans.middleware.DelegationPrincipalLockoutMiddleware',
+    'loans.middleware.EnforceMfaMiddleware',
+    'loans.middleware.IdleSessionMiddleware',
 ]
 
 # --- On-prem license (Seqela-signed; see docs/deployment/) ---
@@ -81,6 +87,9 @@ LICENSE_KEY_FILE = os.getenv('LICENSE_KEY_FILE', '').strip()
 LICENSE_GRACE_DAYS = int(os.getenv('LICENSE_GRACE_DAYS', '7') or 7)
 # LICENSE_ENFORCE: unset = enforce when DEBUG=False; set true/false to override
 LICENSE_ENFORCE = os.getenv('LICENSE_ENFORCE', '').strip()
+if is_manage_py_test(sys.argv):
+    # Expired/missing keys must not 403 the whole suite. Opt in with override_settings.
+    LICENSE_ENFORCE = 'false'
 
 ROOT_URLCONF = 'decsi_loan.urls'
 
@@ -122,8 +131,8 @@ DATABASES = {
         'NAME': os.getenv('DB_NAME', 'decsiloandb'),
         'USER': os.getenv('DB_USER', 'decsiloandbuser'),
         'PASSWORD': os.getenv('DB_PASSWORD', 'decsiloandbpassword'),
-        'HOST': 'db',
-        'PORT': '5432',
+        'HOST': os.getenv('DB_HOST', 'db'),
+        'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
 # Password validation
@@ -151,8 +160,10 @@ AUTH_PASSWORD_VALIDATORS = [
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
 # JS clients must read csrftoken for AJAX
 CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = 'Lax'
 
 
 
@@ -161,7 +172,7 @@ CSRF_COOKIE_HTTPONLY = False
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = os.getenv('TIME_ZONE', 'Africa/Addis_Ababa').strip() or 'Africa/Addis_Ababa'
 
 USE_I18N = True
 
@@ -175,6 +186,8 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR / "presentation"]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+WHITENOISE_USE_FINDERS = DEBUG
 
 # Media files (collateral building images)
 MEDIA_URL = '/media/'
@@ -220,6 +233,9 @@ CHAPA_PUBLIC_KEY = os.getenv('CHAPA_PUBLIC_KEY', '').strip()
 CHAPA_CURRENCY = os.getenv('CHAPA_CURRENCY', 'ETB').strip() or 'ETB'
 # Force mock checkout even if secret key is set (tests / local demos)
 CHAPA_FORCE_MOCK = os.getenv('CHAPA_FORCE_MOCK', '').lower() in ('1', 'true', 'yes')
+# Optional public HTTPS webhook (full URL or origin). On-prem / localhost live
+# checkout still works without this: the hub verifies with Chapa after payment.
+CHAPA_CALLBACK_URL = os.getenv('CHAPA_CALLBACK_URL', '').strip()
 
 # Optional SMS gateway for applicant OTP / status (POST JSON: to, message)
 APPLICANT_SMS_URL = os.getenv('APPLICANT_SMS_URL', '').strip()
@@ -364,3 +380,51 @@ AGENT_LLM_TIMEOUT = int(os.getenv('AGENT_LLM_TIMEOUT', '60') or '60')
 # Credit Intelligence operational alert thresholds (days)
 CI_AGING_APPRAISAL_DAYS = int(os.getenv('CI_AGING_APPRAISAL_DAYS', '7') or '7')
 CI_COMMITTEE_SLA_DAYS = int(os.getenv('CI_COMMITTEE_SLA_DAYS', '5') or '5')
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'console': {
+            'format': '{levelname} {asctime} {name} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'console',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': os.getenv('LOG_LEVEL', 'INFO'),
+    },
+    'loggers': {
+        'django.security': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+        'django.request': {
+            'handlers': ['console'],
+            'level': 'WARNING',
+            'propagate': False,
+        },
+    },
+}
+
+if os.getenv('USE_HTTPS_PROXY', '') == '1' and os.getenv('HTTPS_SECURE_COOKIES', '0') == '1':
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000') or '0')
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool('SECURE_HSTS_INCLUDE_SUBDOMAINS', default=False)
+    SECURE_SSL_REDIRECT = _env_bool('SECURE_SSL_REDIRECT', default=False)
+
+_prod_errors = production_setting_errors(
+    debug=DEBUG,
+    secret_key=SECRET_KEY,
+    allowed_hosts=ALLOWED_HOSTS,
+    db_password=os.getenv('DB_PASSWORD', 'decsiloandbpassword'),
+    allow_any_host=_https_allow_any_host(),
+)
+if _prod_errors and not is_manage_py_test(sys.argv):
+    raise ImproperlyConfigured(' '.join(_prod_errors))

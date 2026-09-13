@@ -134,6 +134,19 @@ html[data-theme="dark"] body > .container table tr:hover {
   background: #1c1c1c;
 }
 
+html[data-theme="dark"] body > .container table.doc-check,
+html[data-theme="dark"] body > .container table.doc-check th,
+html[data-theme="dark"] body > .container table.doc-check td {
+  background: transparent;
+}
+html[data-theme="dark"] body > .container table.doc-check tr:nth-child(even),
+html[data-theme="dark"] body > .container table.doc-check tr:hover {
+  background: transparent;
+}
+html[data-theme="dark"] body > .container table.doc-check tr.doc-row-requested td {
+  background: #2a2618;
+}
+
 html[data-theme="dark"] .flash-success { background: #132016; border-color: #2a4a32; color: #c5e0cc; }
 html[data-theme="dark"] .flash-error { background: #2a1414; border-color: #5a2a2a; color: #f0c4c4; }
 html[data-theme="dark"] .flash-warning { background: #2a2414; border-color: #5a4a28; color: #f0d9a0; }
@@ -255,11 +268,21 @@ html[data-theme="dark"] .dash-hero {
 }
 
 html[data-theme="dark"] .dash-kpi,
+html[data-theme="dark"] .dash-panel,
+html[data-theme="dark"] .dash-quicklinks,
 html[data-theme="dark"] .ci-card,
 html[data-theme="dark"] .ci-insights {
   background: var(--hub-card);
   border-color: var(--hub-line);
   color: var(--hub-ink);
+}
+
+html[data-theme="dark"] .dash-table tr:nth-child(even) {
+  background: #121212;
+}
+
+html[data-theme="dark"] .dash-table tr:hover {
+  background: #1a1a1a;
 }
 
 html[data-theme="dark"] .ci-disclaimer,
@@ -284,6 +307,49 @@ html[data-theme="dark"] .lw-milestone {
   border-color: var(--hub-line);
   color: var(--hub-ink);
 }
+
+html[data-theme="dark"] .lw-tabs { background: var(--hub-soft); border-color: var(--hub-line); }
+html[data-theme="dark"] .lw-tab { color: var(--hub-ink); }
+html[data-theme="dark"] .lw-tab:hover { background: var(--hub-card); color: #fff; }
+html[data-theme="dark"] .lw-tab.is-active { background: #0a5c2e; color: #fff; }
+html[data-theme="dark"] .lw-tab:not(.is-active) .lw-tab-count { background: #2a2a2a; color: #c8c8c8; }
+html[data-theme="dark"] .lw-fold,
+html[data-theme="dark"] .sheet1-section,
+html[data-theme="dark"] .sheet2-section,
+html[data-theme="dark"] .sheet3-section,
+html[data-theme="dark"] .sheet4-section {
+  background: var(--hub-soft);
+  border-color: var(--hub-line);
+}
+html[data-theme="dark"] .lw-fold > summary,
+html[data-theme="dark"] .lw-fold > summary:hover { color: #c8c8c8; background: transparent; }
+html[data-theme="dark"] .lw-fact .lbl { color: #9a9a9a; }
+html[data-theme="dark"] .lw-fact .val { color: var(--hub-ink); }
+html[data-theme="dark"] .appraisal-sticky,
+html[data-theme="dark"] .appraisal-card,
+html[data-theme="dark"] .appraisal-actions {
+  background: var(--hub-card);
+  border-color: var(--hub-line);
+}
+html[data-theme="dark"] .appraisal-stepper .step-num { background: #2a2a2a; color: #c8c8c8; }
+html[data-theme="dark"] .appraisal-jump a {
+  background: var(--hub-soft);
+  border-color: var(--hub-line);
+  color: #c8c8c8;
+}
+html[data-theme="dark"] .doc-file-input,
+html[data-theme="dark"] input[type="file"].form-control,
+html[data-theme="dark"] input[type="file"].loan-doc-file-input {
+  background: var(--hub-soft);
+  border-color: var(--hub-line);
+  color: var(--hub-ink);
+}
+html[data-theme="dark"] .doc-check th { color: #9a9a9a; border-bottom-color: var(--hub-line); }
+html[data-theme="dark"] .doc-check td { border-bottom-color: #2a2a2a; }
+html[data-theme="dark"] .doc-check .doc-name { color: var(--hub-ink); }
+html[data-theme="dark"] .doc-check .doc-meta { color: #9a9a9a; }
+html[data-theme="dark"] .doc-check tr.doc-row-requested td { background: #2a2618; }
+html[data-theme="dark"] .doc-check tr.doc-row-missing td { background: transparent; }
 
 html[data-theme="dark"] .lw-ok { background: #1a1a1a; color: #c8c8c8; }
 html[data-theme="dark"] .lw-warn { background: #2a2414; color: #f0d9a0; }

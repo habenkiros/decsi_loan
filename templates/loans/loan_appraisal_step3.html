@@ -4,9 +4,7 @@
 {% include "loans/_appraisal_stepper.html" %}
 
 <style>
-.sheet3-section { background: #f8faf8; border: 1px solid #e0e8e0; border-radius: 8px; padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
-.sheet3-section h3 { margin: 0 0 0.75rem 0; color: #064420; font-size: 1.05rem; border-bottom: 2px solid #064420; padding-bottom: 0.35rem; }
-.sheet3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem 1.25rem; }
+.sheet3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.55rem 1.1rem; }
 .sheet3-grid .field { display: flex; flex-direction: column; gap: 0.2rem; }
 .sheet3-grid .field label, .sheet3-grid .field .label { font-weight: 600; font-size: 0.9rem; }
 .sheet3-readonly { background: #eef6ee; border: 1px solid #c8dcc8; border-radius: 6px; padding: 0.75rem 1rem; margin-top: 0.5rem; }
@@ -19,7 +17,6 @@
   {% csrf_token %}
   <div class="appraisal-card">
     <h2>Sheet 3: {{ step_title }}</h2>
-    <p class="meta">Phase 0–2: monthly aggregates, optional P&amp;L breakdown (Phase 1), and annual repayment capacity (Phase 2).</p>
 
     <div class="sheet3-ref">
       <strong>From Sheet 1 / loan request (reference):</strong>
@@ -31,8 +28,9 @@
       <span class="sheet3-hint" style="margin-top:0.35rem;display:inline-block;">Annual debt service uses <strong>{{ payments_per_year }}</strong> payment(s) per year from repayment frequency (installment × payments/year).</span>
     </div>
 
-    <div class="sheet3-section">
-      <h3>Phase 1 – Monthly P&amp;L breakdown (optional)</h3>
+    <details class="lw-fold">
+      <summary>Phase 1 – Monthly P&amp;L breakdown <span class="lw-fold-hint">optional</span></summary>
+      <div class="lw-fold-body">
       <p class="sheet3-hint">If any expense line below is filled, their <strong>sum</strong> becomes <em>Monthly business expenses</em>. If <em>Monthly business income</em> is empty, <strong>Monthly sales</strong> is used as business income.</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.cf_monthly_sales.label_tag }}{{ form.cf_monthly_sales }}</div>
@@ -44,7 +42,8 @@
         <div class="field">{{ form.cf_monthly_other_operating.label_tag }}{{ form.cf_monthly_other_operating }}</div>
         <div class="field">{{ form.cf_monthly_taxes.label_tag }}{{ form.cf_monthly_taxes }}</div>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="sheet3-section">
       <h3>Phase 0 – Monthly totals (aggregate)</h3>
@@ -57,18 +56,25 @@
       </div>
     </div>
 
-    <div class="sheet3-section">
-      <h3>Computed – Net cashflow &amp; DSCR</h3>
-      <p class="sheet3-hint">Net = (business income + other income) − (business expenses + other expenses). Saved when you submit.</p>
+    <details class="lw-fold">
+      <summary>Computed cashflow &amp; annual capacity <span class="lw-fold-hint">after save</span></summary>
+      <div class="lw-fold-body">
       <div class="sheet3-readonly">
         <div><strong>Net monthly cashflow:</strong> {% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Monthly DSCR</strong> (net ÷ proposed installment): {% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Monthly DSCR:</strong> {% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Annual net:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Suggested installment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Max loan capacity:</strong> {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:2 }}{% else %}—{% endif %}</div>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet3-section">
-      <h3>Stress test (simple sensitivity)</h3>
-      <p class="sheet3-hint">This applies a % drop to total monthly income and a % increase to total monthly expenses, then recomputes stressed net cashflow and DSCR.</p>
+    <details class="lw-fold">
+      <summary>Stress test <span class="lw-fold-hint">sensitivity</span></summary>
+      <div class="lw-fold-body">
+      <p class="sheet3-hint">Applies a % drop to income and a % increase to expenses, then recomputes stressed DSCR.</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.stress_sales_drop_pct.label_tag }}{{ form.stress_sales_drop_pct }}</div>
         <div class="field">{{ form.stress_cost_increase_pct.label_tag }}{{ form.stress_cost_increase_pct }}</div>
@@ -77,32 +83,23 @@
         <div><strong>Stressed net monthly cashflow:</strong> {% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
         <div><strong>Stressed DSCR:</strong> {% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:2 }}{% else %}—{% endif %}</div>
       </div>
-    </div>
-
-    <div class="sheet3-section">
-      <h3>Phase 2 – Annual repayment capacity</h3>
-      <p class="sheet3-hint">Annual net = net monthly × 12. Annual debt service = proposed installment × {{ payments_per_year }} (from Sheet 1 frequency). Annual DSCR = annual net ÷ annual debt service.</p>
-      <div class="sheet3-readonly">
-        <div><strong>Annual net cashflow:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Suggested installment</strong> (from Sheet 1 amount/rate/term — not rate workbook): {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Max loan capacity</strong> (at policy DSCR {{ loan_analysis_policy.warn_annual_dscr_min }}): {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:2 }}{% else %}—{% endif %}</div>
       </div>
-      <p class="sheet3-hint">Policy hint (configurable in Admin): annual / monthly DSCR below <strong>{{ loan_analysis_policy.warn_annual_dscr_min }}</strong> / <strong>{{ loan_analysis_policy.warn_monthly_dscr_min }}</strong> triggers a warning after save.</p>
-    </div>
+    </details>
 
-    <div class="sheet3-section">
-      <h3>{% if is_corporate %}Corporate statement highlights{% else %}Statement highlights (optional){% endif %}</h3>
+    <details class="lw-fold">
+      <summary>{% if is_corporate %}Corporate statement highlights{% else %}Statement highlights{% endif %} <span class="lw-fold-hint">{% if is_corporate %}accounts{% else %}optional{% endif %}</span></summary>
+      <div class="lw-fold-body">
       <p class="sheet3-hint">{% if is_corporate %}Enter annual revenue and operating profit from audited / management accounts, then complete balance sheet and DSCR below.{% else %}Optional annual figures when available.{% endif %}</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.corp_annual_revenue.label_tag }}{{ form.corp_annual_revenue }}</div>
         <div class="field">{{ form.corp_operating_profit.label_tag }}{{ form.corp_operating_profit }}</div>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet3-section">
-      <h3>Balance sheet &amp; key ratios</h3>
+    <details class="lw-fold">
+      <summary>Balance sheet &amp; key ratios</summary>
+      <div class="lw-fold-body">
       <p class="sheet3-hint">Excel depth: enter statement totals; current / acid-test / debt-equity ratios are computed on save.</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.bs_current_assets.label_tag }}{{ form.bs_current_assets }}</div>
@@ -117,10 +114,12 @@
         <div><strong>Acid test:</strong> {% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:2 }}{% else %}—{% endif %}</div>
         <div><strong>Debt / equity:</strong> {% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:2 }}{% else %}—{% endif %}</div>
       </div>
-    </div>
+      </div>
+    </details>
 
-    <div class="sheet3-section">
-      <h3>12-month cashflow grid</h3>
+    <details class="lw-fold">
+      <summary>12-month cashflow grid <span class="lw-fold-hint">seasonality</span></summary>
+      <div class="lw-fold-body">
       <p class="sheet3-hint">Enter monthly sales and expenses, or seed from Phase 0/1 averages then adjust seasonality (use Sheet 1 peak/low % as a guide).</p>
       <p style="margin:0 0 0.75rem;">
         <button type="submit" name="seed_monthly_grid" value="1" class="btn btn-blue" formnovalidate>
@@ -149,7 +148,8 @@
           </tbody>
         </table>
       </div>
-    </div>
+      </div>
+    </details>
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 4</button>

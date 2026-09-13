@@ -1,6 +1,7 @@
 """End-to-end digital apply + auth/security coverage."""
 
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
@@ -144,6 +145,17 @@ class ApplicantPortalFlowTests(TestCase):
             normalized = normalize_phone(raw)
             self.assertEqual(normalized, expected, msg=raw)
             validate_phone_format(normalized)
+
+    def test_apply_details_uses_compact_grid(self):
+        self._register()
+        self.client.post(reverse('applicant_portal:apply_start'))
+        app = OnlineApplication.objects.get()
+        res = self.client.get(reverse('applicant_portal:apply_details', args=[app.public_id]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'ap-form-grid')
+        self.assertContains(res, 'Product &amp; branch')
+        self.assertContains(res, 'class="ap-form-h"')
+        self.assertNotContains(res, 'Choose district and branch carefully')
 
     @override_settings(CHAPA_SECRET_KEY='', CHAPA_PUBLIC_KEY='', CHAPA_FORCE_MOCK=True)
     def test_full_submit_creates_loan_and_queue_id(self):
@@ -543,3 +555,129 @@ class ApplicantPortalFlowTests(TestCase):
         with override_settings(SITE_URL='https://10.234.118.168:8443'):
             self.assertEqual(checkout_base_url(req), 'http://localhost:8000')
             self.assertEqual(checkout_base_url(None), 'https://10.234.118.168:8443')
+
+    def test_payment_callback_url_prefers_public_site_over_localhost_request(self):
+        from applicant_portal.chapa import payment_callback_url, public_payment_callback_url
+
+        factory = RequestFactory()
+        req = factory.get('/pay/')
+        req.META['HTTP_HOST'] = 'localhost:8000'
+        with override_settings(SITE_URL='https://apply.decsi.et', CHAPA_CALLBACK_URL=''):
+            self.assertEqual(
+                payment_callback_url(request=req),
+                'https://apply.decsi.et/payments/chapa/webhook/',
+            )
+            self.assertEqual(
+                public_payment_callback_url(request=req),
+                'https://apply.decsi.et/payments/chapa/webhook/',
+            )
+
+    def test_payment_callback_url_prefers_chapa_callback_setting(self):
+        from applicant_portal.chapa import payment_callback_url
+
+        factory = RequestFactory()
+        req = factory.get('/pay/')
+        req.META['HTTP_HOST'] = 'localhost:8000'
+        with override_settings(
+            SITE_URL='http://localhost:8000',
+            CHAPA_CALLBACK_URL='https://hooks.example.com/payments/chapa/webhook/',
+        ):
+            self.assertEqual(
+                payment_callback_url(request=req),
+                'https://hooks.example.com/payments/chapa/webhook/',
+            )
+        with override_settings(
+            SITE_URL='http://localhost:8000',
+            CHAPA_CALLBACK_URL='https://hooks.example.com',
+        ):
+            self.assertEqual(
+                payment_callback_url(request=req),
+                'https://hooks.example.com/payments/chapa/webhook/',
+            )
+
+    @patch('applicant_portal.chapa.requests.post')
+    def test_live_init_on_localhost_omits_callback_and_starts(self, mock_post):
+        from applicant_portal.chapa import initialize_checkout
+
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.content = b'{"status":"success"}'
+        mock_post.return_value.json.return_value = {
+            'status': 'success',
+            'data': {'checkout_url': 'https://checkout.chapa.co/pay/abc'},
+        }
+        self._register(phone='0911777888', customer_number='1001778')
+        account = ApplicantAccount.objects.get(phone_number='0911777888')
+        app = OnlineApplication.objects.create(
+            applicant=account,
+            applicant_name='Live Local',
+            phone_number='0911777888',
+            customer_number='1001778',
+            category=self.category,
+            branch=self.branch,
+            amount_requested=Decimal('10000'),
+            reason='test',
+            processing_fee_amount=Decimal('25'),
+        )
+        factory = RequestFactory()
+        req = factory.post('/pay/')
+        req.META['HTTP_HOST'] = 'localhost:8000'
+        with override_settings(
+            CHAPA_SECRET_KEY='CHASECK_TEST-local',
+            CHAPA_PUBLIC_KEY='CHAPUBK_TEST-local',
+            CHAPA_FORCE_MOCK=False,
+            SITE_URL='http://localhost:8000',
+            CHAPA_CALLBACK_URL='',
+        ):
+            ok, _msg, checkout = initialize_checkout(app, request=req)
+        self.assertTrue(ok)
+        self.assertEqual(checkout, 'https://checkout.chapa.co/pay/abc')
+        payload = mock_post.call_args.kwargs['json']
+        self.assertNotIn('callback_url', payload)
+        self.assertIn('localhost:8000', payload['return_url'])
+
+    @patch('applicant_portal.chapa.requests.post')
+    def test_live_init_sends_site_url_callback_when_browsing_localhost(self, mock_post):
+        from applicant_portal.chapa import initialize_checkout
+
+        mock_post.return_value.status_code = 200
+        mock_post.return_value.content = b'{"status":"success"}'
+        mock_post.return_value.json.return_value = {
+            'status': 'success',
+            'data': {'checkout_url': 'https://checkout.chapa.co/pay/abc'},
+        }
+        self._register(phone='0911777999', customer_number='1001779')
+        account = ApplicantAccount.objects.get(phone_number='0911777999')
+        app = OnlineApplication.objects.create(
+            applicant=account,
+            applicant_name='Live Public',
+            phone_number='0911777999',
+            customer_number='1001779',
+            category=self.category,
+            branch=self.branch,
+            amount_requested=Decimal('10000'),
+            reason='test',
+            processing_fee_amount=Decimal('25'),
+        )
+        factory = RequestFactory()
+        req = factory.post('/pay/')
+        req.META['HTTP_HOST'] = 'localhost:8000'
+        with override_settings(
+            CHAPA_SECRET_KEY='CHASECK_TEST-local',
+            CHAPA_FORCE_MOCK=False,
+            SITE_URL='https://apply.decsi.et',
+            CHAPA_CALLBACK_URL='',
+        ):
+            from applicant_portal.chapa import public_payment_callback_url
+            self.assertEqual(
+                public_payment_callback_url(request=req),
+                'https://apply.decsi.et/payments/chapa/webhook/',
+            )
+            ok, _msg, _checkout = initialize_checkout(app, request=req)
+        self.assertTrue(ok, _msg)
+        payload = mock_post.call_args.kwargs['json']
+        self.assertEqual(
+            payload.get('callback_url'),
+            'https://apply.decsi.et/payments/chapa/webhook/',
+            msg=repr(payload),
+        )
+        self.assertIn('localhost:8000', payload['return_url'])

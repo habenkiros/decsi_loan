@@ -486,7 +486,7 @@ class ApplicationDetailsForm(forms.ModelForm):
             'reason',
         ]
         widgets = {
-            'reason': forms.Textarea(attrs={'rows': 3}),
+            'reason': forms.Textarea(attrs={'rows': 2}),
             'branch': forms.Select(attrs={'class': 'ap-input', 'id': 'id_branch'}),
         }
 
@@ -499,23 +499,16 @@ class ApplicationDetailsForm(forms.ModelForm):
         )
         self.fields['collateral'].required = True
         self.fields['collateral'].empty_label = '— Select collateral type —'
-        self.fields['collateral'].help_text = 'Required — branch may refine during appraisal.'
         self.fields['customer_number'].required = True
-        self.fields['customer_number'].help_text = 'DECSI customer number from registration (core banking).'
-        self.fields['applicant_name'].help_text = 'From customer account when available.'
-        self.fields['phone_number'].help_text = 'From customer account when available.'
+        self.fields['customer_number'].help_text = ''
+        self.fields['applicant_name'].help_text = ''
+        self.fields['phone_number'].help_text = ''
 
-        # Prefill locked identity from snapshot when drafting
         if self.instance and self.instance.pk:
             acct = getattr(self.instance, 'applicant', None)
             snap = (getattr(acct, 'customer_profile_snapshot', None) or {}) if acct else {}
             if snap.get('name') and not self.initial.get('applicant_name'):
                 self.fields['applicant_name'].initial = snap.get('name')
-            if snap.get('home_address'):
-                self.fields['applicant_name'].help_text = (
-                    (self.fields['applicant_name'].help_text or '')
-                    + f' Address on file: {snap.get("home_address")[:80]}'
-                )
 
         district_id = None
         if self.data.get('district'):
@@ -546,14 +539,14 @@ class ApplicationDetailsForm(forms.ModelForm):
             'pattern': r'[0-9\s\-]*',
             'placeholder': 'Digits only',
         })
-        self.fields['customer_number'].help_text = 'DECSI customer number (from registration).'
+        self.fields['customer_number'].help_text = ''
         self.fields['amount_requested'].widget = forms.NumberInput(attrs={
             'class': 'ap-input',
             'min': '1',
             'step': '0.01',
             'inputmode': 'decimal',
         })
-        self.fields['amount_requested'].help_text = 'Numbers only (ETB).'
+        self.fields['amount_requested'].help_text = ''
 
         desired = [
             'applicant_name', 'phone_number', 'customer_number', 'customer_history',

@@ -373,3 +373,605 @@
 td .list-actions {
   justify-content: flex-end;
 }
+
+/* Compact loan detail + appraisal: tabs, folds, denser chrome */
+.lw-compact { max-width: 1100px; }
+.lw-compact .lw-identity {
+  margin: 0;
+  font-size: 1.25rem;
+  line-height: 1.25;
+}
+.lw-compact .lw-identity-sub {
+  margin: 0.15rem 0 0.35rem;
+  font-size: 0.9rem;
+}
+.lw-compact .lw-strip {
+  padding: 0.65rem 0.9rem;
+  margin: 0 0 0.75rem;
+}
+.lw-compact .lw-milestones {
+  gap: 0.45rem;
+  margin: 0 0 0.65rem;
+}
+.lw-compact .lw-milestone { padding: 0.5rem 0.75rem; }
+.lw-compact .lw-milestone-amt { font-size: 1.08rem; }
+.lw-compact .lw-panel {
+  padding: 0.75rem 0.95rem;
+  margin: 0.65rem 0;
+}
+.lw-compact .lw-panel h3 {
+  font-size: 0.98rem;
+  margin-bottom: 0.45rem;
+}
+.lw-back { margin: 0 0 0.45rem; }
+
+.lw-facts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 0.55rem 0.9rem;
+}
+.lw-fact {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  min-width: 0;
+}
+.lw-fact .lbl {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6a7a70;
+}
+.lw-fact .val {
+  font-size: 0.92rem;
+  color: #1a2e22;
+  word-break: break-word;
+}
+
+.lw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0.25rem;
+  background: #eef5f0;
+  border: 1px solid #d5e6db;
+  border-radius: 10px;
+  position: sticky;
+  top: 0;
+  z-index: 16;
+}
+.lw-tab {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 0.4rem 0.7rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: #3d5346;
+  text-decoration: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.lw-tab:hover { background: #fff; color: #064420; }
+.lw-tab.is-active {
+  background: #064420;
+  color: #fff;
+}
+.lw-tab-count {
+  display: inline-block;
+  min-width: 1.15rem;
+  padding: 0.05rem 0.32rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.22);
+  color: inherit;
+  text-align: center;
+}
+.lw-tab:not(.is-active) .lw-tab-count {
+  background: #d5e6db;
+  color: #064420;
+}
+.lw-tab-count.warn { background: #fff3cd; color: #856404; }
+.lw-tabs-ready .lw-tab-panel { display: none; }
+.lw-tabs-ready .lw-tab-panel.is-active { display: block; }
+
+.lw-fold {
+  background: #f8faf8;
+  border: 1px solid #e0e8e0;
+  border-radius: 8px;
+  margin-bottom: 0.45rem;
+}
+.lw-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.45rem 0.7rem;
+  font-weight: 700;
+  color: #064420;
+  font-size: 0.9rem;
+}
+.lw-fold > summary::-webkit-details-marker { display: none; }
+.lw-fold > summary::after {
+  content: "▸";
+  font-size: 0.85rem;
+  color: #5c6f63;
+  flex: 0 0 auto;
+}
+.lw-fold[open] > summary::after { content: "▾"; }
+.lw-fold > summary:hover { background: #eef5f0; border-radius: 8px 8px 0 0; }
+.lw-fold-hint {
+  font-weight: 500;
+  color: #6a7a70;
+  font-size: 0.78rem;
+  margin-left: auto;
+}
+.lw-fold-body { padding: 0 0.7rem 0.65rem; }
+.lw-fold.lw-fold-warn { background: #fff8e5; border-color: #e0b84a; }
+.lw-fold.lw-fold-warn > summary { color: #5c4500; }
+
+.lw-inline-alert {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+  margin: 0 0 0.65rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  text-decoration: none;
+  color: inherit;
+}
+.lw-inline-alert.risk {
+  background: #fff8e5;
+  border: 1px solid #e0b84a;
+}
+.lw-inline-alert.ok {
+  background: #e8f5e9;
+  border: 1px solid #b7ddc3;
+}
+.lw-inline-alert.bad {
+  background: #ffecec;
+  border: 1px solid #e28b8b;
+}
+
+/* Appraisal chrome */
+.appraisal-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 17;
+  background: #fff;
+  margin: 0 0 0.85rem;
+  padding: 0.35rem 0 0.5rem;
+  border-bottom: 1px solid #e0e8e0;
+}
+.appraisal-header {
+  border-bottom: 0;
+  padding-bottom: 0.35rem;
+  margin-bottom: 0.4rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.appraisal-header h1 {
+  margin: 0 0 0.15rem;
+  font-size: 1.2rem;
+}
+.appraisal-header .meta { color: #555; font-size: 0.88rem; margin: 0; }
+.appraisal-card {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  padding: 0.75rem 0.95rem 0.2rem;
+  margin-bottom: 0.75rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+.appraisal-card h2 {
+  margin: 0 0 0.25rem;
+  color: #064420;
+  font-size: 1.02rem;
+}
+.appraisal-card > .meta { margin: 0 0 0.5rem; color: #555; font-size: 0.85rem; }
+.appraisal-actions {
+  margin-top: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  align-items: center;
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding: 0.75rem 0 0.35rem;
+  border-top: 1px solid #e8eee8;
+  z-index: 12;
+}
+.appraisal-lock-banner {
+  background: #fff8e5;
+  border: 1px solid #e0b84a;
+  border-radius: 8px;
+  padding: 0.65rem 0.9rem;
+  margin: 0 0 0.75rem;
+  color: #5c4500;
+  font-size: 0.9rem;
+}
+.appraisal-lock-banner.final {
+  background: #e8f5e9;
+  border-color: #28a745;
+  color: #155724;
+}
+.appraisal-stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 0.35rem 0 0.5rem;
+  padding: 0;
+}
+.appraisal-stepper .step-item {
+  flex: 1 1 5.5rem;
+  min-width: 4.6rem;
+  text-align: center;
+}
+.appraisal-stepper .step-item a,
+.appraisal-stepper .step-item span {
+  display: block;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  color: #333;
+  text-decoration: none;
+}
+.appraisal-stepper .step-item a:hover { text-decoration: underline; }
+.appraisal-stepper .step-item.current a,
+.appraisal-stepper .step-item.current span {
+  color: #064420;
+  font-weight: 700;
+}
+.appraisal-stepper .step-num {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  margin: 0 auto 0.25rem;
+  border-radius: 50%;
+  background: #e0e0e0;
+  color: #555;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.appraisal-stepper .step-item.current .step-num {
+  background: #064420;
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(6, 68, 32, 0.25);
+}
+.appraisal-stepper .step-item.done .step-num {
+  background: #28a745;
+  color: #fff;
+}
+.appraisal-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin: 0 0 0.85rem;
+}
+.appraisal-jump a {
+  font-size: 0.75rem;
+  font-weight: 650;
+  color: #064420;
+  text-decoration: none;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid #c9dbd1;
+  border-radius: 999px;
+  background: #f7faf8;
+}
+.appraisal-jump a:hover { background: #e8f4ec; }
+
+.sheet-req-panel {
+  background: #f4f8fc;
+  border: 1px solid #c5d4f0;
+  border-radius: 8px;
+  padding: 0;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+}
+.sheet-req-panel > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 0.5rem 0.8rem;
+  font-weight: 700;
+  color: #064420;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.sheet-req-panel > summary::-webkit-details-marker { display: none; }
+.sheet-req-panel .sheet-req-body { padding: 0 0.8rem 0.7rem; }
+.sheet-req-panel ul { margin: 0.35rem 0 0 1.1rem; padding: 0; }
+.sheet-req-panel .ok { color: #155724; }
+.sheet-req-panel .gap { color: #856404; }
+.sheet-req-panel .sheet-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.5rem;
+  margin-top: 0.4rem;
+}
+.sheet-req-panel .badge {
+  display: inline-block;
+  padding: 0.12rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.78rem;
+  text-decoration: none;
+  color: inherit;
+}
+.sheet-req-panel .badge.done { background: #d4edda; color: #155724; }
+.sheet-req-panel .badge.pending { background: #fff3cd; color: #856404; }
+.sheet-req-panel .badge.current { outline: 2px solid #064420; }
+
+.sheet1-section,
+.sheet2-section,
+.sheet3-section,
+.sheet4-section {
+  background: #f8faf8;
+  border: 1px solid #e0e8e0;
+  border-radius: 8px;
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 0.55rem;
+}
+.sheet1-section h3,
+.sheet2-section h3,
+.sheet3-section h3,
+.sheet4-section h3 {
+  margin: 0 0 0.65rem;
+  color: #064420;
+  font-size: 1rem;
+  border-bottom: 1px solid #c9dbd1;
+  padding-bottom: 0.3rem;
+}
+
+.ci-decision-card details.ci-more > summary {
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: #064420;
+  margin: 0.35rem 0 0.5rem;
+}
+
+/* Appraisal / loan-detail fields fill their grid cell and stay usable in folds */
+.sheet1-grid .field input,
+.sheet1-grid .field select,
+.sheet1-grid .field textarea,
+.sheet2-grid .field input,
+.sheet2-grid .field select,
+.sheet2-grid .field textarea,
+.sheet3-grid .field input,
+.sheet3-grid .field select,
+.sheet3-grid .field textarea,
+.lw-fold-body input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+.lw-fold-body select,
+.lw-fold-body textarea,
+.sheet1-section input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+.sheet1-section select,
+.sheet1-section textarea,
+.sheet2-section input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+.sheet2-section select,
+.sheet2-section textarea,
+.sheet3-section input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+.sheet3-section select,
+.sheet3-section textarea,
+.sheet4-section input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]),
+.sheet4-section select,
+.sheet4-section textarea,
+.lw-panel input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not(.btn),
+.lw-panel select,
+.lw-panel textarea {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+}
+.sheet2-grid .field.checkbox,
+.sheet2-grid .field.checkbox input,
+.lw-fold-body input[type="checkbox"],
+.sheet2-section input[type="checkbox"],
+.lw-panel input[type="checkbox"] {
+  width: auto;
+  max-width: none;
+}
+.sheet2-grid .field.checkbox label,
+.lw-panel .field.checkbox label {
+  display: inline;
+  font-weight: 600;
+  margin: 0;
+}
+.form-table .form-control,
+.form-table input:not([type="checkbox"]):not([type="hidden"]),
+.form-table select,
+.form-table textarea {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 0;
+}
+
+.doc-desk { margin-top: 0.35rem; }
+.doc-desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.85rem;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 0.65rem;
+}
+.doc-desk-head h3 { margin: 0; border: 0; padding: 0; }
+.doc-check {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.9rem;
+}
+.doc-check th {
+  text-align: left;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #6a7a70;
+  padding: 0.4rem 0.55rem;
+  border-bottom: 1px solid #d5e6db;
+}
+.doc-check td {
+  padding: 0.5rem 0.55rem;
+  vertical-align: middle;
+  border-bottom: 1px solid #eef3ef;
+}
+.doc-check tr:last-child td { border-bottom: 0; }
+.doc-check tr.doc-row-requested td { background: #fff8e5; }
+.doc-check tr.doc-row-missing td { background: #fafbfa; }
+.doc-check .doc-name { font-weight: 650; color: #1a2e22; }
+.doc-auth-badge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.doc-auth-ok { background: #d4edda; color: #155724; }
+.doc-auth-bad { background: #f8d7da; color: #721c24; }
+.doc-auth-warn { background: #fff3cd; color: #856404; }
+.doc-auth-pending { background: #e9ecef; color: #495057; }
+.doc-check .doc-meta { display: block; font-size: 0.75rem; color: #6a7a70; font-weight: 500; }
+.doc-check .doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+.doc-check form {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.doc-file-input,
+input[type="file"].form-control,
+input[type="file"].loan-doc-file-input {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  box-sizing: border-box;
+  padding: 0.4rem 0.5rem;
+  border: 1px dashed #b7d9c8;
+  border-radius: 8px;
+  background: #f7faf8;
+  font: inherit;
+  font-size: 0.85rem;
+  color: #1a2e22;
+}
+.doc-file-input:hover,
+input[type="file"].loan-doc-file-input:hover {
+  border-color: #064420;
+  background: #eef5f0;
+}
+.doc-request-note {
+  margin: 0.35rem 0 0;
+  max-width: 16rem;
+}
+
+.reg-desk { max-width: 44rem; }
+.reg-desk .lw-identity { font-size: 1.28rem; margin: 0 0 0.2rem; }
+.reg-h {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6a7a70;
+  margin: 0.85rem 0 0.4rem;
+  border: 0;
+  padding: 0;
+}
+.reg-h:first-of-type { margin-top: 0; }
+.reg-lookup {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.reg-lookup .reg-field { flex: 1; min-width: 12rem; }
+.reg-lookup .btn { margin-bottom: 1px; }
+.reg-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 0.85rem;
+}
+.reg-field-full { grid-column: 1 / -1; }
+.reg-desk .reg-field label {
+  display: block;
+  margin: 0 0 0.18rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.reg-profile {
+  margin: 0.65rem 0 0.35rem;
+  padding: 0.65rem 0.75rem;
+  background: #f3f8f5;
+  border: 1px solid #c9dbd1;
+  border-radius: 8px;
+}
+@media (max-width: 640px) {
+  .reg-grid { grid-template-columns: 1fr; }
+}
+
+.pa-desk { max-width: 52rem; }
+.pa-desk .pack-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.45rem;
+  margin: 0.5rem 0 0.25rem;
+}
+.pa-desk .pack-card {
+  background: #fff;
+  border: 1px solid #d5ddd8;
+  border-radius: 8px;
+  padding: 0.5rem 0.65rem;
+}
+.pa-desk .pack-card.ok { border-color: #0a6b2e; background: #e8f4ec; }
+.pa-desk .pack-card.open { border-color: #c9a227; }
+.pa-desk .pack-card h3 { margin: 0 0 0.2rem; font-size: 0.88rem; }
+.pa-desk .pack-card p { margin: 0; font-size: 0.8rem; color: #444; }
+.pa-desk .legal-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+.pa-desk .legal-card {
+  background: #fff;
+  border: 1px solid #d5ddd8;
+  border-radius: 8px;
+  padding: 0.7rem 0.8rem;
+}
+.pa-desk .legal-card h3 { margin: 0 0 0.3rem; font-size: 0.98rem; }
+.pa-desk .legal-form label { display: block; font-size: 0.8rem; margin: 0.3rem 0 0.08rem; }
+.pa-desk .doc-row { border-top: 1px solid #eee; padding: 0.45rem 0; font-size: 0.85rem; }
+.pa-desk .sig-slots { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; }
+.pa-desk .sig-slot {
+  background: #fff;
+  border: 1px dashed #bbb;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.8rem;
+  min-width: 8rem;
+}
+.pa-desk .sig-slot.done { border-style: solid; border-color: #0a6b2e; background: #e8f4ec; }
+.pa-desk .sig-slot img { display: block; height: 32px; margin-top: 0.2rem; }
+@media (max-width: 760px) {
+  .pa-desk .legal-grid { grid-template-columns: 1fr; }
+}

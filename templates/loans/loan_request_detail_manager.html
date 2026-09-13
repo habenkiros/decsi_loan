@@ -183,7 +183,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     <form method="post" action="{% url 'return_loan_to_officer' loan_request.id %}" onsubmit="return confirm('Return this loan to the loan officer for corrections?');">
       {% csrf_token %}
       <label for="id_return_notes"><strong>Feedback for loan officer (required)</strong></label><br>
-      <textarea id="id_return_notes" name="return_notes" rows="3" style="width:100%; max-width:560px;" required minlength="10" placeholder="Describe what must be corrected in the appraisal or documents…"></textarea>
+      <textarea id="id_return_notes" name="return_notes" rows="3" class="form-control" style="max-width:560px;" required minlength="10" placeholder="Describe what must be corrected in the appraisal or documents…"></textarea>
       <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-gray">Return to loan officer</button></p>
     </form>
   </div>

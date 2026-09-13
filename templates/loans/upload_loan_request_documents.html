@@ -1,125 +1,117 @@
 {% extends "base.html" %}
 {% block title %}Application documents – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
-<h2>Application documents – {{ loan_request.loan_request_id }}</h2>
-<p>Applicant: <strong>{{ loan_request.applicant_name }}</strong>
-  {% if loan_category_name %}
-  · Loan type: <strong>{{ loan_category_name }}</strong>
-  {% endif %}
-</p>
-{% if using_category_pack %}
-<p class="help">Document checklist for this loan type is configured under Settings → Loan categories.</p>
-{% else %}
-<p class="help">No loan-type pack configured — showing global document list. Superadmin can set packs per product.</p>
-{% endif %}
+<div class="lw-wrap lw-compact doc-desk">
+  <p class="help lw-back">
+    <a href="{% url 'loan_request_detail' loan_request.id %}">← {{ loan_request.loan_request_id }}</a>
+    · <a href="{% url 'view_loan_requests' %}">Loan requests</a>
+  </p>
 
-{% if document_requests %}
-<h3>Requested by loan officer / engineer</h3>
-<p>The assigned officer or engineer asked for these documents. Please upload them when available.</p>
-<ul>
+  <div class="lw-strip">
+    <div class="lw-row">
+      <div class="lw-meta">
+        <h1 class="lw-identity">Upload documents</h1>
+        <p class="lw-identity-sub">
+          <strong>{{ loan_request.applicant_name }}</strong>
+          {% if loan_category_name %} · {{ loan_category_name }}{% endif %}
+        </p>
+        <p class="help" style="margin:0.25rem 0 0;">
+          {% if using_category_pack %}
+          Checklist from this loan type. Uploading again <strong>replaces</strong> the file on that type.
+          {% else %}
+          Global document list (no loan-type pack). Uploading again <strong>replaces</strong> the file on that type.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  {% if document_requests %}
+  <div class="lw-inline-alert risk">
+    <strong>Requested by officer</strong>
     {% for req in document_requests %}
-    <li><strong>{{ req.document_type.name }}</strong> — requested {{ req.requested_at|date:"SHORT_DATETIME_FORMAT" }} by {{ req.requested_by.get_full_name|default:req.requested_by.username }}</li>
+    <span class="lw-badge lw-info">{{ req.document_type.name }}</span>
     {% endfor %}
-</ul>
-{% endif %}
+  </div>
+  {% endif %}
 
-<h3>Upload documents</h3>
-<p>Files are validated <strong>before upload</strong> (extension, size, file type, and document content when configured). Uploading again for the same document type <strong>replaces</strong> the previous file.</p>
-<p class="help">Rules per type: <strong>Settings → Application document types</strong>. Validation errors appear in the <strong>red banner</strong> at the top of this page after you submit.</p>
-
-{% if existing_documents %}
-<h3>Current uploads</h3>
-<div class="table-container">
-    <table>
-        <thead>
+  <div class="lw-panel">
+    <div class="doc-desk-head">
+      <h3>Files to send</h3>
+    </div>
+    <form method="post" enctype="multipart/form-data" id="loan-doc-upload-form">
+      {% csrf_token %}
+      <div class="table-container">
+        <table class="doc-check">
+          <thead>
             <tr>
-                <th>Document type</th>
-                <th>Required</th>
-                <th>Auth status</th>
-                <th>Review</th>
-                <th>Uploaded</th>
+              <th>Document</th>
+              <th>Need</th>
+              <th>On file</th>
+              <th>Upload / replace</th>
             </tr>
-        </thead>
-        <tbody>
-            {% for doc in existing_documents %}
-            <tr>
-                <td>{{ doc.document_type.name }}</td>
-                <td>{% if doc.checklist_required %}Yes{% else %}Optional{% endif %}</td>
-                <td>{% include "loans/_document_auth_status.html" %}</td>
-                <td>
-                    <div class="list-actions">
-                    {% url 'view_loan_document' loan_request.id doc.id as view_url %}
-                    {% include "includes/list_action.html" with href=view_url icon="open" label="View document" tone="blue" only %}
-                    </div>
-                    {% if doc.original_filename %}<br><small>{{ doc.original_filename }}</small>{% endif %}
-                </td>
-                <td>{{ doc.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% endif %}
-
-<form method="post" enctype="multipart/form-data" id="loan-doc-upload-form">
-    {% csrf_token %}
-    <table>
-        <thead>
-            <tr>
-                <th>Document type</th>
-                <th>Required</th>
-                <th>Upload / replace</th>
-            </tr>
-        </thead>
-        <tbody>
+          </thead>
+          <tbody>
             {% for doc_type in document_types %}
-            <tr>
-                <td>{{ doc_type.name }}</td>
-                <td>{% if doc_type.is_required %}Yes{% else %}Optional{% endif %}</td>
-                <td>
+            <tr{% if doc_type.id in requested_type_ids and doc_type.id not in existing_type_ids %} class="doc-row-requested"{% endif %}>
+              <td>
+                <span class="doc-name">{{ doc_type.name }}</span>
+                {% if doc_type.auth_notes %}<span class="doc-meta">{{ doc_type.auth_notes }}</span>{% endif %}
+              </td>
+              <td>
+                {% if doc_type.is_required %}<span class="lw-badge lw-warn">Required</span>
+                {% else %}<span class="lw-badge lw-muted">Optional</span>{% endif %}
+              </td>
+              <td>
+                {% if doc_type.id in existing_type_ids %}
                   {% for cur in existing_documents %}
-                  {% if cur.document_type_id == doc_type.id %}
-                  <p style="margin:0 0 0.35rem; font-size:0.9rem; color:#856404;">
-                    <strong>On file</strong> ({{ cur.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}) —
-                    uploading replaces the current file.
-                    {% url 'view_loan_document' loan_request.id cur.id as cur_url %}
-                    {% include "includes/list_action.html" with href=cur_url icon="open" label="View current" tone="blue" only %}
-                  </p>
-                  {% endif %}
+                    {% if cur.document_type_id == doc_type.id %}
+                      {% include "loans/_document_auth_status.html" with doc=cur %}
+                      <span class="doc-meta">{{ cur.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+                      <div class="list-actions" style="margin-top:0.25rem;">
+                        {% url 'view_loan_document' loan_request.id cur.id as cur_url %}
+                        {% include "includes/list_action.html" with href=cur_url icon="open" label="View current" tone="blue" only %}
+                      </div>
+                    {% endif %}
                   {% endfor %}
-                  <input
-                    type="file"
-                    name="doc_type_{{ doc_type.id }}"
-                    class="loan-doc-file-input"
-                    accept="{{ doc_type.get_accept_attribute }}"
-                    data-doc-name="{{ doc_type.name }}"
-                    data-max-mb="{{ doc_type.get_max_file_size_mb }}"
-                    data-allowed="{{ doc_type.get_allowed_extensions_list|join:',' }}"
-                  >
-                  <br><small>Max {{ doc_type.get_max_file_size_mb }}MB · Allowed: {{ doc_type.get_allowed_extensions_list|join:", " }}</small>
-                  {% if doc_type.auth_notes %}<br><small><em>{{ doc_type.auth_notes }}</em></small>{% endif %}
-                  <div class="file-validation-error" style="color:#c00; font-size:0.85rem; margin-top:0.25rem; display:none;"></div>
-                </td>
+                {% else %}
+                  <span class="lw-badge lw-muted">Not on file</span>
+                  {% if doc_type.id in requested_type_ids %}
+                  <span class="lw-badge lw-info">Requested</span>
+                  {% endif %}
+                {% endif %}
+              </td>
+              <td>
+                <input
+                  type="file"
+                  name="doc_type_{{ doc_type.id }}"
+                  class="loan-doc-file-input form-control"
+                  accept="{{ doc_type.get_accept_attribute }}"
+                  data-doc-name="{{ doc_type.name }}"
+                  data-max-mb="{{ doc_type.get_max_file_size_mb }}"
+                  data-allowed="{{ doc_type.get_allowed_extensions_list|join:',' }}"
+                >
+                <span class="doc-meta">Max {{ doc_type.get_max_file_size_mb }}MB · {{ doc_type.get_allowed_extensions_list|join:", " }}</span>
+                <div class="file-validation-error" style="color:#c00; font-size:0.85rem; margin-top:0.25rem; display:none;"></div>
+              </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="3">No document types defined. Add them in <a href="{% url 'manage_loan_application_document_types' %}">Settings → Application document types</a>.</td>
+              <td colspan="4">No document types defined. Add them in <a href="{% url 'manage_loan_application_document_types' %}">Settings → Application document types</a>.</td>
             </tr>
             {% endfor %}
-        </tbody>
-    </table>
-    {% if document_types %}
-    <p>
-        <button type="submit" id="loan-doc-upload-btn">Upload selected files</button>
-    </p>
-    {% endif %}
-</form>
-
-<p>
-    <a href="{% url 'loan_request_detail' loan_request.id %}">Back to loan request</a>
-    &nbsp;|&nbsp;
-    <a href="{% url 'view_loan_requests' %}">View all loan requests</a>
-</p>
+          </tbody>
+        </table>
+      </div>
+      {% if document_types %}
+      <div class="appraisal-actions" style="position:static; border:0; padding-top:0.85rem;">
+        <button type="submit" id="loan-doc-upload-btn" class="btn btn-green">Upload selected files</button>
+        <a href="{% url 'loan_request_detail' loan_request.id %}#documents" class="btn btn-gray">Back to loan</a>
+      </div>
+      {% endif %}
+    </form>
+  </div>
+</div>
 
 <script>
 (function() {

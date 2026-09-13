@@ -21,3 +21,4 @@ pyotp>=2.9.0
 qrcode>=7.4
 cryptography>=41.0.0
 gunicorn>=21.2.0
+whitenoise>=6.6.0,<6.8

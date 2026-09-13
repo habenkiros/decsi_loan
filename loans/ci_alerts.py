@@ -43,13 +43,13 @@ def _min_coverage_ratio() -> Decimal:
         return Decimal('1.0')
 
 
-def append_aging_file_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int = 5) -> None:
-    """Files stuck in appraisal longer than policy days."""
+def aging_appraisal_queryset(qs):
+    """Open files stuck in appraisal longer than policy days."""
     from loans.models import LoanRequest
 
     days = aging_appraisal_days()
     cutoff = timezone.now() - timedelta(days=days)
-    rows = (
+    return (
         qs.filter(
             appraisal_completed_at__isnull=True,
             assigned_loan_officer__isnull=False,
@@ -57,8 +57,16 @@ def append_aging_file_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int = 5
         )
         .exclude(status__iexact='Rejected')
         .exclude(committee_status=LoanRequest.COMMITTEE_APPROVED)
-        .select_related('branch', 'assigned_loan_officer')
-        .order_by('date_requested')[:limit]
+        .order_by('date_requested')
+    )
+
+
+def append_aging_file_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int = 5) -> None:
+    """Files stuck in appraisal longer than policy days."""
+    days = aging_appraisal_days()
+    rows = (
+        aging_appraisal_queryset(qs)
+        .select_related('branch', 'assigned_loan_officer')[:limit]
     )
     for lr in rows:
         age = _days_since(lr.date_requested)
@@ -121,20 +129,28 @@ def append_missing_docs_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int =
         })
 
 
-def append_committee_sla_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int = 5) -> None:
+def committee_sla_queryset(qs):
     """Committee-pending loans past SLA days since submission."""
     from loans.models import LoanRequest
 
     days = committee_sla_days()
     cutoff = timezone.now() - timedelta(days=days)
-    rows = (
+    return (
         qs.filter(committee_status=LoanRequest.COMMITTEE_PENDING)
         .filter(
             Q(submitted_to_committee_at__lte=cutoff)
             | Q(submitted_to_committee_at__isnull=True, date_requested__lte=cutoff)
         )
-        .select_related('branch', 'current_approval_level')
-        .order_by('submitted_to_committee_at', 'date_requested')[:limit]
+        .order_by('submitted_to_committee_at', 'date_requested')
+    )
+
+
+def append_committee_sla_alerts(qs, alerts: List[Dict[str, Any]], *, limit: int = 5) -> None:
+    """Committee-pending loans past SLA days since submission."""
+    days = committee_sla_days()
+    rows = (
+        committee_sla_queryset(qs)
+        .select_related('branch', 'current_approval_level')[:limit]
     )
     for lr in rows:
         anchor = lr.submitted_to_committee_at or lr.date_requested

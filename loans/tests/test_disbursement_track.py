@@ -205,3 +205,6 @@ class DisbursementTrackTests(TestCase):
         detail = client.get(reverse('post_approval_detail', args=[self.loan.pk]))
         self.assertEqual(detail.status_code, 200)
         self.assertContains(detail, 'Conditions precedent')
+        self.assertContains(detail, 'class="lw-fold"')
+        self.assertContains(detail, 'Closing pack')
+        self.assertContains(detail, 'id="pa-disburse"')

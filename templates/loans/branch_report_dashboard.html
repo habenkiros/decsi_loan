@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% load static %}
-{% block title %}Branch reporting dashboard{% endblock %}
+{% block title %}Portfolio reporting dashboard{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
 {% endblock %}
 {% block content %}
-<div class="dash">
+<div class="dash dash-report">
   <p class="help" style="margin:0 0 0.75rem;">
     <a href="{% url 'view_report_options' %}">← Reports hub</a>
     · <a href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
@@ -15,8 +15,8 @@
     <div>
       <h1>Portfolio reporting dashboard</h1>
       <p>
-        KPIs for <strong>{{ scope_label|default:"your scope" }}</strong>
-        — committee, disbursement, and credit scores included.
+        Charts and KPIs for <strong>{{ scope_label|default:"your scope" }}</strong>
+        — pipeline, product mix, aging, and turnaround.
       </p>
     </div>
     <div class="dash-hero-meta">
@@ -27,7 +27,7 @@
     </div>
   </section>
 
-  <form method="get" class="dash-quicklinks" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:0.65rem; align-items:end;">
+  <form method="get" class="dash-quicklinks dash-filters">
     <div>
       <label for="status"><strong>Status</strong></label><br>
       <select name="status" id="status" class="form-control">
@@ -44,6 +44,15 @@
         {% endfor %}
       </select>
     </div>
+    <div>
+      <label for="disbursement_status"><strong>Disbursement</strong></label><br>
+      <select name="disbursement_status" id="disbursement_status" class="form-control">
+        {% for val, label in disbursement_status_choices %}
+        <option value="{{ val }}" {% if filters.disbursement_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% include "loans/_report_extra_filters.html" %}
     {% if can_pick_geo %}
     <div>
       <label for="district_id"><strong>District</strong></label><br>
@@ -66,11 +75,11 @@
     {% endif %}
     <div>
       <label for="date_from"><strong>From</strong></label><br>
-      <input type="date" name="date_from" class="form-control" value="{{ filters.date_from }}">
+      <input type="date" name="date_from" id="date_from" class="form-control" value="{{ filters.date_from }}">
     </div>
     <div>
       <label for="date_to"><strong>To</strong></label><br>
-      <input type="date" name="date_to" class="form-control" value="{{ filters.date_to }}">
+      <input type="date" name="date_to" id="date_to" class="form-control" value="{{ filters.date_to }}">
     </div>
     <div class="list-actions list-actions-lg">
       {% include "includes/list_action_submit.html" with icon="filter" label="Apply filters" tone="blue" only %}
@@ -78,7 +87,7 @@
   </form>
 
   {% if eng_stats %}
-  <section class="dash-kpis" style="margin-top:1rem;">
+  <section class="dash-kpis">
     <article class="dash-kpi kpi-total">
       <p class="dash-kpi-label">Eng scope</p>
       <p class="dash-kpi-value">{{ eng_stats.total }}</p>
@@ -102,8 +111,8 @@
     </article>
   </section>
   {% if eng_stats.by_engineer %}
-  <section class="dash-grid" style="margin-top:1rem;">
-    <div class="dash-panel" style="grid-column:1 / -1;">
+  <section class="dash-grid">
+    <div class="dash-panel dash-span">
       <h2>By engineer</h2>
       <div class="dash-table-wrap">
         <table class="dash-table">
@@ -133,22 +142,26 @@
   {% endif %}
   {% endif %}
 
-  <section class="dash-kpis" style="margin-top:1rem;">
+  <section class="dash-kpis">
     <article class="dash-kpi kpi-total">
       <p class="dash-kpi-label">Loans</p>
       <p class="dash-kpi-value">{{ stats.total }}</p>
+      <p class="dash-kpi-hint">{{ stats.amount_requested|floatformat:0 }} requested</p>
     </article>
     <article class="dash-kpi kpi-approved">
       <p class="dash-kpi-label">Queue approved</p>
       <p class="dash-kpi-value">{{ stats.approved }}</p>
+      <p class="dash-kpi-hint">{{ stats.approval_rate }}% of files</p>
     </article>
     <article class="dash-kpi kpi-pending">
       <p class="dash-kpi-label">Committee pending</p>
       <p class="dash-kpi-value">{{ stats.committee_pending }}</p>
+      <p class="dash-kpi-hint">{{ stats.stuck_committee }} stuck &gt;14d</p>
     </article>
     <article class="dash-kpi kpi-approved">
-      <p class="dash-kpi-label">Committee approved</p>
-      <p class="dash-kpi-value">{{ stats.committee_approved }}</p>
+      <p class="dash-kpi-label">Committee pass</p>
+      <p class="dash-kpi-value">{{ stats.committee_pass_rate }}%</p>
+      <p class="dash-kpi-hint">{{ stats.committee_approved }} approved · {{ stats.committee_declined }} declined</p>
     </article>
     <article class="dash-kpi kpi-pending">
       <p class="dash-kpi-label">Awaiting disbursement</p>
@@ -157,21 +170,114 @@
     <article class="dash-kpi kpi-rate">
       <p class="dash-kpi-label">Disbursed</p>
       <p class="dash-kpi-value">{{ stats.disbursed }}</p>
-      <p class="dash-kpi-hint">Final amt {{ stats.final_approved_amount|floatformat:0 }}</p>
+      <p class="dash-kpi-hint">{{ stats.disbursement_conversion }}% of committee · {{ stats.amount_disbursed|floatformat:0 }}</p>
     </article>
-    <article class="dash-kpi kpi-approved">
+    <article class="dash-kpi kpi-amount">
       <p class="dash-kpi-label">Avg credit score</p>
       <p class="dash-kpi-value">{% if stats.avg_credit_score != None %}{{ stats.avg_credit_score }}{% else %}—{% endif %}</p>
-      <p class="dash-kpi-hint">{{ stats.scored_loans }} scored</p>
+      <p class="dash-kpi-hint">{{ stats.scored_loans }} scored · {{ stats.weak_band_share }}% weak</p>
     </article>
-    <article class="dash-kpi kpi-pending">
-      <p class="dash-kpi-label">Weak / unacceptable</p>
-      <p class="dash-kpi-value">{{ stats.weak_band_share }}%</p>
-      <p class="dash-kpi-hint">{{ stats.weak_band_count }} loans</p>
+    <article class="dash-kpi kpi-rejected">
+      <p class="dash-kpi-label">Open 90+ days</p>
+      <p class="dash-kpi-value">{{ stats.stuck_90 }}</p>
+      <p class="dash-kpi-hint">TAT {% if stats.tat_end_to_end_days != None %}{{ stats.tat_end_to_end_days }}d{% else %}—{% endif %} request→disburse</p>
     </article>
   </section>
 
-  <section class="dash-grid" style="margin-top:1.25rem;">
+  <section class="dash-kpis dash-kpis-compact">
+    <article class="dash-kpi kpi-amount">
+      <p class="dash-kpi-label">Appraisal TAT</p>
+      <p class="dash-kpi-value">{% if stats.tat_appraisal_days != None %}{{ stats.tat_appraisal_days }}d{% else %}—{% endif %}</p>
+    </article>
+    <article class="dash-kpi kpi-amount">
+      <p class="dash-kpi-label">Committee TAT</p>
+      <p class="dash-kpi-value">{% if stats.tat_committee_days != None %}{{ stats.tat_committee_days }}d{% else %}—{% endif %}</p>
+    </article>
+    <article class="dash-kpi kpi-amount">
+      <p class="dash-kpi-label">Disburse TAT</p>
+      <p class="dash-kpi-value">{% if stats.tat_disburse_days != None %}{{ stats.tat_disburse_days }}d{% else %}—{% endif %}</p>
+      <p class="dash-kpi-hint">After committee</p>
+    </article>
+    <article class="dash-kpi kpi-rejected">
+      <p class="dash-kpi-label">Rejection rate</p>
+      <p class="dash-kpi-value">{{ stats.rejection_rate }}%</p>
+    </article>
+  </section>
+
+  <section class="dash-charts">
+    <div class="dash-panel">
+      <h2>Pipeline funnel</h2>
+      <p class="dash-panel-hint">Registered → queue → appraisal → committee → disbursed</p>
+      <div class="dash-chart-wrap dash-chart-tall">
+        <canvas id="reportFunnelChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Queue mix</h2>
+      <p class="dash-panel-hint">Approved / pending / rejected</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportQueueChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Amounts (ETB)</h2>
+      <p class="dash-panel-hint">Requested vs committee final vs disbursed</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportAmountsChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel dash-span">
+      <h2>Monthly trend</h2>
+      <p class="dash-panel-hint">Last 12 months in this filter</p>
+      <div class="dash-chart-wrap dash-chart-wide">
+        <canvas id="reportMonthlyChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Open-file aging</h2>
+      <p class="dash-panel-hint">Not disbursed, not rejected</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportAgingChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Product mix</h2>
+      <p class="dash-panel-hint">Requested amount by loan type</p>
+      <div class="dash-chart-wrap dash-chart-tall">
+        <canvas id="reportProductChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Score bands</h2>
+      <p class="dash-panel-hint">Appraisal credit score mix</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportScoreChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Intake channel</h2>
+      <p class="dash-panel-hint">Staff entry vs Digital Apply</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportSourceChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>Origin</h2>
+      <p class="dash-panel-hint">Branch vs head-office Credit</p>
+      <div class="dash-chart-wrap">
+        <canvas id="reportOriginChart"></canvas>
+      </div>
+    </div>
+    <div class="dash-panel dash-span">
+      <h2>Volume by branch</h2>
+      <p class="dash-panel-hint">Top branches in this filter</p>
+      <div class="dash-chart-wrap dash-chart-wide">
+        <canvas id="reportBranchChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <section class="dash-grid">
     <div class="dash-panel">
       <h2>By branch</h2>
       <div class="dash-table-wrap">
@@ -193,6 +299,57 @@
             </tr>
             {% empty %}
             <tr><td colspan="8"><div class="dash-empty">No loans in this filter.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="dash-panel">
+      <h2>By officer</h2>
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr><th>Officer</th><th>Loans</th><th>Amount</th><th>Committee ✓</th><th>Disbursed</th><th>Rejected</th></tr>
+          </thead>
+          <tbody>
+            {% for row in stats.by_officer %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.total }}</td>
+              <td>{{ row.amount|floatformat:0 }}</td>
+              <td>{{ row.committee_ok }}</td>
+              <td>{{ row.disbursed }}</td>
+              <td>{{ row.rejected }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6"><div class="dash-empty">No assigned officers in this filter.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="dash-grid">
+    <div class="dash-panel">
+      <h2>By product</h2>
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr><th>Product</th><th>Loans</th><th>Amount</th><th>Committee ✓</th><th>Disbursed</th><th>Rejected</th></tr>
+          </thead>
+          <tbody>
+            {% for row in stats.by_category %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.total }}</td>
+              <td>{{ row.amount|floatformat:0 }}</td>
+              <td>{{ row.committee_ok }}</td>
+              <td>{{ row.disbursed }}</td>
+              <td>{{ row.rejected }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6"><div class="dash-empty">No product mix in this filter.</div></td></tr>
             {% endfor %}
           </tbody>
         </table>
@@ -232,6 +389,11 @@
 {% endblock %}
 
 {% block extra_scripts %}
+<script>
+window.REPORT_CHARTS = {{ charts_json|safe }};
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'js/report_dashboard.js' %}"></script>
 <script>
 (function () {
   var district = document.getElementById('district_id');

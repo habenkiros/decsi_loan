@@ -27,7 +27,7 @@
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
-<body>
+<body{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
     <header class="hub-top">
         <div class="hub-top-inner">
             <a class="hub-brand" href="{% url 'home' %}">
@@ -153,10 +153,6 @@
                     Approval committees
                 </a>
                 {% endif %}
-                <a href="{% url 'loan_notifications_list' %}" class="nav-link">
-                    {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    Notifications{% if unread_notification_count %} ({{ unread_notification_count }}){% endif %}
-                </a>
                 {% if nav_show_reports %}
                 <a href="{% url 'view_report_options' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
@@ -429,6 +425,19 @@
                 </a>
             {% endif %}
 
+            {% if nav_show_market %}
+                <a href="{% url 'partners:dashboard' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    Market
+                </a>
+            {% endif %}
+            {% if nav_show_ops_status %}
+                <a href="{% url 'ops_go_live' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="shield" only %}
+                    Go-live
+                </a>
+            {% endif %}
+
             {% if user.is_authenticated and user.is_superuser %}
                 <a href="{% url 'manage_users' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
@@ -478,6 +487,10 @@
                         {% include "includes/dropdown_link.html" with href=apply_settings_url icon="settings" label="Digital apply" only %}
                         {% url 'manage_process_policy' as process_policy_url %}
                         {% include "includes/dropdown_link.html" with href=process_policy_url icon="shield" label="Process policy" only %}
+                        {% url 'ops_go_live' as ops_url %}
+                        {% include "includes/dropdown_link.html" with href=ops_url icon="shield" label="Go-live status" only %}
+                        {% url 'security_audit_list' as audit_url %}
+                        {% include "includes/dropdown_link.html" with href=audit_url icon="report" label="Security audit" only %}
                         {% url 'online_loan_intake' as online_intake_url %}
                         {% include "includes/dropdown_link.html" with href=online_intake_url icon="loan" label="Online loan intake" only %}
                         {% url 'manage_approval_committees' as committees_url %}
@@ -545,6 +558,9 @@
     {% endblock %}
     {% include "includes/agent_chat_widget.html" %}
     <script src="{% static 'js/hub_theme.js' %}"></script>
+    {% if user.is_authenticated and session_idle_timeout %}
+    <script src="{% static 'js/session_idle.js' %}"></script>
+    {% endif %}
     <script>
     document.addEventListener('DOMContentLoaded', function() {
         var dropbtns = document.querySelectorAll('.dropbtn');

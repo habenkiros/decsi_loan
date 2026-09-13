@@ -26,6 +26,24 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  sla-tick:
+    build: .
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-decsiloandb}
+      DB_USER: ${DB_USER:-decsiloandbuser}
+      DB_PASSWORD: ${DB_PASSWORD:-decsiloandbpassword}
+    volumes:
+      - .:/app
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "while true; do python manage.py tick_sla_alerts || true; sleep 3600; done"]
+    restart: unless-stopped
+
   db:
     image: postgres:16
     environment:

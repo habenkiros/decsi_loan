@@ -5,8 +5,7 @@
 <div class="ap-card">
   <h1 class="ap-hero-title">Upload documents</h1>
   <p class="ap-sub">
-    Checklist for <strong>{{ application.category.name }}</strong>.
-    Required items must be uploaded before payment.
+    Checklist for <strong>{{ application.category.name }}</strong>. Required files before payment.
   </p>
   {% if missing %}
   <p class="ap-help" style="color:var(--warn);">Still missing: {{ missing|join:", " }}</p>
@@ -30,7 +29,7 @@
           <td>{% if row.is_required %}<span class="ap-badge ap-badge-warn">Required</span>{% else %}<span class="ap-badge">Optional</span>{% endif %}</td>
           <td>{% if row.have %}<span class="ap-badge ap-badge-ok">Uploaded</span>{% else %}—{% endif %}</td>
           <td>
-            <input type="file" name="doc_type_{{ row.item.id }}" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
+            <input type="file" name="doc_type_{{ row.item.id }}" class="ap-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
             {% if row.document %}
             <p class="ap-help">{{ row.document.original_filename }}</p>
             {% endif %}

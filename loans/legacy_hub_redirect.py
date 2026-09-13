@@ -20,6 +20,7 @@ class StaffHubLegacyRedirectMiddleware:
         '/admin/',
         '/static/',
         '/media/',
+        '/healthz/',
         '/collateral/',
         '/market-portal/',
         '/applicant-portal/',

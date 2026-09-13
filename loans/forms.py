@@ -14,6 +14,47 @@ from .models import (
     es_checklist_item_count,
 )
 
+
+_SKIP_FORM_CONTROL = (
+    forms.CheckboxInput,
+    forms.HiddenInput,
+    forms.MultipleHiddenInput,
+    forms.FileInput,
+    forms.ClearableFileInput,
+    forms.CheckboxSelectMultiple,
+    forms.RadioSelect,
+)
+
+
+def apply_form_control(form):
+    """Give every visible text/select widget a consistent hub input class."""
+    for field in form.fields.values():
+        widget = field.widget
+        if isinstance(widget, _SKIP_FORM_CONTROL):
+            if isinstance(widget, forms.CheckboxInput):
+                classes = widget.attrs.get('class', '').split()
+                if 'form-check-input' not in classes and 'form-control' not in classes:
+                    classes.append('form-check-input')
+                    widget.attrs['class'] = ' '.join(classes)
+            continue
+        classes = widget.attrs.get('class', '').split()
+        if 'form-control' not in classes:
+            classes.append('form-control')
+            widget.attrs['class'] = ' '.join(c for c in classes if c)
+
+
+class HubForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        apply_form_control(self)
+
+
+class HubModelForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        apply_form_control(self)
+
+
 # Roles shown in user admin forms (exclude legacy aliases).
 ACTIVE_USER_ROLE_CHOICES = [
     c for c in CustomUser.ROLE_CHOICES
@@ -21,7 +62,7 @@ ACTIVE_USER_ROLE_CHOICES = [
 ]
 
 
-class DepartmentForm(forms.ModelForm):
+class DepartmentForm(HubModelForm):
     class Meta:
         model = Department
         fields = ['key', 'name', 'is_active', 'sort_order']
@@ -47,6 +88,7 @@ class CustomUserCreationForm(UserCreationForm):
                 pass
         elif self.instance.pk and self.instance.district:
             self.fields['branch'].queryset = self.instance.district.branch_set.order_by('name')
+        apply_form_control(self)
 
 class CustomUserChangeForm(UserChangeForm):
     class Meta:
@@ -69,43 +111,45 @@ class CustomUserChangeForm(UserChangeForm):
             self.fields['branch'].queryset = Branch.objects.filter(
                 district_id=self.instance.district_id,
             ).order_by('name')
+        apply_form_control(self)
+        apply_form_control(self)
 
 
-class DistrictForm(forms.ModelForm):
+class DistrictForm(HubModelForm):
     class Meta:
         model = District
         fields = ['name']
 
 
-class BranchForm(forms.ModelForm):
+class BranchForm(HubModelForm):
     class Meta:
         model = Branch
         fields = ['district', 'name']
 
 
-class RegionForm(forms.ModelForm):
+class RegionForm(HubModelForm):
     class Meta:
         model = Region
         fields = ['name']
 
 
-class ZoneForm(forms.ModelForm):
+class ZoneForm(HubModelForm):
     class Meta:
         model = Zone
         fields = ['region', 'name']
 
 
-class CityForm(forms.ModelForm):
+class CityForm(HubModelForm):
     class Meta:
         model = City
         fields = ['zone', 'name']
 
-class LoanCategoryForm(forms.ModelForm):
+class LoanCategoryForm(HubModelForm):
     class Meta:
         model = LoanCategory
         fields = ['name', 'appraisal_mode']
 
-class CollateralTypeForm(forms.ModelForm):
+class CollateralTypeForm(HubModelForm):
     class Meta:
         model = CollateralType
         fields = ['name', 'kind']
@@ -116,7 +160,7 @@ PROCESS_ROLE_CHOICES = [
 ]
 
 
-class ProcessPolicyForm(forms.Form):
+class ProcessPolicyForm(HubForm):
     """Settings → Process policy (superuser)."""
 
     require_risk_review_before_committee = forms.BooleanField(
@@ -178,7 +222,7 @@ class ProcessPolicyForm(forms.Form):
     )
 
 
-class LoanApplicationDocumentTypeForm(forms.ModelForm):
+class LoanApplicationDocumentTypeForm(HubModelForm):
     """Superadmin: document type + per-type authentication rules."""
     class Meta:
         model = LoanApplicationDocumentType
@@ -294,7 +338,7 @@ class LoanApplicationDocumentTypeEditForm(LoanApplicationDocumentTypeForm):
         }
 
 
-class DocumentAuthenticationDefaultsForm(forms.Form):
+class DocumentAuthenticationDefaultsForm(HubForm):
     """Bank-wide defaults when a document type leaves size/extensions blank."""
 
     def __init__(self, *args, **kwargs):
@@ -321,6 +365,7 @@ class DocumentAuthenticationDefaultsForm(forms.Form):
             widget=forms.CheckboxInput(attrs={'class': 'form-check-input'}),
             help_text='Required document types must pass authentication before collateral.',
         )
+        apply_form_control(self)
 
     def save(self):
         from .models import DocumentAuthenticationPolicy
@@ -338,7 +383,7 @@ class DocumentAuthenticationDefaultsForm(forms.Form):
         return self.policy
 
 
-class CollateralEstimationConfigForm(forms.ModelForm):
+class CollateralEstimationConfigForm(HubModelForm):
     """Superadmin: who does collateral estimation – loan officer or engineering team."""
     class Meta:
         model = CollateralEstimationConfig
@@ -347,7 +392,7 @@ class CollateralEstimationConfigForm(forms.ModelForm):
             'mode': forms.Select(attrs={'class': 'form-control'}),
         }
 
-class LoanRequestForm(forms.ModelForm):
+class LoanRequestForm(HubModelForm):
     class Meta:
         model = LoanRequest
         fields = [
@@ -371,7 +416,7 @@ class LoanRequestForm(forms.ModelForm):
             'applicant_name': forms.TextInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09…'}),
             'amount_requested': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
-            'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 3}),
+            'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'category': forms.Select(attrs={'class': 'form-control'}),
             'collateral': forms.Select(attrs={'class': 'form-control'}),
             'customer_history': forms.Select(attrs={'class': 'form-control'}),
@@ -384,9 +429,9 @@ class LoanRequestForm(forms.ModelForm):
             'customer_history': 'New or existing customer',
         }
         help_texts = {
-            'customer_number': 'Look up DECSI core banking first — name and phone fill in when found.',
-            'applicant_name': 'Filled from party API when available; correct if needed.',
-            'phone_number': 'Filled from party API when available; must be reachable.',
+            'customer_number': '',
+            'applicant_name': '',
+            'phone_number': '',
         }
 
     def __init__(self, *args, credit_origin=False, **kwargs):
@@ -443,7 +488,7 @@ class LoanRequestForm(forms.ModelForm):
         return cleaned
 
 
-class LoanRequestBasicInfoForm(forms.ModelForm):
+class LoanRequestBasicInfoForm(HubModelForm):
     """Sheet (1) Basic Info and loan request – client, business, loan details."""
     class Meta:
         model = LoanRequestBasicInfo
@@ -493,7 +538,7 @@ class LoanRequestBasicInfoForm(forms.ModelForm):
         return instance
 
 
-class AppraisalPurposeLineForm(forms.ModelForm):
+class AppraisalPurposeLineForm(HubModelForm):
     class Meta:
         model = AppraisalPurposeLine
         fields = ['description', 'quantity', 'unit_price', 'value', 'display_order']
@@ -535,7 +580,7 @@ def get_purpose_line_formset():
     )
 
 
-class AppraisalCreditHistoryEntryForm(forms.ModelForm):
+class AppraisalCreditHistoryEntryForm(HubModelForm):
     """One row of credit history (Sheet 2). Dropdowns per Excel: Status, Purpose, Repayment, Letter from lender."""
     class Meta:
         model = AppraisalCreditHistoryEntry
@@ -560,7 +605,7 @@ class AppraisalCreditHistoryEntryForm(forms.ModelForm):
             self.fields[name].empty_label = '—'
 
 
-class AppraisalQualitativeFactorForm(forms.ModelForm):
+class AppraisalQualitativeFactorForm(HubModelForm):
     """One qualitative factor (Sheet 2) – rating dropdown per Excel (options vary by factor_key)."""
     class Meta:
         model = AppraisalQualitativeFactor
@@ -617,6 +662,7 @@ class AppraisalQualitativeFactorForm(forms.ModelForm):
         )
         if current:
             self.fields['rating'].initial = current
+        apply_form_control(self)
 
 
 def get_credit_history_formset():
@@ -642,7 +688,7 @@ def get_qualitative_factors_formset():
     )
 
 
-class AppraisalESChecklistItemForm(forms.ModelForm):
+class AppraisalESChecklistItemForm(HubModelForm):
     """One E&S checklist row (Sheet 4) – Yes/No/N/A, description, mitigation."""
 
     class Meta:
@@ -677,7 +723,7 @@ def get_es_checklist_formset():
     )
 
 
-class AppraisalRiskMitigationForm(forms.ModelForm):
+class AppraisalRiskMitigationForm(HubModelForm):
     class Meta:
         model = AppraisalRiskMitigation
         fields = [
@@ -713,7 +759,7 @@ def get_risk_mitigation_formset():
     )
 
 
-class AppraisalConditionForm(forms.ModelForm):
+class AppraisalConditionForm(HubModelForm):
     class Meta:
         model = AppraisalCondition
         fields = [
@@ -755,7 +801,7 @@ def get_conditions_formset():
 
 
 # Step-based appraisal: one form per sheet so saving a step doesn't overwrite others.
-class AppraisalSheet2Form(forms.ModelForm):
+class AppraisalSheet2Form(HubModelForm):
     """Sheet (2) Business & character – NBE, credit history summary, qualitative score, assessments."""
     class Meta:
         model = LoanAppraisal
@@ -786,7 +832,7 @@ class AppraisalSheet2Form(forms.ModelForm):
         self.fields['qualitative_passed'].disabled = True
 
 
-class AppraisalSheet3Form(forms.ModelForm):
+class AppraisalSheet3Form(HubModelForm):
     """
     Sheet (3) Cashflow analysis.
     Phase 0: aggregate income/expense + installment → net cashflow, DSCR (computed).
@@ -968,7 +1014,7 @@ class AppraisalSheet3Form(forms.ModelForm):
         return obj
 
 
-class AppraisalESForm(forms.ModelForm):
+class AppraisalESForm(HubModelForm):
     """Sheet (4) E&S Assessment — loan officer screening; committee signs later."""
     class Meta:
         model = LoanAppraisal
@@ -1026,7 +1072,7 @@ class AppraisalESForm(forms.ModelForm):
 
 
 
-class AppraisalCollateralForm(forms.ModelForm):
+class AppraisalCollateralForm(HubModelForm):
     """Sheet (5) Collateral worksheet – breakdown and total, coverage ratio."""
     class Meta:
         model = LoanAppraisal
@@ -1062,7 +1108,7 @@ class AppraisalCollateralForm(forms.ModelForm):
         return data
 
 
-class AppraisalSummaryForm(forms.ModelForm):
+class AppraisalSummaryForm(HubModelForm):
     """Sheet (6) Summary & decision – recommendation, strengths/weaknesses, committee."""
     class Meta:
         model = LoanAppraisal
@@ -1095,7 +1141,7 @@ class AppraisalSummaryForm(forms.ModelForm):
         self.fields['committee_comments'].label = 'Notes for committee (optional)'
 
 
-class CommitteeVoteForm(forms.Form):
+class CommitteeVoteForm(HubForm):
     vote = forms.ChoiceField(
         choices=[
             ('approve', 'Approve'),
@@ -1118,7 +1164,7 @@ class CommitteeVoteForm(forms.Form):
     )
 
 
-class ApprovalCommitteeLevelForm(forms.ModelForm):
+class ApprovalCommitteeLevelForm(HubModelForm):
     """Settings UI: edit an approval committee level (thresholds + routing)."""
 
     class Meta:
@@ -1151,7 +1197,7 @@ class ApprovalCommitteeLevelForm(forms.ModelForm):
         )
 
 
-class ApprovalCommitteeLevelCreateForm(forms.ModelForm):
+class ApprovalCommitteeLevelCreateForm(HubModelForm):
     """Settings UI: add a new custom approval level."""
 
     class Meta:
@@ -1205,7 +1251,7 @@ class ApprovalCommitteeLevelCreateForm(forms.ModelForm):
         return key
 
 
-class ApprovalCommitteeMemberRuleForm(forms.ModelForm):
+class ApprovalCommitteeMemberRuleForm(HubModelForm):
     """Who may vote at a committee level (by role or named user)."""
 
     class Meta:
@@ -1255,7 +1301,7 @@ def get_approval_committee_member_rule_formset(extra=1):
     )
 
 
-class LoanAppraisalForm(forms.ModelForm):
+class LoanAppraisalForm(HubModelForm):
     """Full appraisal form (single-page fallback): Sheet 2 + cashflow + collateral + decision."""
     class Meta:
         model = LoanAppraisal
@@ -1309,7 +1355,7 @@ class LoanAppraisalForm(forms.ModelForm):
         return data
 
 
-class AssignLoanOfficerForm(forms.Form):
+class AssignLoanOfficerForm(HubForm):
     """Assign a loan officer (branch, district, or credit) to a loan request."""
     assigned_loan_officer = forms.ModelChoiceField(
         queryset=CustomUser.objects.none(),
@@ -1335,7 +1381,7 @@ class AssignLoanOfficerForm(forms.Form):
         self.fields['assigned_loan_officer'].queryset = qs.order_by('username')
 
 
-class AssignEngineerForm(forms.Form):
+class AssignEngineerForm(HubForm):
     """Engineering head assigns an engineer to a loan sent for collateral estimation."""
     assigned_engineer = forms.ModelChoiceField(
         queryset=CustomUser.objects.none(),

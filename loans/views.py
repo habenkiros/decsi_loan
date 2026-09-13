@@ -491,6 +491,7 @@ def upload_loan_request_documents(request, loan_request_id):
     existing_list = list(existing_by_type.values())
     for doc in existing_list:
         doc.checklist_required = required_by_id.get(doc.document_type_id, doc.document_type.is_required)
+    requested_type_ids = {r.document_type_id for r in document_requests}
     return render(request, 'loans/upload_loan_request_documents.html', {
         'loan_request': loan_request,
         'document_types': document_checklist,
@@ -501,7 +502,9 @@ def upload_loan_request_documents(request, loan_request_id):
         ),
         'existing_documents': existing_list,
         'existing_by_type': existing_by_type,
+        'existing_type_ids': set(existing_by_type.keys()),
         'document_requests': document_requests,
+        'requested_type_ids': requested_type_ids,
     })
 
 
@@ -807,6 +810,16 @@ def loan_request_detail(request, loan_request_id):
     can_request_documents = _user_covers_loan_documents(user, loan_request)
     can_upload_documents = _user_can_upload_loan_documents(user, loan_request)
     document_types_missing = [dt for dt in document_types if dt.id not in uploaded_type_ids] if document_types else []
+    docs_by_type = {d.document_type_id: d for d in application_documents}
+    req_by_type = {r.document_type_id: r for r in pending_document_requests}
+    document_desk_rows = []
+    for dt in document_types or []:
+        document_desk_rows.append({
+            'doc_type': dt,
+            'doc': docs_by_type.get(dt.id),
+            'request': req_by_type.get(dt.id),
+            'missing': dt.id not in uploaded_type_ids,
+        })
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
     lock_state = get_appraisal_lock_state(loan_request)
     committee_submit = officer_can_submit_to_committee(loan_request) if (
@@ -853,6 +866,21 @@ def loan_request_detail(request, loan_request_id):
     risk_summary = loan_risk_summary(loan_request)
     compliance_cases = list(open_cases_for_loan(loan_request, open_only=False)[:8])
     can_open_compliance_case = user_can_manage_compliance_cases(user)
+    is_assigned_officer = (
+        user.role == 'loan_officer' and loan_request.assigned_loan_officer_id == user.id
+    )
+    default_tab = 'overview'
+    if is_assigned_officer:
+        if loan_request.committee_status in (
+            'returned_to_officer', 'pending_committee', 'committee_approved', 'committee_declined',
+        ):
+            default_tab = 'committee'
+        elif not loan_request.documents_reviewed_at:
+            default_tab = 'documents'
+        elif collateral_readiness and not collateral_readiness.get('all_ready'):
+            default_tab = 'collateral'
+        else:
+            default_tab = 'appraisal'
     return render(request, 'loans/loan_request_detail.html', {
         'loan_request': loan_request,
         'collateral_estimation_mode': collateral_mode,
@@ -863,6 +891,7 @@ def loan_request_detail(request, loan_request_id):
         'can_authenticate_documents': can_authenticate_documents,
         'can_upload_documents': can_upload_documents,
         'document_types_missing': document_types_missing,
+        'document_desk_rows': document_desk_rows,
         'requested_type_ids': requested_type_ids,
         'doc_readiness': doc_readiness,
         'collateral_readiness': collateral_readiness,
@@ -881,6 +910,7 @@ def loan_request_detail(request, loan_request_id):
         'risk_summary': risk_summary,
         'compliance_cases': compliance_cases,
         'can_open_compliance_case': can_open_compliance_case,
+        'default_tab': default_tab,
     })
 
 
@@ -3915,7 +3945,7 @@ def load_branches(request):
 @login_required
 @user_passes_test(user_can_access_reports)
 def view_report(request):
-    from .reporting import filter_choices_for_user, filtered_reporting_queryset
+    from .reporting import filter_choices_for_user, filtered_reporting_queryset, report_filter_values
 
     params = request.GET
     loan_requests = filtered_reporting_queryset(request.user, params)
@@ -3924,15 +3954,7 @@ def view_report(request):
     choices = filter_choices_for_user(request.user, district_id=params.get('district_id') or None)
     return render(request, 'loans/view_report.html', {
         'page_obj': page_obj,
-        'filters': {
-            'status': params.get('status', ''),
-            'committee_status': params.get('committee_status', ''),
-            'disbursement_status': params.get('disbursement_status', ''),
-            'branch_id': params.get('branch_id', ''),
-            'district_id': params.get('district_id', ''),
-            'date_from': params.get('date_from', ''),
-            'date_to': params.get('date_to', ''),
-        },
+        'filters': report_filter_values(params),
         **choices,
     })
 
@@ -3993,6 +4015,7 @@ def view_report_options(request):
         **choices,
         'stats': stats,
         'eng_stats': eng_stats,
+        'filters': {},
     })
 
 
@@ -4001,8 +4024,9 @@ def view_report_options(request):
 def branch_report_dashboard(request):
     """Branch / portfolio MIS dashboard with export links."""
     from .reporting import (
-        branch_dashboard_stats, engineering_workload_stats, filter_choices_for_user,
-        filtered_reporting_queryset, is_engineering_reporter,
+        branch_dashboard_stats, dashboard_charts_json, engineering_workload_stats,
+        filter_choices_for_user, filtered_reporting_queryset, is_engineering_reporter,
+        report_filter_values,
     )
 
     params = request.GET
@@ -4017,16 +4041,9 @@ def branch_report_dashboard(request):
         'stats': stats,
         'eng_stats': eng_stats,
         'recent_loans': recent,
-        'filters': {
-            'status': params.get('status', ''),
-            'committee_status': params.get('committee_status', ''),
-            'disbursement_status': params.get('disbursement_status', ''),
-            'branch_id': params.get('branch_id', ''),
-            'district_id': params.get('district_id', ''),
-            'date_from': params.get('date_from', ''),
-            'date_to': params.get('date_to', ''),
-        },
+        'filters': report_filter_values(params),
         'querystring': request.GET.urlencode(),
+        'charts_json': dashboard_charts_json(stats),
         **choices,
     })
 

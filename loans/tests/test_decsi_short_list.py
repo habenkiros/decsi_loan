@@ -33,6 +33,9 @@ class ChapaHttpsGateTests(TestCase):
     def test_localhost_not_public_https(self):
         self.assertFalse(callback_url_is_public_https('http://localhost:8000/payments/chapa/webhook/'))
         self.assertFalse(callback_url_is_public_https('https://127.0.0.1/x'))
+        self.assertFalse(callback_url_is_public_https('https://10.234.118.168:8443/payments/chapa/webhook/'))
+        self.assertFalse(callback_url_is_public_https('https://192.168.1.10/payments/chapa/webhook/'))
+        self.assertFalse(callback_url_is_public_https('https://172.20.10.5:8443/payments/chapa/webhook/'))
         self.assertTrue(callback_url_is_public_https('https://apply.decsi.et/payments/chapa/webhook/'))
 
     def test_email_health_reports_console(self):

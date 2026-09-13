@@ -1,7 +1,6 @@
 # loan_system/urls.py
 
 from django.conf import settings
-from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
@@ -9,7 +8,9 @@ from django.views.generic import RedirectView
 from loans import auth_views as staff_auth
 from loans import help_views as hub_help
 from loans import views as loan_views
+from loans.health import healthz
 from loans.license_middleware import license_status_view
+from loans.media_views import serve_protected_media
 
 
 # Staff (branch / credit / ops) hub — not on the public root
@@ -66,10 +67,12 @@ _staff_auth_urlpatterns = [
         staff_auth.unlock_user,
         name='unlock_user',
     ),
+    path('partners/', include('partners.urls')),
     path('', include('loans.urls')),
 ]
 
 urlpatterns = [
+    path('healthz/', healthz, name='healthz'),
     path('admin/', admin.site.urls),
     path('license/', license_status_view, name='product_license_status'),
     # Browsers request /favicon.ico by default (outside static/)
@@ -104,6 +107,5 @@ urlpatterns = [
     path('collateral/', include('collateral.urls')),
     # External market reporters
     path('market-portal/', include('partners.portal_urls')),
+    path('media/<path:path>', serve_protected_media, name='protected_media'),
 ]
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

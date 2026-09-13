@@ -43,6 +43,7 @@ class EnforceMfaMiddleware:
         '/reset/',
         '/static/',
         '/media/',
+        '/healthz/',
         '/admin/',
     )
 
@@ -75,6 +76,7 @@ class DelegationPrincipalLockoutMiddleware:
         '/reset/',
         '/static/',
         '/media/',
+        '/healthz/',
         '/admin/',
     )
 
@@ -103,9 +105,11 @@ class IdleSessionMiddleware:
     EXEMPT_PREFIXES = (
         '/static/',
         '/media/',
+        '/healthz/',
         '/hub/password-reset/',
         '/hub/login/',
         '/hub/logout/',
+        '/hub/mfa/',
         '/password-reset/',
         '/reset/',
         '/login/',
