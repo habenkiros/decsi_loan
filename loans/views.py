@@ -238,6 +238,7 @@ def create_loan_request(request):
             if profile is None and cn:
                 profile = fetch_customer_by_number(cn)
             from loans.services.customer import attach_profile_snapshot_to_loan, customer_api_is_live
+            from loans.services.fayda import attach_kyc_to_loan, get_verified_session
             if profile:
                 attach_profile_snapshot_to_loan(loan_request, profile)
                 # Form cleaned data already has name/phone from clean(); keep declared address.
@@ -260,6 +261,8 @@ def create_loan_request(request):
                     'form': form,
                     'is_credit_origin': is_credit,
                     'customer_api_live': customer_api_is_live(),
+                    'fayda_api_live': False,
+                    'fayda_otp_required': False,
                 })
 
             if is_credit:
@@ -270,6 +273,8 @@ def create_loan_request(request):
                         'form': form,
                         'is_credit_origin': True,
                         'customer_api_live': customer_api_is_live(),
+                        'fayda_api_live': False,
+                        'fayda_otp_required': False,
                     })
                 loan_request.branch = branch
                 loan_request.district = branch.district
@@ -282,7 +287,26 @@ def create_loan_request(request):
                 loan_request.branch = request.user.branch
                 loan_request.origin_level = LoanRequest.ORIGIN_BRANCH
             loan_request.loan_request_id = generate_incremental_loan_request_id()
+            fayda = getattr(form, '_fayda_profile', None)
+            fin = (form.cleaned_data.get('fayda_fin') or '').strip()
+            sess = get_verified_session(request, fin) if fin else None
+            if sess:
+                fayda = sess
+            if fayda:
+                attach_kyc_to_loan(loan_request, fayda)
+                kyc_addr = (fayda.get('home_address') or '').strip()
+                if kyc_addr and not loan_request.declared_address_text:
+                    loan_request.declared_address_text = kyc_addr[:2000]
+                    loan_request.declared_address_source = 'home'
             loan_request.save()
+            if fayda:
+                try:
+                    from loans.models import LoanRequestBasicInfo
+                    from loans.services.appraisal_prefill import apply_fayda_profile
+                    bi, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+                    apply_fayda_profile(loan_request, bi, fayda, only_empty=True)
+                except Exception:
+                    pass
             try:
                 from loans.compliance.case_engine import screen_loan_and_open_case
                 from loans.models import ComplianceCase
@@ -306,10 +330,13 @@ def create_loan_request(request):
     else:
         form = LoanRequestForm(credit_origin=is_credit)
     from loans.services.customer import customer_api_is_live
+    from loans.services.fayda import fayda_api_is_live, fayda_otp_required
     return render(request, 'loans/create_loan_request.html', {
         'form': form,
         'is_credit_origin': is_credit,
         'customer_api_live': customer_api_is_live(),
+        'fayda_api_live': fayda_api_is_live(),
+        'fayda_otp_required': fayda_otp_required(),
     })
 
 
@@ -368,6 +395,150 @@ def ajax_staff_lookup_customer(request):
             'provider': profile.get('provider') or '',
             'highlights': compact,
         },
+    })
+
+
+def _user_can_fayda_kyc(user) -> bool:
+    if not getattr(user, 'is_authenticated', False):
+        return False
+    return (
+        _user_can_create_loan(user)
+        or _user_can_work_appraisal(user)
+        or _user_can_view_loan_list(user)
+    )
+
+
+def _json_body(request):
+    import json
+    if request.content_type and 'json' in request.content_type:
+        try:
+            return json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            return {}
+    return request.POST
+
+
+def _fayda_profile_payload(profile, cbs=None):
+    from loans.services.fayda import compare_fayda_to_cbs, profile_data_source, public_kyc_fields
+    src = profile_data_source(profile)
+    payload = public_kyc_fields(profile)
+    payload['data_source'] = src
+    if cbs:
+        payload['cbs_compare'] = compare_fayda_to_cbs(profile, cbs)
+    return payload
+
+
+@login_required
+@user_passes_test(_user_can_fayda_kyc)
+@require_http_methods(['GET'])
+def ajax_staff_fayda_lookup(request):
+    """Staff Fayda FIN lookup. Returns KYC when OTP is not required; else otp_required."""
+    from django.http import JsonResponse
+    from loans.services.customer import fetch_customer_by_number
+    from loans.services.fayda import (
+        SAMPLE_FIN,
+        fayda_api_is_live,
+        fayda_otp_required,
+        fetch_kyc,
+        store_verified_session,
+        validate_fin,
+    )
+
+    raw = (request.GET.get('fin') or request.GET.get('fayda_fin') or '').strip()
+    try:
+        fin = validate_fin(raw)
+    except ValueError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+
+    if fayda_otp_required():
+        return JsonResponse({
+            'ok': True,
+            'otp_required': True,
+            'live': fayda_api_is_live(),
+            'fin': fin,
+            'message': 'Request an OTP to the mobile registered on this Fayda ID.',
+        })
+
+    profile = fetch_kyc(fin)
+    if not profile:
+        hint = '' if fayda_api_is_live() else f' Demo FIN: {SAMPLE_FIN} (Tekeste).'
+        return JsonResponse({
+            'ok': False,
+            'error': 'Fayda ID not found.' + hint,
+            'live': fayda_api_is_live(),
+        }, status=404)
+
+    profile['verified'] = True
+    store_verified_session(request, profile)
+    cbs = None
+    cn = (request.GET.get('customer_number') or '').strip()
+    if cn:
+        cbs = fetch_customer_by_number(cn)
+    src = profile.get('data_source') or {}
+    return JsonResponse({
+        'ok': True,
+        'otp_required': False,
+        'live': fayda_api_is_live() and src.get('code') == 'live',
+        'data_source': src,
+        'message': src.get('label') or 'Fayda identity loaded.',
+        'profile': _fayda_profile_payload(profile, cbs),
+    })
+
+
+@login_required
+@user_passes_test(_user_can_fayda_kyc)
+@require_http_methods(['POST'])
+def ajax_staff_fayda_otp(request):
+    """Send or verify Fayda OTP; stores verified KYC in session."""
+    from django.http import JsonResponse
+    from loans.services.customer import fetch_customer_by_number
+    from loans.services.fayda import (
+        fayda_api_is_live,
+        send_otp,
+        store_verified_session,
+        validate_fin,
+        verify_otp,
+    )
+
+    body = _json_body(request)
+    action = (body.get('action') or request.POST.get('action') or 'send').strip().lower()
+    raw = (body.get('fin') or body.get('fayda_fin') or '').strip()
+    try:
+        fin = validate_fin(raw)
+    except ValueError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+
+    if action in ('send', 'send_otp'):
+        ok, msg, extra = send_otp(fin)
+        return JsonResponse({
+            'ok': ok,
+            'otp_required': True,
+            'live': fayda_api_is_live(),
+            'message': msg,
+            'challenge_id': extra.get('challenge_id') or '',
+            'masked_phone': extra.get('masked_phone') or '',
+            'demo_otp': extra.get('demo_otp') or '',
+            'expires_in': extra.get('expires_in') or 0,
+        }, status=200 if ok else 400)
+
+    otp = (body.get('otp') or '').strip()
+    challenge_id = (body.get('challenge_id') or '').strip()
+    profile, msg = verify_otp(fin, otp, challenge_id=challenge_id)
+    if not profile:
+        return JsonResponse({'ok': False, 'error': msg, 'otp_required': True}, status=400)
+    store_verified_session(request, profile)
+    cbs = None
+    cn = (body.get('customer_number') or '').strip()
+    if cn:
+        cbs = fetch_customer_by_number(cn)
+    src = profile.get('data_source') or {}
+    return JsonResponse({
+        'ok': True,
+        'otp_required': False,
+        'live': fayda_api_is_live() and src.get('code') == 'live',
+        'data_source': src,
+        'message': msg,
+        'profile': _fayda_profile_payload(profile, cbs),
     })
 
 
@@ -1335,6 +1506,72 @@ def loan_appraisal_step(request, loan_request_id, step):
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 banking_conflicts=banking.get('conflicts') or [],
                 banking_profile=banking.get('profile'),
+            ))
+
+        if step == 1 and request.POST.get('fayda_lookup'):
+            from .services.appraisal_prefill import lookup_and_apply_fayda
+
+            fin = (request.POST.get('fayda_fin') or '').strip()
+            otp = (request.POST.get('fayda_otp') or '').strip()
+            fayda = lookup_and_apply_fayda(
+                loan_request, fin=fin or None, otp=otp, only_empty=True,
+            )
+            loan_request.refresh_from_db()
+            basic_info.refresh_from_db()
+            if fayda.get('otp_required') and fayda.get('otp_sent'):
+                extra = fayda.get('demo_otp')
+                messages.info(
+                    request,
+                    fayda.get('message') or 'OTP sent to the Fayda-registered mobile.',
+                )
+            elif fayda.get('error'):
+                messages.warning(request, fayda['error'])
+            elif fayda.get('applied'):
+                messages.success(
+                    request,
+                    f'Fayda National ID filled {len(fayda["applied"])} field(s).',
+                )
+            if fayda.get('conflicts'):
+                messages.info(
+                    request,
+                    f'{len(fayda["conflicts"])} field(s) differ from Fayda — review and accept below.',
+                )
+            elif not fayda.get('error') and not fayda.get('applied') and not fayda.get('otp_required'):
+                messages.info(request, 'Fayda identity matched; no empty fields to fill.')
+            cmp = (fayda.get('cbs_compare') or {})
+            if cmp.get('match') is False:
+                messages.warning(request, cmp.get('summary') or 'Fayda and core banking differ.')
+            return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
+                fayda_conflicts=fayda.get('conflicts') or [],
+                fayda_profile=fayda.get('profile'),
+                fayda_otp_pending=bool(fayda.get('otp_required')),
+                fayda_cbs_compare=cmp,
+            ))
+
+        if step == 1 and request.POST.get('accept_fayda'):
+            from .services.appraisal_prefill import lookup_and_apply_fayda
+
+            accept_fields = request.POST.getlist('accept_fayda_field')
+            if request.POST.get('accept_all_fayda'):
+                accept_fields = request.POST.getlist('all_fayda_conflict_field') or accept_fields
+            fayda = lookup_and_apply_fayda(
+                loan_request,
+                fin=(request.POST.get('fayda_fin') or loan_request.fayda_fin or None),
+                otp=(request.POST.get('fayda_otp') or ''),
+                only_empty=True,
+                accept_fields=accept_fields,
+            )
+            loan_request.refresh_from_db()
+            basic_info.refresh_from_db()
+            n = len(fayda.get('applied') or [])
+            if n:
+                messages.success(request, f'Accepted {n} Fayda value(s).')
+            else:
+                messages.info(request, 'No Fayda fields accepted.')
+            return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
+                fayda_conflicts=fayda.get('conflicts') or [],
+                fayda_profile=fayda.get('profile'),
+                fayda_cbs_compare=fayda.get('cbs_compare') or {},
             ))
 
         if step == 1 and request.POST.get('accept_banking'):
@@ -4000,23 +4237,12 @@ def generate_report(request):
 @login_required
 @user_passes_test(user_can_access_reports)
 def view_report_options(request):
-    from .reporting import (
-        branch_dashboard_stats, engineering_workload_stats, filter_choices_for_user,
-        filtered_reporting_queryset, is_engineering_reporter,
-    )
-
-    choices = filter_choices_for_user(request.user)
-    qs = filtered_reporting_queryset(request.user, {})
-    stats = branch_dashboard_stats(qs)
-    eng_stats = None
-    if is_engineering_reporter(request.user) or choices.get('show_engineering_workload'):
-        eng_stats = engineering_workload_stats(qs)
-    return render(request, 'loans/view_report_options.html', {
-        **choices,
-        'stats': stats,
-        'eng_stats': eng_stats,
-        'filters': {},
-    })
+    """Reports portal is the chart dashboard; keep this URL as a stable alias."""
+    target = reverse('branch_report_dashboard')
+    qs = request.GET.urlencode()
+    if qs:
+        target = f'{target}?{qs}'
+    return redirect(target)
 
 
 @login_required
@@ -4024,9 +4250,9 @@ def view_report_options(request):
 def branch_report_dashboard(request):
     """Branch / portfolio MIS dashboard with export links."""
     from .reporting import (
-        branch_dashboard_stats, dashboard_charts_json, engineering_workload_stats,
-        filter_choices_for_user, filtered_reporting_queryset, is_engineering_reporter,
-        report_filter_values,
+        active_report_filters, branch_dashboard_stats, dashboard_charts_json,
+        engineering_workload_stats, filter_choices_for_user, filtered_reporting_queryset,
+        is_engineering_reporter, report_filter_values,
     )
 
     params = request.GET
@@ -4037,11 +4263,13 @@ def branch_report_dashboard(request):
     if is_engineering_reporter(request.user) or choices.get('show_engineering_workload'):
         eng_stats = engineering_workload_stats(qs)
     recent = list(qs[:12])
+    filters = report_filter_values(params)
     return render(request, 'loans/branch_report_dashboard.html', {
         'stats': stats,
         'eng_stats': eng_stats,
         'recent_loans': recent,
-        'filters': report_filter_values(params),
+        'filters': filters,
+        'active_filters': active_report_filters(filters),
         'querystring': request.GET.urlencode(),
         'charts_json': dashboard_charts_json(stats),
         **choices,

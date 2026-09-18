@@ -154,7 +154,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -192,7 +192,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -226,7 +226,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -252,7 +252,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -270,7 +270,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -306,7 +306,7 @@
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -334,7 +334,7 @@
                     Unlock queue
                 </a>
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -358,7 +358,7 @@
                     Engineering QA
                 </a>
                 {% if nav_show_reports %}
-                <a href="{% url 'view_report_options' %}" class="nav-link">
+                <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
@@ -378,10 +378,8 @@
                         {% include "includes/dropdown_link.html" with href=checkup_post_url icon="money" label="Post-approval" only %}
                         {% url 'legal_desk' as checkup_legal_url %}
                         {% include "includes/dropdown_link.html" with href=checkup_legal_url icon="shield" label="Legal desk" only %}
-                        {% url 'view_report_options' as checkup_reports_url %}
+                        {% url 'branch_report_dashboard' as checkup_reports_url %}
                         {% include "includes/dropdown_link.html" with href=checkup_reports_url icon="report" label="Reports" only %}
-                        {% url 'branch_report_dashboard' as checkup_dash_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_dash_url icon="report" label="Branch dashboard" only %}
                         {% url 'credit_intelligence_overview' as checkup_ci_url %}
                         {% include "includes/dropdown_link.html" with href=checkup_ci_url icon="report" label="Credit Intelligence" only %}
                         {% url 'collateral:catalog_index' as checkup_catalog_url %}

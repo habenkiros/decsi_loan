@@ -10,7 +10,10 @@ from django.test import Client, TestCase
 from django.urls import reverse
 from PIL import Image
 
-from collateral.models import Building, BuildingImage, LandValuation, OtherCollateralItem
+from collateral.models import (
+    Building, BuildingImage, BuildingValuation, LandValuation, MainWork,
+    OtherCollateralItem, SubWork, SubWorkUnitPrice,
+)
 from collateral.policy import clear_policy_cache
 from loans.models import (
     Branch, CollateralEstimationConfig, CollateralType, District, LoanCategory,
@@ -63,6 +66,13 @@ class CollateralOfflineTests(TestCase):
             floors=1,
             city=self.city,
         )
+        self.main_work = MainWork.objects.create(name='Concrete', order=1)
+        self.sub_work = SubWork.objects.create(main_work=self.main_work, name='Columns', order=Decimal('1'))
+        SubWorkUnitPrice.objects.create(
+            sub_work=self.sub_work,
+            city=self.city,
+            unit_price=Decimal('1500'),
+        )
         self.client = Client()
         self.client.login(username='officer_off', password='pass')
 
@@ -73,7 +83,7 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('application/javascript', res['Content-Type'])
         self.assertEqual(res['Service-Worker-Allowed'], '/collateral/')
-        self.assertIn(b'collateral-field-v9', res.content)
+        self.assertIn(b'collateral-field-v13', res.content)
 
     def test_offline_manifest(self):
         res = self.client.get(reverse('collateral:offline_manifest'))
@@ -110,6 +120,18 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(data['bundle']['buildings'][0]['name'], 'Site House')
         self.assertIn('precache_urls', data['bundle'])
         self.assertTrue(any('/field-visit/' in u for u in data['bundle']['precache_urls']))
+        self.assertTrue(any('collateral_offline_estimate.js' in u for u in data['bundle']['precache_urls']))
+        self.assertTrue(any('/estimation-summary/' in u for u in data['bundle']['precache_urls']))
+        est = data['bundle']['estimation']
+        self.assertEqual(Decimal(est['amount_requested']), Decimal('200000'))
+        self.assertEqual(len(est['buildings']), 1)
+        self.assertGreaterEqual(est['buildings'][0]['catalog_count'], 1)
+        self.assertEqual(Decimal(est['buildings'][0]['boq_rows'][0]['unit_price']), Decimal('1500'))
+        self.assertEqual(est['geo']['regions'][0]['name'], 'Tigray')
+        self.assertIn(str(self.city.pk), est['unit_prices_by_city'])
+        self.assertEqual(est['unit_prices_by_city'][str(self.city.pk)][0]['unit_price'], '1500.00')
+        self.assertIn('market_bands', est)
+        self.assertEqual(Decimal(data['bundle']['buildings'][0]['building_total'] or '0'), Decimal('0'))
 
     def test_sync_building_site_gps(self):
         url = reverse('collateral:offline_sync')
@@ -252,3 +274,88 @@ class CollateralOfflineTests(TestCase):
         self.assertTrue(Building.objects.filter(pk=self.building.pk).exists())
         self.assertEqual(self.client.post(url).status_code, 302)
         self.assertFalse(Building.objects.filter(pk=self.building.pk).exists())
+
+    def test_sync_boq_quantities(self):
+        url = reverse('collateral:offline_sync')
+        payload = {
+            'kind': 'boq',
+            'loan_request_id': self.loan.pk,
+            'visit_kind': 'building',
+            'subject_id': self.building.pk,
+            'fields': {
+                'action': 'save',
+                'quantity_0': '12',
+            },
+        }
+        res = self.client.post(url, data=json.dumps(payload), content_type='application/json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertTrue(res.json()['ok'], res.json())
+        row = BuildingValuation.objects.get(building=self.building)
+        self.assertEqual(row.quantity, Decimal('12'))
+        self.assertEqual(row.unit_price, Decimal('1500'))
+        self.assertEqual(row.total, Decimal('18000'))
+
+    def test_field_visit_boq_live_estimate_markup(self):
+        url = reverse('collateral:field_visit_step', args=[self.building.pk, 2])
+        res = self.client.get(url)
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'id="offline-building-total"')
+        self.assertContains(res, 'id="boq-search"')
+        self.assertContains(res, 'data-unit-price="1500')
+        self.assertContains(res, 'collateral-estimation-data')
+        self.assertContains(res, 'collateral_offline_estimate.js')
+        review = self.client.get(reverse('collateral:field_visit_step', args=[self.building.pk, 4]))
+        self.assertEqual(review.status_code, 200)
+        self.assertContains(review, 'data-check-key="boq"')
+        self.assertContains(review, 'id="offline-building-total"')
+        summary = self.client.get(reverse('collateral:summary', args=[self.loan.pk]))
+        self.assertEqual(summary.status_code, 200)
+        self.assertContains(summary, 'id="offline-summary-grand"')
+        self.assertContains(summary, f'data-live-building-total="{self.building.pk}"')
+
+    def test_boq_step_without_city_still_has_form_and_pack_catalog(self):
+        from collateral.field_utils import build_offline_estimation_pack
+
+        bare = Building.objects.create(
+            loan_request=self.loan,
+            name='Rural site',
+            construction_type='RC',
+            floors=1,
+        )
+        pack = build_offline_estimation_pack(self.loan)
+        self.assertIn(str(self.city.pk), pack['unit_prices_by_city'])
+        self.assertGreaterEqual(len(pack['unit_prices_by_city'][str(self.city.pk)]), 1)
+        res = self.client.get(reverse('collateral:field_visit_step', args=[bare.pk, 2]))
+        self.assertEqual(res.status_code, 200)
+        self.assertContains(res, 'id="boq-form"')
+        self.assertContains(res, 'id="boq-city"')
+        self.assertContains(res, 'Pick a woreda to load the catalog')
+        self.assertContains(res, 'unit_prices_by_city')
+
+    def test_sync_boq_sets_city_then_saves_quantity(self):
+        bare = Building.objects.create(
+            loan_request=self.loan,
+            name='No woreda yet',
+            construction_type='RC',
+            floors=1,
+        )
+        url = reverse('collateral:offline_sync')
+        payload = {
+            'kind': 'boq',
+            'loan_request_id': self.loan.pk,
+            'visit_kind': 'building',
+            'subject_id': bare.pk,
+            'fields': {
+                'action': 'save',
+                'city': str(self.city.pk),
+                'quantity_0': '4',
+            },
+        }
+        res = self.client.post(url, data=json.dumps(payload), content_type='application/json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.assertTrue(res.json()['ok'], res.json())
+        bare.refresh_from_db()
+        self.assertEqual(bare.city_id, self.city.pk)
+        row = BuildingValuation.objects.get(building=bare)
+        self.assertEqual(row.quantity, Decimal('4'))
+        self.assertEqual(row.unit_price, Decimal('1500'))

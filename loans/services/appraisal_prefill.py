@@ -20,7 +20,7 @@ from loans.models import (
 
 # Sheet 1 (LoanRequestBasicInfo) + Sheet 2 (LoanAppraisal) fields officers may auto-fill.
 LOAN_EXTRACT_FIELDS = {
-    'applicant_name', 'phone_number',
+    'applicant_name', 'phone_number', 'fayda_fin',
 }
 
 BASIC_INFO_EXTRACT_FIELDS = {
@@ -293,6 +293,16 @@ BANKING_FIELD_LABELS = {
     'gender': 'Gender',
 }
 
+FAYDA_FIELD_LABELS = {
+    'applicant_name': 'Applicant name',
+    'phone_number': 'Phone number',
+    'home_address': 'Home address',
+    'gender': 'Gender',
+    'age': 'Age',
+    'father_name': 'Father’s name',
+    'grandfather_name': 'Grandfather’s name',
+}
+
 
 def _norm_compare(value) -> str:
     if value is None:
@@ -401,6 +411,192 @@ def apply_banking_profile(
         'profile': profile,
         'provider': profile.get('provider') or 'core_banking',
     }
+
+
+def apply_fayda_profile(
+    loan_request: LoanRequest,
+    basic_info: LoanRequestBasicInfo,
+    profile: Dict[str, Any],
+    *,
+    only_empty: bool = True,
+    accept_fields: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Apply verified Fayda eKYC to loan identity + Sheet 1 personal fields."""
+    from loans.services.fayda import attach_kyc_to_loan, compare_fayda_to_cbs
+
+    accept = set(accept_fields or [])
+    fayda_meta = {'source': 'fayda', 'label': 'Fayda National ID'}
+    applied: List[str] = []
+    conflicts: List[Dict[str, Any]] = []
+    lr_dirty = False
+    bi_dirty = False
+
+    loan_map = [
+        ('applicant_name', profile.get('name')),
+        ('phone_number', profile.get('phone_number')),
+    ]
+    for field, value in loan_map:
+        if value in (None, ''):
+            continue
+        current = getattr(loan_request, field, None)
+        force = field in accept or f'loan_request.{field}' in accept
+        if current not in (None, '') and _norm_compare(current) != _norm_compare(value) and not force:
+            if only_empty:
+                conflicts.append({
+                    'target': 'loan_request',
+                    'field': field,
+                    'label': FAYDA_FIELD_LABELS.get(field, field),
+                    'current': str(current),
+                    'proposed': str(value),
+                })
+                continue
+        if _set_loan_request_field(loan_request, field, value, only_empty=False if force else only_empty):
+            applied.append(f'{field} ← fayda')
+            lr_dirty = True
+
+    addr = (profile.get('home_address') or '').strip()
+    if addr and (not loan_request.declared_address_text or 'declared_address_text' in accept):
+        loan_request.declared_address_text = addr[:2000]
+        loan_request.declared_address_source = 'home'
+        lr_dirty = True
+        applied.append('declared_address ← fayda')
+
+    age_val = profile.get('age')
+    try:
+        age_int = int(str(age_val).strip()) if age_val not in (None, '') else None
+    except (TypeError, ValueError):
+        age_int = None
+
+    basic_map = [
+        ('home_address', profile.get('home_address')),
+        ('gender', profile.get('gender')),
+        ('age', age_int),
+        ('father_name', profile.get('father_name')),
+        ('grandfather_name', profile.get('grandfather_name')),
+    ]
+    for field, value in basic_map:
+        if value in (None, ''):
+            continue
+        if field == 'gender':
+            coerced = _coerce_basic_info_value('gender', str(value))
+            value = coerced if coerced else value
+        current = getattr(basic_info, field, None)
+        force = field in accept or f'basic_info.{field}' in accept
+        if current not in (None, '') and _norm_compare(current) != _norm_compare(value) and not force:
+            if only_empty:
+                conflicts.append({
+                    'target': 'basic_info',
+                    'field': field,
+                    'label': FAYDA_FIELD_LABELS.get(field, field),
+                    'current': str(current),
+                    'proposed': str(value),
+                })
+                continue
+        if _set_basic_info_field(
+            basic_info, field, value, only_empty=False if force else only_empty, source_meta=fayda_meta,
+        ):
+            applied.append(f'{field} ← fayda')
+            bi_dirty = True
+
+    snap_ok = attach_kyc_to_loan(loan_request, profile)
+    cbs_compare = compare_fayda_to_cbs(
+        profile, getattr(loan_request, 'customer_profile_snapshot', None) or {},
+    )
+    if cbs_compare.get('match') is False:
+        loan_request.fayda_status = LoanRequest.FAYDA_MISMATCH
+    if lr_dirty or snap_ok:
+        loan_request.save(update_fields=[
+            'applicant_name', 'phone_number', 'declared_address_text', 'declared_address_source',
+            'fayda_fin', 'fayda_status', 'fayda_verified_at', 'fayda_kyc_snapshot',
+        ])
+    if bi_dirty or applied:
+        basic_info.save()
+
+    return {
+        'applied': applied,
+        'conflicts': conflicts,
+        'profile': profile,
+        'provider': profile.get('provider') or 'fayda',
+        'cbs_compare': cbs_compare,
+    }
+
+
+def lookup_and_apply_fayda(
+    loan_request: LoanRequest,
+    *,
+    fin: Optional[str] = None,
+    otp: str = '',
+    only_empty: bool = True,
+    accept_fields: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Fetch Fayda eKYC and apply to Sheet 1 / loan identity."""
+    from loans.services.fayda import (
+        fayda_otp_required,
+        fetch_kyc,
+        send_otp,
+        validate_fin,
+        verify_otp,
+    )
+
+    basic_info, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+    raw = (fin or loan_request.fayda_fin or '').strip()
+    try:
+        cid = validate_fin(raw)
+    except ValueError as exc:
+        return {
+            'applied': [],
+            'conflicts': [],
+            'profile': None,
+            'error': str(exc),
+            'otp_required': False,
+            'total_fields': 0,
+        }
+    otp = (otp or '').strip()
+    if fayda_otp_required() and not otp:
+        ok, msg, extra = send_otp(cid)
+        return {
+            'applied': [],
+            'conflicts': [],
+            'profile': None,
+            'error': None if ok else msg,
+            'otp_required': True,
+            'otp_sent': ok,
+            'message': msg,
+            'masked_phone': extra.get('masked_phone') or '',
+            'challenge_id': extra.get('challenge_id') or '',
+            'demo_otp': extra.get('demo_otp') or '',
+            'total_fields': 0,
+        }
+    if otp:
+        profile, msg = verify_otp(cid, otp)
+        if not profile:
+            return {
+                'applied': [],
+                'conflicts': [],
+                'profile': None,
+                'error': msg,
+                'otp_required': True,
+                'total_fields': 0,
+            }
+    else:
+        profile = fetch_kyc(cid)
+        if not profile:
+            return {
+                'applied': [],
+                'conflicts': [],
+                'profile': None,
+                'error': f'No Fayda record for FIN “{cid}”.',
+                'otp_required': False,
+                'total_fields': 0,
+            }
+        profile['verified'] = True
+    result = apply_fayda_profile(
+        loan_request, basic_info, profile, only_empty=only_empty, accept_fields=accept_fields,
+    )
+    result['total_fields'] = len(result['applied'])
+    result['error'] = None
+    result['otp_required'] = False
+    return result
 
 
 def lookup_and_apply_banking(
@@ -735,11 +931,12 @@ def sync_appraisal_from_sources(
     include_documents: bool = True,
     include_banking: bool = True,
 ) -> Dict[str, Any]:
-    """Banking → registration → documents → collateral (empty only by default)."""
+    """Banking → Fayda → registration → documents → collateral (empty only by default)."""
     basic_info, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
     appraisal, _ = LoanAppraisal.objects.get_or_create(loan_request=loan_request)
     report: Dict[str, Any] = {
         'banking': {'applied': [], 'conflicts': [], 'error': None},
+        'fayda': {'applied': [], 'conflicts': [], 'error': None},
         'registration': [],
         'documents': [],
         'nbe_hints': [],
@@ -747,6 +944,10 @@ def sync_appraisal_from_sources(
     }
     if include_banking and (loan_request.customer_number or (basic_info.tin_number or '').strip()):
         report['banking'] = lookup_and_apply_banking(loan_request, only_empty=only_empty)
+        basic_info.refresh_from_db()
+        loan_request.refresh_from_db()
+    if (loan_request.fayda_fin or '').strip():
+        report['fayda'] = lookup_and_apply_fayda(loan_request, only_empty=only_empty)
         basic_info.refresh_from_db()
         loan_request.refresh_from_db()
     if include_registration:
@@ -763,8 +964,10 @@ def sync_appraisal_from_sources(
     if include_collateral:
         report['collateral'] = sync_collateral_to_appraisal(loan_request, appraisal, only_empty=only_empty)
     banking_applied = len((report.get('banking') or {}).get('applied') or [])
+    fayda_applied = len((report.get('fayda') or {}).get('applied') or [])
     report['total_fields'] = (
         banking_applied
+        + fayda_applied
         + len(report['registration'])
         + sum(len(d['fields']) for d in report['documents'])
         + len(report['nbe_hints'])

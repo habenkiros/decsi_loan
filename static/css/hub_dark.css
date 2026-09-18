@@ -270,11 +270,21 @@ html[data-theme="dark"] .dash-hero {
 html[data-theme="dark"] .dash-kpi,
 html[data-theme="dark"] .dash-panel,
 html[data-theme="dark"] .dash-quicklinks,
+html[data-theme="dark"] .dash-filter-fold,
 html[data-theme="dark"] .ci-card,
 html[data-theme="dark"] .ci-insights {
   background: var(--hub-card);
   border-color: var(--hub-line);
   color: var(--hub-ink);
+}
+
+html[data-theme="dark"] .dash-filter-apply {
+  background: #2a2a2a;
+  color: #ececec;
+}
+
+html[data-theme="dark"] .dash-filter-apply:hover {
+  background: #3a3a3a;
 }
 
 html[data-theme="dark"] .dash-table tr:nth-child(even) {

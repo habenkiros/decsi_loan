@@ -46,6 +46,10 @@
       <p><label for="id_unit_price_per_sqm">Unit price per sqm</label><br>
         <input type="text" name="unit_price_per_sqm" id="id_unit_price_per_sqm" class="field-input-lg" inputmode="decimal"
                value="{{ land_form.unit_price_per_sqm.value|default:land.unit_price_per_sqm|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      <p class="field-boq-estimate-bar" id="offline-estimate-bar">
+        Land estimate: <strong id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:2 }}{% else %}—{% endif %}</strong>
+        <span class="help" id="offline-coverage-line"></span>
+      </p>
       <p><label for="id_notes">Notes</label><br>
         <textarea name="notes" id="id_notes" class="field-input-lg" rows="3" {% if locked %}disabled{% endif %}>{{ land_form.notes.value|default:land.notes|default:'' }}</textarea></p>
       {% else %}
@@ -58,18 +62,18 @@
       <p><label for="id_name">Asset name</label><br>
         <input type="text" name="name" id="id_name" class="field-input-lg" required
                value="{{ item_form.name.value|default:item.name }}" {% if locked %}disabled{% endif %}></p>
-      <p><label for="id_make_model">Make / model</label><br>
-        <input type="text" name="make_model" id="id_make_model" class="field-input-lg"
-               value="{{ item_form.make_model.value|default:item.make_model|default:'' }}" {% if locked %}disabled{% endif %}></p>
-      <p><label for="id_year_made">Year</label><br>
-        <input type="number" name="year_made" id="id_year_made" class="field-input-lg" min="1950" max="2100"
-               value="{{ item_form.year_made.value|default:item.year_made|default:'' }}" {% if locked %}disabled{% endif %}></p>
       <p><label for="id_plate_number">Plate / registration</label><br>
         <input type="text" name="plate_number" id="id_plate_number" class="field-input-lg"
                value="{{ item_form.plate_number.value|default:item.plate_number|default:'' }}" {% if locked %}disabled{% endif %}></p>
       <p><label for="id_chassis_vin">Chassis / VIN</label><br>
         <input type="text" name="chassis_vin" id="id_chassis_vin" class="field-input-lg"
                value="{{ item_form.chassis_vin.value|default:item.chassis_vin|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      <p><label for="id_make_model">Make / model</label><br>
+        <input type="text" name="make_model" id="id_make_model" class="field-input-lg"
+               value="{{ item_form.make_model.value|default:item.make_model|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      <p><label for="id_year_made">Year</label><br>
+        <input type="number" name="year_made" id="id_year_made" class="field-input-lg" min="1950" max="2100"
+               value="{{ item_form.year_made.value|default:item.year_made|default:'' }}" {% if locked %}disabled{% endif %}></p>
       <p><label for="id_odometer_or_hours">Odometer (km) or hours</label><br>
         <input type="text" name="odometer_or_hours" id="id_odometer_or_hours" class="field-input-lg"
                value="{{ item_form.odometer_or_hours.value|default:item.odometer_or_hours|default:'' }}" {% if locked %}disabled{% endif %}></p>
@@ -83,6 +87,28 @@
       <p><label for="id_estimated_value">Estimated value</label><br>
         <input type="text" name="estimated_value" id="id_estimated_value" class="field-input-lg" inputmode="decimal" required
                value="{{ item_form.estimated_value.value|default:item.estimated_value }}" {% if locked %}disabled{% endif %}></p>
+      <div id="market-band-panel" class="field-market-panel">
+        <p class="help" style="margin:0 0 0.45rem;">Seqela Market quotes — use a woreda band instead of guessing.</p>
+        <p>
+          <select id="market-region" class="field-input-lg" {% if locked %}disabled{% endif %}>
+            <option value="">All regions</option>
+          </select>
+        </p>
+        <p>
+          <select id="market-zone" class="field-input-lg" {% if locked %}disabled{% endif %}>
+            <option value="">All zones</option>
+          </select>
+        </p>
+        <p>
+          <select id="market-city" class="field-input-lg" {% if locked %}disabled{% endif %}>
+            <option value="">All woredas</option>
+          </select>
+        </p>
+        <ul id="market-band-list" class="field-market-list"></ul>
+      </div>
+      <p class="field-boq-estimate-bar" id="offline-estimate-bar">
+        <span class="help" id="offline-coverage-line"></span>
+      </p>
       <p><label for="id_notes">Notes</label><br>
         <textarea name="notes" id="id_notes" class="field-input-lg" rows="2" {% if locked %}disabled{% endif %}>{{ item_form.notes.value|default:item.notes|default:'' }}</textarea></p>
       {% endif %}
@@ -90,23 +116,23 @@
       {% if visit_kind == 'land' %}
       <h4>Plot site GPS</h4>
       <p class="help">Registered collateral location — photos are verified against this map pin.</p>
-      {% else %}
-      <h4>Storage / yard location (optional)</h4>
-      <p class="help">Vehicles and machinery move — <strong>photo GPS on step 2</strong> is what matters for verification. Mark a yard or branch location here only if useful; you can skip and go to Next.</p>
-      {% endif %}
       <div id="site-gps-status" class="field-gps-status field-gps-none">GPS not captured yet.</div>
-      {% if visit_kind == 'land' %}
       {% include "collateral/_collateral_location_map.html" with map_id="land-field-map" map_config_id="land-field-map-data" map_data=map_data map_title="Registered plot site" live_site=True %}
-      {% else %}
-      {% include "collateral/_collateral_location_map.html" with map_id="other-field-map" map_config_id="other-field-map-data" map_data=map_data map_title="Optional storage location" live_site=True auto_live_gps=False site_gps_optional=True %}
-      {% endif %}
       {% if not locked %}
-      {% if visit_kind == 'land' %}
       <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark site location (GPS)</button>
-      {% else %}
-      <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark storage location (optional)</button>
-      {% endif %}
       {% include "collateral/_gps_attestation_site.html" %}
+      {% endif %}
+      {% else %}
+      <details class="field-optional-fold" {% if item.site_gps_lat %}open{% endif %}>
+        <summary>Yard / storage pin (optional)</summary>
+        <p class="help">Vehicles move — skip this. Identity is plate, chassis, and photos on the next step. A yard pin is only useful if you want to remember where it was parked.</p>
+        <div id="site-gps-status" class="field-gps-status field-gps-none">No yard pin — skip unless useful.</div>
+        {% include "collateral/_collateral_location_map.html" with map_id="other-field-map" map_config_id="other-field-map-data" map_data=map_data map_title="Optional storage location" live_site=True auto_live_gps=False site_gps_optional=True %}
+        {% if not locked %}
+        <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark yard location (optional)</button>
+        {% include "collateral/_gps_attestation_site.html" %}
+        {% endif %}
+      </details>
       {% endif %}
     </form>
   </div>
@@ -116,16 +142,17 @@
     <h3>Step 2 — Photos ({{ readiness.image_count }} / {{ min_images }})</h3>
     <div class="field-status-pills">
       <span class="field-status-pill {% if readiness.image_count >= min_images %}ok{% else %}warn{% endif %}">Photos {{ readiness.image_count }}/{{ min_images }}</span>
-      <span class="field-status-pill">GPS on save</span>
       {% if visit_kind == 'other' %}
+      <span class="field-status-pill">Inspection GPS (optional)</span>
       <span class="field-status-pill warn">Plate + asset + serial needed</span>
       {% else %}
+      <span class="field-status-pill">GPS on save</span>
       <span class="field-status-pill">Plot evidence</span>
       {% endif %}
     </div>
     {% if visit_kind == 'other' %}
     {% include "collateral/_other_asset_summary.html" %}
-    <p class="field-section-note">Capture <strong>plate</strong>, <strong>full asset</strong>, and <strong>serial/chassis</strong> photos. GPS is taken when you save each photo.</p>
+    <p class="field-section-note">Capture <strong>plate</strong>, <strong>full asset</strong>, and <strong>serial/chassis</strong> photos. Inspection location is optional — identity photos are what matter.</p>
     {% if required_photo_type_status %}
     <ul class="field-checklist" style="margin:0.75rem 0;">
       {% for row in required_photo_type_status %}
@@ -150,7 +177,11 @@
           {% for val, lbl in photo_types %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
         </select></p>
       {% include "collateral/_field_photo_capture.html" %}
+      {% if visit_kind == 'other' %}
+      <div id="photo-gps-status" class="field-gps-status field-gps-none">Inspection location is stored if GPS is available (optional).</div>
+      {% else %}
       <div id="photo-gps-status" class="field-gps-status field-gps-none">GPS captured when you save a photo.</div>
+      {% endif %}
       {% include "collateral/_gps_attestation_photo.html" %}
       <button type="submit" class="field-btn field-btn-primary field-btn-block">Save photo</button>
     </form>
@@ -164,7 +195,7 @@
           {{ img.get_photo_type_display }}
           {% if row.distance_m is not None %}
           · <span class="{% if row.far_from_site %}field-gps-warn-text{% endif %}">{{ row.distance_m }} m from site</span>
-          {% elif img.gps_lat %}· GPS saved{% else %}· <span class="field-gps-warn-text">No photo GPS</span>{% endif %}
+          {% elif img.gps_lat %}· GPS saved{% else %}· <span class="{% if visit_kind == 'other' %}{% else %}field-gps-warn-text{% endif %}">{% if visit_kind == 'other' %}No inspection GPS{% else %}No photo GPS{% endif %}</span>{% endif %}
           {% if img.browser_vs_exif_distance_m %}
           · <span class="{% if img.browser_vs_exif_distance_m > 200 %}field-gps-warn-text{% endif %}">EXIF ±{{ img.browser_vs_exif_distance_m }} m</span>
           {% endif %}
@@ -189,15 +220,21 @@
     {% include "collateral/_other_asset_summary.html" %}
     {% endif %}
     {% include "collateral/_collateral_location_map.html" with map_id="asset-review-map" map_config_id="asset-review-map-data" map_data=map_data map_title="Collateral location verification" %}
-    {% if visit_kind == 'land' and land.total_value %}
-    <p><strong>Land total: {{ land.total_value|floatformat:2 }}</strong></p>
+    {% if visit_kind == 'land' %}
+    <p><strong>Land total: <span id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:2 }}{% else %}—{% endif %}</span></strong></p>
+    <p class="help" id="offline-coverage-line"></p>
     {% elif visit_kind == 'other' %}
-    <p><strong>Estimated value: {{ item.estimated_value|floatformat:2 }}</strong></p>
+    <p><strong>Estimated value: <span id="offline-other-total">{{ item.estimated_value|floatformat:2 }}</span></strong></p>
+    <p class="help" id="offline-coverage-line"></p>
     {% endif %}
     <ul class="field-checklist">
       {% for check in readiness.checks %}
-      <li><span>{{ check.label }}<br><small>{{ check.detail }}</small></span>
-        <span class="{% if check.ok %}field-check-ok{% else %}field-check-fail{% endif %}">{% if check.ok %}✓{% else %}✗{% endif %}</span></li>
+      <li data-check-key="{{ check.key }}">
+        <span>{{ check.label }}<br><small>{{ check.detail }}</small></span>
+        <span class="{% if check.optional %}field-check-optional{% elif check.ok %}field-check-ok{% else %}field-check-fail{% endif %}" data-check-mark>
+          {% if check.optional %}optional{% elif check.ok %}✓{% else %}✗{% endif %}
+        </span>
+      </li>
       {% endfor %}
     </ul>
     <a href="{{ summary_url }}" class="field-btn field-btn-primary field-btn-block" style="margin-top:1rem;">Collateral summary</a>
@@ -238,11 +275,12 @@
     {% endif %}
   </div>
 </div>
-<script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
+<script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};
+window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}false{% endif %};</script>
 {% if step == 1 %}
 <script>window.COLLATERAL_SITE_MAP_ID = '{% if visit_kind == "land" %}land-field-map{% else %}other-field-map{% endif %}';</script>
 {% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-cam-3"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-cam-4"></script>
 {% if visit_kind == 'land' %}
 {% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
 {% else %}

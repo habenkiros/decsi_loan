@@ -853,7 +853,7 @@ def _tool_pipeline_report(user, args: Dict[str, Any]) -> Dict[str, Any]:
         export_url = reverse('generate_report') + (f'?{q}' if q else '')
         view_url = reverse('view_report') + (f'?{q}' if q else '')
         dash_url = reverse('branch_report_dashboard')
-        options_url = reverse('view_report_options')
+        options_url = dash_url
     except Exception:
         export_url = view_url = dash_url = options_url = ''
 

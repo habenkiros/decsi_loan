@@ -31,6 +31,7 @@ from .constants import (
 from .coverage import compute_coverage_adequacy
 from .policy import get_collateral_policy
 from .field_utils import (
+    apply_building_city,
     apply_site_gps_from_post,
     apply_site_gps_to_instance,
     build_field_boq_rows,
@@ -45,6 +46,7 @@ from .field_utils import (
     save_field_visit_photo,
     save_land_field_photo,
     save_other_field_photo,
+    build_offline_estimation_pack,
 )
 from .governance import block_if_collateral_locked, log_collateral_event
 from .map_utils import building_map_data, haversine_m, land_map_data, other_item_map_data
@@ -807,6 +809,7 @@ def field_visit(request, building_id, step=1):
             else:
                 messages.error(request, 'Please fix the errors below.')
         elif step == 2 and action in ('save', 'save_next'):
+            apply_building_city(building, request.POST.get('city'))
             allowed_sub, allowed_subsub = _get_work_item_ids_with_unit_price(building.city) if building.city_id else (set(), set())
             work_items = _build_work_items_flat(set(), set(), allowed_sub_work_ids=allowed_sub, allowed_sub_sub_work_ids=allowed_subsub)
             saved, errors = save_field_visit_boq(
@@ -873,6 +876,7 @@ def field_visit(request, building_id, step=1):
         'map_data': map_data,
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
+        'estimation_pack': build_offline_estimation_pack(loan_request),
     })
 
 
@@ -944,6 +948,7 @@ def land_field_visit(request, loan_request_id, step=1):
         'map_data': map_data,
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
+        'estimation_pack': build_offline_estimation_pack(loan_request),
     })
 
 
@@ -1021,6 +1026,7 @@ def other_field_visit(request, item_id, step=1):
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
         'required_photo_type_status': required_photo_type_status,
+        'estimation_pack': build_offline_estimation_pack(loan_request),
     })
 
 
@@ -1351,6 +1357,7 @@ def summary(request, loan_request_id):
         'building_map_sections': building_map_sections,
         'land_map_section': land_map_section,
         'other_map_sections': other_map_sections,
+        'estimation_pack': build_offline_estimation_pack(loan_request),
     })
 
 

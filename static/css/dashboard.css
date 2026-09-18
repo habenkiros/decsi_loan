@@ -177,9 +177,118 @@
 
 .dash-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 0.65rem;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 0.4rem 0.5rem;
   align-items: end;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.dash-filter-fold {
+  margin-bottom: 0.9rem;
+  border: 1px solid var(--dash-line);
+  border-radius: 12px;
+  background: var(--dash-surface);
+  box-shadow: var(--dash-shadow);
+}
+
+.dash-filter-fold > summary {
+  cursor: pointer;
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.8rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--dash-ink);
+  user-select: none;
+}
+
+.dash-filter-fold > summary::-webkit-details-marker {
+  display: none;
+}
+
+.dash-filter-fold > summary::before {
+  content: "";
+  width: 0.4rem;
+  height: 0.4rem;
+  border-right: 2px solid var(--dash-muted);
+  border-bottom: 2px solid var(--dash-muted);
+  transform: rotate(-45deg);
+  margin-right: 0.15rem;
+}
+
+.dash-filter-fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.dash-filter-hint,
+.dash-filter-count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--dash-muted);
+}
+
+.dash-filter-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: var(--dash-green-soft);
+  color: var(--dash-green);
+}
+
+.dash-filter-field label {
+  display: block;
+  margin: 0 0 0.18rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--dash-muted);
+}
+
+.dash-filters .form-control {
+  width: 100%;
+  min-height: 32px;
+  padding: 0.25rem 0.45rem;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.dash-filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 32px;
+}
+
+.dash-filter-apply {
+  height: 32px;
+  padding: 0 0.85rem;
+  border: 0;
+  border-radius: 7px;
+  background: #064420;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.dash-filter-apply:hover {
+  background: #0a5c2e;
+}
+
+.dash-filter-clear {
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--dash-muted);
+  text-decoration: none;
+}
+
+.dash-filter-clear:hover {
+  color: var(--dash-ink);
+  text-decoration: underline;
 }
 
 .dash-kpis-compact .dash-kpi-value {

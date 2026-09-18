@@ -1,5 +1,5 @@
-<div>
-  <label for="category_id"><strong>Product</strong></label><br>
+<div class="dash-filter-field">
+  <label for="category_id">Product</label>
   <select name="category_id" id="category_id" class="form-control">
     <option value="">All products</option>
     {% for c in categories %}
@@ -7,24 +7,24 @@
     {% endfor %}
   </select>
 </div>
-<div>
-  <label for="origin_level"><strong>Origin</strong></label><br>
+<div class="dash-filter-field">
+  <label for="origin_level">Origin</label>
   <select name="origin_level" id="origin_level" class="form-control">
     {% for val, label in origin_choices %}
     <option value="{{ val }}" {% if filters.origin_level == val %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
 </div>
-<div>
-  <label for="source_channel"><strong>Channel</strong></label><br>
+<div class="dash-filter-field">
+  <label for="source_channel">Channel</label>
   <select name="source_channel" id="source_channel" class="form-control">
     {% for val, label in source_choices %}
     <option value="{{ val }}" {% if filters.source_channel == val %}selected{% endif %}>{{ label }}</option>
     {% endfor %}
   </select>
 </div>
-<div>
-  <label for="score_band"><strong>Score band</strong></label><br>
+<div class="dash-filter-field">
+  <label for="score_band">Score band</label>
   <select name="score_band" id="score_band" class="form-control">
     {% for val, label in score_band_choices %}
     <option value="{{ val }}" {% if filters.score_band == val %}selected{% endif %}>{{ label }}</option>

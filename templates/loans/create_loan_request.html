@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{% if is_credit_origin %}Create Head Office Credit Loan{% else %}Register loan request{% endif %}{% endblock %}
 
@@ -7,11 +8,16 @@
   <p class="help lw-back"><a href="{% url 'view_loan_requests' %}">← Loan requests</a></p>
   <h1 class="lw-identity">{% if is_credit_origin %}Head Office Credit loan{% else %}Register loan request{% endif %}</h1>
   <p class="lw-identity-sub">
-    Look up the <strong>customer number</strong>, then confirm product and amount.
+    Look up the <strong>customer number</strong>, then confirm identity with <strong>Fayda National ID</strong>.
     {% if customer_api_live %}
     <span class="lw-badge lw-ok">Core banking live</span>
     {% else %}
     <span class="lw-badge lw-muted">Demo lookup</span>
+    {% endif %}
+    {% if fayda_api_live %}
+    <span class="lw-badge lw-ok">Fayda live</span>
+    {% else %}
+    <span class="lw-badge lw-muted">Demo Fayda</span>
     {% endif %}
   </p>
 
@@ -32,6 +38,37 @@
       <button type="button" class="btn btn-blue" id="staff-customer-lookup-btn">Look up</button>
     </div>
     <p class="help" id="staff-lookup-status" style="min-height:1.15em;margin:0.3rem 0 0;"></p>
+
+    <h2 class="reg-h">Fayda National ID</h2>
+    <div class="reg-lookup">
+      <div class="reg-field" style="flex:1; min-width:12rem;">
+        <label for="{{ form.fayda_fin.id_for_label }}">{{ form.fayda_fin.label }}</label>
+        {{ form.fayda_fin }}
+        {{ form.fayda_fin.errors }}
+      </div>
+      <button type="button" class="btn btn-blue" id="staff-fayda-lookup-btn">Verify Fayda</button>
+    </div>
+    <p class="help" id="staff-fayda-status" style="min-height:1.15em;margin:0.3rem 0 0;">
+      {% if not fayda_api_live %}Demo FIN 214365870041 (Tekeste){% if fayda_otp_required %} · OTP 123456{% endif %}.{% endif %}
+    </p>
+    <div id="staff-fayda-otp" class="reg-lookup" hidden>
+      <div class="reg-field" style="flex:1; min-width:10rem;">
+        <label for="staff-fayda-otp-input">OTP</label>
+        <input type="text" id="staff-fayda-otp-input" class="form-control" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP from Fayda">
+      </div>
+      <button type="button" class="btn btn-green" id="staff-fayda-otp-btn">Confirm OTP</button>
+      <button type="button" class="btn btn-gray" id="staff-fayda-send-otp-btn">Send OTP</button>
+    </div>
+    <div id="staff-fayda-card" class="reg-profile" hidden>
+      <strong>Fayda eKYC</strong>
+      <div class="lw-facts-grid" style="margin-top:0.45rem;">
+        <div class="lw-fact"><span class="lbl">Name</span><span class="val" id="sf-name">—</span></div>
+        <div class="lw-fact"><span class="lbl">Phone</span><span class="val" id="sf-phone">—</span></div>
+        <div class="lw-fact"><span class="lbl">Gender / DOB</span><span class="val" id="sf-demo">—</span></div>
+        <div class="lw-fact"><span class="lbl">Address</span><span class="val" id="sf-addr">—</span></div>
+      </div>
+      <p class="help" id="staff-fayda-compare" hidden style="margin:0.45rem 0 0;"></p>
+    </div>
 
     <div id="staff-profile-card" class="reg-profile" hidden>
       <strong>Customer record</strong>
@@ -198,5 +235,29 @@
     }
   });
 })();
+</script>
+<script src="{% static 'js/fayda_kyc.js' %}"></script>
+<script>
+FaydaKyc.init({
+  finId: 'id_fayda_fin',
+  lookupBtnId: 'staff-fayda-lookup-btn',
+  statusId: 'staff-fayda-status',
+  cardId: 'staff-fayda-card',
+  otpPanelId: 'staff-fayda-otp',
+  otpId: 'staff-fayda-otp-input',
+  otpBtnId: 'staff-fayda-otp-btn',
+  sendOtpBtnId: 'staff-fayda-send-otp-btn',
+  nameId: 'id_applicant_name',
+  phoneId: 'id_phone_number',
+  customerNumberId: 'id_customer_number',
+  cardNameId: 'sf-name',
+  cardPhoneId: 'sf-phone',
+  cardDobId: 'sf-demo',
+  cardAddrId: 'sf-addr',
+  compareId: 'staff-fayda-compare',
+  lookupUrl: '{% url "ajax_staff_fayda_lookup" %}',
+  otpUrl: '{% url "ajax_staff_fayda_otp" %}',
+  otpFirst: {% if fayda_otp_required %}true{% else %}false{% endif %}
+});
 </script>
 {% endblock %}

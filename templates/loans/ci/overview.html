@@ -43,7 +43,7 @@
       {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
       {% endif %}
       {% if nav_show_reports %}
-      {% url 'view_report_options' as br_url %}
+      {% url 'branch_report_dashboard' as br_url %}
       {% include "includes/list_action.html" with href=br_url icon="summary" label="Reports" tone="blue" only %}
       {% endif %}
     </div>

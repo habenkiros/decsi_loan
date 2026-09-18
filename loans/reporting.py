@@ -251,6 +251,10 @@ def report_filter_values(params) -> Dict[str, str]:
     return {key: params.get(key, '') or '' for key in REPORT_FILTER_KEYS}
 
 
+def active_report_filters(filters: Optional[Dict[str, str]] = None) -> List[str]:
+    return [key for key in REPORT_FILTER_KEYS if (filters or {}).get(key)]
+
+
 def _cell(v):
     if v is None:
         return ''

@@ -94,7 +94,7 @@ def register(request):
     if get_portal_applicant(request):
         return redirect('applicant_portal:home')
 
-    form = ApplicantRegisterForm(request.POST or None)
+    form = ApplicantRegisterForm(request.POST or None, request=request)
     if request.method == 'POST':
         ok, rate_msg = check_register_rate(request)
         if not ok:
@@ -328,6 +328,133 @@ def ajax_lookup_customer(request):
             'marital_status': profile.get('marital_status') or '',
             'city': profile.get('city') or '',
             'provider': profile.get('provider') or '',
+        },
+    })
+
+
+@require_http_methods(['GET'])
+def ajax_fayda_lookup(request):
+    """Rate-limited Fayda FIN lookup for Digital Apply registration."""
+    from django.http import JsonResponse
+    from loans.services.fayda import (
+        SAMPLE_FIN,
+        fayda_api_is_live,
+        fayda_otp_required,
+        fetch_kyc,
+        store_verified_session,
+        validate_fin,
+    )
+    from applicant_portal.security import check_register_rate
+
+    closed = _portal_or_closed(request)
+    if closed:
+        return JsonResponse({'ok': False, 'error': 'Portal closed'}, status=503)
+    ok_rate, rate_msg = check_register_rate(request)
+    if not ok_rate:
+        return JsonResponse({'ok': False, 'error': rate_msg}, status=429)
+
+    raw = (request.GET.get('fin') or request.GET.get('fayda_fin') or '').strip()
+    try:
+        fin = validate_fin(raw)
+    except ValueError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+
+    if fayda_otp_required():
+        return JsonResponse({
+            'ok': True,
+            'otp_required': True,
+            'live': fayda_api_is_live(),
+            'fin': fin,
+            'message': 'Request an OTP to the mobile registered on this Fayda ID.',
+        })
+
+    profile = fetch_kyc(fin)
+    if not profile:
+        hint = '' if fayda_api_is_live() else f' Demo FIN: {SAMPLE_FIN}.'
+        return JsonResponse({
+            'ok': False,
+            'error': 'Fayda ID not found.' + hint,
+            'live': fayda_api_is_live(),
+        }, status=404)
+    profile['verified'] = True
+    store_verified_session(request, profile)
+    return JsonResponse({
+        'ok': True,
+        'otp_required': False,
+        'live': fayda_api_is_live(),
+        'message': 'Fayda identity loaded.',
+        'profile': {
+            'fin': profile.get('fin') or fin,
+            'name': profile.get('name') or '',
+            'phone_number': profile.get('phone_number') or '',
+            'home_address': profile.get('home_address') or '',
+            'gender': profile.get('gender') or '',
+            'date_of_birth': profile.get('date_of_birth') or '',
+            'provider': profile.get('provider') or '',
+            'verified': True,
+        },
+    })
+
+
+@require_http_methods(['POST'])
+def ajax_fayda_otp(request):
+    """Send / verify Fayda OTP during Digital Apply registration."""
+    import json
+    from django.http import JsonResponse
+    from loans.services.fayda import fayda_api_is_live, send_otp, store_verified_session, validate_fin, verify_otp
+    from applicant_portal.security import check_register_rate
+
+    closed = _portal_or_closed(request)
+    if closed:
+        return JsonResponse({'ok': False, 'error': 'Portal closed'}, status=503)
+    ok_rate, rate_msg = check_register_rate(request)
+    if not ok_rate:
+        return JsonResponse({'ok': False, 'error': rate_msg}, status=429)
+
+    if request.content_type and 'json' in request.content_type:
+        try:
+            body = json.loads(request.body.decode('utf-8') or '{}')
+        except (ValueError, UnicodeDecodeError):
+            body = {}
+    else:
+        body = request.POST
+    action = (body.get('action') or 'send').strip().lower()
+    raw = (body.get('fin') or body.get('fayda_fin') or '').strip()
+    try:
+        fin = validate_fin(raw)
+    except ValueError as exc:
+        return JsonResponse({'ok': False, 'error': str(exc)}, status=400)
+
+    if action in ('send', 'send_otp'):
+        ok, msg, extra = send_otp(fin)
+        return JsonResponse({
+            'ok': ok,
+            'otp_required': True,
+            'live': fayda_api_is_live(),
+            'message': msg,
+            'challenge_id': extra.get('challenge_id') or '',
+            'masked_phone': extra.get('masked_phone') or '',
+            'demo_otp': extra.get('demo_otp') or '',
+        }, status=200 if ok else 400)
+
+    profile, msg = verify_otp(fin, (body.get('otp') or '').strip(), challenge_id=(body.get('challenge_id') or '').strip())
+    if not profile:
+        return JsonResponse({'ok': False, 'error': msg}, status=400)
+    store_verified_session(request, profile)
+    return JsonResponse({
+        'ok': True,
+        'otp_required': False,
+        'live': fayda_api_is_live(),
+        'message': msg,
+        'profile': {
+            'fin': profile.get('fin') or fin,
+            'name': profile.get('name') or '',
+            'phone_number': profile.get('phone_number') or '',
+            'home_address': profile.get('home_address') or '',
+            'gender': profile.get('gender') or '',
+            'date_of_birth': profile.get('date_of_birth') or '',
+            'provider': profile.get('provider') or '',
+            'verified': True,
         },
     })
 

@@ -12,5 +12,9 @@ window.COLLATERAL_OFFLINE = {
   subjectType: "{{ subject_type|default:''|escapejs }}"
 };
 </script>
+{% if estimation_pack %}
+{{ estimation_pack|json_script:"collateral-estimation-data" }}
+{% endif %}
 <script src="{% static 'js/collateral_offline_db.js' %}"></script>
 <script src="{% static 'js/collateral_offline.js' %}"></script>
+<script src="{% static 'js/collateral_offline_estimate.js' %}"></script>

@@ -37,6 +37,7 @@ class ApplicantPortalSettingsForm(forms.ModelForm):
             'session_idle_minutes',
             'require_terms_acceptance',
             'require_customer_lookup',
+            'require_fayda_kyc',
         ]
         widgets = {
             'processing_fee_etb': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
@@ -67,6 +68,19 @@ class ApplicantRegisterForm(forms.Form):
             'id': 'id_customer_number',
         }),
         help_text='Required. We load your name and phone from DECSI when the core-banking API is available.',
+    )
+    fayda_fin = forms.CharField(
+        max_length=20,
+        required=False,
+        label='Fayda National ID (FIN)',
+        widget=forms.TextInput(attrs={
+            'class': 'ap-input',
+            'autocomplete': 'off',
+            'inputmode': 'numeric',
+            'placeholder': '12-digit Fayda ID',
+            'id': 'id_fayda_fin',
+        }),
+        help_text='Optional unless the bank requires it. Verify with OTP to lock your official identity.',
     )
     full_name = forms.CharField(
         max_length=255,
@@ -113,18 +127,25 @@ class ApplicantRegisterForm(forms.Form):
     # Honeypot — bots fill this; humans leave empty.
     website = forms.CharField(required=False, widget=forms.HiddenInput())
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, request=None, **kwargs):
+        self.request = request
         super().__init__(*args, **kwargs)
         self.policy = get_portal_settings()
         self.fields['password'].help_text = 'Required: ' + '; '.join(
             password_policy_hints(self.policy),
         )
         self.customer_profile = None
+        self.fayda_profile = None
         if self.policy.require_terms_acceptance:
             self.fields['accept_terms'].required = True
-        # Enforce field order: customer number first
+        if self.policy.require_fayda_kyc:
+            self.fields['fayda_fin'].required = True
+            self.fields['fayda_fin'].help_text = (
+                'Required. Verify your Fayda National ID — we load your official name and mobile.'
+            )
+        # Enforce field order: customer number first, then Fayda
         self.order_fields([
-            'customer_number', 'full_name', 'phone_number',
+            'customer_number', 'fayda_fin', 'full_name', 'phone_number',
             'password', 'password_confirm', 'accept_terms', 'website',
         ])
 
@@ -156,6 +177,18 @@ class ApplicantRegisterForm(forms.Form):
             raise ValidationError(msg)
         self.customer_profile = profile
         return cn
+
+    def clean_fayda_fin(self):
+        raw = (self.cleaned_data.get('fayda_fin') or '').strip()
+        if not raw:
+            if self.policy.require_fayda_kyc:
+                raise ValidationError('Enter your Fayda National ID (12-digit FIN) and verify it.')
+            return ''
+        from loans.services.fayda import validate_fin
+        try:
+            return validate_fin(raw)
+        except ValueError as exc:
+            raise ValidationError(str(exc))
 
     def clean_full_name(self):
         name = (self.cleaned_data.get('full_name') or '').strip()
@@ -206,6 +239,32 @@ class ApplicantRegisterForm(forms.Form):
                     cleaned['phone_number'] = bank_phone_n
             except ValidationError:
                 pass
+
+        from loans.services.fayda import get_verified_session
+        fin = cleaned.get('fayda_fin') or ''
+        sess = get_verified_session(self.request, fin) if self.request else None
+        if sess:
+            self.fayda_profile = sess
+        fayda = self.fayda_profile or {}
+        if self.policy.require_fayda_kyc and not (fayda.get('fin') and str(fayda.get('verified', 'true')).lower() in ('true', '1', 'yes')):
+            self.add_error(
+                'fayda_fin',
+                'Verify your Fayda National ID with the OTP sent to your registered mobile.',
+            )
+        elif fin and fayda.get('fin') and str(fayda.get('fin')) != str(fin):
+            self.add_error('fayda_fin', 'Verify the same Fayda ID you entered.')
+        elif fayda.get('fin'):
+            fayda_name = (fayda.get('name') or '').strip()
+            if fayda_name and len(fayda_name) >= 3:
+                cleaned['full_name'] = fayda_name[:255]
+            fayda_phone = (fayda.get('phone_number') or '').strip()
+            if fayda_phone:
+                try:
+                    fayda_phone_n = normalize_phone(fayda_phone)
+                    validate_phone_format(fayda_phone_n)
+                    cleaned['phone_number'] = fayda_phone_n
+                except ValidationError:
+                    pass
         return cleaned
 
     def save(self) -> ApplicantAccount:
@@ -214,12 +273,21 @@ class ApplicantRegisterForm(forms.Form):
 
         profile = self.customer_profile or {}
         fields = apply_profile_to_account_fields(profile)
-        # Live CBS: bank name is source of truth; phone already validated against bank in clean().
-        if customer_api_is_live() and fields.get('full_name'):
+        # Fayda verified identity wins for name/phone; else live CBS; else typed.
+        fayda = self.fayda_profile or {}
+        if fayda.get('name') and len(str(fayda.get('name') or '').strip()) >= 3:
+            full_name = str(fayda['name'])[:255]
+        elif customer_api_is_live() and fields.get('full_name'):
             full_name = fields['full_name']
         else:
             full_name = fields.get('full_name') or self.cleaned_data['full_name']
-        if customer_api_is_live() and fields.get('phone_number'):
+        if fayda.get('phone_number'):
+            try:
+                phone = normalize_phone(fayda['phone_number'])
+                validate_phone_format(phone)
+            except ValidationError:
+                phone = self.cleaned_data['phone_number']
+        elif customer_api_is_live() and fields.get('phone_number'):
             try:
                 phone = normalize_phone(fields['phone_number'])
                 validate_phone_format(phone)
@@ -236,6 +304,16 @@ class ApplicantRegisterForm(forms.Form):
             customer_profile_snapshot=profile,
             terms_accepted_at=timezone.now() if self.cleaned_data.get('accept_terms') else None,
         )
+        fayda = self.fayda_profile or {}
+        if fayda.get('fin'):
+            from django.utils.dateparse import parse_datetime
+            from loans.services.fayda import STATUS_VERIFIED
+            account.fayda_fin = str(fayda.get('fin') or '')[:20]
+            account.fayda_status = STATUS_VERIFIED
+            account.fayda_kyc_snapshot = fayda
+            raw_when = fayda.get('verified_at') or ''
+            when = parse_datetime(str(raw_when)) if raw_when else None
+            account.fayda_verified_at = when or timezone.now()
         account.set_password(self.cleaned_data['password'])
         account.save()
         return account

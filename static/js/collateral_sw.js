@@ -5,7 +5,7 @@
  * network-first in that case or Chrome shows "site can't be reached".
  * Strategy: cache-first for navigations / field pages; update in background.
  */
-const CACHE_NAME = 'collateral-field-v9';
+const CACHE_NAME = 'collateral-field-v13';
 const OFFLINE_SHELL = '/collateral/offline/shell/';
 const PRECACHE = [
   OFFLINE_SHELL,
@@ -20,6 +20,7 @@ const PRECACHE = [
   '/static/js/collateral_map.js',
   '/static/js/collateral_offline_db.js',
   '/static/js/collateral_offline.js',
+  '/static/js/collateral_offline_estimate.js',
   '/static/vendor/jquery/jquery-3.6.0.min.js',
   '/static/vendor/leaflet/leaflet.css',
   '/static/vendor/leaflet/leaflet.js',

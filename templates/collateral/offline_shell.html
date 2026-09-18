@@ -94,12 +94,21 @@
       rows.forEach(function (b) {
         var ready = b.offline_ready ? '<span class="ok">Ready</span>' : '<span class="warn">Partial — re-download</span>';
         var cached = (b.cached_pages || 0) + '/' + (b.cached_total || '?');
+        var est = b.estimation || {};
+        var grand = est.grand_total || null;
+        var cov = est.coverage_pct || null;
         html += '<div style="border-top:1px solid #e0e0e0;padding:0.75rem 0;">';
         html += '<div><strong>' + (b.loan_request_code || ('Loan #' + b.loan_request_id)) + '</strong> · ' + ready + '</div>';
         html += '<div class="muted">' + (b.applicant_name || '') + ' · cached ' + cached + '</div>';
+        if (grand) {
+          html += '<div class="muted">Estimate ETB ' + grand;
+          if (cov) html += ' · coverage ' + cov + '%';
+          html += '</div>';
+        }
         html += '<ul class="loan-links">';
         (b.buildings || []).forEach(function (x) {
-          html += '<li><a href="' + visitLink(x.field_visit_path) + '">Building: ' + (x.name || ('#' + x.id)) + '</a></li>';
+          var tot = x.building_total ? ' · ETB ' + x.building_total : '';
+          html += '<li><a href="' + visitLink(x.field_visit_path) + '">Building: ' + (x.name || ('#' + x.id)) + tot + '</a></li>';
         });
         if (b.land && b.land.field_visit_path) {
           html += '<li><a href="' + visitLink(b.land.field_visit_path) + '">Land field visit</a></li>';

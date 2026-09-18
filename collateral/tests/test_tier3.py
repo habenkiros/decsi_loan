@@ -49,6 +49,7 @@ class CollateralTier3Tests(TestCase):
             category=category,
             branch=branch,
             collateral=collateral,
+            operation_manager_approval=True,
             queue_approved=True,
             assigned_loan_officer=self.officer,
         )
@@ -87,6 +88,64 @@ class CollateralTier3Tests(TestCase):
         readiness = get_other_item_readiness(self.item)
         self.assertTrue(readiness['ready'])
         self.assertEqual(readiness['missing_photo_types'], [])
+        gps_check = next(c for c in readiness['checks'] if c['key'] == 'photo_gps')
+        self.assertTrue(gps_check['optional'])
+        self.assertTrue(gps_check['ok'])
+
+    def test_vehicle_field_visit_puts_identity_before_gps(self):
+        from django.urls import reverse
+
+        self.client.force_login(self.officer)
+        res = self.client.get(reverse('collateral:other_field_visit', args=[self.item.pk]))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode()
+        self.assertIn('id_plate_number', html)
+        self.assertIn('field-optional-fold', html)
+        self.assertIn('Yard / storage pin (optional)', html)
+        self.assertIn('COLLATERAL_GPS_OPTIONAL = true', html)
+        self.assertLess(html.find('id_plate_number'), html.find('field-optional-fold'))
+        self.assertNotContains(res, 'GPS not captured yet.')
+        self.assertContains(res, 'id="market-band-panel"')
+        self.assertContains(res, 'Seqela Market quotes')
+        photos = self.client.get(reverse('collateral:other_field_visit_step', args=[self.item.pk, 2]))
+        self.assertContains(photos, 'Inspection GPS (optional)')
+        self.assertContains(photos, 'identity photos are what matter')
+
+    def test_vehicle_photo_saves_without_gps(self):
+        from collateral.field_utils import save_other_field_photo
+
+        ok, msg = save_other_field_photo(
+            self.item,
+            {'photo_type': 'plate', 'caption': 'plate'},
+            {'image': SimpleUploadedFile('plate.jpg', _tiny_jpeg(), content_type='image/jpeg')},
+            self.officer,
+        )
+        self.assertTrue(ok, msg)
+        img = OtherCollateralItemImage.objects.get(item=self.item)
+        self.assertIsNone(img.gps_lat)
+        self.assertFalse(img.gps_weak_acknowledged)
+
+    def test_hilux_market_band_matches_make_model(self):
+        from datetime import date
+        from partners.models import MarketObservation, MarketPriceBand
+        from partners.market_bands import match_movable_bands
+
+        city = City.objects.get(name='Woreda 1')
+        MarketPriceBand.objects.create(
+            city=city,
+            asset_class=MarketObservation.ASSET_VEHICLE,
+            item_key='toyota hilux',
+            unit='unit',
+            sample_count=5,
+            median_price=Decimal('850000'),
+            p25_price=Decimal('700000'),
+            p75_price=Decimal('980000'),
+            last_observed_at=date.today(),
+        )
+        hits = match_movable_bands('Toyota Hilux 2020', city_id=city.pk)
+        self.assertTrue(hits)
+        self.assertEqual(hits[0]['item_key'], 'toyota hilux')
+        self.assertEqual(Decimal(hits[0]['median']), Decimal('850000'))
 
     def test_dossier_json_and_zip(self):
         dossier = build_collateral_dossier(self.loan)

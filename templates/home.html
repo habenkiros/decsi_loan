@@ -88,10 +88,8 @@
     {% if user.role == 'loan_officer' or user.role == 'branch_manager' %}
     {% url 'view_loan_requests' as loans_url %}
     {% include "includes/list_action.html" with href=loans_url icon="list" label="View loan requests" tone="green" only %}
-    {% url 'view_report_options' as reports_url %}
-    {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports & Excel" tone="blue" only %}
-    {% url 'branch_report_dashboard' as dash_url %}
-    {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Branch dashboard" tone="orange" only %}
+    {% url 'branch_report_dashboard' as reports_url %}
+    {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
     {% endif %}
     {% if user.role == 'branch_manager' or user.role == 'credit_head' or user.role == 'credit_loan_officer' %}
     {% url 'create_loan_request' as create_url %}
@@ -102,7 +100,7 @@
     {% include "includes/list_action.html" with href=op_url icon="list" label="Cooperative queue" tone="green" only %}
     {% url 'post_approval_queue' as pa_url %}
     {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
-    {% url 'view_report_options' as reports_url %}
+    {% url 'branch_report_dashboard' as reports_url %}
     {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
     {% endif %}
     {% if user.role == 'finance_manager' %}
@@ -110,7 +108,7 @@
     {% include "includes/list_action.html" with href=fin_url icon="money" label="Disbursement queue" tone="green" only %}
     {% url 'post_approval_queue' as pa_url %}
     {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
-    {% url 'view_report_options' as reports_url %}
+    {% url 'branch_report_dashboard' as reports_url %}
     {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
     {% endif %}
     {% if user.role == 'credit_head' %}

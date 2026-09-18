@@ -289,7 +289,7 @@ class LoanApplicationDocumentTypeForm(HubModelForm):
             ),
             'identity_match_fields': (
                 'Comma-separated loan fields to find in the document via OCR: '
-                'applicant_name, phone_number, tin_number, business_name.'
+                'applicant_name, phone_number, tin_number, business_name, fayda_fin.'
             ),
             'identity_match_strict': (
                 'Reject upload when configured identity fields do not match loan data. '
@@ -397,6 +397,7 @@ class LoanRequestForm(HubModelForm):
         model = LoanRequest
         fields = [
             'customer_number',
+            'fayda_fin',
             'applicant_name',
             'phone_number',
             'category',
@@ -413,6 +414,13 @@ class LoanRequestForm(HubModelForm):
                 'autocomplete': 'off',
                 'inputmode': 'numeric',
             }),
+            'fayda_fin': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': '12-digit Fayda FIN',
+                'autocomplete': 'off',
+                'inputmode': 'numeric',
+                'id': 'id_fayda_fin',
+            }),
             'applicant_name': forms.TextInput(attrs={'class': 'form-control'}),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09…'}),
             'amount_requested': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
@@ -423,6 +431,7 @@ class LoanRequestForm(HubModelForm):
         }
         labels = {
             'customer_number': 'Customer number',
+            'fayda_fin': 'Fayda National ID (FIN)',
             'applicant_name': 'Applicant name',
             'phone_number': 'Phone number',
             'amount_requested': 'Amount requested (ETB)',
@@ -430,6 +439,7 @@ class LoanRequestForm(HubModelForm):
         }
         help_texts = {
             'customer_number': '',
+            'fayda_fin': '',
             'applicant_name': '',
             'phone_number': '',
         }
@@ -440,9 +450,12 @@ class LoanRequestForm(HubModelForm):
         self.fields['customer_number'].error_messages = {
             'required': 'Enter the DECSI customer number.',
         }
+        self.fields['fayda_fin'].required = False
         # Filled from Look up / clean(); required only after party resolve.
         self.fields['applicant_name'].required = False
         self.fields['phone_number'].required = False
+        self.fields['phone_number'].initial = ''
+        self.initial.setdefault('phone_number', '')
         if credit_origin:
             self.fields['branch'] = forms.ModelChoiceField(
                 queryset=Branch.objects.select_related('district').order_by('district__name', 'name'),
@@ -461,10 +474,21 @@ class LoanRequestForm(HubModelForm):
             raise forms.ValidationError('Customer number looks too short.')
         return cn
 
+    def clean_fayda_fin(self):
+        raw = (self.cleaned_data.get('fayda_fin') or '').strip()
+        if not raw:
+            return ''
+        from loans.services.fayda import validate_fin
+        try:
+            return validate_fin(raw)
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc))
+
     def clean(self):
         cleaned = super().clean()
         cn = cleaned.get('customer_number')
         self._lookup_profile = None
+        self._fayda_profile = None
         if not cn:
             return cleaned
         from loans.services.customer import fetch_customer_by_number
@@ -475,6 +499,17 @@ class LoanRequestForm(HubModelForm):
                 cleaned['applicant_name'] = str(profile['name'])[:255]
             if not (cleaned.get('phone_number') or '').strip() and profile.get('phone_number'):
                 cleaned['phone_number'] = str(profile['phone_number'])[:15]
+        fin = cleaned.get('fayda_fin') or ''
+        if fin:
+            from loans.services.fayda import fayda_otp_required, fetch_kyc
+            if not fayda_otp_required():
+                kyc = fetch_kyc(fin)
+                self._fayda_profile = kyc
+                if kyc:
+                    if not (cleaned.get('applicant_name') or '').strip() and kyc.get('name'):
+                        cleaned['applicant_name'] = str(kyc['name'])[:255]
+                    if not (cleaned.get('phone_number') or '').strip() and kyc.get('phone_number'):
+                        cleaned['phone_number'] = str(kyc['phone_number'])[:15]
         if not (cleaned.get('applicant_name') or '').strip():
             self.add_error(
                 'applicant_name',

@@ -19,6 +19,8 @@ from django.views.decorators.http import require_GET, require_POST
 from .field_utils import (
     apply_site_gps_from_post,
     apply_site_gps_to_instance,
+    apply_building_city,
+    build_offline_estimation_pack,
     get_building_readiness,
     get_land_readiness,
     get_other_item_readiness,
@@ -94,34 +96,47 @@ def _post_like(fields: Dict[str, Any]):
 def offline_loan_bundle(request, loan_request_id):
     """Lightweight loan snapshot for IndexedDB prefetch before field work."""
     loan = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    estimation = build_offline_estimation_pack(loan)
+    boq_by_building = {row['id']: row for row in (estimation.get('buildings') or [])}
     buildings = []
-    for b in Building.objects.filter(loan_request=loan).order_by('id'):
+    for b in Building.objects.filter(loan_request=loan).select_related('city').order_by('id'):
         r = get_building_readiness(b)
+        boq = boq_by_building.get(b.pk) or {}
         buildings.append({
             'id': b.pk,
             'name': b.name,
             'site_gps_lat': str(b.site_gps_lat) if b.site_gps_lat is not None else None,
             'site_gps_lon': str(b.site_gps_lon) if b.site_gps_lon is not None else None,
             'city_id': b.city_id,
+            'city_name': boq.get('city_name') or (b.city.name if b.city_id else ''),
             'ready': r.get('ready'),
             'image_count': r.get('image_count'),
+            'building_total': boq.get('building_total') or str(r.get('building_total') or 0),
+            'entered_lines': boq.get('entered_lines') or 0,
+            'catalog_count': boq.get('catalog_count') or 0,
             'field_visit_path': f'/collateral/building/{b.pk}/field-visit/',
+            'estimation_summary_path': f'/collateral/building/{b.pk}/estimation-summary/',
         })
     land_payload = None
     land = LandValuation.objects.filter(loan_request=loan).first()
     if land:
         lr = get_land_readiness(land)
+        est_land = estimation.get('land') or {}
         land_payload = {
             'id': land.pk,
             'site_gps_lat': str(land.site_gps_lat) if land.site_gps_lat is not None else None,
             'site_gps_lon': str(land.site_gps_lon) if land.site_gps_lon is not None else None,
             'ready': lr.get('ready'),
             'image_count': lr.get('image_count'),
+            'land_size_sqm': est_land.get('land_size_sqm') or '',
+            'unit_price_per_sqm': est_land.get('unit_price_per_sqm') or '',
+            'total_value': est_land.get('total_value') or '0',
             'field_visit_path': f'/collateral/loan/{loan.pk}/land/field-visit/',
         }
     other_items = []
     for item in OtherCollateralItem.objects.filter(loan_request=loan).order_by('id'):
         or_ = get_other_item_readiness(item)
+        est_item = next((x for x in (estimation.get('other_items') or []) if x.get('id') == item.pk), {})
         other_items.append({
             'id': item.pk,
             'name': item.name,
@@ -129,6 +144,7 @@ def offline_loan_bundle(request, loan_request_id):
             'site_gps_lon': str(item.site_gps_lon) if item.site_gps_lon is not None else None,
             'ready': or_.get('ready'),
             'image_count': or_.get('image_count'),
+            'estimated_value': est_item.get('estimated_value') or str(item.estimated_value or 0),
             'field_visit_path': f'/collateral/other-collateral/{item.pk}/field-visit/',
         })
     bundle = {
@@ -141,6 +157,7 @@ def offline_loan_bundle(request, loan_request_id):
         'land': land_payload,
         'other_items': other_items,
         'summary_path': f'/collateral/loan/{loan.pk}/summary/',
+        'estimation': estimation,
     }
     # Full loan officer pack: every field step + static assets needed with no network
     precache = [
@@ -158,6 +175,7 @@ def offline_loan_bundle(request, loan_request_id):
         '/static/js/collateral_map.js',
         '/static/js/collateral_offline_db.js',
         '/static/js/collateral_offline.js',
+        '/static/js/collateral_offline_estimate.js',
         '/static/vendor/jquery/jquery-3.6.0.min.js',
         '/static/vendor/leaflet/leaflet.css',
         '/static/vendor/leaflet/leaflet.js',
@@ -172,6 +190,8 @@ def offline_loan_bundle(request, loan_request_id):
     for b in buildings:
         base = b['field_visit_path'].rstrip('/')
         precache.extend([f'{base}/', f'{base}/1/', f'{base}/2/', f'{base}/3/', f'{base}/4/'])
+        if b.get('estimation_summary_path'):
+            precache.append(b['estimation_summary_path'])
     if land_payload:
         base = land_payload['field_visit_path'].rstrip('/')
         precache.extend([f'{base}/', f'{base}/1/', f'{base}/2/', f'{base}/3/'])
@@ -305,6 +325,7 @@ def _sync_photo(kind: str, instance, fields, image_payload, user, client_uid: st
 
 def _sync_boq(building, fields, user) -> Tuple[bool, str]:
     post = _post_like(fields)
+    apply_building_city(building, post.get('city'))
     can_edit = _user_can_edit_unit_price(user)
     allowed_sub, allowed_subsub = (
         _get_work_item_ids_with_unit_price(building.city) if building.city_id else (set(), set())

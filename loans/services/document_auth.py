@@ -536,6 +536,22 @@ def _loan_identity_match(loan_request, extracted_text: str, field_names: Optiona
                     'detail': 'TIN found in document.' if matched else 'TIN not found in document.',
                     'value': value,
                 }
+        elif field == 'fayda_fin':
+            value = getattr(loan_request, 'fayda_fin', '') or ''
+            if not value:
+                snap = getattr(loan_request, 'fayda_kyc_snapshot', None) or {}
+                value = (snap.get('fin') if isinstance(snap, dict) else '') or ''
+            digits = _digits_only(value)
+            if not digits or len(digits) < 12:
+                checks[field] = {'matched': None, 'skipped': True, 'detail': 'No Fayda FIN on loan request.', 'value': value or None}
+            else:
+                matched = digits in text_digits
+                checks[field] = {
+                    'matched': matched,
+                    'skipped': False,
+                    'detail': 'Fayda FIN found in document.' if matched else 'Fayda FIN not found in document.',
+                    'value': value,
+                }
         elif field == 'business_name':
             value = ''
             if basic_info:
@@ -567,6 +583,8 @@ def _loan_identity_match(loan_request, extracted_text: str, field_names: Optiona
         score += 60
     if checks.get('tin_number', {}).get('matched'):
         score += 40
+    if checks.get('fayda_fin', {}).get('matched'):
+        score += 20
     if checks.get('phone_number', {}).get('matched'):
         score += 25
     if checks.get('business_name', {}).get('matched'):
@@ -674,6 +692,30 @@ def _external_id_verification(document) -> Dict[str, Any]:
         tin = getattr(bi, "tin_number", "") or ""
     except Exception:
         tin = ""
+
+    snap = getattr(lr, 'fayda_kyc_snapshot', None) or {}
+    fin = (getattr(lr, 'fayda_fin', None) or '').strip()
+    if isinstance(snap, dict) and snap.get('fin'):
+        fin = fin or str(snap.get('fin') or '')
+    if (getattr(lr, 'fayda_status', '') or '') in ('verified', 'mismatch') and (fin or snap):
+        from loans.services.fayda import compare_fayda_to_cbs, _norm_name
+        fayda_name = (snap.get('name') if isinstance(snap, dict) else '') or ''
+        loan_name = getattr(lr, 'applicant_name', '') or ''
+        name_ok = bool(_norm_name(fayda_name) & _norm_name(loan_name)) if (fayda_name and loan_name) else None
+        cbs = getattr(lr, 'customer_profile_snapshot', None) or {}
+        cbs_cmp = compare_fayda_to_cbs(snap if isinstance(snap, dict) else {}, cbs if isinstance(cbs, dict) else {})
+        return {
+            'enabled': True,
+            'provider': 'fayda',
+            'status': getattr(lr, 'fayda_status', '') or 'verified',
+            'verified': getattr(lr, 'fayda_status', '') == 'verified' or (
+                getattr(lr, 'fayda_status', '') == 'mismatch'
+            ),
+            'fin': fin,
+            'name_match': name_ok,
+            'cbs_compare': cbs_cmp,
+            'checked_at': timezone.now().isoformat(),
+        }
 
     url = getattr(settings, "EXTERNAL_ID_VERIFY_URL", "") or os.getenv("EXTERNAL_ID_VERIFY_URL", "")
     if url:

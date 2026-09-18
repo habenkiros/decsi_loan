@@ -31,4 +31,6 @@ urlpatterns = [
     path('payments/chapa/webhook/', views.chapa_webhook, name='chapa_webhook'),
     path('ajax/branches/', views.ajax_branches, name='ajax_branches'),
     path('ajax/customer/', views.ajax_lookup_customer, name='ajax_lookup_customer'),
+    path('ajax/fayda/', views.ajax_fayda_lookup, name='ajax_fayda_lookup'),
+    path('ajax/fayda/otp/', views.ajax_fayda_otp, name='ajax_fayda_otp'),
 ]

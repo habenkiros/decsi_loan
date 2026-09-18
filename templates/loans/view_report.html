@@ -3,8 +3,8 @@
 {% block content %}
 <div class="lw-wrap" style="max-width:1100px;">
   <p class="help" style="margin:0 0 0.5rem;">
-    <a href="{% url 'view_report_options' %}">← Reports hub</a>
-    · <a href="{% url 'branch_report_dashboard' %}?{{ request.GET.urlencode }}">Branch dashboard</a>
+    <a href="{% url 'branch_report_dashboard' %}">← Reports</a>
+    · <a href="{% url 'branch_report_dashboard' %}?{{ request.GET.urlencode }}">Reports</a>
   </p>
   <h1>Pipeline report</h1>
   <p class="help" style="margin-top:0;"><strong>Your scope:</strong> {{ scope_label|default:"—" }}</p>

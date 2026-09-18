@@ -132,6 +132,20 @@
 }
 .field-check-ok { color: #155724; font-weight: 700; }
 .field-check-fail { color: #856404; font-weight: 700; }
+.field-check-optional { color: #607d8b; font-weight: 600; font-size: 0.85rem; }
+.field-optional-fold {
+  margin-top: 1.1rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px dashed #cfd8dc;
+  border-radius: 10px;
+  background: #fafafa;
+}
+.field-optional-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #455a64;
+}
+.field-optional-fold[open] > summary { margin-bottom: 0.5rem; }
 .field-photo-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -145,14 +159,80 @@
   border-radius: 10px;
   border: 1px solid #ddd;
 }
+.field-boq-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  margin: 0.75rem 0 0.5rem;
+}
+.field-boq-toolbar .field-input-lg {
+  flex: 1 1 12rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.95rem;
+}
+.field-boq-filter {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.field-boq-estimate-bar {
+  margin: 0.5rem 0 0.85rem;
+  padding: 0.65rem 0.8rem;
+  background: #e8f5e9;
+  border: 1px solid #a5d6a7;
+  border-radius: 8px;
+  font-size: 0.95rem;
+}
+.field-est-ok { color: #155724; }
+.field-est-warn { color: #8a5b00; }
+.field-market-panel {
+  margin: 0.35rem 0 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #c8e6c9;
+  border-radius: 10px;
+  background: #f1f8e9;
+}
+.field-market-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+.field-market-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0;
+  border-top: 1px solid #dcedc8;
+  font-size: 0.9rem;
+}
+.field-market-list li:first-child { border-top: 0; }
+.field-market-use {
+  border: 1px solid #064420;
+  background: #fff;
+  color: #064420;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.field-market-use:disabled { opacity: 0.45; cursor: default; }
 .field-boq-row {
   display: grid;
-  grid-template-columns: 1fr 5.5rem;
+  grid-template-columns: 1fr 5.5rem 5.75rem;
   gap: 0.5rem;
   align-items: center;
   padding: 0.5rem 0;
   border-bottom: 1px solid #f0f0f0;
   font-size: 0.9rem;
+}
+.field-boq-line {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: #064420;
+  font-weight: 600;
+  font-size: 0.85rem;
 }
 .field-boq-row label {
   display: block;

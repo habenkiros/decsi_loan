@@ -468,7 +468,7 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
             'confidence': 0.65,
             'title': 'Approved book contracting',
             'body': f'MoM approved book is down {abs(growth)}%. Check branch pipeline intake.',
-            'action_label': 'Branch dashboard',
+            'action_label': 'Reports',
             'action_url_name': 'branch_report_dashboard',
         })
     elif growth is not None and growth >= 25:
@@ -490,7 +490,7 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
             'title': 'Portfolio calm',
             'body': 'No elevated risk rules fired in scope. Continue monitoring score bands and committee TAT.',
             'action_label': 'Reports',
-            'action_url_name': 'view_report_options',
+            'action_url_name': 'branch_report_dashboard',
         })
 
     return insights[:6]

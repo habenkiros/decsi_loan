@@ -8,6 +8,7 @@ SOURCE_CSS = {
     'registration': 'src-registration',
     'document': 'src-document',
     'banking': 'src-banking',
+    'fayda': 'src-fayda',
     'manual': 'src-manual',
     'default': 'src-default',
 }
@@ -16,6 +17,7 @@ SOURCE_SHORT = {
     'registration': 'Registration',
     'document': 'Document',
     'banking': 'Core banking',
+    'fayda': 'Fayda ID',
     'manual': 'Officer',
     'default': 'Default',
 }

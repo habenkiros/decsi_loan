@@ -56,6 +56,10 @@ class ApplicantPortalSettings(models.Model):
         help_text='If on (or when DECSI_BASE_URL is set live), registration requires a successful '
                   'customer-number match in core banking before an account can be created.',
     )
+    require_fayda_kyc = models.BooleanField(
+        default=False,
+        help_text='If on, Digital Apply registration requires a verified Fayda National ID (FIN + OTP).',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -95,6 +99,25 @@ class ApplicantAccount(models.Model):
         blank=True,
         default=dict,
         help_text='Last CBS/mock customer lookup payload (name, phone hints, etc.).',
+    )
+    fayda_fin = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+        db_index=True,
+        help_text='Verified Fayda Identification Number.',
+    )
+    fayda_status = models.CharField(
+        max_length=20,
+        blank=True,
+        default='none',
+        help_text='none / pending / verified / failed / mismatch.',
+    )
+    fayda_verified_at = models.DateTimeField(null=True, blank=True)
+    fayda_kyc_snapshot = models.JSONField(
+        blank=True,
+        default=dict,
+        help_text='Verified Fayda eKYC subset from Digital Apply registration.',
     )
     preferred_branch = models.ForeignKey(
         'loans.Branch',

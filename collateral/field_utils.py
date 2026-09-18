@@ -75,6 +75,7 @@ def _save_field_image(
     *,
     loan_request,
     subject_type: str,
+    gps_optional: bool = False,
 ) -> Tuple[bool, str]:
     upload = files.get('image')
     if not upload:
@@ -90,7 +91,7 @@ def _save_field_image(
         captured_at=timezone.now(),
         uploaded_by=user if user.is_authenticated else None,
     )
-    err = apply_photo_gps_attestation(img, post)
+    err = apply_photo_gps_attestation(img, post, gps_optional=gps_optional)
     if err:
         return False, err
     from collateral.exif_gps import apply_exif_gps_to_image
@@ -221,11 +222,12 @@ def get_other_item_readiness(item) -> Dict[str, Any]:
         },
         {
             'key': 'photo_gps',
-            'label': 'Photo GPS (recommended)',
-            'ok': photos_with_gps >= 1 or image_count == 0,
+            'label': 'Inspection GPS (optional)',
+            'ok': True,
+            'optional': True,
             'detail': (
-                f'{photos_with_gps} photo(s) with GPS — capture on step 2'
-                if photos_with_gps < 1 else f'{photos_with_gps} with GPS'
+                f'{photos_with_gps} of {image_count} photo(s) have inspection GPS'
+                if image_count else 'Optional — identity photos matter more than a map pin'
             ),
         },
     ]
@@ -266,6 +268,7 @@ def save_other_field_photo(item, post, files, user) -> Tuple[bool, str]:
         item, OtherCollateralItemImage, 'item', post, files, user,
         OtherCollateralItemImage.PHOTO_TYPE_CHOICES,
         loan_request=item.loan_request, subject_type='other_image',
+        gps_optional=True,
     )
 
 
@@ -596,24 +599,254 @@ def build_field_boq_rows(building, work_items_flat, existing_valuations) -> List
         existing = by_key.get(key)
         qty = existing.quantity if existing else ''
         unit_price = existing.unit_price if existing else None
-        if unit_price is None:
-            kind, _, pk = key.partition(':')
-            try:
-                pk_int = int(pk)
-            except ValueError:
-                pk_int = None
-            if kind == 'sub_work' and pk_int:
-                sw = SubWork.objects.filter(pk=pk_int).first()
-                unit_price = get_unit_price_for_building(building, sub_work=sw) if sw else None
-            elif kind == 'sub_sub_work' and pk_int:
-                ssw = SubSubWork.objects.filter(pk=pk_int).first()
+        unit_measure = ''
+        kind, _, pk = key.partition(':')
+        try:
+            pk_int = int(pk)
+        except ValueError:
+            pk_int = None
+        if kind == 'sub_sub_work' and pk_int:
+            ssw = SubSubWork.objects.filter(pk=pk_int).only('id', 'unit_measure').first()
+            unit_measure = (getattr(ssw, 'unit_measure', None) or '') if ssw else ''
+            if unit_price is None:
                 unit_price = get_unit_price_for_building(building, sub_sub_work=ssw) if ssw else None
+        elif unit_price is None and kind == 'sub_work' and pk_int:
+            sw = SubWork.objects.filter(pk=pk_int).first()
+            unit_price = get_unit_price_for_building(building, sub_work=sw) if sw else None
         rows.append({
             'key': key,
             'label': label,
             'index': i,
             'quantity': qty,
             'unit_price': unit_price,
+            'unit_measure': unit_measure,
             'has_row': key in by_key,
         })
     return rows
+
+
+def _json_dec(val) -> Optional[str]:
+    if val is None or val == '':
+        return None
+    if isinstance(val, Decimal):
+        return format(val, 'f')
+    return str(val)
+
+
+def build_offline_geo_catalog() -> Dict[str, Any]:
+    """Region → zone → woreda tree so field officers can pick location with no network."""
+    from loans.models import City, Region, Zone
+
+    return {
+        'regions': [{'id': r.id, 'name': r.name} for r in Region.objects.order_by('name')],
+        'zones': [
+            {'id': z.id, 'name': z.name, 'region_id': z.region_id}
+            for z in Zone.objects.order_by('name')
+        ],
+        'cities': [
+            {'id': c.id, 'name': c.name, 'zone_id': c.zone_id}
+            for c in City.objects.order_by('name')
+        ],
+    }
+
+
+def apply_building_city(building, city_id) -> bool:
+    """Set building.city from a posted/queued woreda id. Returns True if changed."""
+    from loans.models import City
+
+    if city_id in (None, ''):
+        return False
+    try:
+        pk = int(city_id)
+    except (TypeError, ValueError):
+        return False
+    if not City.objects.filter(pk=pk).exists():
+        return False
+    if building.city_id == pk:
+        return False
+    building.city_id = pk
+    building.save(update_fields=['city_id', 'updated_at'])
+    building.refresh_from_db()
+    return True
+
+
+def build_offline_unit_price_catalog() -> Dict[str, Any]:
+    """All woreda unit-price catalogs so BOQ can swap prices without a network."""
+    from collateral.models import SubSubWork, SubWorkUnitPrice
+    from collateral.views import _build_work_items_flat, _get_work_item_ids_with_unit_price
+    from loans.models import City
+
+    city_ids = list(
+        SubWorkUnitPrice.objects.values_list('city_id', flat=True).distinct()
+    )
+    if not city_ids:
+        return {}
+    prices = list(
+        SubWorkUnitPrice.objects.select_related(
+            'sub_work', 'sub_sub_work',
+        ).filter(city_id__in=city_ids)
+    )
+    price_map: Dict[Tuple[int, str], Decimal] = {}
+    for p in prices:
+        if p.sub_sub_work_id:
+            price_map[(p.city_id, f'sub_sub_work:{p.sub_sub_work_id}')] = p.unit_price
+        elif p.sub_work_id:
+            price_map[(p.city_id, f'sub_work:{p.sub_work_id}')] = p.unit_price
+
+    measure_cache: Dict[int, str] = {}
+    out: Dict[str, Any] = {}
+    for city in City.objects.filter(pk__in=city_ids).order_by('name'):
+        allowed_sub, allowed_subsub = _get_work_item_ids_with_unit_price(city)
+        work_items = _build_work_items_flat(
+            set(), set(),
+            allowed_sub_work_ids=allowed_sub,
+            allowed_sub_sub_work_ids=allowed_subsub,
+        )
+        rows = []
+        for key, label in work_items:
+            unit = price_map.get((city.id, key))
+            if unit is None:
+                continue
+            unit_measure = ''
+            kind, _, pk = key.partition(':')
+            if kind == 'sub_sub_work':
+                try:
+                    ssw_id = int(pk)
+                except ValueError:
+                    ssw_id = None
+                if ssw_id:
+                    if ssw_id not in measure_cache:
+                        ssw = SubSubWork.objects.filter(pk=ssw_id).only('unit_measure').first()
+                        measure_cache[ssw_id] = (ssw.unit_measure if ssw else '') or ''
+                    unit_measure = measure_cache[ssw_id]
+            rows.append({
+                'key': key,
+                'label': label,
+                'unit_price': _json_dec(unit),
+                'unit_measure': unit_measure,
+            })
+        if rows:
+            out[str(city.id)] = rows
+    return out
+
+
+def serialize_building_boq(building) -> Dict[str, Any]:
+    """Catalog + quantities + line totals for one building (offline calculator)."""
+    from collateral.models import BuildingValuation
+    from collateral.views import _build_work_items_flat, _get_work_item_ids_with_unit_price
+
+    allowed_sub, allowed_subsub = (
+        _get_work_item_ids_with_unit_price(building.city) if building.city_id else (set(), set())
+    )
+    work_items = _build_work_items_flat(
+        set(), set(), allowed_sub_work_ids=allowed_sub, allowed_sub_sub_work_ids=allowed_subsub,
+    )
+    valuations = list(BuildingValuation.objects.filter(building=building))
+    rows = build_field_boq_rows(building, work_items, valuations)
+    out = []
+    total = Decimal('0')
+    entered = 0
+    for row in rows:
+        qty = row.get('quantity')
+        qty_dec = None
+        if qty not in ('', None):
+            try:
+                qty_dec = qty if isinstance(qty, Decimal) else Decimal(str(qty))
+            except (InvalidOperation, TypeError, ValueError):
+                qty_dec = None
+        unit = row.get('unit_price')
+        line = None
+        if qty_dec is not None and unit is not None:
+            line = qty_dec * unit
+            if qty_dec > 0:
+                total += line
+                entered += 1
+        out.append({
+            'index': row['index'],
+            'key': row['key'],
+            'label': row['label'],
+            'quantity': _json_dec(qty_dec) if qty_dec is not None else '',
+            'unit_price': _json_dec(unit),
+            'unit_measure': row.get('unit_measure') or '',
+            'line_total': _json_dec(line) if line is not None else None,
+        })
+    return {
+        'rows': out,
+        'building_total': _json_dec(total) or '0',
+        'entered_lines': entered,
+        'catalog_count': len(out),
+    }
+
+
+def build_offline_estimation_pack(loan) -> Dict[str, Any]:
+    """Snapshot used by the tablet PWA to estimate collateral with no network."""
+    from collateral.models import Building, LandValuation, OtherCollateralItem
+    from collateral.policy import get_collateral_policy
+    from loans.services.appraisal_prefill import compute_collateral_totals
+
+    totals = compute_collateral_totals(loan)
+    amount = loan.amount_requested or Decimal('0')
+    grand = totals.get('grand_total') or Decimal('0')
+    policy = get_collateral_policy()
+    coverage_pct = None
+    if amount > 0 and grand > 0:
+        coverage_pct = format((grand / amount * 100).quantize(Decimal('0.01')), 'f')
+
+    buildings = []
+    for b in Building.objects.filter(loan_request=loan).select_related('city').order_by('id'):
+        boq = serialize_building_boq(b)
+        buildings.append({
+            'id': b.pk,
+            'name': b.name,
+            'city_id': b.city_id,
+            'city_name': b.city.name if b.city_id else '',
+            'building_total': boq['building_total'],
+            'entered_lines': boq['entered_lines'],
+            'catalog_count': boq['catalog_count'],
+            'boq_rows': boq['rows'],
+            'field_visit_path': f'/collateral/building/{b.pk}/field-visit/',
+            'estimation_summary_path': f'/collateral/building/{b.pk}/estimation-summary/',
+        })
+
+    land_payload = None
+    land = LandValuation.objects.filter(loan_request=loan).first()
+    if land:
+        land_payload = {
+            'id': land.pk,
+            'land_size_sqm': _json_dec(land.land_size_sqm) or '',
+            'unit_price_per_sqm': _json_dec(land.unit_price_per_sqm) or '',
+            'total_value': _json_dec(land.total_value) or '0',
+            'field_visit_path': f'/collateral/loan/{loan.pk}/land/field-visit/',
+        }
+
+    other_items = []
+    for item in OtherCollateralItem.objects.filter(loan_request=loan).order_by('id'):
+        other_items.append({
+            'id': item.pk,
+            'name': item.name,
+            'estimated_value': _json_dec(item.estimated_value) or '0',
+            'field_visit_path': f'/collateral/other-collateral/{item.pk}/field-visit/',
+        })
+
+    from partners.market_bands import (
+        default_market_city_id,
+        movable_asset_classes_for_loan,
+        serialize_movable_bands,
+    )
+
+    return {
+        'loan_request_id': loan.pk,
+        'loan_request_code': loan.loan_request_id,
+        'amount_requested': _json_dec(amount) or '0',
+        'min_coverage_ratio': _json_dec(policy.min_coverage_ratio) or '1',
+        'coverage_pct': coverage_pct,
+        'grand_total': _json_dec(grand) or '0',
+        'buildings': buildings,
+        'land': land_payload,
+        'other_items': other_items,
+        'geo': build_offline_geo_catalog(),
+        'unit_prices_by_city': build_offline_unit_price_catalog(),
+        'market_bands': serialize_movable_bands(),
+        'market_asset_classes': movable_asset_classes_for_loan(loan),
+        'default_market_city_id': default_market_city_id(loan),
+    }

@@ -7,8 +7,7 @@
 {% block content %}
 <div class="dash dash-report">
   <p class="help" style="margin:0 0 0.75rem;">
-    <a href="{% url 'view_report_options' %}">← Reports hub</a>
-    · <a href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
+    <a href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
   </p>
 
   <section class="dash-hero">
@@ -27,64 +26,77 @@
     </div>
   </section>
 
-  <form method="get" class="dash-quicklinks dash-filters">
-    <div>
-      <label for="status"><strong>Status</strong></label><br>
-      <select name="status" id="status" class="form-control">
-        {% for val, label in status_choices %}
-        <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="committee_status"><strong>Committee</strong></label><br>
-      <select name="committee_status" id="committee_status" class="form-control">
-        {% for val, label in committee_status_choices %}
-        <option value="{{ val }}" {% if filters.committee_status == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="disbursement_status"><strong>Disbursement</strong></label><br>
-      <select name="disbursement_status" id="disbursement_status" class="form-control">
-        {% for val, label in disbursement_status_choices %}
-        <option value="{{ val }}" {% if filters.disbursement_status == val %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    {% include "loans/_report_extra_filters.html" %}
-    {% if can_pick_geo %}
-    <div>
-      <label for="district_id"><strong>District</strong></label><br>
-      <select name="district_id" id="district_id" class="form-control">
-        <option value="">All in scope</option>
-        {% for d in districts %}
-        <option value="{{ d.id }}" {% if filters.district_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="branch_id"><strong>Branch</strong></label><br>
-      <select name="branch_id" id="branch_id" class="form-control">
-        <option value="">All in scope</option>
-        {% for b in branches %}
-        <option value="{{ b.id }}" {% if filters.branch_id == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    {% endif %}
-    <div>
-      <label for="date_from"><strong>From</strong></label><br>
-      <input type="date" name="date_from" id="date_from" class="form-control" value="{{ filters.date_from }}">
-    </div>
-    <div>
-      <label for="date_to"><strong>To</strong></label><br>
-      <input type="date" name="date_to" id="date_to" class="form-control" value="{{ filters.date_to }}">
-    </div>
-    <div class="list-actions list-actions-lg">
-      {% include "includes/list_action_submit.html" with icon="filter" label="Apply filters" tone="blue" only %}
-    </div>
-  </form>
+  <details class="dash-filter-fold"{% if active_filters %} open{% endif %}>
+    <summary>
+      <span>Filters</span>
+      {% if active_filters %}
+      <span class="dash-filter-count">{{ active_filters|length }} on</span>
+      {% else %}
+      <span class="dash-filter-hint">Status, product, dates</span>
+      {% endif %}
+    </summary>
+    <form method="get" class="dash-filters">
+      <div class="dash-filter-field">
+        <label for="status">Status</label>
+        <select name="status" id="status" class="form-control">
+          {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dash-filter-field">
+        <label for="committee_status">Committee</label>
+        <select name="committee_status" id="committee_status" class="form-control">
+          {% for val, label in committee_status_choices %}
+          <option value="{{ val }}" {% if filters.committee_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dash-filter-field">
+        <label for="disbursement_status">Disbursement</label>
+        <select name="disbursement_status" id="disbursement_status" class="form-control">
+          {% for val, label in disbursement_status_choices %}
+          <option value="{{ val }}" {% if filters.disbursement_status == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% include "loans/_report_extra_filters.html" %}
+      {% if can_pick_geo %}
+      <div class="dash-filter-field">
+        <label for="district_id">District</label>
+        <select name="district_id" id="district_id" class="form-control">
+          <option value="">All in scope</option>
+          {% for d in districts %}
+          <option value="{{ d.id }}" {% if filters.district_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="dash-filter-field">
+        <label for="branch_id">Branch</label>
+        <select name="branch_id" id="branch_id" class="form-control">
+          <option value="">All in scope</option>
+          {% for b in branches %}
+          <option value="{{ b.id }}" {% if filters.branch_id == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <div class="dash-filter-field">
+        <label for="date_from">From</label>
+        <input type="date" name="date_from" id="date_from" class="form-control" value="{{ filters.date_from }}">
+      </div>
+      <div class="dash-filter-field">
+        <label for="date_to">To</label>
+        <input type="date" name="date_to" id="date_to" class="form-control" value="{{ filters.date_to }}">
+      </div>
+      <div class="dash-filter-actions">
+        <button type="submit" class="dash-filter-apply">Apply</button>
+        {% if active_filters %}
+        <a class="dash-filter-clear" href="{% url 'branch_report_dashboard' %}">Clear</a>
+        {% endif %}
+      </div>
+    </form>
+  </details>
 
   {% if eng_stats %}
   <section class="dash-kpis">

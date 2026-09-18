@@ -91,7 +91,15 @@
     el.classList.remove('field-gps-ok', 'field-gps-warn', 'field-gps-none');
     if (lat == null || lon == null || isNaN(lat) || isNaN(lon)) {
       el.classList.add('field-gps-none');
-      el.textContent = label || 'GPS not captured yet.';
+      if (label) {
+        el.textContent = label;
+      } else if (window.COLLATERAL_GPS_OPTIONAL) {
+        el.textContent = el.id === 'photo-gps-status'
+          ? 'Inspection location is stored if GPS is available (optional).'
+          : 'No yard pin — skip unless useful.';
+      } else {
+        el.textContent = 'GPS not captured yet.';
+      }
       if (el.id === 'site-gps-status') toggleAttestation('site', null, accuracy);
       if (el.id === 'photo-gps-status') toggleAttestation('photo', null, accuracy);
       return;
@@ -113,9 +121,15 @@
 
   function toggleAttestation(kind, lat, accuracy) {
     var threshold = window.COLLATERAL_GPS_WEAK_M || 100;
-    var weak = lat == null || accuracy == null || isNaN(accuracy) || accuracy > threshold;
+    var optional = window.COLLATERAL_GPS_OPTIONAL === true;
     var panel = byId(kind === 'site' ? 'site-gps-attestation' : 'photo-gps-attestation');
     if (!panel) return;
+    // Vehicles: do not demand attestation just because GPS was skipped.
+    if (optional && (lat == null || isNaN(lat))) {
+      panel.hidden = true;
+      return;
+    }
+    var weak = lat == null || accuracy == null || isNaN(accuracy) || accuracy > threshold;
     panel.hidden = !weak;
   }
 

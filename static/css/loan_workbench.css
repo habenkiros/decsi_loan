@@ -905,6 +905,10 @@ input[type="file"].loan-doc-file-input:hover {
   gap: 0.5rem;
   align-items: flex-end;
 }
+.reg-lookup[hidden],
+.reg-profile[hidden] {
+  display: none !important;
+}
 .reg-lookup .reg-field { flex: 1; min-width: 12rem; }
 .reg-lookup .btn { margin-bottom: 1px; }
 .reg-grid {

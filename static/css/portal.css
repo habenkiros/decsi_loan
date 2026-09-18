@@ -420,6 +420,10 @@ textarea { resize: vertical; min-height: 4.5rem; }
   flex-wrap: wrap;
   align-items: stretch;
 }
+.ap-field-row[hidden],
+.ap-card[hidden] {
+  display: none !important;
+}
 
 .ap-field-row > :first-child { flex: 1 1 10rem; min-width: 0; }
 

@@ -124,6 +124,128 @@ def find_band_for_unit_price(
     return None
 
 
+MOVABLE_ASSET_CLASSES = (
+    MarketObservation.ASSET_VEHICLE,
+    MarketObservation.ASSET_MACHINERY,
+    MarketObservation.ASSET_OTHER,
+)
+
+
+def _band_to_dict(band: MarketPriceBand) -> Dict[str, Any]:
+    label = (band.item_key or '').strip()
+    if not label:
+        if band.sub_sub_work_id:
+            label = str(band.sub_sub_work)
+        elif band.sub_work_id:
+            label = str(band.sub_work)
+    return {
+        'id': band.pk,
+        'city_id': band.city_id,
+        'city_name': band.city.name if getattr(band, 'city', None) else '',
+        'asset_class': band.asset_class,
+        'item_key': band.item_key or '',
+        'label': label,
+        'unit': band.unit or '',
+        'median': str(band.median_price) if band.median_price is not None else '',
+        'p25': str(band.p25_price) if band.p25_price is not None else '',
+        'p75': str(band.p75_price) if band.p75_price is not None else '',
+        'sample_count': band.sample_count,
+        'is_suggestible': band.is_suggestible,
+        'last_observed_at': band.last_observed_at.isoformat() if band.last_observed_at else '',
+        'freshness_days': band.freshness_days,
+    }
+
+
+def serialize_movable_bands() -> List[Dict[str, Any]]:
+    """All vehicle/machinery/other bands for the offline pack."""
+    qs = (
+        MarketPriceBand.objects.filter(asset_class__in=MOVABLE_ASSET_CLASSES)
+        .select_related('city', 'sub_work', 'sub_sub_work')
+        .order_by('city__name', 'item_key')
+    )
+    return [_band_to_dict(b) for b in qs]
+
+
+def _query_score(query: str, item_key: str) -> int:
+    q = normalize_item_key(query)
+    k = normalize_item_key(item_key)
+    if not q or not k:
+        return 0
+    if q == k:
+        return 100
+    if q in k or k in q:
+        return 80
+    qtoks = set(q.split())
+    ktoks = set(k.split())
+    overlap = len(qtoks & ktoks)
+    if overlap:
+        return 40 + (10 * overlap)
+    return 0
+
+
+def match_movable_bands(
+    query: str,
+    *,
+    city_id: Optional[int] = None,
+    asset_classes: Optional[Sequence[str]] = None,
+    limit: int = 8,
+) -> List[Dict[str, Any]]:
+    """Rank Seqela Market bands for a vehicle/machinery description."""
+    classes = list(asset_classes or MOVABLE_ASSET_CLASSES)
+    qs = MarketPriceBand.objects.filter(asset_class__in=classes).select_related(
+        'city', 'sub_work', 'sub_sub_work',
+    )
+    if city_id:
+        qs = qs.filter(city_id=city_id)
+    scored = []
+    for band in qs:
+        score = _query_score(query, band.item_key or str(band.sub_work or ''))
+        if score <= 0:
+            continue
+        row = _band_to_dict(band)
+        row['score'] = score
+        scored.append(row)
+    scored.sort(key=lambda r: (-r['score'], -r['sample_count'], r['label']))
+    return scored[:limit]
+
+
+def default_market_city_id(loan) -> Optional[int]:
+    """Best woreda for market lookup: a building on this loan, else branch-named city/zone."""
+    from collateral.models import Building
+    from loans.models import City
+
+    building = (
+        Building.objects.filter(loan_request=loan, city_id__isnull=False)
+        .select_related('city')
+        .first()
+    )
+    if building:
+        return building.city_id
+    branch_name = (getattr(getattr(loan, 'branch', None), 'name', None) or '').strip()
+    if not branch_name:
+        return None
+    city = City.objects.filter(name__iexact=branch_name).first()
+    if city:
+        return city.pk
+    city = (
+        City.objects.filter(zone__name__icontains=branch_name)
+        .order_by('name')
+        .first()
+    )
+    return city.pk if city else None
+
+
+def movable_asset_classes_for_loan(loan) -> List[str]:
+    name = ''
+    if getattr(loan, 'collateral', None):
+        name = (loan.collateral.name or '').lower()
+    if any(w in name for w in ('vehicle', 'car', 'truck', 'pickup', 'bus')):
+        return [MarketObservation.ASSET_VEHICLE]
+    if any(w in name for w in ('machin', 'equip', 'tractor', 'generat')):
+        return [MarketObservation.ASSET_MACHINERY]
+    return list(MOVABLE_ASSET_CLASSES)
+
+
 def suggest_payload(band: Optional[MarketPriceBand]) -> Optional[Dict[str, Any]]:
     if not band:
         return None

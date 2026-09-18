@@ -93,7 +93,8 @@ class ReportingExportTests(TestCase):
     def test_branch_dashboard_and_hub(self):
         client = Client()
         client.force_login(self.bm)
-        self.assertEqual(client.get(reverse('view_report_options')).status_code, 200)
+        hub = client.get(reverse('view_report_options'))
+        self.assertEqual(hub.status_code, 302)
         dash = client.get(reverse('branch_report_dashboard'))
         self.assertEqual(dash.status_code, 200)
         self.assertContains(dash, 'Portfolio reporting dashboard')
@@ -106,6 +107,8 @@ class ReportingExportTests(TestCase):
         self.assertContains(dash, 'Open-file aging')
         self.assertContains(dash, 'By officer')
         self.assertContains(dash, 'window.REPORT_CHARTS')
+        self.assertContains(dash, 'Filters')
+        self.assertContains(dash, 'dash-filter-fold')
 
     def test_dashboard_stats_and_category_filter(self):
         from loans.reporting import branch_dashboard_stats, dashboard_charts_json
@@ -241,10 +244,10 @@ class ReportingScopeTests(TestCase):
     def test_ceo_can_open_hub_and_export(self):
         client = Client()
         client.force_login(self.ceo)
-        hub = client.get(reverse('view_report_options'))
+        hub = client.get(reverse('view_report_options'), follow=True)
         self.assertEqual(hub.status_code, 200)
         self.assertContains(hub, 'Organization-wide')
-        self.assertContains(hub, 'Scope snapshot')
+        self.assertContains(hub, 'Portfolio reporting dashboard')
         export = client.get(reverse('generate_report'))
         self.assertEqual(export.status_code, 200)
         self.assertIn('spreadsheetml.sheet', export['Content-Type'])
@@ -252,7 +255,7 @@ class ReportingScopeTests(TestCase):
     def test_bm_hub_shows_branch_scope(self):
         client = Client()
         client.force_login(self.bm_a)
-        hub = client.get(reverse('view_report_options'))
+        hub = client.get(reverse('view_report_options'), follow=True)
         self.assertEqual(hub.status_code, 200)
         self.assertContains(hub, 'Branch A')
         self.assertNotContains(hub, 'LR-SCOPE-B')
@@ -336,10 +339,9 @@ class EngineeringReportingScopeTests(TestCase):
 
         client = Client()
         client.force_login(self.engineer)
-        hub = client.get(reverse('view_report_options'))
+        hub = client.get(reverse('view_report_options'), follow=True)
         self.assertEqual(hub.status_code, 200)
         self.assertContains(hub, 'Assigned to you (engineering)')
-        self.assertContains(hub, 'Engineering workload')
         self.assertContains(hub, 'Pending QA')
 
         stats = engineering_workload_stats(reporting_base_queryset(self.engineer))

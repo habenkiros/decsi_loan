@@ -124,23 +124,33 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
     return True, None
 
 
-def apply_photo_gps_attestation(image_instance, post) -> Optional[str]:
-    """Set GPS + attestation on a photo model instance. Returns error or None."""
+def apply_photo_gps_attestation(image_instance, post, *, gps_optional: bool = False) -> Optional[str]:
+    """Set GPS + attestation on a photo model instance. Returns error or None.
+
+    gps_optional: vehicles/machinery — missing GPS is allowed without attestation.
+    Weak accuracy still requires attestation when coordinates are present.
+    """
     from collateral.field_utils import _parse_gps_coord
 
     lat = _parse_gps_coord(post.get('gps_lat', ''))
     lon = _parse_gps_coord(post.get('gps_lon', ''))
     acc = _parse_gps_coord(post.get('gps_accuracy_m', ''))
-    weak = gps_is_weak(acc) or lat is None or lon is None
+    missing = lat is None or lon is None
     ack = (post.get('gps_weak_ack') or '').lower() in ('1', 'true', 'on', 'yes')
     note = (post.get('gps_attestation_note') or '').strip()
 
-    if lat is not None and lon is not None:
+    if not missing:
         image_instance.gps_lat = lat
         image_instance.gps_lon = lon
     if acc is not None:
         image_instance.gps_accuracy_m = acc
 
+    if missing and gps_optional:
+        image_instance.gps_weak_acknowledged = False
+        image_instance.gps_attestation_note = ''
+        return None
+
+    weak = gps_is_weak(acc) or missing
     if weak:
         if not ack:
             return (

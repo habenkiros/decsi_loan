@@ -21,7 +21,11 @@ home_address=Place of Residence
 home_address=Region
 father_name=Father
 grandfather_name=Grandfather
+fayda_fin=Fayda
+fayda_fin=FIN
+fayda_fin=National ID Number
 tin_number=regex:(?:ID\\s*(?:No\\.?|Number)|Kebele\\s*ID)[:\\s]*([A-Za-z0-9\\-/]{4,})
+fayda_fin=regex:(?:FIN|Fayda|National\\s*ID(?:\\s*No\\.?)?)[:\\s]*([0-9]{12,16})
 """,
     'tin': """# TIN certificate
 tin_number=TIN

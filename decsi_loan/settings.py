@@ -300,6 +300,37 @@ DECSI_DISBURSE_PATH = os.getenv(
 # When True, officer "Mark disbursed" books in CBS first (required success)
 DECSI_CBS_BOOK_ON_DISBURSE = os.getenv('DECSI_CBS_BOOK_ON_DISBURSE', 'True').lower() in ('1', 'true', 'yes')
 
+# Fayda National ID (NIDP / VeriFayda eKYC). Empty FAYDA_BASE_URL = mock catalog.
+FAYDA_ENABLED = os.getenv('FAYDA_ENABLED', 'True').lower() in ('1', 'true', 'yes')
+FAYDA_BASE_URL = os.getenv('FAYDA_BASE_URL', '').rstrip('/')
+FAYDA_FORCE_MOCK = os.getenv('FAYDA_FORCE_MOCK', '').lower() in ('1', 'true', 'yes')
+_fayda_fb = os.getenv('FAYDA_FALLBACK_MOCK', '').strip().lower()
+if _fayda_fb in ('1', 'true', 'yes'):
+    FAYDA_FALLBACK_MOCK = True
+elif _fayda_fb in ('0', 'false', 'no'):
+    FAYDA_FALLBACK_MOCK = False
+else:
+    FAYDA_FALLBACK_MOCK = not bool(os.getenv('FAYDA_BASE_URL', '').strip())
+FAYDA_TIMEOUT = int(os.getenv('FAYDA_TIMEOUT', '12') or 12)
+FAYDA_API_KEY = os.getenv('FAYDA_API_KEY', '').strip()
+FAYDA_CLIENT_ID = os.getenv('FAYDA_CLIENT_ID', '').strip()
+FAYDA_PARTNER_ID = os.getenv('FAYDA_PARTNER_ID', '').strip()
+FAYDA_EKYC_PATH = os.getenv('FAYDA_EKYC_PATH', '/ekyc/{fin}')
+FAYDA_EKYC_METHOD = os.getenv('FAYDA_EKYC_METHOD', 'GET').strip().upper() or 'GET'
+FAYDA_OTP_SEND_PATH = os.getenv('FAYDA_OTP_SEND_PATH', '/otp/send')
+FAYDA_OTP_VERIFY_PATH = os.getenv('FAYDA_OTP_VERIFY_PATH', '/otp/verify')
+FAYDA_MOCK_OTP = os.getenv('FAYDA_MOCK_OTP', '123456').strip() or '123456'
+FAYDA_ALLOW_LOOKUP_WITHOUT_OTP = os.getenv(
+    'FAYDA_ALLOW_LOOKUP_WITHOUT_OTP', '',
+).lower() in ('1', 'true', 'yes')
+_fayda_otp = os.getenv('FAYDA_REQUIRE_OTP', '').strip().lower()
+if _fayda_otp in ('1', 'true', 'yes'):
+    FAYDA_REQUIRE_OTP = True
+elif _fayda_otp in ('0', 'false', 'no'):
+    FAYDA_REQUIRE_OTP = False
+else:
+    FAYDA_REQUIRE_OTP = None  # auto: required only when live URL is set
+
 # Sanctions / PEP name screening → Fraud/AML compliance desk
 # mock = built-in demo watchlist; http = POST JSON to vendor URL; off = disabled
 SANCTIONS_PROVIDER = os.getenv('SANCTIONS_PROVIDER', 'mock').strip().lower()

@@ -1,4 +1,5 @@
 {% extends "applicant_portal/base.html" %}
+{% load static %}
 {% block title %}Register{% endblock %}
 {% block wrap_class %}ap-narrow{% endblock %}
 {% block content %}
@@ -7,8 +8,8 @@
     <p class="ap-lp-hero-kicker" style="color:var(--accent);margin-bottom:0.5rem;">Digital Apply</p>
     <h1 class="ap-hero-title">Create your account</h1>
     <p class="ap-sub">
-      Start with your <strong>DECSI customer number</strong>. When core banking is connected,
-      we load your official name, mobile, and related details automatically.
+      Start with your <strong>DECSI customer number</strong> and verify your
+      <strong>Fayda National ID</strong>. We load your official name and mobile when the ID matches.
     </p>
   </div>
   <form method="post" autocomplete="off" id="ap-register-form">
@@ -26,6 +27,31 @@
     {% if form.customer_number.help_text %}<p class="ap-help">{{ form.customer_number.help_text }}</p>{% endif %}
     {{ form.customer_number.errors }}
     <p class="ap-help" id="ap-lookup-status" style="min-height:1.2em;"></p>
+
+    <label for="{{ form.fayda_fin.id_for_label }}">{{ form.fayda_fin.label }}</label>
+    <div class="ap-field-row">
+      {{ form.fayda_fin }}
+      <button type="button" class="ap-btn ap-btn-ghost" id="ap-fayda-lookup-btn" style="white-space:nowrap;">
+        Verify Fayda
+      </button>
+    </div>
+    {% if form.fayda_fin.help_text %}<p class="ap-help">{{ form.fayda_fin.help_text }}</p>{% endif %}
+    {{ form.fayda_fin.errors }}
+    <p class="ap-help" id="ap-fayda-status" style="min-height:1.2em;">Demo FIN 214365870041 · OTP 123456 when mock is on.</p>
+    <div id="ap-fayda-otp" class="ap-field-row" hidden>
+      <input type="text" id="ap-fayda-otp-input" class="ap-input" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP from Fayda">
+      <button type="button" class="ap-btn ap-btn-primary" id="ap-fayda-otp-btn" style="white-space:nowrap;">Confirm OTP</button>
+      <button type="button" class="ap-btn ap-btn-ghost" id="ap-fayda-send-otp-btn" style="white-space:nowrap;">Send OTP</button>
+    </div>
+    <div id="ap-fayda-card" class="ap-card ap-card-soft" hidden style="margin:0.75rem 0;padding:0.85rem 1rem;">
+      <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">Fayda eKYC</strong>
+      <ul class="ap-facts" style="margin:0;">
+        <li><span class="k">Name</span><span class="v" id="ap-fayda-name">—</span></li>
+        <li><span class="k">Phone</span><span class="v" id="ap-fayda-phone">—</span></li>
+        <li><span class="k">Gender / DOB</span><span class="v" id="ap-fayda-demo">—</span></li>
+        <li><span class="k">Address</span><span class="v" id="ap-fayda-addr">—</span></li>
+      </ul>
+    </div>
 
     <div id="ap-profile-card" class="ap-card ap-card-soft" style="display:none;margin:0.75rem 0;padding:0.85rem 1rem;">
       <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">Customer record</strong>
@@ -140,5 +166,29 @@
     }
   });
 })();
+</script>
+<script src="{% static 'js/fayda_kyc.js' %}"></script>
+<script>
+FaydaKyc.init({
+  finId: 'id_fayda_fin',
+  lookupBtnId: 'ap-fayda-lookup-btn',
+  statusId: 'ap-fayda-status',
+  cardId: 'ap-fayda-card',
+  otpPanelId: 'ap-fayda-otp',
+  otpId: 'ap-fayda-otp-input',
+  otpBtnId: 'ap-fayda-otp-btn',
+  sendOtpBtnId: 'ap-fayda-send-otp-btn',
+  nameId: 'id_full_name',
+  phoneId: 'id_phone_number',
+  customerNumberId: 'id_customer_number',
+  cardNameId: 'ap-fayda-name',
+  cardPhoneId: 'ap-fayda-phone',
+  cardDobId: 'ap-fayda-demo',
+  cardAddrId: 'ap-fayda-addr',
+  lookupUrl: '{% url "applicant_portal:ajax_fayda_lookup" %}',
+  otpUrl: '{% url "applicant_portal:ajax_fayda_otp" %}',
+  fillNameAlways: true,
+  fillPhoneAlways: true
+});
 </script>
 {% endblock %}

@@ -150,7 +150,27 @@ def submit_online_application(application) -> object:
         loan.applicant_name = str(profile['name'])[:255]
     from loans.services.customer import attach_profile_snapshot_to_loan
     attach_profile_snapshot_to_loan(loan, profile)
+    acct = application.applicant if application.applicant_id else None
+    if acct and getattr(acct, 'fayda_fin', ''):
+        loan.fayda_fin = (acct.fayda_fin or '')[:20]
+        loan.fayda_status = acct.fayda_status or LoanRequest.FAYDA_VERIFIED
+        loan.fayda_kyc_snapshot = acct.fayda_kyc_snapshot or {}
+        loan.fayda_verified_at = acct.fayda_verified_at
+        snap = acct.fayda_kyc_snapshot or {}
+        if snap.get('home_address') and not loan.declared_address_text:
+            loan.declared_address_text = str(snap['home_address'])[:2000]
+            loan.declared_address_source = 'home'
+        if snap.get('name') and not (application.applicant_name or '').strip():
+            loan.applicant_name = str(snap['name'])[:255]
     loan.save()
+    if loan.fayda_kyc_snapshot:
+        try:
+            from loans.models import LoanRequestBasicInfo
+            from loans.services.appraisal_prefill import apply_fayda_profile
+            bi, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan)
+            apply_fayda_profile(loan, bi, loan.fayda_kyc_snapshot, only_empty=True)
+        except Exception:
+            pass
     assign_default_officer(loan)
 
     for online_doc in application.documents.select_related('document_type'):

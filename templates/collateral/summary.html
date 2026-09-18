@@ -53,8 +53,8 @@
 <div class="summary-action-strip">
   <div style="display:flex; flex-wrap:wrap; gap:0.75rem 1.25rem; align-items:center; justify-content:space-between;">
     <div>
-      <strong>Grand total:</strong> {{ grand_total|floatformat:2 }}
-      {% if coverage and coverage.coverage_pct %} · Coverage <strong>{{ coverage.coverage_pct }}%</strong>{% endif %}
+      <strong>Grand total:</strong> <span id="offline-summary-grand">{{ grand_total|floatformat:2 }}</span>
+      {% if coverage and coverage.coverage_pct %} · Coverage <strong id="offline-summary-coverage">{{ coverage.coverage_pct }}%</strong>{% endif %}
       {% if loan_request.collateral_submitted_at %}
       <br><small>Submitted {{ loan_request.collateral_submitted_at|date:"SHORT_DATETIME_FORMAT" }}
         {% if loan_request.collateral_engineering_status == 'pending_review' %} — Pending engineering QA{% endif %}
@@ -103,7 +103,7 @@
     <li style="padding:0.5rem 0;border-bottom:1px solid #eee;">
       <strong>Building: {{ item.building.name }}</strong>
       {% if item.readiness.locked and item.readiness.ready %}<span style="color:#155724;"> — submitted</span>{% elif item.readiness.ready %}<span style="color:#155724;"> — ready</span>{% else %}<span style="color:#856404;"> — incomplete</span>{% endif %}
-      <br><small>{{ item.readiness.image_count }}/{{ item.readiness.min_images }} photos · BOQ {{ item.readiness.building_total|floatformat:0 }}</small>
+      <br><small>{{ item.readiness.image_count }}/{{ item.readiness.min_images }} photos · BOQ <span data-live-building-total="{{ item.building.id }}">{{ item.readiness.building_total|floatformat:0 }}</span></small>
       <span class="list-actions" style="margin-left:0.35rem;">
       {% url 'collateral:field_visit' item.building.id as visit_url %}
       {% include "includes/list_action.html" with href=visit_url icon="open" label="Field visit" tone="green" only %}
@@ -183,7 +183,7 @@
             {% for bt in building_totals %}
             <tr>
                 <td>{{ bt.building.name }}</td>
-                <td>{{ bt.total|floatformat:2 }}</td>
+                <td><span data-live-building-total="{{ bt.building.id }}">{{ bt.total|floatformat:2 }}</span></td>
                 <td>
                   <div class="list-actions">
                   {% url 'collateral:building_estimation_summary' bt.building.id as est_url %}
@@ -230,7 +230,7 @@
 <p><strong>Total (other collateral): {{ total_other|floatformat:2 }}</strong></p>
 {% endif %}
 
-<p><strong>Grand total (collateral): {{ grand_total|floatformat:2 }}</strong></p>
+<p><strong>Grand total (collateral): <span id="offline-footer-grand">{{ grand_total|floatformat:2 }}</span></strong></p>
 
 {% if loan_request.collateral_submitted_at %}
 <p>

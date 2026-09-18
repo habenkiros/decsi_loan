@@ -604,7 +604,7 @@
 
   function precacheUrls(urls) {
     if (!urls || !urls.length) return Promise.resolve({ ok: 0, failed: [], total: 0 });
-    var cacheName = 'collateral-field-v9';
+    var cacheName = 'collateral-field-v13';
     return caches.open(cacheName).then(function (cache) {
       var ok = 0;
       var failed = [];

@@ -215,7 +215,7 @@ class LoanApplicationDocumentType(models.Model):
         max_length=255,
         blank=True,
         default='applicant_name,phone_number,tin_number',
-        help_text='Comma-separated fields to verify in the document: applicant_name, phone_number, tin_number, business_name.',
+        help_text='Comma-separated fields to verify in the document: applicant_name, phone_number, tin_number, business_name, fayda_fin.',
     )
     identity_match_strict = models.BooleanField(
         default=False,
@@ -227,7 +227,7 @@ class LoanApplicationDocumentType(models.Model):
     )
     enable_external_id = models.BooleanField(
         default=False,
-        help_text='Run external / core banking ID verification when TIN is on Sheet 1.',
+        help_text='Run Fayda National ID / core-banking verification when FIN or TIN is on the file.',
     )
     auth_notes = models.CharField(
         max_length=255,
@@ -603,6 +603,38 @@ class LoanRequest(models.Model):
         null=True,
         blank=True,
         help_text='Important core-banking / party API fields (subset) for staff display.',
+    )
+    FAYDA_NONE = 'none'
+    FAYDA_PENDING = 'pending'
+    FAYDA_VERIFIED = 'verified'
+    FAYDA_FAILED = 'failed'
+    FAYDA_MISMATCH = 'mismatch'
+    FAYDA_STATUS_CHOICES = [
+        (FAYDA_NONE, 'Not verified'),
+        (FAYDA_PENDING, 'OTP pending'),
+        (FAYDA_VERIFIED, 'Fayda verified'),
+        (FAYDA_FAILED, 'Fayda failed'),
+        (FAYDA_MISMATCH, 'Mismatch vs CBS'),
+    ]
+    fayda_fin = models.CharField(
+        max_length=20,
+        blank=True,
+        default='',
+        db_index=True,
+        help_text='Fayda Identification Number (12-digit national ID).',
+    )
+    fayda_status = models.CharField(
+        max_length=20,
+        choices=FAYDA_STATUS_CHOICES,
+        default=FAYDA_NONE,
+        db_index=True,
+        help_text='National ID eKYC status from Fayda / NIDP.',
+    )
+    fayda_verified_at = models.DateTimeField(null=True, blank=True)
+    fayda_kyc_snapshot = models.JSONField(
+        null=True,
+        blank=True,
+        help_text='Verified Fayda eKYC subset (name, DOB, gender, phone, address).',
     )
     category = models.ForeignKey(LoanCategory, on_delete=models.CASCADE)
     collateral = models.ForeignKey(CollateralType, on_delete=models.CASCADE)

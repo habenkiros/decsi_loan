@@ -15,7 +15,7 @@
       </p>
     </div>
     <div class="dash-hero-meta list-actions list-actions-lg">
-      {% url 'view_report_options' as rep_url %}
+      {% url 'branch_report_dashboard' as rep_url %}
       {% include "includes/list_action.html" with href=rep_url icon="report" label="Reports" tone="blue" only %}
       {% url 'credit_intelligence_overview' as ci_url %}
       {% include "includes/list_action.html" with href=ci_url icon="report" label="Portfolio insights" tone="green" only %}
