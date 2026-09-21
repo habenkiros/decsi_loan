@@ -1,0 +1,9 @@
+Background music for DECSI_Credit_Factory_Demo
+
+Source: Pixabay Content License (royalty-free, no attribution required but credited here)
+  https://pixabay.com/service/license-summary/
+Files:
+  bg_ambient.mp3     — Pixabay CDN audio_884fe92c21 (looped + faded under the demo)
+  bg_ambient_alt.mp3 — Pixabay CDN audio_1808fbf07a (spare)
+
+Music is mixed at low volume under the on-screen captions. Not for redistribution as a standalone track.

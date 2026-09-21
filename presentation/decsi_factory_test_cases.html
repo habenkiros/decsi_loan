@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DECSI Credit Factory — UAT test cases</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+:root{--g:#0b6b3a;--gd:#064528;--ink:#14201a;--muted:#5a6b62;--line:#d5e0d9;--bg:#f7faf8;--ok:#065f36;--warn:#9a6700;}
+*{box-sizing:border-box;}
+@page{size:A4;margin:12mm 12mm 16mm;@bottom-left{content:"Seqela  ·  DECSI factory UAT  ·  TC-01–TC-18";font:7.5pt "DM Sans",sans-serif;color:#5a6b62;}@bottom-right{content:counter(page);font:9pt/1 "DM Sans",sans-serif;color:#064528;font-weight:600;}}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:#e8eee9;line-height:1.45;font-size:10pt;}
+.doc{max-width:210mm;margin:0 auto;background:#fff;}
+.screen{max-width:210mm;margin:12px auto;background:#fff;padding:14mm 14mm;box-shadow:0 4px 24px rgba(6,69,40,.08);}
+@media print{body{background:#fff;}.screen{margin:0;box-shadow:none;padding:12mm;}.no-print{display:none!important;}.pagebreak{break-before:page;}table,tr,.box{break-inside:avoid;}}
+h1{font-family:Fraunces,Georgia,serif;font-size:22pt;color:var(--gd);margin:0 0 6px;}
+h2{font-family:Fraunces,Georgia,serif;font-size:14pt;color:var(--gd);margin:16px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--line);}
+h3{font-size:11pt;color:var(--g);margin:12px 0 6px;}
+p,li{margin:0 0 6px;}
+.muted{color:var(--muted);font-size:8.5pt;}
+.hero{background:#064528;color:#fff;padding:14mm 14mm 12mm;margin:-14mm -14mm 12mm;}
+.hero p{color:#d7ebe0;}
+.kicker{font-size:8pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:#e8d48a;margin:0 0 8px;}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:9.5pt;}
+.meta .l{color:var(--muted);font-size:7.5pt;text-transform:uppercase;letter-spacing:.06em;font-weight:600;}
+.meta .v{font-weight:600;color:var(--gd);}
+table{width:100%;border-collapse:collapse;margin:6px 0 12px;font-size:8.2pt;}
+th,td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top;}
+th{background:var(--bg);color:var(--gd);font-size:7pt;text-transform:uppercase;letter-spacing:.03em;}
+.id{font-weight:700;color:var(--gd);white-space:nowrap;}
+code,kbd{font-family:ui-monospace,Menlo,monospace;font-size:8.5pt;background:var(--bg);padding:1px 5px;border-radius:4px;}
+.box{border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin:0 0 10px;}
+.passfail{display:flex;gap:14px;font-size:8.5pt;margin-top:6px;}
+.print-bar{position:sticky;top:0;z-index:20;background:#064528;color:#fff;padding:8px 16px;display:flex;justify-content:space-between;align-items:center;font-size:9pt;}
+.print-bar button{background:#c4a035;color:#064528;border:0;font-weight:700;padding:6px 12px;border-radius:6px;cursor:pointer;}
+.tc{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;}
+.tc h3{margin:0 0 6px;}
+ol{margin:0 0 6px;padding-left:1.2em;}
+</style>
+</head>
+<body>
+<div class="print-bar no-print">
+  <span>DECSI factory UAT — fill Result, then <strong>Print → Save as PDF</strong>.</span>
+  <button onclick="window.print()">Print / PDF</button>
+</div>
+<div class="doc">
+<div class="screen">
+  <div class="hero">
+    <p class="kicker">Seqela · Confidential · DECSI</p>
+    <h1 style="color:#fff;border:0;padding:0;margin:0 0 8px;">UAT test cases</h1>
+    <p>Eighteen cases for the enhanced credit factory. Queue / users / branches / loan types are already live at DECSI — this pack tests appraisal, GPS, committees, Digital Apply, closing, Finance, Market, and go-live ops.</p>
+  </div>
+  <div class="meta">
+    <div><div class="l">Document</div><div class="v">DECSI-UAT-TC-2026-09</div></div>
+    <div><div class="l">Lab URL</div><div class="v">http://localhost:8000</div></div>
+    <div><div class="l">Staff login</div><div class="v">/hub/login/ · Demo@12345</div></div>
+    <div><div class="l">Accounts</div><div class="v">bm.mekele · lo.mekele1 · eng.mekele · fin.manager · admin</div></div>
+  </div>
+  <div class="box" style="margin-top:12px;">
+    <strong>Run automatically</strong>
+    <p class="muted" style="margin:6px 0 0;">From the repo: <code>cd presentation && node run_flow_functionality_uat.js</code> — writes <code>functionality_uat_results.json</code> and screenshots in <code>uat_shots/</code>.</p>
+    <p class="muted" style="margin:6px 0 0;">Video demo: <code>cd presentation && node record_factory_demo.js</code> — writes <code>demo/DECSI_Credit_Factory_Demo.webm</code>.</p>
+  </div>
+
+  <h2>Index</h2>
+  <table>
+    <thead><tr><th>ID</th><th>Case</th><th>Role</th><th>Must / should</th><th>Pass means</th></tr></thead>
+    <tbody>
+      <tr><td class="id">TC-01</td><td>Digital Apply landing</td><td>Public</td><td>Must</td><td>Customer site loads, not the staff hub</td></tr>
+      <tr><td class="id">TC-02</td><td>Staff login</td><td>bm.mekele</td><td>Must</td><td>Lands on /hub/, not /login/</td></tr>
+      <tr><td class="id">TC-03</td><td>Create loan + queue ID</td><td>BM</td><td>Must</td><td>HK-######### issued</td></tr>
+      <tr><td class="id">TC-04</td><td>Documents workspace</td><td>Officer</td><td>Must</td><td>Checklist / upload / verify UI</td></tr>
+      <tr><td class="id">TC-05</td><td>GPS field visit</td><td>Officer</td><td>Must</td><td>Field-visit / map / GPS step loads</td></tr>
+      <tr><td class="id">TC-06</td><td>Collateral estimation</td><td>Engineer</td><td>Must</td><td>Summary totals + Engineering QA</td></tr>
+      <tr><td class="id">TC-07</td><td>7-step appraisal</td><td>Officer</td><td>Must</td><td>Steps 1–7 each open</td></tr>
+      <tr><td class="id">TC-08</td><td>Committees</td><td>BM / credit.head</td><td>Must</td><td>Pack, vote, level admin</td></tr>
+      <tr><td class="id">TC-09</td><td>Post-approval / legal</td><td>BM</td><td>Must</td><td>Restriction / agreement / schedule</td></tr>
+      <tr><td class="id">TC-10</td><td>Finance / CBS preview</td><td>fin.manager</td><td>Must</td><td>Queue + ready-to-book / payload</td></tr>
+      <tr><td class="id">TC-11</td><td>Credit Intelligence</td><td>admin</td><td>Should</td><td>CI dashboard loads</td></tr>
+      <tr><td class="id">TC-12</td><td>Risk / AML desk</td><td>risk.officer</td><td>Should</td><td>Compliance desk loads</td></tr>
+      <tr><td class="id">TC-13</td><td>Seqela Market (public)</td><td>Public</td><td>Should</td><td>/market-portal/ 200</td></tr>
+      <tr><td class="id">TC-14</td><td>Staff Market admin</td><td>admin</td><td>Should</td><td>/hub/partners/ loads</td></tr>
+      <tr><td class="id">TC-15</td><td>Go-live ops page</td><td>admin / VP IT</td><td>Must (IT)</td><td>/hub/ops/ shows checks</td></tr>
+      <tr><td class="id">TC-16</td><td>KYC media login-gated</td><td>Anonymous</td><td>Must</td><td>/media/… redirects to login</td></tr>
+      <tr><td class="id">TC-17</td><td>Unauthenticated hub</td><td>Anonymous</td><td>Must</td><td>/hub/create… → login</td></tr>
+      <tr><td class="id">TC-18</td><td>MFA setup</td><td>admin</td><td>Should</td><td>/hub/mfa/setup/ loads</td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Lab files used by the automated script: documents/GPS/appraisal on HK-000002004 (id 28); committee pack on HK-000002002 (id 26); post-approval DCSI-S0010 (id 22).</p>
+</div>
+
+<div class="screen pagebreak">
+  <h2>Cases TC-01 to TC-09</h2>
+
+  <div class="tc">
+    <h3><span class="id">TC-01</span> Digital Apply landing</h3>
+    <p><strong>Role:</strong> none (public) · <strong>URL:</strong> <code>/</code></p>
+    <ol>
+      <li>Open the lab URL with no cookies.</li>
+      <li>Confirm the page is Digital Apply (register / apply), not staff hub.</li>
+      <li>Open <code>/login/</code> and confirm it is the applicant login, not <code>/hub/login/</code>.</li>
+    </ol>
+    <p><strong>Expected:</strong> HTTP 200. “Digital Apply” or create-account copy. Applicant login stays off /hub/.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence / queue ID: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-02</span> Staff login</h3>
+    <p><strong>Role:</strong> bm.mekele / Demo@12345 · <strong>URL:</strong> <code>/hub/login/</code></p>
+    <ol>
+      <li>Sign in as branch manager.</li>
+      <li>Confirm the browser is on <code>/hub/</code> (home or workbench).</li>
+    </ol>
+    <p><strong>Expected:</strong> No return to login. Hub chrome (queue, create loan) visible.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-03</span> Create loan + HK queue ID</h3>
+    <p><strong>Role:</strong> BM · <strong>URL:</strong> <code>/hub/create_loan_request/</code></p>
+    <ol>
+      <li>Open create loan. Confirm customer lookup (demo or live) is labelled.</li>
+      <li>Customer number <kbd>2000050041</kbd>, name, phone, category, collateral, amount 150000, reason.</li>
+      <li>Submit. Copy the queue ID from the next screen.</li>
+    </ol>
+    <p><strong>Expected:</strong> Queue ID <code>HK-</code> plus at least 6 digits. Redirect to documents or loan detail.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Queue ID: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-04</span> Documents workspace</h3>
+    <p><strong>Role:</strong> lo.mekele1 · file HK-000002004 · <code>/hub/loan_request/28/documents/</code></p>
+    <ol>
+      <li>Sign in as loan officer. Open the documents workspace.</li>
+      <li>Confirm checklist / upload / verify (authenticate) controls.</li>
+    </ol>
+    <p><strong>Expected:</strong> Page 200. Document pack for the product is listed.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-05</span> GPS field visit</h3>
+    <p><strong>Role:</strong> lo.mekele1 · <code>/collateral/building/7/field-visit/1/</code></p>
+    <ol>
+      <li>Open the field-visit step on an existing building.</li>
+      <li>Confirm GPS / map / site capture is on screen (OSM tiles if no Gebeta key).</li>
+    </ol>
+    <p><strong>Expected:</strong> Field visit loads. Location capture is visible, not a 404.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-06</span> Collateral estimation + Engineering QA</h3>
+    <p><strong>Role:</strong> officer then eng.mekele</p>
+    <ol>
+      <li>Officer: <code>/collateral/loan/28/summary/</code> — totals / ETB / BOQ.</li>
+      <li>Engineer: <code>/collateral/engineering-qa/</code> — QA queue.</li>
+    </ol>
+    <p><strong>Expected:</strong> Summary 200. Engineer can open the QA desk.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-07</span> Seven-step appraisal</h3>
+    <p><strong>Role:</strong> lo.mekele1 · <code>/hub/loan_request/28/appraisal/step/1/</code> through <code>/step/7/</code></p>
+    <ol>
+      <li>Open each step in order.</li>
+      <li>On step 1, confirm banking / document source labelling (demo vs live / snapshot).</li>
+    </ol>
+    <p><strong>Expected:</strong> All seven steps 200. Sheet 1 shows field sources.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Steps that failed: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-08</span> Committees</h3>
+    <p><strong>Role:</strong> bm.mekele then credit.head</p>
+    <ol>
+      <li>BM: committee pack <code>/hub/loan_request/26/committee_appraisal/</code> and vote URL.</li>
+      <li>Credit head: <code>/hub/manage_approval_committees/</code> — branch / district / HO / management levels.</li>
+    </ol>
+    <p><strong>Expected:</strong> Pack loads. Committee admin lists levels. Vote page is reachable (200 or already-voted state).</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-09</span> Post-approval / legal closing</h3>
+    <p><strong>Role:</strong> bm.mekele · <code>/hub/loan_request/22/post_approval/</code> (DCSI-S0010)</p>
+    <ol>
+      <li>Open post-approval on a committee-approved file that is not yet disbursed.</li>
+      <li>Confirm restriction / title / notary / agreement / schedule controls.</li>
+    </ol>
+    <p><strong>Expected:</strong> Closing pack on one screen. Remote OTP / agreement mentioned or linked.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+</div>
+
+<div class="screen pagebreak">
+  <h2>Cases TC-10 to TC-18</h2>
+
+  <div class="tc">
+    <h3><span class="id">TC-10</span> Finance queue and CBS preview</h3>
+    <p><strong>Role:</strong> fin.manager · <code>/hub/view_loan_requests_finance_manager/</code></p>
+    <ol>
+      <li>Open the finance disbursement queue.</li>
+      <li>Open <code>/hub/update_finance_manager_approval/22/</code> and look for CBS payload or ready-to-book blockers.</li>
+    </ol>
+    <p><strong>Expected:</strong> Queue 200. Preview names CBS / payload / customer number / blockers. Lab may still be mock ledger.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-11</span> Credit Intelligence</h3>
+    <p><strong>Role:</strong> admin · <code>/hub/credit-intelligence/</code></p>
+    <ol><li>Sign in as admin. Open CI overview (officer / manager / portfolio links may be in nav).</li></ol>
+    <p><strong>Expected:</strong> Dashboard 200. Not a login bounce.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-12</span> Risk / AML desk</h3>
+    <p><strong>Role:</strong> risk.officer · <code>/hub/compliance/</code></p>
+    <ol><li>Sign in. Open compliance / fraud desk.</li></ol>
+    <p><strong>Expected:</strong> Desk 200 with case / queue / AML language. Sanctions may still be mock — that is config, not a fail.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-13</span> Seqela Market (public)</h3>
+    <p><strong>Role:</strong> public · <code>/market-portal/</code></p>
+    <ol><li>Logged out. Open the market portal landing.</li></ol>
+    <p><strong>Expected:</strong> 200. Register / login / submit quote paths exist.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-14</span> Staff Market admin</h3>
+    <p><strong>Role:</strong> admin · <code>/hub/partners/</code></p>
+    <ol><li>Open staff Market (actors / bands). Confirm <code>/partners/</code> without /hub/ redirects into the hub.</li></ol>
+    <p><strong>Expected:</strong> Dashboard 200 under /hub/partners/.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-15</span> Go-live ops page</h3>
+    <p><strong>Role:</strong> admin or vp.it · <code>/hub/ops/</code></p>
+    <ol>
+      <li>Open Go-live / ops status.</li>
+      <li>Note how many checks are green. On this lab, DEBUG=True is expected fail.</li>
+    </ol>
+    <p><strong>Expected:</strong> Page lists license, MFA middleware, CBS mock/live, Chapa, SMTP, SMS, backup. Officer role gets 403.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Checks green: ____ / 16</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-16</span> KYC media is login-gated</h3>
+    <p><strong>Role:</strong> anonymous · <code>/media/loan_application_docs/x.pdf</code></p>
+    <ol><li>Logged out. Request a KYC/media path.</li></ol>
+    <p><strong>Expected:</strong> 302 to <code>/hub/login/?next=/media/…</code>. Agreement drawings under <code>/media/agreement_signatures/</code> may stay public (remote e-sign).</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-17</span> Unauthenticated staff URL</h3>
+    <p><strong>Role:</strong> anonymous · <code>/hub/create_loan_request/</code></p>
+    <ol><li>Logged out. Open create loan.</li></ol>
+    <p><strong>Expected:</strong> Redirect to staff login. No create form.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <div class="tc">
+    <h3><span class="id">TC-18</span> MFA setup page</h3>
+    <p><strong>Role:</strong> admin · <code>/hub/mfa/setup/</code></p>
+    <ol><li>Open MFA setup. Do not require enrollment on the lab (.env MFA_REQUIRED=False).</li></ol>
+    <p><strong>Expected:</strong> Setup page 200 (TOTP). Production install sets MFA_REQUIRED=True.</p>
+    <div class="passfail">Result: ☐ Pass ☐ Fail ☐ Blocked &nbsp; Evidence: ________</div>
+  </div>
+
+  <h2>Sign-off</h2>
+  <table>
+    <thead><tr><th>Role</th><th>Name</th><th>Date</th><th>Must-pass verdict</th></tr></thead>
+    <tbody>
+      <tr><td>UAT lead (DECSI)</td><td></td><td></td><td></td></tr>
+      <tr><td>Credit</td><td></td><td></td><td></td></tr>
+      <tr><td>IT / VP IT</td><td></td><td></td><td></td></tr>
+      <tr><td>Seqela</td><td></td><td></td><td></td></tr>
+    </tbody>
+  </table>
+  <p class="muted">Must-pass = TC-01–10, TC-15–17. Lab mocks (CBS, SMTP, SMS, Fayda, sanctions) are configuration, not product defects. Companion CEO pack: <code>decsi_ceo_uat_test_matrix.html</code>.</p>
+</div>
+</div>
+</body>
+</html>

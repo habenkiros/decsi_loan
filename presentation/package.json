@@ -4,7 +4,8 @@
   "description": "",
   "main": "capture_screenshots.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "uat": "node run_flow_functionality_uat.js",
+    "demo": "node record_factory_demo.js"
   },
   "keywords": [],
   "author": "",

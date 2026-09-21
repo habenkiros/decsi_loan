@@ -18,6 +18,10 @@ deploy/https/certs/openssl.cnf
 !deploy/https/certs/.gitkeep
 deploy/https/.env.https
 
+# Generated demo / UAT recordings (re-run: cd presentation && npm run demo)
+presentation/demo/*.webm
+presentation/demo/*.mp4
+
 # IDE / OS
 .idea/
 .vscode/
