@@ -107,6 +107,7 @@ async function ensureChromeHud(page) {
   await page.addStyleTag({
     content: `
       #seqela-demo-bar,#seqela-demo-caption{pointer-events:none!important;}
+      body{padding-top:44px!important;}
       #seqela-demo-bar{
         position:fixed;top:0;left:0;right:0;z-index:2147483646;
         background:rgba(5,56,32,.94);color:#fff;
@@ -228,7 +229,7 @@ function muxMusic(videoPath, musicPath, outMp4) {
     '-stream_loop', '-1',
     '-i', musicPath,
     '-filter_complex',
-    '[1:a]volume=0.18,afade=t=in:st=0:d=2,afade=t=out:st=999:d=3[a]',
+    '[1:a]volume=0.16,afade=t=in:st=0:d=2.5[a]',
     '-map', '0:v:0',
     '-map', '[a]',
     '-c:v', 'libx264',
@@ -246,6 +247,28 @@ function muxMusic(videoPath, musicPath, outMp4) {
   if (r.status !== 0) {
     console.warn('ffmpeg mux failed with', r.status);
     return null;
+  }
+  // Soft fade-out on the last 3 seconds (second pass, in-place safe via temp)
+  const probe = spawnSync(ffmpeg, ['-i', outMp4, '-hide_banner'], { encoding: 'utf8' });
+  const blob = `${probe.stderr || ''}${probe.stdout || ''}`;
+  const m = blob.match(/Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)/);
+  if (m) {
+    const dur = Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    const fadeStart = Math.max(0, dur - 3);
+    const tmp = `${outMp4}.fade.mp4`;
+    const fade = spawnSync(
+      ffmpeg,
+      [
+        '-y', '-i', outMp4,
+        '-af', `afade=t=out:st=${fadeStart}:d=3`,
+        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '160k',
+        '-movflags', '+faststart', tmp,
+      ],
+      { stdio: 'inherit' },
+    );
+    if (fade.status === 0 && fs.existsSync(tmp)) {
+      fs.renameSync(tmp, outMp4);
+    }
   }
   return outMp4;
 }

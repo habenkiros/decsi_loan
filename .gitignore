@@ -21,6 +21,8 @@ deploy/https/.env.https
 # Generated demo / UAT recordings (re-run: cd presentation && npm run demo)
 presentation/demo/*.webm
 presentation/demo/*.mp4
+presentation/demo/ffmpeg
+presentation/demo/ffprobe
 
 # IDE / OS
 .idea/

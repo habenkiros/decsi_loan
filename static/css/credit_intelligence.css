@@ -218,4 +218,27 @@
 
 @media (max-width: 720px) {
   .ci-kpis { grid-template-columns: 1fr 1fr; }
+  .ci-subnav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    gap: 0.25rem;
+  }
+  .ci-subnav-link {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 0.8rem;
+    padding: 0.4rem 0.65rem;
+  }
+  .ci-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+  .ci-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .ci-kpis { grid-template-columns: 1fr; }
+  .ci-filters { grid-template-columns: 1fr; }
 }

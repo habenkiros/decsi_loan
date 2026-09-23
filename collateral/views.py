@@ -312,6 +312,136 @@ def building_list(request, loan_request_id):
 
 @login_required
 @user_passes_test(_can_access_collateral)
+def collateral_register(request, loan_request_id):
+    """General collateral registration: identity, POA, typed lat/lon (map optional)."""
+    from collateral.registration import apply_registered_gps, identity_from_post, parse_lat_lon
+
+    loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    engines = engines_for_loan(loan_request)
+    locked = collateral_is_locked(loan_request)
+
+    if request.method == 'POST':
+        blocked = block_if_collateral_locked(request, loan_request, 'collateral:register', loan_request_id)
+        if blocked:
+            return blocked
+        action = (request.POST.get('action') or '').strip()
+
+        if action == 'save_pledge':
+            via_poa = request.POST.get('collateral_held_via_poa') == '1'
+            grantor = (request.POST.get('poa_grantor_name') or '').strip()[:255]
+            attorney = (request.POST.get('poa_attorney_name') or '').strip()[:255]
+            if via_poa and len(grantor) < 2:
+                messages.warning(request, 'Enter the POA grantor (the owner of the pledged property).')
+            else:
+                loan_request.collateral_held_via_poa = via_poa
+                loan_request.poa_grantor_name = grantor if via_poa else ''
+                loan_request.poa_attorney_name = (
+                    attorney if via_poa else ''
+                ) or (loan_request.applicant_name if via_poa else '')
+                loan_request.save(update_fields=[
+                    'collateral_held_via_poa', 'poa_grantor_name', 'poa_attorney_name',
+                ])
+                messages.success(
+                    request,
+                    'Pledge basis saved as Power of Attorney.' if via_poa else 'Pledge basis saved — borrower is the owner.',
+                )
+            return redirect('collateral:register', loan_request_id=loan_request_id)
+
+        ident = identity_from_post(request.POST)
+        if loan_request.collateral_held_via_poa and not ident['owner_name']:
+            ident['owner_name'] = loan_request.poa_grantor_name
+
+        require_gps = action in ('add_building', 'save_land')
+        lat, lon, gps_err = parse_lat_lon(request.POST.get('site_gps_lat'), request.POST.get('site_gps_lon'))
+        if require_gps and (lat is None or lon is None):
+            messages.warning(
+                request,
+                gps_err or 'Enter latitude and longitude for this pledged property (not map-only).',
+            )
+            return redirect('collateral:register', loan_request_id=loan_request_id)
+
+        if action == 'add_building' and engines.get('building'):
+            name = (request.POST.get('name') or '').strip()[:255]
+            if len(name) < 2:
+                messages.warning(request, 'Enter a building name.')
+                return redirect('collateral:register', loan_request_id=loan_request_id)
+            form = BuildingForm(request.POST)
+            if not form.is_valid():
+                messages.warning(request, 'Check building fields (name and woreda).')
+                return redirect('collateral:register', loan_request_id=loan_request_id)
+            building = form.save(commit=False)
+            building.loan_request = loan_request
+            building.owner_name = ident['owner_name']
+            building.title_or_parcel_ref = ident['title_or_parcel_ref']
+            building.kebele_or_site = ident['kebele_or_site']
+            building.save()
+            ok, err = apply_registered_gps(building, request.POST, user=request.user)
+            if not ok:
+                messages.warning(request, err or 'Building saved but GPS was not stored.')
+            else:
+                messages.success(request, f'Registered building “{building.name}”.')
+            return redirect('collateral:register', loan_request_id=loan_request_id)
+
+        if action == 'save_land' and engines.get('land'):
+            land, _created = LandValuation.objects.get_or_create(loan_request=loan_request)
+            for key, val in ident.items():
+                setattr(land, key, val)
+            size = (request.POST.get('land_size_sqm') or '').strip()
+            if size:
+                try:
+                    land.land_size_sqm = Decimal(size)
+                except Exception:
+                    pass
+            land.save()
+            ok, err = apply_registered_gps(land, request.POST, user=request.user)
+            if not ok:
+                messages.warning(request, err or 'Land saved but GPS was not stored.')
+            else:
+                messages.success(request, 'Land plot registered with GPS coordinates.')
+            return redirect('collateral:register', loan_request_id=loan_request_id)
+
+        if action == 'add_other' and engines.get('movable'):
+            name = (request.POST.get('name') or '').strip()[:255] or 'Collateral item'
+            item = OtherCollateralItem.objects.create(
+                loan_request=loan_request,
+                name=name,
+                estimated_value=Decimal('0'),
+                plate_number=(request.POST.get('plate_number') or '').strip()[:50],
+                chassis_vin=(request.POST.get('chassis_vin') or '').strip()[:80],
+                make_model=(request.POST.get('make_model') or '').strip()[:255],
+                owner_name=ident['owner_name'],
+                title_or_parcel_ref=ident['title_or_parcel_ref'],
+                kebele_or_site=ident['kebele_or_site'],
+            )
+            ok, err = apply_registered_gps(item, request.POST, user=request.user)
+            if not ok and (request.POST.get('site_gps_lat') or request.POST.get('site_gps_lon')):
+                messages.warning(request, err or 'Item saved but GPS was not stored.')
+            else:
+                messages.success(request, f'Registered “{item.name}”.')
+            return redirect('collateral:register', loan_request_id=loan_request_id)
+
+        messages.warning(request, 'Unknown registration action.')
+        return redirect('collateral:register', loan_request_id=loan_request_id)
+
+    buildings = Building.objects.filter(loan_request=loan_request).select_related('city')
+    land = LandValuation.objects.filter(loan_request=loan_request).first()
+    other_items = OtherCollateralItem.objects.filter(loan_request=loan_request)
+    return render(request, 'collateral/register.html', {
+        'loan_request': loan_request,
+        'engines': engines,
+        'locked': locked,
+        'buildings': buildings,
+        'land': land,
+        'other_items': other_items,
+        'regions': Region.objects.all().order_by('name'),
+        'zones_url': request.build_absolute_uri(reverse('ajax_load_zones_by_region')),
+        'cities_url': request.build_absolute_uri(reverse('ajax_load_cities_by_zone')),
+        **_policy_template_context(),
+    })
+
+
+@login_required
+@user_passes_test(_can_access_collateral)
 def building_add(request, loan_request_id):
     """Add a building to a loan request. City/woreda chosen via Region → Zone → City cascade."""
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)

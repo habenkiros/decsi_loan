@@ -663,6 +663,16 @@ class LoanRequest(models.Model):
         default=False,
         help_text='Collateral is pledged under a Loan Collateral Power of Attorney (POA required).',
     )
+    poa_grantor_name = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text='POA grantor (collateral owner) captured at registration.',
+    )
+    poa_attorney_name = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text='Attorney-in-fact named in the POA (often the borrower).',
+    )
     require_agreement_signatures = models.BooleanField(
         default=True,
         help_text='Loan agreement must be digitally signed before disbursement.',
@@ -2819,6 +2829,14 @@ class LoanCollateralLegalDocument(models.Model):
         max_length=255,
         blank=True,
         help_text='Woreda / kebele / site of the restricted or pledged property.',
+    )
+    gps_lat = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Latitude of the pledged property (typed or device GPS).',
+    )
+    gps_lon = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Longitude of the pledged property (typed or device GPS).',
     )
     verification_note = models.CharField(
         max_length=400,

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Negotiation response — Seqela to DECSI</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap');
+:root{--g:#0b6b3a;--gd:#064528;--gold:#c4a035;--ink:#14201a;--muted:#5a6b62;--line:#d5e0d9;--bg:#f7faf8;}
+*{box-sizing:border-box;}
+@page{size:A4;margin:13mm 14mm 14mm;}
+body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);background:#e8eee9;line-height:1.42;font-size:10.5pt;}
+.doc{max-width:210mm;margin:0 auto;background:#fff;}
+.screen{max-width:210mm;margin:12px auto;background:#fff;padding:12mm 14mm 14mm;box-shadow:0 4px 24px rgba(6,69,40,.08);}
+@media print{
+  body{background:#fff;}
+  .screen{margin:0;padding:0;box-shadow:none;max-width:none;}
+  a{color:inherit;text-decoration:none;}
+}
+.letter-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid var(--g);padding-bottom:8px;margin-bottom:8px;}
+.letter-head .logo-img{height:48px;width:auto;display:block;object-fit:contain;margin-bottom:3px;}
+.letter-head .from-name{font-family:Fraunces,Georgia,serif;font-size:15pt;color:var(--gd);font-weight:700;line-height:1.1;}
+.letter-head .from-meta{font-size:8.5pt;color:var(--muted);line-height:1.35;margin-top:2px;}
+.letter-head .from-right{text-align:right;font-size:8.5pt;color:var(--muted);line-height:1.4;}
+.letter-head .goldline{color:var(--gold);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:7.5pt;margin-bottom:3px;}
+.date{margin:6px 0 8px;font-size:10.5pt;}
+.addr{font-size:10.5pt;line-height:1.35;margin-bottom:8px;}
+.addr strong{color:var(--gd);}
+.re{background:var(--bg);border-left:3px solid var(--gold);padding:7px 10px;margin:0 0 8px;font-size:10pt;line-height:1.35;}
+.re strong{color:var(--gd);}
+p{margin:0 0 7px;font-size:10.5pt;text-align:justify;}
+.salutation{margin-bottom:7px;text-align:left;}
+h2{font-family:Fraunces,Georgia,serif;font-size:12pt;color:var(--gd);margin:12px 0 5px;padding-bottom:2px;border-bottom:1px solid var(--line);break-after:avoid;}
+h3{font-size:10.5pt;color:var(--g);margin:8px 0 4px;break-after:avoid;}
+table{width:100%;border-collapse:collapse;margin:5px 0 8px;font-size:9.5pt;break-inside:avoid;}
+th,td{border:1px solid var(--line);padding:4px 7px;text-align:left;vertical-align:top;}
+th{background:var(--bg);color:var(--gd);font-size:8pt;text-transform:uppercase;letter-spacing:.04em;}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;}
+tr.tot td{font-weight:700;background:#f3faf6;color:var(--gd);}
+.callout{background:#fffdf5;border:1px solid #e8d48a;border-radius:8px;padding:8px 11px;margin:8px 0;font-size:10.5pt;break-inside:avoid;}
+.callout strong{color:var(--gd);}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 8px;break-inside:avoid;}
+.box{border:1px solid var(--line);border-radius:8px;padding:8px 10px;}
+.box h3{margin:0 0 4px;font-size:10pt;color:var(--gd);}
+.box ul{margin:0;padding-left:1.1em;font-size:9.5pt;}
+.box li{margin:0 0 3px;}
+ul.plain{margin:4px 0 8px;padding-left:1.15em;}
+ul.plain li{margin:0 0 3px;font-size:10.5pt;}
+.sign{margin-top:12px;break-inside:avoid;}
+.sign .name{font-weight:700;color:var(--gd);margin:32px 0 0;text-align:left;}
+.sign .title{font-size:9.5pt;color:var(--muted);margin:1px 0 0;text-align:left;}
+.encl{font-size:9pt;margin-top:10px;color:var(--muted);border-top:1px solid var(--line);padding-top:7px;line-height:1.4;}
+</style>
+</head>
+<body>
+<div class="doc">
+<section class="screen letter">
+  <div class="letter-head">
+    <div>
+      <img class="logo-img" src="logo.png" alt="Seqela"/>
+      <div class="from-name">Seqela Technology PLC</div>
+      <div class="from-meta">
+        Digital solutions for banks, MFIs &amp; SACCOs<br>
+        Addis Ababa, Ethiopia<br>
+        info@seqela.com · +251 964 790 724<br>
+        seqela.com
+      </div>
+    </div>
+    <div class="from-right">
+      <div class="goldline">Official correspondence</div>
+      Our ref: SEQ/DECSI/NEG/2026-09<br>
+      Your ref: DC/41771/2026<br>
+      Classification: Confidential
+    </div>
+  </div>
+
+  <p class="date">23 September 2026</p>
+
+  <div class="addr">
+    <strong>G/Hiwot Abraha Mesele</strong><br>
+    Vice CEO &amp; Chief of Corporate Services<br>
+    Dedebit Credit and Savings Institution S.Co. (DECSI)<br>
+    Head Office, Mekelle, Tigray, Ethiopia
+  </div>
+
+  <div class="re">
+    <strong>Subject:</strong> Response on each point of the technical and financial negotiation — price exclusive of VAT, and a one-month project timeline<br>
+    <strong>In reply to:</strong> Your letter DC/41771/2026 dated 23 September 2026, concerning proposal SEQ/DECSI/FIN/2026-08
+  </div>
+
+  <p class="salutation">Dear G/Hiwot Abraha Mesele,</p>
+
+  <p>
+    Thank you for your letter of 23 September 2026. Seqela confirms that it will attend the negotiation and contract-finalization meeting on <strong>24 September 2026 at 15:00</strong>, at DECSI Head Office, Mekelle, and online as indicated. Our representatives will have authority to agree the points below.
+  </p>
+  <p>
+    We appreciate DECSI’s confirmation that the technical and functional assessment is satisfactory and that the solution may proceed to procurement and implementation. This letter states Seqela’s position on every matter listed in your letter, so the meeting can close them and both parties can proceed to the formal contract.
+  </p>
+  <p>
+    Seqela built DECSI’s current live queue, user, branch, loan-type, and collateral-type system <strong>at no charge</strong>. That system has already processed <strong>53,901</strong> applications, approved <strong>ETB 17.03 billion</strong> for <strong>25,397</strong> customers, and disbursed more than <strong>ETB 13 billion</strong>. The credit factory that is the subject of this negotiation is already installed on DECSI’s own infrastructure. DECSI is therefore licensing a system that is proven in production and already under technical review, not buying an unbuilt project.
+  </p>
+
+  <h2>Current status</h2>
+  <p>
+    The credit factory is already deployed at DECSI’s data center on the internal host <strong>10.10.16.155:8000</strong>. Products are configured, the agreed requirements are met, and DECSI’s technical team has reviewed the solution and approved it. What remains, inside this price and inside the one-month timeline, is two items:
+  </p>
+  <table>
+    <tr><th>Item</th><th>Status</th></tr>
+    <tr><td>Deployment at DECSI’s data center (<strong>10.10.16.155:8000</strong>)</td><td>Done — live on DECSI infrastructure</td></tr>
+    <tr><td>Product configuration</td><td>Done</td></tr>
+    <tr><td>Requirements</td><td>Met</td></tr>
+    <tr><td>Technical-team approval</td><td>Given</td></tr>
+    <tr><td>DECSI CBS API connection</td><td>Remaining — starts when DECSI provides the API</td></tr>
+    <tr><td>Data migration from the existing queue system</td><td>Remaining — included in this contract</td></tr>
+  </table>
+  <p>
+    On that basis, execution risk is limited. The software is on DECSI’s server, the configuration is already in place, and technical acceptance has been given. The one-month period is for the CBS API, the queue migration, training, and network go-live — not for building the factory from the beginning.
+  </p>
+
+  <h2>1. Scope of work and deliverables</h2>
+  <p>
+    The contract licenses and puts into network use the AI-Powered Credit Intelligence System for DECSI as an institution, on DECSI’s own servers. The current queue, user, branch, loan-type, and collateral-type system — already live, and built for DECSI at no charge — remains part of that institution-wide license. Deliverables inside the price are:
+  </p>
+  <table>
+    <tr><th>Area</th><th>Deliverable</th></tr>
+    <tr><td>License</td><td>Perpetual, institution-wide use. Unlimited named staff users. Digital Apply customers included under DECSI’s operation.</td></tr>
+    <tr><td>Documents</td><td>Configurable document types, English and Amharic OCR, identity match, verify and reject.</td></tr>
+    <tr><td>Appraisal</td><td>7-step MSME and corporate cashflow, DSCR, environmental and social review, scorecard, and amortization.</td></tr>
+    <tr><td>GPS collateral</td><td>BOQ catalog, field visits, offline tablet, evidence packs, and engineering QA.</td></tr>
+    <tr><td>Committees</td><td>Multi-level votes, amount routing, return-to-officer, and cooperative intake.</td></tr>
+    <tr><td>Digital Apply</td><td>Customer register, apply, fee, and submit; Queue ID; notices; repayment schedule; staff intake and auto-assign.</td></tr>
+    <tr><td>Assist and Credit Intelligence</td><td>Policy-gated staff assistance, and KPI and officer workspaces. The tools do not approve or disburse.</td></tr>
+    <tr><td>Security</td><td>MFA, password reset, lockouts, security audit, and admin-approved staff delegations.</td></tr>
+    <tr><td>Post-approval</td><td>Conditions, schedule confirmation, mark ready, and the Finance disbursement queue.</td></tr>
+    <tr><td>Integration</td><td>Connection to the DECSI CBS API: customer-number lookup and conflict-aware prefill. Maps (Gebeta / OpenStreetMap).</td></tr>
+    <tr><td>Queue data migration</td><td>Migration of data from DECSI’s existing queue system into the credit factory.</td></tr>
+    <tr><td>Deployment</td><td>Already deployed at DECSI’s data center on <strong>10.10.16.155:8000</strong>. Acceptance records and network go-live.</td></tr>
+  </table>
+  <p>
+    Further work — CBS disbursement posting beyond customer-number lookup, a live credit-bureau connector, additional on-site training waves, 24-hour support, new modules, or migration from a system other than DECSI’s existing queue — starts only after a separate written agreement on scope, price, and timing. Migration from the existing queue system is part of this contract.
+  </p>
+
+  <h2>2. Implementation schedule and rollout</h2>
+  <p>
+    The project timeline for the work that is still open is <strong>one month</strong>. Deployment on <strong>10.10.16.155:8000</strong>, product configuration, requirements, and technical approval are already complete. The month covers the DECSI CBS API connection, migration of data from the existing queue system, training, and network go-live.
+  </p>
+  <p>
+    The month starts on the later of two dates: signature of the contract or purchase order, and the date DECSI provides the CBS API together with a named CBS counterpart. Queue data migration does not wait on a new requirements exercise. Seqela is ready to begin the CBS connection on the same day the API is made available.
+  </p>
+  <table>
+    <tr><th>When</th><th>Work</th></tr>
+    <tr><td>Already complete</td><td>Deployed at DECSI’s data center on <strong>10.10.16.155:8000</strong>. Products configured. Requirements met. Technical team has approved the solution.</td></tr>
+    <tr><td>On receipt of the CBS API</td><td>Connect the DECSI CBS API for customer-number lookup.</td></tr>
+    <tr><td>Within the same month</td><td>Migrate data from the existing queue system. Train trainers. Go live on the network.</td></tr>
+    <tr class="tot"><td>Day 30</td><td>CBS connection and queue migration complete. The factory is live for DECSI’s network.</td></tr>
+  </table>
+
+  <h2>3. Training, warranty, and post-implementation support</h2>
+  <p>
+    Training is included in the contract price and is delivered inside the one-month project. Seqela trains trainers for Credit, Branch, Engineering and Collateral, Finance, Risk, and IT, and runs role-based sessions for loan officers, branch managers, committee voters, engineers, and administrators. Staff, customer, and administrator manuals are updated to the accepted configuration. DECSI then trains the remaining branches from that pack.
+  </p>
+  <p>
+    Warranty and post-implementation support run for <strong>12 months from network go-live</strong> and are included in the price: bug fixes, security patches, and reasonable configuration support, through a named Seqela channel. DECSI’s servers, network, and CBS vendor fees remain DECSI’s.
+  </p>
+  <table>
+    <tr><th>Severity</th><th>Meaning</th><th>Response</th><th>Target restore</th></tr>
+    <tr><td>S1 — Critical</td><td>System down; lending halted</td><td>2 business hours</td><td>8 business hours</td></tr>
+    <tr><td>S2 — High</td><td>Major function impaired; a workaround exists</td><td>4 business hours</td><td>2 business days</td></tr>
+    <tr><td>S3 — Medium</td><td>Partial impairment; operations continue</td><td>1 business day</td><td>5 business days</td></tr>
+    <tr><td>S4 — Low</td><td>Cosmetic, how-to, or enhancement</td><td>2 business days</td><td>Agreed release</td></tr>
+  </table>
+  <p>Business hours are Monday to Friday, 08:30–17:30 East Africa Time, excluding Ethiopian public holidays.</p>
+
+  <h2>4. Annual maintenance and support</h2>
+  <p>
+    After the 12-month warranty, annual maintenance is <strong>10% of the contract price: ETB 480,000 per year, exclusive of VAT</strong>, invoiced annually in advance. It covers bug fixes, security patches, reasonable configuration support, a helpdesk for named DECSI counterparts, minor policy and product parameter changes, and version updates of the licensed product.
+  </p>
+  <p>
+    New modules, CBS vendor or map fees, DECSI hardware and connectivity, on-site work beyond the remote support above, and migration from a system other than the existing queue are covered by a separate written agreement, on the same basis as section 1.
+  </p>
+
+  <h2>5. Payment terms and milestones</h2>
+  <p>
+    For this negotiation, Seqela revises the commercial price in proposal SEQ/DECSI/FIN/2026-08. That proposal stated ETB 5,000,000 including 15% VAT. The contract price now offered is <strong>ETB 4,800,000 (four million eight hundred thousand Ethiopian Birr), exclusive of VAT</strong>. Payment is in Ethiopian Birr against invoice, within 15 days of a completed milestone. VAT, where it applies, is added to each invoice and shown separately. If DECSI must withhold tax, it issues the official receipt.
+  </p>
+  <p>
+    DECSI pays against delivery. The largest share (40%) is due only after the CBS API is connected and the queue migration is signed. A further 20% is due at network go-live, and 10% is held for 90 days after go-live. Seqela therefore carries the remaining work until those milestones are met.
+  </p>
+  <table>
+    <tr><th>Line</th><th>Description</th><th class="num">ETB (excl. VAT)</th></tr>
+    <tr><td>A</td><td>Perpetual institution-wide software license</td><td class="num">3,120,000</td></tr>
+    <tr><td>B</td><td>Implementation, configuration, and network rollout</td><td class="num">1,200,000</td></tr>
+    <tr><td>C</td><td>Training and change management</td><td class="num">480,000</td></tr>
+    <tr><td>D</td><td>Year-1 warranty and support (12 months from go-live)</td><td class="num">Included</td></tr>
+    <tr class="tot"><td></td><td>Total contract price, exclusive of VAT</td><td class="num">4,800,000</td></tr>
+  </table>
+  <table>
+    <tr><th>Tranche</th><th>Milestone</th><th class="num">Share</th><th class="num">ETB (excl. VAT)</th></tr>
+    <tr><td>1</td><td>Contract signing / purchase order</td><td class="num">30%</td><td class="num">1,440,000</td></tr>
+    <tr><td>2</td><td>CBS API connected and queue data migration signed (within the month)</td><td class="num">40%</td><td class="num">1,920,000</td></tr>
+    <tr><td>3</td><td>Network go-live (end of the one-month remaining work)</td><td class="num">20%</td><td class="num">960,000</td></tr>
+    <tr><td>4</td><td>End of the 90-day holdback after go-live</td><td class="num">10%</td><td class="num">480,000</td></tr>
+    <tr class="tot"><td colspan="3">Total, exclusive of VAT</td><td class="num">4,800,000</td></tr>
+  </table>
+  <p>
+    The 90-day holdback is a payment retention after the system is live. It does not extend the one-month project. If an invoice for a completed milestone is unpaid for more than 30 days, work on later milestones may pause until it is settled.
+  </p>
+
+  <h2>6. Obligations of both parties</h2>
+  <div class="two">
+    <div class="box">
+      <h3>DECSI provides</h3>
+      <ul>
+        <li>The data-center environment already in use, with backup, network, and branch connectivity</li>
+        <li>The DECSI CBS API and a named CBS counterpart</li>
+        <li>A named project sponsor and working group (Credit, IT, Finance)</li>
+        <li>Staff time to confirm the queue migration and to attend training</li>
+        <li>Map, model, or CBS vendor fees, where a third party charges DECSI</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h3>Seqela provides</h3>
+      <ul>
+        <li>The system already deployed and configured at <strong>10.10.16.155:8000</strong></li>
+        <li>Connection of the DECSI CBS API</li>
+        <li>Migration of data from the existing queue system</li>
+        <li>Training, manuals, and the cascade pack</li>
+        <li>Network go-live within one month of contract signature and CBS API handover</li>
+        <li>Twelve months of warranty and support</li>
+        <li>Weekly status and acceptance records for audit</li>
+      </ul>
+    </div>
+  </div>
+
+  <h2>7. Other matters for signature</h2>
+  <ul class="plain">
+    <li>Seqela retains ownership of the software. DECSI receives a perpetual license for its Ethiopian operations. Affiliates or other brands are a separate license.</li>
+    <li>Loan, customer, and collateral data remain DECSI’s and stay on DECSI infrastructure, including the host already in use at <strong>10.10.16.155:8000</strong>.</li>
+    <li>The contract is governed by the laws of the Federal Democratic Republic of Ethiopia.</li>
+    <li>This letter and the August proposals are confidential to DECSI’s evaluation and contracting channels.</li>
+    <li>Once the meeting of 24 September 2026 agrees these points, both parties proceed to signature of the formal contract. Seqela will begin the CBS connection and queue migration as soon as the contract is signed and the CBS API is provided.</li>
+  </ul>
+  <p>
+    In short: the live queue system was delivered free and has already approved ETB 17.03 billion; the credit factory is already on DECSI’s server at <strong>10.10.16.155:8000</strong> and has technical approval; only the CBS API and queue migration remain; the price is ETB 4,800,000 exclusive of VAT; and DECSI pays against milestones over one month of remaining work.
+  </p>
+  <p>We look forward to concluding the negotiation and to finishing the CBS connection and queue migration within one month of signature and API handover.</p>
+
+  <div class="sign">
+    <p>Yours faithfully,</p>
+    <p class="name">For Seqela Technology PLC</p>
+    <p class="title">Business Development · Credit Technology Solutions</p>
+    <p class="title">info@seqela.com · +251 964 790 724 · seqela.com</p>
+  </div>
+
+  <div class="encl">
+    <strong>Reference:</strong> Your letter DC/41771/2026 of 23 September 2026 · Financial proposal SEQ/DECSI/FIN/2026-08 · Technical proposal SEQ/DECSI/CAPH/2026-08<br>
+    This letter is Seqela’s position for the negotiation. It becomes binding when the formal contract is signed.
+  </div>
+</section>
+</div>
+</body>
+</html>

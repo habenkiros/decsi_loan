@@ -173,6 +173,46 @@ body {
   line-height: 1;
 }
 
+.hub-nav-toggle {
+  display: none;
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+  border-radius: 10px;
+  width: 2.65rem;
+  height: 2.65rem;
+  padding: 0;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-left: 0.15rem;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+
+.hub-nav-toggle span {
+  display: block;
+  width: 1.2rem;
+  height: 2.5px;
+  background: #fff;
+  border-radius: 2px;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+
+body.hub-nav-open .hub-nav-toggle span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+body.hub-nav-open .hub-nav-toggle span:nth-child(2) {
+  opacity: 0;
+}
+body.hub-nav-open .hub-nav-toggle span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
 /* ── Navigation ── */
 body > nav {
   display: flex !important;
@@ -785,17 +825,258 @@ input[type="file"].loan-doc-file-input {
   max-width: 28rem;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 900px) {
   .hub-top {
-    padding: 0.7rem 1rem;
+    padding: 0.55rem 0.7rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
   }
+
+  .hub-top-inner {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .hub-brand {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 0.45rem;
+  }
+
   .hub-brand-product {
-    font-size: 0.95rem;
+    font-size: 0.9rem;
+    max-width: min(42vw, 14rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+
+  .hub-brand-logo {
+    height: 1.85rem;
+    max-width: 3.75rem;
+  }
+
+  .hub-user {
+    margin-left: 0;
+    flex: 0 0 auto;
+    gap: 0.25rem;
+    flex-wrap: nowrap;
+  }
+
+  .hub-user-label,
+  .hub-user-role,
+  .hub-notify-label,
+  .hub-brand-line {
+    display: none !important;
+  }
+
+  .hub-brand-product {
+    font-size: 0.82rem;
+    max-width: min(28vw, 7.5rem);
+  }
+
+  .hub-user a.hub-notify {
+    padding: 0.3rem 0.45rem;
+    min-width: 2.4rem;
+    justify-content: center;
+  }
+
+  .hub-user a {
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .hub-nav-toggle {
+    display: inline-flex !important;
+    flex-shrink: 0;
+    width: 2.55rem;
+    height: 2.55rem;
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .hub-theme-toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .hub-user a.hub-top-link {
+    padding: 0.3rem 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  body.hub-nav-open {
+    overflow: hidden;
+  }
+
+  body > nav,
+  body > nav.hub-main-nav {
+    display: none !important;
+    position: fixed;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: auto;
+    max-height: min(88vh, 40rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    flex-direction: column !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    gap: 0 !important;
+    padding: 4.75rem 0.85rem 1rem !important;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    z-index: 45;
+  }
+
+  body.hub-nav-open > nav,
+  body.hub-nav-open > nav.hub-main-nav {
+    display: flex !important;
+  }
+
+  body.hub-nav-open::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 28, 14, 0.45);
+    z-index: 35;
+  }
+
+  body > nav .nav-link,
+  body > nav .dropbtn,
+  body > nav a.nav-link {
+    width: 100% !important;
+    justify-content: flex-start !important;
+    height: auto !important;
+    min-height: 2.85rem;
+    padding: 0.75rem 0.9rem !important;
+    border-radius: 10px !important;
+    white-space: normal;
+  }
+
+  body > nav .dropdown {
+    display: block !important;
+    width: 100%;
+  }
+
+  body > nav .dropbtn {
+    width: 100%;
+  }
+
+  body > nav .dropdown-content {
+    position: static;
+    display: none;
+    min-width: 0;
+    width: 100%;
+    margin: 0.35rem 0 0.55rem;
+    box-shadow: none;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.96);
+  }
+
+  body > nav .dropdown.show .dropdown-content,
+  body > nav .dropdown:hover .dropdown-content {
+    display: block;
+    animation: none;
+  }
+
+  body > nav .nav-divider,
+  body > nav .nav-group-label {
+    display: none;
+  }
+
   body > .container {
-    padding: 1rem 0.9rem 2rem !important;
+    padding: 1rem 0.85rem 2rem !important;
+    overflow-x: hidden;
   }
-  .hub-user-role {
+
+  body > .container > h1:first-child,
+  body > .container > h2:first-child {
+    font-size: 1.2rem;
+  }
+
+  body > .container form input[type="text"],
+  body > .container form input[type="password"],
+  body > .container form input[type="email"],
+  body > .container form input[type="number"],
+  body > .container form input[type="date"],
+  body > .container form input[type="tel"],
+  body > .container form input[type="search"],
+  body > .container form input[type="datetime-local"],
+  body > .container form input[type="url"],
+  body > .container form input:not([type]),
+  body > .container form select,
+  body > .container form textarea {
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .table-container,
+  body > .container .table-container {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body > .container table {
+    min-width: 36rem;
+  }
+
+  .list-actions {
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .hub-footer-inner {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.55rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .hub-brand-text {
+    display: none;
+  }
+
+  .hub-brand-logo {
+    height: 2rem;
+    max-width: 4.5rem;
+  }
+
+  body > .container {
+    padding: 0.85rem 0.7rem 1.75rem !important;
+  }
+
+  body > .container table {
+    min-width: 32rem;
+    font-size: 0.88rem;
+  }
+
+  body > .container table th,
+  body > .container table td {
+    padding: 0.45rem 0.5rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .hub-brand-logo {
+    height: 1.85rem;
+    max-width: 4rem;
+  }
+}
+
+@media (min-width: 901px) {
+  .hub-nav-toggle {
+    display: none !important;
+  }
+
+  body.hub-nav-open::before {
     display: none;
   }
 }

@@ -416,11 +416,31 @@
     grid-template-columns: 1fr;
   }
 
+  .dash-hero {
+    padding: 1.1rem 1rem;
+  }
+
   .dash-hero h1 {
     font-size: 1.35rem;
   }
 
   .dash-kpi-value {
     font-size: 1.45rem;
+  }
+
+  .dash-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .dash-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-quicklinks .list-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
   }
 }

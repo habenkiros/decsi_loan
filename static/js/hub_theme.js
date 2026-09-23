@@ -7,8 +7,7 @@
       var stored = localStorage.getItem(KEY);
       if (stored === 'dark' || stored === 'light') return stored;
     } catch (e) { /* ignore */ }
-    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-      ? 'dark' : 'light';
+    return 'light';
   }
 
   function apply(theme) {

@@ -34,9 +34,6 @@
     <form method="post" id="field-step1-form">
       {% csrf_token %}
       <input type="hidden" name="action" value="save" id="step1-action">
-      <input type="hidden" name="site_gps_lat" id="site_gps_lat" value="{{ building.site_gps_lat|default:'' }}">
-      <input type="hidden" name="site_gps_lon" id="site_gps_lon" value="{{ building.site_gps_lon|default:'' }}">
-      <input type="hidden" name="site_gps_accuracy_m" id="site_gps_accuracy_m" value="{{ building.site_gps_accuracy_m|default:'' }}">
 
       <p><label for="id_name">Building name</label><br>
         <input type="text" name="name" id="id_name" class="field-input-lg" value="{{ building_form.name.value|default:building.name }}" required {% if locked %}disabled{% endif %}></p>
@@ -44,6 +41,16 @@
         <input type="text" name="construction_type" id="id_construction_type" class="field-input-lg" value="{{ building_form.construction_type.value|default:building.construction_type }}" {% if locked %}disabled{% endif %}></p>
       <p><label for="id_floors">Floors</label><br>
         <input type="number" name="floors" id="id_floors" class="field-input-lg" min="0" value="{{ building_form.floors.value|default:building.floors|default:'' }}" {% if locked %}disabled{% endif %}></p>
+
+      <p><label for="id_owner_name">Owner / POA grantor</label><br>
+        <input type="text" name="owner_name" id="id_owner_name" class="field-input-lg"
+               value="{{ building_form.owner_name.value|default:building.owner_name|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      <p><label for="id_title_or_parcel_ref">Title / certificate no.</label><br>
+        <input type="text" name="title_or_parcel_ref" id="id_title_or_parcel_ref" class="field-input-lg"
+               value="{{ building_form.title_or_parcel_ref.value|default:building.title_or_parcel_ref|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      <p><label for="id_kebele_or_site">Kebele / site</label><br>
+        <input type="text" name="kebele_or_site" id="id_kebele_or_site" class="field-input-lg"
+               value="{{ building_form.kebele_or_site.value|default:building.kebele_or_site|default:'' }}" {% if locked %}disabled{% endif %}></p>
 
       <p><strong>Woreda (for unit prices)</strong></p>
       <p>
@@ -72,11 +79,11 @@
       </p>
 
       <h4 style="margin-top:1.25rem;">Building site GPS</h4>
-      <p class="help">Mark the registered collateral location on the map. Field photos will be compared to this pin.</p>
+      <p class="help">Type latitude and longitude, or use device GPS. The map is optional — coordinates are the registration record.</p>
       <div id="site-gps-status" class="field-gps-status field-gps-none">GPS not captured yet.</div>
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=building.site_gps_lat lon=building.site_gps_lon accuracy=building.site_gps_accuracy_m source=building.site_gps_source|default:"manual" %}
       {% include "collateral/_collateral_location_map.html" with map_id="field-visit-map" map_config_id="field-visit-map-data" map_data=map_data map_title="Registered collateral site" live_site=True %}
       {% if not locked %}
-      <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark site location (GPS)</button>
       {% include "collateral/_gps_attestation_site.html" %}
       {% endif %}
     </form>
@@ -253,7 +260,7 @@
 
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
 {% if step == 1 %}<script>window.COLLATERAL_SITE_MAP_ID = 'field-visit-map';</script>{% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-cam-4"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
 {% include "collateral/_offline_scripts.html" with visit_kind="building" subject_id=building.id subject_type="Building" %}
 {% if step == 1 %}
 <script>

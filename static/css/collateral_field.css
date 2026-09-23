@@ -117,6 +117,22 @@
 .field-gps-ok { background: #d4edda; color: #155724; }
 .field-gps-warn { background: #fff3cd; color: #856404; }
 .field-gps-none { background: #f8f9fa; color: #495057; }
+.gps-coord-block {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #d5e0d8;
+  border-radius: 10px;
+  background: #f8faf8;
+}
+.gps-coord-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+@media (max-width: 560px) {
+  .gps-coord-row { grid-template-columns: 1fr; }
+}
+.gps-coord-actions { margin: 0.5rem 0 0; }
 .field-checklist {
   list-style: none;
   padding: 0;

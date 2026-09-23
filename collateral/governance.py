@@ -98,7 +98,11 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
         return False, None
 
     acc = _parse_gps_coord(post.get('site_gps_accuracy_m', ''))
-    weak = gps_is_weak(acc)
+    source = (post.get('site_gps_source') or '').strip()
+    if source not in ('device', 'manual', 'map'):
+        source = 'device' if acc is not None else 'manual'
+    typed = source in ('manual', 'map')
+    weak = (not typed) and gps_is_weak(acc)
     ack = (post.get('site_gps_weak_ack') or '').lower() in ('1', 'true', 'on', 'yes')
     note = (post.get('site_gps_attestation_note') or '').strip()
 
@@ -106,7 +110,8 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
         threshold = get_collateral_policy().gps_accuracy_weak_threshold_m
         return False, (
             f'GPS accuracy is weak (>{threshold}m or unavailable). '
-            'Check the attestation box and explain how the location was verified.'
+            'Check the attestation box and explain how the location was verified, '
+            'or type latitude and longitude from a handheld GPS / title.'
         )
     if weak and len(note) < 10:
         return False, 'Provide a brief officer attestation (at least 10 characters) for weak GPS.'
@@ -115,11 +120,12 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
     instance.site_gps_lon = lon
     instance.site_gps_accuracy_m = acc
     instance.site_captured_at = timezone.now()
+    instance.site_gps_source = source
     instance.site_gps_weak_acknowledged = weak and ack
     instance.site_gps_attestation_note = note if weak else ''
     instance.save(update_fields=[
         'site_gps_lat', 'site_gps_lon', 'site_gps_accuracy_m', 'site_captured_at',
-        'site_gps_weak_acknowledged', 'site_gps_attestation_note', 'updated_at',
+        'site_gps_source', 'site_gps_weak_acknowledged', 'site_gps_attestation_note', 'updated_at',
     ])
     return True, None
 

@@ -115,21 +115,21 @@
 
       {% if visit_kind == 'land' %}
       <h4>Plot site GPS</h4>
-      <p class="help">Registered collateral location — photos are verified against this map pin.</p>
+      <p class="help">Type latitude / longitude (or paste a pair). Device GPS needs HTTPS; the map is optional.</p>
       <div id="site-gps-status" class="field-gps-status field-gps-none">GPS not captured yet.</div>
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=land.site_gps_lat lon=land.site_gps_lon accuracy=land.site_gps_accuracy_m source=land.site_gps_source|default:"manual" locked=locked %}
       {% include "collateral/_collateral_location_map.html" with map_id="land-field-map" map_config_id="land-field-map-data" map_data=map_data map_title="Registered plot site" live_site=True %}
       {% if not locked %}
-      <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark site location (GPS)</button>
       {% include "collateral/_gps_attestation_site.html" %}
       {% endif %}
       {% else %}
       <details class="field-optional-fold" {% if item.site_gps_lat %}open{% endif %}>
         <summary>Yard / storage pin (optional)</summary>
-        <p class="help">Vehicles move — skip this. Identity is plate, chassis, and photos on the next step. A yard pin is only useful if you want to remember where it was parked.</p>
+        <p class="help">Vehicles move — skip this. Identity is plate, chassis, and photos on the next step. If you want a yard pin, type lat/lon or use device GPS.</p>
         <div id="site-gps-status" class="field-gps-status field-gps-none">No yard pin — skip unless useful.</div>
+        {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=item.site_gps_lat lon=item.site_gps_lon accuracy=item.site_gps_accuracy_m source=item.site_gps_source|default:"manual" locked=locked %}
         {% include "collateral/_collateral_location_map.html" with map_id="other-field-map" map_config_id="other-field-map-data" map_data=map_data map_title="Optional storage location" live_site=True auto_live_gps=False site_gps_optional=True %}
         {% if not locked %}
-        <button type="button" class="field-btn field-btn-secondary field-btn-block" id="btn-mark-site-gps">Mark yard location (optional)</button>
         {% include "collateral/_gps_attestation_site.html" %}
         {% endif %}
       </details>
@@ -280,7 +280,7 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% if step == 1 %}
 <script>window.COLLATERAL_SITE_MAP_ID = '{% if visit_kind == "land" %}land-field-map{% else %}other-field-map{% endif %}';</script>
 {% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-cam-4"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
 {% if visit_kind == 'land' %}
 {% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
 {% else %}

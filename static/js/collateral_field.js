@@ -75,6 +75,24 @@
     if (accEl) accEl.value = accuracy != null ? String(accuracy) : '';
   }
 
+  function setGpsSource(prefix, source) {
+    var el = byId(prefix ? prefix + '_gps_source' : 'gps_source');
+    if (el) el.value = source || 'manual';
+  }
+
+  /** Parse "lat, lon" / "lat lon" / Google Maps-style pairs. */
+  function parseLatLonPair(raw) {
+    var s = (raw || '').trim().replace(/;/g, ',');
+    if (!s) return null;
+    var m = s.match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);
+    if (!m) return null;
+    var lat = parseFloat(m[1]);
+    var lon = parseFloat(m[2]);
+    if (isNaN(lat) || isNaN(lon)) return null;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat: lat, lon: lon };
+  }
+
   function readHidden(prefix) {
     var latEl = byId(prefix ? prefix + '_gps_lat' : 'gps_lat');
     var lonEl = byId(prefix ? prefix + '_gps_lon' : 'gps_lon');
@@ -175,11 +193,18 @@
         }
         if (pos) {
           var c = pos.coords;
-          applyGpsReading(prefix, statusEl, c.latitude, c.longitude, c.accuracy, 'Captured');
+          setGpsSource(prefix, 'device');
+          applyGpsReading(prefix, statusEl, c.latitude, c.longitude, c.accuracy, 'Device GPS');
           resolve(pos);
         } else {
+          var existing = readHidden(prefix);
           var msg = geoErrorText(err);
-          updateGpsStatus(statusEl, null, null, null, msg);
+          msg += ' — type or paste latitude / longitude below instead.';
+          if (existing.lat != null && existing.lon != null) {
+            updateGpsStatus(statusEl, existing.lat, existing.lon, existing.accuracy, 'Kept typed coords (device GPS failed)');
+          } else {
+            updateGpsStatus(statusEl, null, null, null, msg);
+          }
           reject(err || new Error(msg));
         }
       }
@@ -365,10 +390,63 @@
     }
   }
 
+  function applyManualCoords(prefix, statusEl, lat, lon, label) {
+    setGpsSource(prefix, 'manual');
+    applyGpsReading(prefix, statusEl, lat, lon, null, label || 'Typed coordinates');
+  }
+
+  function initManualGpsFields() {
+    var status = byId('site-gps-status');
+    var latEl = byId('site_gps_lat');
+    var lonEl = byId('site_gps_lon');
+    var pasteEl = byId('gps-paste');
+    if (!latEl || !lonEl) return;
+
+    function syncFromInputs() {
+      var lat = latEl.value ? parseFloat(latEl.value) : null;
+      var lon = lonEl.value ? parseFloat(lonEl.value) : null;
+      if (lat != null && lon != null && !isNaN(lat) && !isNaN(lon)) {
+        applyManualCoords('site', status, lat, lon, 'Typed coordinates');
+      } else if (status && (!latEl.value || !lonEl.value)) {
+        updateGpsStatus(status, null, null, null, 'Type latitude and longitude, or paste a pair.');
+      }
+    }
+
+    latEl.addEventListener('change', syncFromInputs);
+    lonEl.addEventListener('change', syncFromInputs);
+    latEl.addEventListener('blur', syncFromInputs);
+    lonEl.addEventListener('blur', syncFromInputs);
+
+    if (pasteEl) {
+      function applyPaste() {
+        var pair = parseLatLonPair(pasteEl.value);
+        if (!pair) {
+          if (pasteEl.value.trim()) {
+            updateGpsStatus(status, null, null, null, 'Could not parse paste — use e.g. 13.4969, 39.4769');
+          }
+          return;
+        }
+        latEl.value = String(pair.lat);
+        lonEl.value = String(pair.lon);
+        applyManualCoords('site', status, pair.lat, pair.lon, 'Pasted coordinates');
+      }
+      pasteEl.addEventListener('change', applyPaste);
+      pasteEl.addEventListener('blur', applyPaste);
+      pasteEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          applyPaste();
+        }
+      });
+    }
+  }
+
   function initSiteGps() {
     var btn = byId('btn-mark-site-gps');
     var status = byId('site-gps-status');
-    var form = byId('field-step1-form') || byId('asset-step1-form');
+    var form = byId('field-step1-form') || byId('asset-step1-form') ||
+      byId('register-building-form') || byId('register-land-form');
+    initManualGpsFields();
     var saved = readHidden('site');
     if (status && saved.lat != null && saved.lon != null) {
       applyGpsReading('site', status, saved.lat, saved.lon, saved.accuracy, 'Saved site');
@@ -377,14 +455,27 @@
     }
     if (btn) {
       btn.addEventListener('click', function () {
+        var blocked = geoBlockedReason();
+        if (blocked) {
+          updateGpsStatus(
+            status,
+            null,
+            null,
+            null,
+            blocked + ' Use typed latitude / longitude instead (no HTTPS needed).'
+          );
+          return;
+        }
         captureGps('site', status, btn);
       });
     }
-    bindSubmitWithGps(form, 'site', status, {
-      optional: true,
-      waitLabel: 'Getting location…',
-      submitLabel: 'Save',
-    });
+    if (form && (form.id === 'field-step1-form' || form.id === 'asset-step1-form')) {
+      bindSubmitWithGps(form, 'site', status, {
+        optional: true,
+        waitLabel: 'Getting location…',
+        submitLabel: 'Save',
+      });
+    }
   }
 
   function initPhotoCapture() {

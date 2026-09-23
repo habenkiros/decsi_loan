@@ -15,6 +15,11 @@ const JOBS = [
     format: 'A4',
   },
   {
+    html: 'decsi_negotiation_response.html',
+    pdf: 'DECSI_Negotiation_Response.pdf',
+    format: 'A4',
+  },
+  {
     html: 'decsi_loan_hub_proposal_document.html',
     pdf: 'DECSI_AI_Credit_Intelligence_Proposal.pdf',
     format: 'A4',

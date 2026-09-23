@@ -34,6 +34,7 @@ urlpatterns = [
     path('unit-prices/', views.unit_price_list, name='unit_price_list'),
     path('unit-prices/add/', views.unit_price_add, name='unit_price_add'),
     path('unit-prices/<int:price_id>/edit/', views.unit_price_edit, name='unit_price_edit'),
+    path('loan/<int:loan_request_id>/register/', views.collateral_register, name='register'),
     path('loan/<int:loan_request_id>/buildings/', views.building_list, name='building_list'),
     path('loan/<int:loan_request_id>/building/add/', views.building_add, name='building_add'),
     path('building/<int:building_id>/edit/', views.building_edit, name='building_edit'),

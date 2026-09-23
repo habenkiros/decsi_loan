@@ -11,7 +11,7 @@
     (function () {
       try {
         var t = localStorage.getItem('decsi-hub-theme');
-        if (!t) t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (!t) t = 'light';
         document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
         if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0a0a0a');
       } catch (e) {}
@@ -20,10 +20,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m7">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m7">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m7">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m7">
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
@@ -43,8 +43,8 @@
                     {% if user.role %}
                     <span class="hub-user-role">{{ user.get_role_display|default:user.role }}</span>
                     {% endif %}
-                    <a href="{% url 'loan_notifications_list' %}">
-                        Notifications
+                    <a class="hub-notify" href="{% url 'loan_notifications_list' %}" title="Notifications" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
+                        <span class="hub-notify-label">Notifications</span>
                         {% if unread_notification_count %}<span class="hub-badge">{{ unread_notification_count }}</span>{% endif %}
                     </a>
                     <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
@@ -58,8 +58,8 @@
                             </svg>
                         </span>
                     </button>
-                    <a href="{% url 'help_index' %}">Help</a>
-                    <a href="{% url 'logout' %}">Logout</a>
+                    <a class="hub-top-link" href="{% url 'help_index' %}">Help</a>
+                    <a class="hub-top-link hub-logout" href="{% url 'logout' %}">Logout</a>
                 {% else %}
                     <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
                         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">
@@ -72,14 +72,17 @@
                             </svg>
                         </span>
                     </button>
-                    <a href="{% url 'help_index' %}">Help</a>
-                    <a href="{% url 'login' %}">Login</a>
+                    <a class="hub-top-link" href="{% url 'help_index' %}">Help</a>
+                    <a class="hub-top-link" href="{% url 'login' %}">Login</a>
                 {% endif %}
             </div>
+            <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="hub-main-nav">
+                <span></span><span></span><span></span>
+            </button>
         </div>
     </header>
 
-    <nav>
+    <nav id="hub-main-nav" class="hub-main-nav" aria-label="Main">
         <a href="{% url 'home' %}" class="nav-link">
             {% include "includes/nav_icon.html" with icon="home" only %}
             Home
@@ -380,8 +383,6 @@
                         {% include "includes/dropdown_link.html" with href=checkup_legal_url icon="shield" label="Legal desk" only %}
                         {% url 'branch_report_dashboard' as checkup_reports_url %}
                         {% include "includes/dropdown_link.html" with href=checkup_reports_url icon="report" label="Reports" only %}
-                        {% url 'credit_intelligence_overview' as checkup_ci_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_ci_url icon="report" label="Credit Intelligence" only %}
                         {% url 'collateral:catalog_index' as checkup_catalog_url %}
                         {% include "includes/dropdown_link.html" with href=checkup_catalog_url icon="catalog" label="Catalog" only %}
                         {% url 'collateral:unit_price_list' as checkup_prices_url %}
@@ -420,19 +421,6 @@
                 <a href="{% url 'manage_delegations' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
                     Delegations{% if pending_delegation_count %} ({{ pending_delegation_count }}){% endif %}
-                </a>
-            {% endif %}
-
-            {% if nav_show_market %}
-                <a href="{% url 'partners:dashboard' %}" class="nav-link">
-                    {% include "includes/nav_icon.html" with icon="money" only %}
-                    Market
-                </a>
-            {% endif %}
-            {% if nav_show_ops_status %}
-                <a href="{% url 'ops_go_live' %}" class="nav-link">
-                    {% include "includes/nav_icon.html" with icon="shield" only %}
-                    Go-live
                 </a>
             {% endif %}
 
@@ -561,21 +549,65 @@
     {% endif %}
     <script>
     document.addEventListener('DOMContentLoaded', function() {
+        var body = document.body;
+        var toggle = document.getElementById('hub-nav-toggle');
+        var nav = document.getElementById('hub-main-nav');
+
+        function setNavOpen(open) {
+            body.classList.toggle('hub-nav-open', open);
+            if (toggle) {
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+            }
+        }
+
+        if (toggle && nav) {
+            toggle.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                setNavOpen(!body.classList.contains('hub-nav-open'));
+            });
+        }
+
         var dropbtns = document.querySelectorAll('.dropbtn');
         dropbtns.forEach(function(btn) {
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
+                e.stopPropagation();
                 var drop = this.closest('.dropdown');
                 var open = document.querySelector('.dropdown.show');
                 if (open && open !== drop) open.classList.remove('show');
                 drop.classList.toggle('show');
             });
         });
+
         document.addEventListener('click', function(e) {
             if (!e.target.closest('.dropdown')) {
                 document.querySelectorAll('.dropdown.show').forEach(function(d) { d.classList.remove('show'); });
             }
+            if (body.classList.contains('hub-nav-open') && !e.target.closest('#hub-main-nav') && !e.target.closest('#hub-nav-toggle')) {
+                setNavOpen(false);
+            }
         });
+
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                setNavOpen(false);
+                document.querySelectorAll('.dropdown.show').forEach(function(d) { d.classList.remove('show'); });
+            }
+        });
+
+        window.addEventListener('resize', function() {
+            if (window.matchMedia('(min-width: 901px)').matches) setNavOpen(false);
+        });
+
+        if (nav) {
+            nav.querySelectorAll('a.nav-link, .dropdown-content a').forEach(function(link) {
+                link.addEventListener('click', function() {
+                    if (window.matchMedia('(max-width: 900px)').matches) setNavOpen(false);
+                });
+            });
+        }
     });
     </script>
 </body>

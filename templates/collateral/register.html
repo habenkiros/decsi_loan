@@ -1,0 +1,284 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Register collateral – {{ loan_request.loan_request_id }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+{% endblock %}
+{% block content %}
+<div class="field-visit-wrap">
+  <div class="field-visit-header">
+    <h1>Register collateral</h1>
+    <p class="sub">{{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}
+      · {{ loan_request.collateral.name }}</p>
+  </div>
+
+  {% if locked %}
+  <div class="field-locked-banner">Collateral submitted — registration is read-only.</div>
+  {% endif %}
+
+  <p class="help">
+    Identify each pledged asset (owner, title/plot, kebele) and record
+    <strong>latitude / longitude</strong>. Estimation (BOQ, photos) comes after.
+    Power of Attorney still needs GPS of the pledged property — not a map pin only.
+  </p>
+
+  <div class="field-card">
+    <h3>Pledge basis</h3>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_pledge">
+      <p>
+        <label>
+          <input type="radio" name="collateral_held_via_poa" value="0"
+                 {% if not loan_request.collateral_held_via_poa %}checked{% endif %}
+                 {% if locked %}disabled{% endif %}>
+          Borrower is the owner
+        </label>
+      </p>
+      <p>
+        <label>
+          <input type="radio" name="collateral_held_via_poa" value="1"
+                 {% if loan_request.collateral_held_via_poa %}checked{% endif %}
+                 {% if locked %}disabled{% endif %}>
+          Power of Attorney (someone else owns the collateral)
+        </label>
+      </p>
+      <div id="poa-fields" {% if not loan_request.collateral_held_via_poa %}hidden{% endif %}>
+        <p><label for="id_poa_grantor_name">Grantor (owner)</label><br>
+          <input type="text" name="poa_grantor_name" id="id_poa_grantor_name" class="field-input-lg"
+                 value="{{ loan_request.poa_grantor_name }}" {% if locked %}disabled{% endif %}></p>
+        <p><label for="id_poa_attorney_name">Attorney-in-fact</label><br>
+          <input type="text" name="poa_attorney_name" id="id_poa_attorney_name" class="field-input-lg"
+                 value="{{ loan_request.poa_attorney_name|default:loan_request.applicant_name }}"
+                 {% if locked %}disabled{% endif %}></p>
+        <p class="help">GPS of the pledged house/land is still required below. Legal will verify the POA deed later.</p>
+      </div>
+      {% if not locked %}
+      <button type="submit" class="field-btn field-btn-primary">Save pledge basis</button>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if buildings or other_items or land %}
+  <div class="field-card">
+    <h3>Registered assets</h3>
+    <ul class="register-asset-list">
+      {% for b in buildings %}
+      <li>
+        <strong>Building:</strong> {{ b.name }}
+        {% if b.owner_name %} · Owner {{ b.owner_name }}{% endif %}
+        {% if b.title_or_parcel_ref %} · {{ b.title_or_parcel_ref }}{% endif %}
+        <br>
+        {% if b.site_gps_lat and b.site_gps_lon %}
+        <span class="field-check-ok">GPS {{ b.site_gps_lat }}, {{ b.site_gps_lon }}</span>
+        {% if b.site_gps_source %} ({{ b.get_site_gps_source_display }}){% endif %}
+        {% else %}
+        <span class="field-check-fail">No GPS yet</span>
+        {% endif %}
+        · <a href="{% url 'collateral:field_visit' b.id %}">Field visit</a>
+      </li>
+      {% endfor %}
+      {% if land %}
+      <li>
+        <strong>Land</strong>
+        {% if land.owner_name %} · Owner {{ land.owner_name }}{% endif %}
+        {% if land.title_or_parcel_ref %} · {{ land.title_or_parcel_ref }}{% endif %}
+        <br>
+        {% if land.site_gps_lat and land.site_gps_lon %}
+        <span class="field-check-ok">GPS {{ land.site_gps_lat }}, {{ land.site_gps_lon }}</span>
+        {% else %}
+        <span class="field-check-fail">No GPS yet</span>
+        {% endif %}
+        · <a href="{% url 'collateral:land_field_visit' loan_request.id %}">Field visit</a>
+      </li>
+      {% endif %}
+      {% for item in other_items %}
+      <li>
+        <strong>{{ item.name }}</strong>
+        {% if item.plate_number %} · {{ item.plate_number }}{% endif %}
+        {% if item.site_gps_lat and item.site_gps_lon %}
+        <br><span class="field-check-ok">GPS {{ item.site_gps_lat }}, {{ item.site_gps_lon }}</span>
+        {% endif %}
+        · <a href="{% url 'collateral:other_field_visit' item.id %}">Field visit</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if engines.building and not locked %}
+  <div class="field-card">
+    <h3>Register a building</h3>
+    <form method="post" id="register-building-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_building">
+      <p><label for="id_name">Building name</label><br>
+        <input type="text" name="name" id="id_name" class="field-input-lg" required></p>
+      <p><label for="id_construction_type">Construction type</label><br>
+        <input type="text" name="construction_type" id="id_construction_type" class="field-input-lg"></p>
+      <p><label for="id_floors">Floors</label><br>
+        <input type="number" name="floors" id="id_floors" class="field-input-lg" min="0"></p>
+      <p><label for="id_owner_name">Owner / POA grantor</label><br>
+        <input type="text" name="owner_name" id="id_owner_name" class="field-input-lg"
+               value="{{ loan_request.poa_grantor_name|default:loan_request.applicant_name }}"></p>
+      <p><label for="id_title_or_parcel_ref">Title / certificate no.</label><br>
+        <input type="text" name="title_or_parcel_ref" id="id_title_or_parcel_ref" class="field-input-lg"></p>
+      <p><label for="id_kebele_or_site">Kebele / site</label><br>
+        <input type="text" name="kebele_or_site" id="id_kebele_or_site" class="field-input-lg"></p>
+      <p><label for="id_region">Region</label><br>
+        <select id="id_region" class="field-input-lg">
+          <option value="">—— Region ——</option>
+          {% for r in regions %}
+          <option value="{{ r.id }}">{{ r.name }}</option>
+          {% endfor %}
+        </select></p>
+      <p><label for="id_zone">Zone</label><br>
+        <select id="id_zone" class="field-input-lg"><option value="">—— Zone ——</option></select></p>
+      <p><label for="id_city">City / Woreda</label><br>
+        <select name="city" id="id_city" class="field-input-lg">
+          <option value="">—— Woreda ——</option>
+        </select></p>
+      <h4>GPS registration</h4>
+      <div id="site-gps-status" class="field-gps-status field-gps-none">No coordinates yet — type lat/lon.</div>
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat="" lon="" source="manual" %}
+      <button type="submit" class="field-btn field-btn-primary field-btn-block">Register building</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if engines.land and not locked %}
+  <div class="field-card">
+    <h3>{% if land %}Update land registration{% else %}Register land plot{% endif %}</h3>
+    <form method="post" id="register-land-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_land">
+      <p><label for="land_owner_name">Owner / POA grantor</label><br>
+        <input type="text" name="owner_name" id="land_owner_name" class="field-input-lg"
+               value="{{ land.owner_name|default:loan_request.poa_grantor_name|default:loan_request.applicant_name }}"></p>
+      <p><label for="land_title">Plot / title no.</label><br>
+        <input type="text" name="title_or_parcel_ref" id="land_title" class="field-input-lg"
+               value="{{ land.title_or_parcel_ref|default:'' }}"></p>
+      <p><label for="land_kebele">Kebele / site</label><br>
+        <input type="text" name="kebele_or_site" id="land_kebele" class="field-input-lg"
+               value="{{ land.kebele_or_site|default:'' }}"></p>
+      <p><label for="land_size">Land size (sqm) — optional at registration</label><br>
+        <input type="text" name="land_size_sqm" id="land_size" class="field-input-lg" inputmode="decimal"
+               value="{{ land.land_size_sqm|default:'' }}"></p>
+      <h4>GPS registration</h4>
+      {% if not engines.building %}
+      <div id="site-gps-status" class="field-gps-status field-gps-none">No coordinates yet — type lat/lon.</div>
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=land.site_gps_lat lon=land.site_gps_lon source=land.site_gps_source|default:"manual" %}
+      {% else %}
+      <p class="help">If this page already has a building GPS form above, use that pair only for the building. For land, enter coordinates here:</p>
+      <div class="gps-coord-row">
+        <p><label>Latitude</label>
+          <input type="text" name="site_gps_lat" class="field-input-lg" inputmode="decimal"
+                 value="{{ land.site_gps_lat|default:'' }}"></p>
+        <p><label>Longitude</label>
+          <input type="text" name="site_gps_lon" class="field-input-lg" inputmode="decimal"
+                 value="{{ land.site_gps_lon|default:'' }}"></p>
+      </div>
+      <input type="hidden" name="site_gps_source" value="manual">
+      {% endif %}
+      <button type="submit" class="field-btn field-btn-primary field-btn-block">Save land registration</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if engines.movable and not locked %}
+  <div class="field-card">
+    <h3>Register vehicle / machinery</h3>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="add_other">
+      <p><label for="other_name">Asset name</label><br>
+        <input type="text" name="name" id="other_name" class="field-input-lg" required placeholder="e.g. Toyota Hilux"></p>
+      <p><label for="other_plate">Plate</label><br>
+        <input type="text" name="plate_number" id="other_plate" class="field-input-lg"></p>
+      <p><label for="other_vin">Chassis / VIN</label><br>
+        <input type="text" name="chassis_vin" id="other_vin" class="field-input-lg"></p>
+      <p><label for="other_make">Make / model</label><br>
+        <input type="text" name="make_model" id="other_make" class="field-input-lg"></p>
+      <p><label for="other_owner">Owner / POA grantor</label><br>
+        <input type="text" name="owner_name" id="other_owner" class="field-input-lg"
+               value="{{ loan_request.poa_grantor_name|default:loan_request.applicant_name }}"></p>
+      <p><label for="other_title">Libre / logbook no.</label><br>
+        <input type="text" name="title_or_parcel_ref" id="other_title" class="field-input-lg"></p>
+      <p class="help">Yard GPS is optional for vehicles. Plate and chassis identify the asset.</p>
+      <div class="gps-coord-row">
+        <p><label>Latitude (optional)</label>
+          <input type="text" name="site_gps_lat" class="field-input-lg" inputmode="decimal"></p>
+        <p><label>Longitude (optional)</label>
+          <input type="text" name="site_gps_lon" class="field-input-lg" inputmode="decimal"></p>
+      </div>
+      <input type="hidden" name="site_gps_source" value="manual">
+      <button type="submit" class="field-btn field-btn-primary field-btn-block">Register asset</button>
+    </form>
+  </div>
+  {% endif %}
+
+  <p class="list-actions" style="margin:1rem 0 2rem;">
+    {% url 'collateral:summary' loan_request.id as sum_url %}
+    {% include "includes/list_action.html" with href=sum_url icon="summary" label="Summary / estimate" tone="green" only %}
+    {% url 'collateral:dashboard' as dash_url %}
+    {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Collateral list" tone="gray" only %}
+  </p>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
+<script>
+(function () {
+  var radios = document.querySelectorAll('input[name="collateral_held_via_poa"]');
+  var poa = document.getElementById('poa-fields');
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () {
+      if (poa) poa.hidden = r.value !== '1' || !r.checked;
+      if (r.checked && poa) poa.hidden = r.value !== '1';
+    });
+  });
+  radios.forEach(function (r) {
+    if (r.checked && poa) poa.hidden = r.value !== '1';
+  });
+
+  var regionSelect = document.getElementById('id_region');
+  var zoneSelect = document.getElementById('id_zone');
+  var citySelect = document.getElementById('id_city');
+  var zonesUrl = "{{ zones_url|escapejs }}";
+  var citiesUrl = "{{ cities_url|escapejs }}";
+  function fillSelect(sel, items, placeholder) {
+    if (!sel) return;
+    sel.innerHTML = '<option value="">' + placeholder + '</option>';
+    (items || []).forEach(function (it) {
+      var o = document.createElement('option');
+      o.value = it.id;
+      o.textContent = it.name;
+      sel.appendChild(o);
+    });
+  }
+  if (regionSelect && zoneSelect && citySelect) {
+    regionSelect.addEventListener('change', function () {
+      fillSelect(zoneSelect, [], '—— Zone ——');
+      fillSelect(citySelect, [], '—— Woreda ——');
+      if (!this.value) return;
+      fetch(zonesUrl + (zonesUrl.indexOf('?') >= 0 ? '&' : '?') + 'region_id=' + encodeURIComponent(this.value), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        fillSelect(zoneSelect, data.zones || data, '—— Zone ——');
+      });
+    });
+    zoneSelect.addEventListener('change', function () {
+      fillSelect(citySelect, [], '—— Woreda ——');
+      if (!this.value) return;
+      fetch(citiesUrl + (citiesUrl.indexOf('?') >= 0 ? '&' : '?') + 'zone_id=' + encodeURIComponent(this.value), {
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin'
+      }).then(function (r) { return r.json(); }).then(function (data) {
+        fillSelect(citySelect, data.cities || data, '—— Woreda ——');
+      });
+    });
+  }
+})();
+</script>
+{% endblock %}

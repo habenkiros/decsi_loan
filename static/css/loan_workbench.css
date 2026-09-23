@@ -932,6 +932,7 @@ input[type="file"].loan-doc-file-input:hover {
 }
 @media (max-width: 640px) {
   .reg-grid { grid-template-columns: 1fr; }
+  .pa-desk .legal-grid { grid-template-columns: 1fr; }
 }
 
 .pa-desk { max-width: 52rem; }

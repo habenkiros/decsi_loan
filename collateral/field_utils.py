@@ -45,6 +45,7 @@ def apply_site_gps_to_instance(instance, post, *, user=None) -> Tuple[bool, Opti
                 'lat': str(instance.site_gps_lat),
                 'lon': str(instance.site_gps_lon),
                 'accuracy_m': str(instance.site_gps_accuracy_m) if instance.site_gps_accuracy_m is not None else None,
+                'source': getattr(instance, 'site_gps_source', '') or '',
                 'weak_acknowledged': instance.site_gps_weak_acknowledged,
             },
         )
@@ -320,7 +321,7 @@ def get_building_readiness(building) -> Dict[str, Any]:
             'ok': building.site_gps_lat is not None and building.site_gps_lon is not None,
             'detail': (
                 f'{building.site_gps_lat}, {building.site_gps_lon}'
-                if building.site_gps_lat is not None else 'Use “Mark site location” on step 1'
+                if building.site_gps_lat is not None else 'Type latitude/longitude or mark site GPS on step 1'
             ),
         },
         {

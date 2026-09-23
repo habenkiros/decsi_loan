@@ -54,12 +54,18 @@ class SubSubWorkForm(forms.ModelForm):
 class BuildingForm(forms.ModelForm):
     class Meta:
         model = Building
-        fields = ['name', 'construction_type', 'floors', 'city']
+        fields = [
+            'name', 'construction_type', 'floors', 'city',
+            'owner_name', 'title_or_parcel_ref', 'kebele_or_site',
+        ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Building name or label'}),
             'construction_type': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Reinforced concrete'}),
             'floors': forms.NumberInput(attrs={'class': 'form-control', 'min': 0}),
             'city': forms.Select(attrs={'class': 'form-control'}),
+            'owner_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Owner / POA grantor'}),
+            'title_or_parcel_ref': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Title / certificate no.'}),
+            'kebele_or_site': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Kebele / site'}),
         }
 
 
@@ -140,6 +146,7 @@ class OtherCollateralItemForm(forms.ModelForm):
         fields = [
             'name', 'make_model', 'year_made', 'plate_number', 'chassis_vin',
             'odometer_or_hours', 'condition_grade', 'estimated_value', 'notes',
+            'owner_name', 'title_or_parcel_ref', 'kebele_or_site',
         ]
         widgets = {
             'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'e.g. Toyota Pickup, Tractor'}),
@@ -151,6 +158,9 @@ class OtherCollateralItemForm(forms.ModelForm):
             'condition_grade': forms.Select(attrs={'class': 'form-control'}),
             'estimated_value': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'owner_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Owner / POA grantor'}),
+            'title_or_parcel_ref': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Libre / logbook no.'}),
+            'kebele_or_site': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Yard / kebele'}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -185,11 +195,17 @@ class OtherCollateralItemForm(forms.ModelForm):
 class LandValuationForm(forms.ModelForm):
     class Meta:
         model = LandValuation
-        fields = ['land_size_sqm', 'unit_price_per_sqm', 'notes']
+        fields = [
+            'land_size_sqm', 'unit_price_per_sqm', 'notes',
+            'owner_name', 'title_or_parcel_ref', 'kebele_or_site',
+        ]
         widgets = {
             'land_size_sqm': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.0001', 'min': 0}),
             'unit_price_per_sqm': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
+            'owner_name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Owner / POA grantor'}),
+            'title_or_parcel_ref': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Plot / title no.'}),
+            'kebele_or_site': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Kebele / site'}),
         }
 
 

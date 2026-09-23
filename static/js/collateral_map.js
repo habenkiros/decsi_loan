@@ -2,7 +2,7 @@
  * Collateral location map.
  * - Gebeta tiles (Phase 2): MapLibre GL + Gebeta style JSON (Bearer API key)
  *   Docs: https://docs.gebeta.app/docs · https://github.com/AfriGebeta/gebeta-tiles-js
- * - Fallback: Leaflet + OpenStreetMap / Esri satellite
+ * - Fallback: Leaflet + CARTO Voyager / Esri (never tile.openstreetmap.org — OSM blocks apps)
  */
 (function (global) {
   'use strict';
@@ -154,17 +154,29 @@
   function initLeaflet(container, data, mapKey) {
     if (!global.L) return null;
     var map = L.map(container, { scrollWheelZoom: true });
-    var street = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-      maxZoom: 19,
-    });
+    // Do NOT use tile.openstreetmap.org — OSM blocks bulk/app use with 403
+    // (osm.wiki/Blocked). Use policy-friendly hosted layers instead.
+    var street = L.tileLayer(
+      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+      {
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
+          '&copy; <a href="https://carto.com/attributions">CARTO</a>',
+        subdomains: 'abcd',
+        maxZoom: 20,
+      }
+    );
+    var streetEsri = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
+    );
     var satellite = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
       { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
     );
     street.addTo(map);
     L.control.layers(
-      { 'Street map': street, 'Satellite': satellite },
+      { 'Street map': street, 'Street (Esri)': streetEsri, 'Satellite': satellite },
       null,
       { collapsed: true, position: 'topright' }
     ).addTo(map);

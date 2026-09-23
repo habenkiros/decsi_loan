@@ -1,0 +1,39 @@
+{% comment %}
+Typed GPS registration. Expects id_prefix (e.g. site), lat, lon, source, optional locked.
+IDs must stay site_gps_lat / site_gps_lon for collateral_field.js.
+{% endcomment %}
+<div class="gps-coord-block">
+  <p class="help" style="margin:0 0 0.5rem;">
+    <strong>Preferred when device GPS fails:</strong> type latitude and longitude,
+    or paste a pair from Google Maps / a handheld GPS. Device GPS needs HTTPS.
+  </p>
+  <div class="gps-coord-row">
+    <p>
+      <label for="{{ id_prefix|default:'site' }}_gps_lat">Latitude</label>
+      <input type="text" name="site_gps_lat" id="{{ id_prefix|default:'site' }}_gps_lat"
+             class="field-input-lg" inputmode="decimal" autocomplete="off"
+             placeholder="e.g. 13.496900"
+             value="{{ lat|default:'' }}" {% if locked %}disabled{% endif %}>
+    </p>
+    <p>
+      <label for="{{ id_prefix|default:'site' }}_gps_lon">Longitude</label>
+      <input type="text" name="site_gps_lon" id="{{ id_prefix|default:'site' }}_gps_lon"
+             class="field-input-lg" inputmode="decimal" autocomplete="off"
+             placeholder="e.g. 39.476900"
+             value="{{ lon|default:'' }}" {% if locked %}disabled{% endif %}>
+    </p>
+  </div>
+  <p>
+    <label for="gps-paste">Paste pair (lat, lon)</label>
+    <input type="text" id="gps-paste" class="field-input-lg" autocomplete="off"
+           placeholder="13.4969, 39.4769 or 13.4969 39.4769" {% if locked %}disabled{% endif %}>
+  </p>
+  <input type="hidden" name="site_gps_accuracy_m" id="{{ id_prefix|default:'site' }}_gps_accuracy_m" value="{{ accuracy|default:'' }}">
+  <input type="hidden" name="site_gps_source" id="{{ id_prefix|default:'site' }}_gps_source" value="{{ source|default:'manual' }}">
+  {% if not locked %}
+  <p class="gps-coord-actions">
+    <button type="button" class="field-btn field-btn-secondary" id="btn-mark-site-gps">Use device GPS</button>
+  </p>
+  {% endif %}
+  <p class="help">Ethiopia is typically latitude 3–15, longitude 33–48. Example Mekelle: 13.4969, 39.4769.</p>
+</div>

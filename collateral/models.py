@@ -88,6 +88,18 @@ class SubWorkUnitPrice(models.Model):
         return f"{self.sub_work} @ {self.city.name}: {self.unit_price}"
 
 
+GPS_SOURCE_BLANK = ''
+GPS_SOURCE_DEVICE = 'device'
+GPS_SOURCE_MANUAL = 'manual'
+GPS_SOURCE_MAP = 'map'
+GPS_SOURCE_CHOICES = [
+    (GPS_SOURCE_BLANK, 'Not set'),
+    (GPS_SOURCE_DEVICE, 'Device GPS'),
+    (GPS_SOURCE_MANUAL, 'Typed latitude / longitude'),
+    (GPS_SOURCE_MAP, 'Map pin'),
+]
+
+
 # ---------- Building & valuation ----------
 
 class Building(models.Model):
@@ -100,6 +112,18 @@ class Building(models.Model):
     city = models.ForeignKey(
         'loans.City', on_delete=models.SET_NULL, null=True, blank=True,
         help_text="City/Woreda for unit price",
+    )
+    owner_name = models.CharField(
+        max_length=255, blank=True,
+        help_text='Registered owner. If pledged via POA, this is the grantor.',
+    )
+    title_or_parcel_ref = models.CharField(
+        max_length=160, blank=True,
+        help_text='Title deed, municipal, or certificate number.',
+    )
+    kebele_or_site = models.CharField(
+        max_length=255, blank=True,
+        help_text='Kebele / site description.',
     )
     site_gps_lat = models.DecimalField(
         max_digits=12, decimal_places=8, null=True, blank=True,
@@ -121,6 +145,10 @@ class Building(models.Model):
     site_gps_attestation_note = models.TextField(
         blank=True,
         help_text='Officer explanation when GPS accuracy exceeds policy threshold.',
+    )
+    site_gps_source = models.CharField(
+        max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
+        help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -232,12 +260,28 @@ class LandValuation(models.Model):
     land_size_sqm = models.DecimalField(max_digits=20, decimal_places=4, null=True, blank=True)
     unit_price_per_sqm = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     notes = models.TextField(blank=True)
+    owner_name = models.CharField(
+        max_length=255, blank=True,
+        help_text='Registered owner. If pledged via POA, this is the grantor.',
+    )
+    title_or_parcel_ref = models.CharField(
+        max_length=160, blank=True,
+        help_text='Plot / parcel / holding / title deed number.',
+    )
+    kebele_or_site = models.CharField(
+        max_length=255, blank=True,
+        help_text='Kebele / site description.',
+    )
     site_gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     site_gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     site_gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     site_captured_at = models.DateTimeField(null=True, blank=True)
     site_gps_weak_acknowledged = models.BooleanField(default=False)
     site_gps_attestation_note = models.TextField(blank=True)
+    site_gps_source = models.CharField(
+        max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
+        help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -321,12 +365,28 @@ class OtherCollateralItem(models.Model):
     )
     condition_grade = models.CharField(max_length=20, choices=CONDITION_CHOICES, blank=True)
     notes = models.TextField(blank=True)
+    owner_name = models.CharField(
+        max_length=255, blank=True,
+        help_text='Registered owner. If pledged via POA, this is the grantor.',
+    )
+    title_or_parcel_ref = models.CharField(
+        max_length=160, blank=True,
+        help_text='Libre / logbook / registration certificate number.',
+    )
+    kebele_or_site = models.CharField(
+        max_length=255, blank=True,
+        help_text='Yard / kebele / where the asset is kept.',
+    )
     site_gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     site_gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     site_gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     site_captured_at = models.DateTimeField(null=True, blank=True)
     site_gps_weak_acknowledged = models.BooleanField(default=False)
     site_gps_attestation_note = models.TextField(blank=True)
+    site_gps_source = models.CharField(
+        max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
+        help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
