@@ -56,6 +56,22 @@ def build_file_blockers(loan_request) -> Dict[str, Any]:
     except Exception:
         pass
 
+    # Processing fee (Ado Pay)
+    if not loan_request.processing_fee_satisfied():
+        blockers.append({
+            'area': 'fee',
+            'severity': 'high',
+            'message': (
+                f'Processing fee of {loan_request.processing_fee_amount} ETB not paid '
+                '(collect through Ado Pay or ask the branch manager to waive)'
+            ),
+            'action_label': 'Collect fee',
+            'action_url_name': 'loan_request_detail',
+            'action_url_args': [loan_request.id],
+        })
+        if stage == 'intake':
+            stage = 'documents'
+
     # Fraud / AML compliance cases
     try:
         from loans.compliance.case_engine import open_cases_for_loan

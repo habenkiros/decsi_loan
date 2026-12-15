@@ -9,7 +9,6 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from applicant_portal.chapa import callback_url_is_public_https
 from applicant_portal.email_health import email_delivery_status
 from loans.agreement_signing import generate_loan_agreement
 from loans.delegation import SCOPE_APPRAISAL
@@ -27,21 +26,6 @@ from loans.remote_sign import complete_remote_sign, issue_remote_sign_challenge
 
 
 User = get_user_model()
-
-
-class ChapaHttpsGateTests(TestCase):
-    def test_localhost_not_public_https(self):
-        self.assertFalse(callback_url_is_public_https('http://localhost:8000/payments/chapa/webhook/'))
-        self.assertFalse(callback_url_is_public_https('https://127.0.0.1/x'))
-        self.assertFalse(callback_url_is_public_https('https://10.234.118.168:8443/payments/chapa/webhook/'))
-        self.assertFalse(callback_url_is_public_https('https://192.168.1.10/payments/chapa/webhook/'))
-        self.assertFalse(callback_url_is_public_https('https://172.20.10.5:8443/payments/chapa/webhook/'))
-        self.assertTrue(callback_url_is_public_https('https://apply.decsi.et/payments/chapa/webhook/'))
-
-    def test_email_health_reports_console(self):
-        status = email_delivery_status()
-        self.assertIn('backend', status)
-        self.assertTrue(status['is_console'] or not status['production_ready'] or True)
 
 
 class DelegationDocumentAccessTests(TestCase):

@@ -152,23 +152,23 @@
     </section>
 
     <section class="da-panel">
-      <h2><span>5</span> Chapa payments</h2>
+      <h2><span>5</span> Ado Pay fee payments</h2>
       <p class="da-note" style="margin-top:0;">
-        {% if chapa_live %}
+        {% if adopay_live %}
         <span class="da-pill da-pill-on">Live</span>
-        Secret key is configured. Fees go through Chapa checkout.
-        {% if chapa_public_key %}<br>Public key: <code>{{ chapa_public_key|truncatechars:24 }}</code>{% endif %}
+        Ado Pay is connected. Applicants get a payment request in the Ado Pay app, or enter a reference.
         {% else %}
-        <span class="da-pill da-pill-warn">Mock mode</span>
-        Set <code>CHAPA_SECRET_KEY</code> and <code>CHAPA_PUBLIC_KEY</code> in the server environment
-        (dashboard.chapa.co) and restart the app for live payments. Mock mode is fine for demos.
+        <span class="da-pill da-pill-warn">Demo mode</span>
+        Set <code>ADOPAY_BASE_URL</code> and <code>ADOPAY_API_KEY</code> in the server environment and
+        restart for live payments. Demo mode simulates Ado Pay.
         {% endif %}
-        <br>Webhook URL: <code>{{ chapa_callback_url|default:"/payments/chapa/webhook/" }}</code>
-        {% if chapa_live and not chapa_callback_public %}
-        <br>Chapa cannot POST to this host (localhost or private LAN). Fees still confirm
-        via Chapa verify after checkout. Set <code>CHAPA_CALLBACK_URL</code> to a public
-        HTTPS origin only if you need server-to-server webhooks.
+        <br>Merchant code shown to customers: <code>{{ adopay_merchant_code|default:"(not set: ADOPAY_MERCHANT_CODE)" }}</code>
+        <br>Webhook path: <code>{{ adopay_webhook_path }}</code>
+        {% if adopay_callback_url %} · sent to Ado Pay as <code>{{ adopay_callback_url }}</code>{% else %} · not sent (payments confirm by status check){% endif %}
+        {% if adopay_live and not adopay_signed %}
+        <br>Set <code>ADOPAY_WEBHOOK_SECRET</code> so webhook signatures are checked.
         {% endif %}
+        <br>Branch loan fees are set per loan type (Settings → Loan types).
       </p>
       <p class="da-note" style="margin-bottom:0;">
         Staff intake: <a href="{% url 'online_loan_intake' %}"><strong>Online loan intake</strong></a>

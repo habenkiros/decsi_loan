@@ -17,6 +17,7 @@
                 <th>ID</th>
                 <th>Name</th>
                 <th>Appraisal mode</th>
+                <th>Processing fee (Ado Pay)</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -26,6 +27,7 @@
                 <td>{{ category.id }}</td>
                 <td>{{ category.name }}</td>
                 <td>{{ category.get_appraisal_mode_display }}</td>
+                <td>{% if category.processing_fee_etb %}{{ category.processing_fee_etb }} ETB{% else %}No fee{% endif %}</td>
                 <td>
                     <div class="list-actions">
                     {% url 'edit_loan_category' category.id as edit_url %}

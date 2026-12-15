@@ -27,12 +27,8 @@ def _can_view_online_intake(user):
 @user_passes_test(lambda u: u.is_superuser)
 def manage_applicant_portal_settings(request):
     """Settings → Digital apply (hub), not Django admin."""
-    from applicant_portal.chapa import (
-        callback_url_is_public_https,
-        chapa_live_enabled,
-        chapa_public_key,
-        payment_callback_url,
-    )
+    from django.urls import reverse
+    from loans.services import adopay
 
     policy = get_portal_settings()
     if request.method == 'POST':
@@ -43,14 +39,16 @@ def manage_applicant_portal_settings(request):
             return redirect('manage_applicant_portal_settings')
     else:
         form = ApplicantPortalSettingsForm(instance=policy)
-    callback = payment_callback_url(request=request)
+    from django.conf import settings as dj_settings
+
     return render(request, 'applicant_portal/hub_settings.html', {
         'form': form,
         'policy': policy,
-        'chapa_live': chapa_live_enabled(),
-        'chapa_public_key': chapa_public_key(),
-        'chapa_callback_url': callback,
-        'chapa_callback_public': callback_url_is_public_https(callback),
+        'adopay_live': adopay.adopay_live_enabled(),
+        'adopay_merchant_code': adopay.merchant_code(),
+        'adopay_webhook_path': reverse('applicant_portal:adopay_webhook'),
+        'adopay_callback_url': getattr(dj_settings, 'ADOPAY_CALLBACK_URL', ''),
+        'adopay_signed': bool(getattr(dj_settings, 'ADOPAY_WEBHOOK_SECRET', '')),
     })
 
 

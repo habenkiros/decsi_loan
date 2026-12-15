@@ -4,7 +4,7 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_POST
 from .services import fetch_customer_by_number
 from django.utils import timezone
 from .forms import (
@@ -225,10 +225,28 @@ def edit_user(request, user_id):
         form = CustomUserChangeForm(instance=user)
     return render(request, 'loans/edit_user.html', {'form': form, 'user': user})
 
+def _queue_ticket_for(request):
+    """Branch queue ticket this loan request is being started from (?queue_ticket= / hidden field)."""
+    raw = request.POST.get('queue_ticket') or request.GET.get('queue_ticket')
+    if not raw:
+        return None
+    try:
+        from branch_queue.models import QueueTicket
+        from branch_queue.services import user_can_manage_ticket
+
+        ticket = QueueTicket.objects.select_related('branch').get(pk=int(raw))
+    except Exception:
+        return None
+    if not user_can_manage_ticket(request.user, ticket) or not ticket.is_open:
+        return None
+    return ticket
+
+
 @login_required
 @user_passes_test(_user_can_create_loan)
 def create_loan_request(request):
     is_credit = _user_is_credit_staff(request.user)
+    queue_ticket = _queue_ticket_for(request)
     if request.method == 'POST':
         form = LoanRequestForm(request.POST, credit_origin=is_credit)
         if form.is_valid():
@@ -260,6 +278,7 @@ def create_loan_request(request):
                 return render(request, 'loans/create_loan_request.html', {
                     'form': form,
                     'is_credit_origin': is_credit,
+                    'queue_ticket': queue_ticket,
                     'customer_api_live': customer_api_is_live(),
                     'fayda_api_live': False,
                     'fayda_otp_required': False,
@@ -272,6 +291,7 @@ def create_loan_request(request):
                     return render(request, 'loans/create_loan_request.html', {
                         'form': form,
                         'is_credit_origin': True,
+                        'queue_ticket': queue_ticket,
                         'customer_api_live': customer_api_is_live(),
                         'fayda_api_live': False,
                         'fayda_otp_required': False,
@@ -317,6 +337,11 @@ def create_loan_request(request):
                 )
             except Exception:
                 pass
+            if queue_ticket is not None:
+                from branch_queue.models import QueueTicket
+                from branch_queue.services import complete_ticket
+
+                complete_ticket(queue_ticket, outcome=QueueTicket.OUTCOME_LOAN_STARTED, loan_request=loan_request)
             if profile:
                 msg = (
                     f'Loan request created for customer {cn} '
@@ -328,11 +353,20 @@ def create_loan_request(request):
             messages.success(request, msg)
             return redirect('upload_loan_request_documents', loan_request_id=loan_request.id)
     else:
-        form = LoanRequestForm(credit_origin=is_credit)
+        initial = {}
+        if queue_ticket is not None:
+            initial = {
+                'customer_number': queue_ticket.customer_number,
+                'applicant_name': queue_ticket.customer_name,
+                'phone_number': queue_ticket.phone_number,
+                'category': queue_ticket.category_id,
+            }
+        form = LoanRequestForm(credit_origin=is_credit, initial=initial)
     from loans.services.customer import customer_api_is_live
     from loans.services.fayda import fayda_api_is_live, fayda_otp_required
     return render(request, 'loans/create_loan_request.html', {
         'form': form,
+        'queue_ticket': queue_ticket,
         'is_credit_origin': is_credit,
         'customer_api_live': customer_api_is_live(),
         'fayda_api_live': fayda_api_is_live(),
@@ -916,6 +950,78 @@ def serve_loan_document_inline(request, loan_request_id, document_id):
     )
 
 
+def _user_can_collect_processing_fee(user, loan_request) -> bool:
+    """Branch staff who handle the file (or the branch accountant) can collect the fee."""
+    if _user_can_upload_loan_documents(user, loan_request):
+        return True
+    return getattr(user, 'role', None) == 'accountant' and user.branch_id == loan_request.branch_id
+
+
+def _group_application_for(loan_request):
+    try:
+        from group_lending.services import group_application_for_loan
+        return group_application_for_loan(loan_request)
+    except Exception:
+        return None
+
+
+def _processing_fee_context(user, loan_request) -> dict:
+    from loans import processing_fee
+    from loans.services import adopay
+
+    status = loan_request.processing_fee_status
+    shown = status not in ('', LoanRequest.FEE_NOT_REQUIRED)
+    return {
+        'fee_panel_shown': shown,
+        'fee_can_collect': shown and _user_can_collect_processing_fee(user, loan_request),
+        'fee_can_waive': shown and processing_fee.user_can_waive_fee(user, loan_request),
+        'fee_pending_payment': processing_fee.latest_pending_push(loan_request) if shown else None,
+        'fee_payments': list(processing_fee.payments_for(loan_request)[:6]) if shown else [],
+        'adopay_live': adopay.adopay_live_enabled(),
+        'adopay_merchant_code': adopay.merchant_code(),
+    }
+
+
+@login_required
+@require_POST
+def loan_processing_fee(request, loan_request_id):
+    """Ado Pay processing fee for a branch loan: request / check / reference / waive."""
+    from loans import processing_fee
+
+    loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
+    action = (request.POST.get('action') or '').strip()
+    redirect_to = redirect(f"{reverse('loan_request_detail', args=[loan_request.id])}#documents")
+    if action == 'waive':
+        if not processing_fee.user_can_waive_fee(request.user, loan_request):
+            messages.error(request, 'Only the branch manager can waive the processing fee.')
+            return redirect_to
+        ok, msg = processing_fee.waive_fee(
+            loan_request, user=request.user, reason=request.POST.get('reason') or '',
+        )
+        (messages.success if ok else messages.error)(request, msg)
+        return redirect_to
+    if not _user_can_collect_processing_fee(request.user, loan_request):
+        messages.error(request, 'You cannot collect the fee for this loan.')
+        return redirect_to
+    if action == 'request':
+        phone = (request.POST.get('phone') or loan_request.phone_number or '').strip()
+        ok, msg, _payment = processing_fee.request_fee_payment(
+            loan_request, phone=phone, user=request.user,
+        )
+        (messages.success if ok else messages.error)(request, msg)
+    elif action == 'check':
+        paid, msg = processing_fee.check_fee(loan_request)
+        (messages.success if paid else messages.warning)(request, msg)
+    elif action == 'reference':
+        paid, msg = processing_fee.verify_reference(
+            loan_request, reference=request.POST.get('reference') or '', user=request.user,
+        )
+        (messages.success if paid else messages.error)(request, msg)
+    else:
+        messages.error(request, 'Unknown fee action.')
+    return redirect_to
+
+
 @login_required
 @user_passes_test(_user_can_open_loan_detail)
 def loan_request_detail(request, loan_request_id):
@@ -1065,6 +1171,8 @@ def loan_request_detail(request, loan_request_id):
         'document_desk_rows': document_desk_rows,
         'requested_type_ids': requested_type_ids,
         'doc_readiness': doc_readiness,
+        **_processing_fee_context(user, loan_request),
+        'group_application': _group_application_for(loan_request),
         'collateral_readiness': collateral_readiness,
         'collateral_totals': collateral_totals,
         'collateral_blockers': collateral_blockers,
@@ -1134,6 +1242,13 @@ def proceed_to_collateral(request, loan_request_id):
     loan_request = _get_loan_for_document_worker(request.user, loan_request_id)
     from .services.document_auth import loan_documents_collateral_readiness
 
+    if not loan_request.processing_fee_satisfied():
+        messages.error(
+            request,
+            f'Collect the {loan_request.processing_fee_amount} ETB processing fee through Ado Pay '
+            '(or have the branch manager waive it) before collateral.',
+        )
+        return redirect('loan_request_detail', loan_request_id=loan_request_id)
     readiness = loan_documents_collateral_readiness(loan_request)
     if not readiness['ready']:
         if readiness['missing_required']:

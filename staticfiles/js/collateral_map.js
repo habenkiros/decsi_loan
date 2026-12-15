@@ -21,6 +21,99 @@
     return p.tiles === 'gebeta' && p.gebetaConfigured && p.apiKey && global.maplibregl;
   }
 
+  function useGoogle() {
+    var p = provider();
+    return p.tiles === 'google' && p.googleConfigured && p.googleApiKey;
+  }
+
+  function whenGoogleReady(fn) {
+    if (global.google && global.google.maps) {
+      fn();
+      return;
+    }
+    global.__collateralGoogleMapsCallbacks = global.__collateralGoogleMapsCallbacks || [];
+    global.__collateralGoogleMapsCallbacks.push(fn);
+    ensureGoogleMapsScript();
+  }
+
+  function ensureGoogleMapsScript() {
+    if (global.__collateralGoogleMapsLoading) return;
+    if (global.google && global.google.maps) {
+      flushGoogleCallbacks();
+      return;
+    }
+    var key = provider().googleApiKey;
+    if (!key) return;
+    global.__collateralGoogleMapsLoading = true;
+    global.__collateralGoogleMapsBoot = function () {
+      global.__collateralGoogleMapsReady = true;
+      global.__collateralGoogleMapsLoading = false;
+      flushGoogleCallbacks();
+    };
+    var s = document.createElement('script');
+    s.async = true;
+    s.defer = true;
+    s.src =
+      'https://maps.googleapis.com/maps/api/js?key=' +
+      encodeURIComponent(key) +
+      '&callback=__collateralGoogleMapsBoot';
+    s.onerror = function () {
+      global.__collateralGoogleMapsLoading = false;
+      // Fall back to free Leaflet if Google script fails
+      document.querySelectorAll('.collateral-map-canvas').forEach(function (canvas) {
+        if (!maps[canvas.id] && global.L) {
+          initLeaflet(canvas, readConfig(canvas), canvas.id);
+        }
+      });
+    };
+    document.head.appendChild(s);
+  }
+
+  function flushGoogleCallbacks() {
+    var cbs = global.__collateralGoogleMapsCallbacks || [];
+    global.__collateralGoogleMapsCallbacks = [];
+    cbs.forEach(function (fn) {
+      try { fn(); } catch (e) { /* ignore */ }
+    });
+  }
+
+  /** Write clicked/typed map coords into registration / field-visit lat-lon inputs. */
+  function pushCoordsToForm(lat, lon, source) {
+    var latEl = document.getElementById('site_gps_lat');
+    var lonEl = document.getElementById('site_gps_lon');
+    var srcEl = document.getElementById('site_gps_source');
+    var accEl = document.getElementById('site_gps_accuracy_m');
+    var status = document.getElementById('site-gps-status');
+    if (latEl) latEl.value = String(lat);
+    if (lonEl) lonEl.value = String(lon);
+    if (srcEl) srcEl.value = source || 'map';
+    if (accEl) accEl.value = '';
+    if (status) {
+      status.classList.remove('field-gps-none', 'field-gps-warn');
+      status.classList.add('field-gps-ok');
+      status.textContent = 'Map pin: ' + Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6);
+    }
+    try {
+      document.dispatchEvent(new CustomEvent('collateral:site-gps-updated', {
+        detail: {
+          mapId: global.COLLATERAL_SITE_MAP_ID || null,
+          lat: lat,
+          lon: lon,
+          accuracy: null,
+          label: 'Map pin',
+        },
+      }));
+    } catch (e) { /* ignore */ }
+  }
+
+  function allowClickToSet(container) {
+    if (provider().clickToSet === false) return false;
+    if (container && container.getAttribute('data-auto-live-gps') === '0') {
+      // Still allow click for optional yard pins
+    }
+    return !!(document.getElementById('site_gps_lat') && document.getElementById('site_gps_lon'));
+  }
+
   function siteIconHtml() {
     return '<span class="collateral-map-pin collateral-map-pin-site" title="Registered site">📍</span>';
   }
@@ -184,8 +277,109 @@
     if (!data.markers || !data.markers.length) map.setView(DEFAULT_CENTER_LATLON, DEFAULT_ZOOM);
     else drawLeafletMarkers(map, layer, data);
     maps[mapKey] = { engine: 'leaflet', map: map, layer: layer, data: data, markers: [] };
+    if (allowClickToSet(container)) {
+      map.on('click', function (ev) {
+        if (!ev || !ev.latlng) return;
+        pushCoordsToForm(ev.latlng.lat, ev.latlng.lng, 'map');
+        updateLiveSite(mapKey, ev.latlng.lat, ev.latlng.lng, null, 'Map pin');
+      });
+      container.title = (container.title || '') + ' Click map to set latitude / longitude.';
+    }
     setTimeout(function () { map.invalidateSize(); }, 200);
     return maps[mapKey];
+  }
+
+  /* ---------- Google Maps backend ---------- */
+
+  function googleMarkerColor(kind, far) {
+    if (kind === 'site') return '#1565c0';
+    if (kind === 'declared_address') return far ? '#e65100' : '#6a1b9a';
+    return far ? '#c62828' : '#2e7d32';
+  }
+
+  function clearGoogleMarkers(entry) {
+    (entry.gMarkers || []).forEach(function (mk) {
+      try { mk.setMap(null); } catch (e) { /* ignore */ }
+    });
+    entry.gMarkers = [];
+  }
+
+  function drawGoogleMarkers(entry, data) {
+    clearGoogleMarkers(entry);
+    var bounds = new google.maps.LatLngBounds();
+    var hasBound = false;
+    (data.markers || []).forEach(function (m) {
+      if (m.lat == null || m.lon == null) return;
+      var pos = { lat: m.lat, lng: m.lon };
+      var marker = new google.maps.Marker({
+        position: pos,
+        map: entry.map,
+        title: m.label || m.kind,
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: m.kind === 'site' ? 10 : 8,
+          fillColor: googleMarkerColor(m.kind, m.far_from_site),
+          fillOpacity: 0.95,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+        },
+      });
+      var info = new google.maps.InfoWindow({ content: popupHtml(m) });
+      marker.addListener('click', function () { info.open(entry.map, marker); });
+      entry.gMarkers.push(marker);
+      bounds.extend(pos);
+      hasBound = true;
+    });
+    if (hasBound) {
+      if ((data.markers || []).length === 1) {
+        entry.map.setCenter(bounds.getCenter());
+        entry.map.setZoom(17);
+      } else {
+        entry.map.fitBounds(bounds, 40);
+      }
+    } else {
+      entry.map.setCenter({ lat: DEFAULT_CENTER_LATLON[0], lng: DEFAULT_CENTER_LATLON[1] });
+      entry.map.setZoom(DEFAULT_ZOOM);
+    }
+  }
+
+  function initGoogle(container, data, mapKey) {
+    whenGoogleReady(function () {
+      if (!global.google || !google.maps) {
+        if (global.L) initLeaflet(container, data, mapKey);
+        return;
+      }
+      if (maps[mapKey] && maps[mapKey].engine === 'google') {
+        maps[mapKey].data = data;
+        drawGoogleMarkers(maps[mapKey], data);
+        return;
+      }
+      var map = new google.maps.Map(container, {
+        center: { lat: DEFAULT_CENTER_LATLON[0], lng: DEFAULT_CENTER_LATLON[1] },
+        zoom: DEFAULT_ZOOM,
+        mapTypeControl: true,
+        streetViewControl: false,
+        fullscreenControl: true,
+      });
+      var entry = { engine: 'google', map: map, data: data, gMarkers: [] };
+      maps[mapKey] = entry;
+      drawGoogleMarkers(entry, data || { markers: [] });
+      if (allowClickToSet(container)) {
+        map.addListener('click', function (ev) {
+          if (!ev || !ev.latLng) return;
+          var lat = ev.latLng.lat();
+          var lon = ev.latLng.lng();
+          pushCoordsToForm(lat, lon, 'map');
+          updateLiveSite(mapKey, lat, lon, null, 'Map pin');
+        });
+        container.title = (container.title || '') + ' Click map to set latitude / longitude.';
+      }
+      var badge = document.createElement('div');
+      badge.className = 'collateral-map-provider-badge';
+      badge.innerHTML = 'Map: Google Maps';
+      container.appendChild(badge);
+    });
+    return maps[mapKey] || { engine: 'google-pending', data: data };
   }
 
   /* ---------- Gebeta / MapLibre backend ---------- */
@@ -384,6 +578,42 @@
     return entry;
   }
 
+  /* ---------- Manual / no-tiles panel ---------- */
+
+  function initManual(container, data, mapKey) {
+    var markers = (data && data.markers) || [];
+    var site = null;
+    markers.forEach(function (m) {
+      if (m.kind === 'site') site = m;
+    });
+    var html =
+      '<div class="collateral-map-manual">' +
+      '<p><strong>Manual map mode</strong> — no online tiles. Type or paste latitude / longitude above, ' +
+      'or use device GPS. Coordinates below are the registration record.</p>';
+    if (site) {
+      html +=
+        '<p class="field-gps-ok" style="padding:0.5rem 0.75rem;border-radius:8px;">Site: ' +
+        Number(site.lat).toFixed(6) + ', ' + Number(site.lon).toFixed(6) + '</p>';
+    } else {
+      html +=
+        '<p class="field-gps-none" style="padding:0.5rem 0.75rem;border-radius:8px;">No site coordinates yet.</p>';
+    }
+    if (markers.length) {
+      html += '<ul class="collateral-map-manual-list">';
+      markers.forEach(function (m) {
+        if (m.lat == null || m.lon == null) return;
+        html +=
+          '<li><strong>' + (m.label || m.kind) + '</strong>: ' +
+          Number(m.lat).toFixed(6) + ', ' + Number(m.lon).toFixed(6) + '</li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+    container.innerHTML = html;
+    maps[mapKey] = { engine: 'manual', data: data || { markers: [] } };
+    return maps[mapKey];
+  }
+
   /* ---------- Public API ---------- */
 
   function init(container, data, mapKey) {
@@ -394,14 +624,21 @@
       if (maps[mapKey].engine === 'gebeta') {
         if (maps[mapKey].map.isStyleLoaded()) drawGebetaMarkers(maps[mapKey], data);
         else maps[mapKey].map.once('load', function () { drawGebetaMarkers(maps[mapKey], data); });
-      } else {
+      } else if (maps[mapKey].engine === 'google') {
+        drawGoogleMarkers(maps[mapKey], data);
+      } else if (maps[mapKey].engine === 'leaflet') {
         drawLeafletMarkers(maps[mapKey].map, maps[mapKey].layer, data);
+      } else if (maps[mapKey].engine === 'manual') {
+        initManual(container, data, mapKey);
       }
       return maps[mapKey];
     }
+    var tiles = (provider().tiles || '').toLowerCase();
+    if (tiles === 'manual') return initManual(container, data, mapKey);
+    if (useGoogle()) return initGoogle(container, data, mapKey);
     if (useGebeta()) return initGebeta(container, data, mapKey);
     if (global.L) return initLeaflet(container, data, mapKey);
-    return null;
+    return initManual(container, data, mapKey);
   }
 
   function readConfig(container) {
@@ -430,7 +667,12 @@
     }
     entry.data = data;
     if (entry.engine === 'gebeta') drawGebetaMarkers(entry, data);
-    else drawLeafletMarkers(entry.map, entry.layer, data);
+    else if (entry.engine === 'google') drawGoogleMarkers(entry, data);
+    else if (entry.engine === 'leaflet') drawLeafletMarkers(entry.map, entry.layer, data);
+    else if (entry.engine === 'manual') {
+      var canvas = document.getElementById(mapKey);
+      if (canvas) initManual(canvas, data, mapKey);
+    }
   }
 
   function boot() {
@@ -445,6 +687,8 @@
     updateLiveSite: updateLiveSite,
     boot: boot,
     usingGebeta: useGebeta,
+    usingGoogle: useGoogle,
+    pushCoordsToForm: pushCoordsToForm,
   };
 
   document.addEventListener('DOMContentLoaded', boot);

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import re
 from datetime import timedelta
 from typing import Any, Optional
 
@@ -70,12 +71,16 @@ def mfa_issuer() -> str:
     return getattr(settings, 'MFA_TOTP_ISSUER', 'DECSI Loan Hub') or 'DECSI Loan Hub'
 
 
-def _fernet() -> Optional[Any]:
+def _fernet_for(secret_key: str) -> Optional[Any]:
+    """Fernet cipher for MFA secrets, keyed from a Django SECRET_KEY."""
     if Fernet is None:
         return None
-    digest = hashlib.sha256(settings.SECRET_KEY.encode('utf-8')).digest()
-    key = base64.urlsafe_b64encode(digest)
-    return Fernet(key)
+    digest = hashlib.sha256((secret_key or '').encode('utf-8')).digest()
+    return Fernet(base64.urlsafe_b64encode(digest))
+
+
+def _fernet() -> Optional[Any]:
+    return _fernet_for(settings.SECRET_KEY)
 
 
 def encrypt_mfa_secret(plain: str) -> str:
@@ -97,6 +102,75 @@ def decrypt_mfa_secret(blob: str) -> str:
     except InvalidToken:
         # Allow reading legacy plaintext during migration window.
         return blob
+
+
+_BASE32_SECRET = re.compile(r'^[A-Z2-7]{16,}=*$')
+
+
+def _looks_like_totp_secret(value: str) -> bool:
+    return bool(_BASE32_SECRET.match(value or ''))
+
+
+def reencrypt_mfa_secrets(old_secret_key: str, *, apply: bool = False) -> dict:
+    """Move every stored MFA secret from ``old_secret_key`` to the current SECRET_KEY.
+
+    Used once when SECRET_KEY is rotated (Django 3.2 has no SECRET_KEY_FALLBACKS).
+    Dry run unless ``apply``. Never returns or logs secret values.
+
+    Each non-empty ``mfa_secret_encrypted`` is classed as:
+      reencrypted  – readable with the old key → re-encrypted with the new key
+      already_new  – already readable with the new key → left alone (safe to re-run)
+      plaintext    – legacy unencrypted secret → encrypted with the new key
+      unreadable   – none of the above (wrong old key?) → left alone, usernames reported
+    """
+    from django.db import transaction
+
+    if Fernet is None:
+        raise RuntimeError('The cryptography package is not installed.')
+    if not old_secret_key:
+        raise ValueError('The old SECRET_KEY is empty.')
+    if old_secret_key == settings.SECRET_KEY:
+        raise ValueError('The old SECRET_KEY is the same as the current SECRET_KEY.')
+    old_f, new_f = _fernet_for(old_secret_key), _fernet()
+
+    result = {'checked': 0, 'reencrypted': 0, 'already_new': 0, 'plaintext': 0,
+              'unreadable': 0, 'unreadable_users': [], 'applied': bool(apply)}
+    updates = []
+    users = CustomUser.objects.exclude(mfa_secret_encrypted='').only('pk', 'username', 'mfa_secret_encrypted')
+    for user in users.order_by('pk'):
+        result['checked'] += 1
+        blob = user.mfa_secret_encrypted.encode('utf-8')
+        try:
+            plain = old_f.decrypt(blob).decode('utf-8')
+        except InvalidToken:
+            plain = None
+        if plain is not None and _looks_like_totp_secret(plain):
+            result['reencrypted'] += 1
+            updates.append((user, new_f.encrypt(plain.encode('utf-8')).decode('utf-8')))
+            continue
+        try:
+            new_f.decrypt(blob)
+            result['already_new'] += 1
+            continue
+        except InvalidToken:
+            pass
+        if _looks_like_totp_secret(user.mfa_secret_encrypted):
+            result['plaintext'] += 1
+            updates.append((user, new_f.encrypt(blob).decode('utf-8')))
+            continue
+        result['unreadable'] += 1
+        result['unreadable_users'].append(user.username)
+
+    if apply and updates:
+        with transaction.atomic():
+            for user, new_blob in updates:
+                CustomUser.objects.filter(pk=user.pk).update(mfa_secret_encrypted=new_blob)
+            log_security_event(
+                SecurityAuditLog.EVT_MFA_KEY_ROTATED,
+                username='system',
+                detail={k: v for k, v in result.items() if k != 'unreadable_users'},
+            )
+    return result
 
 
 def generate_mfa_secret() -> str:

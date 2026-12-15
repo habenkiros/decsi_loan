@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} · Group{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+{% endblock %}
+{% block content %}
+<div class="da-settings" style="max-width:72rem;">
+  <p><a href="{% url 'group_lending:group_list' %}">← All groups</a></p>
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>{{ group.name }}</h1>
+      <p>{{ group.branch.name }}{% if group.kebele %} · {{ group.kebele }}{% endif %}{% if group.meeting_day %} · meets {{ group.meeting_day }}{% endif %}</p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">Active members</span><span class="value">{{ active_count }}</span></div>
+      <div class="da-stat"><span class="label">Status</span><span class="value" style="font-size:0.95rem;">{{ group.get_status_display }}</span></div>
+      <div class="da-stat"><span class="label">Loan cycles</span><span class="value">{{ applications|length }}</span></div>
+    </div>
+  </div>
+
+  <section class="da-panel">
+    <h2><span>1</span> Members</h2>
+    {% if active_count < min_members %}
+    <p class="da-note">Add {{ min_members }} or more members before opening a loan.</p>
+    {% endif %}
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Customer no.</th><th>Business</th><th>Savings (ETB)</th><th></th></tr></thead>
+        <tbody>
+          {% for m in members %}
+          <tr{% if not m.is_active %} style="opacity:0.55;"{% endif %}>
+            <td>{{ m.full_name }}{% if not m.is_active %} (left){% endif %}</td>
+            <td>{{ m.get_role_display }}</td>
+            <td>{{ m.phone_number }}</td>
+            <td>{{ m.customer_number|default:"—" }}</td>
+            <td>{{ m.business_activity|default:"—" }}</td>
+            <td>{{ m.savings_balance }}</td>
+            <td>
+              {% if m.is_active %}
+              <form method="post" style="display:inline;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="deactivate_member">
+                <input type="hidden" name="member_id" value="{{ m.pk }}">
+                <button type="submit" class="btn btn-sm" onclick="return confirm('Remove {{ m.full_name|escapejs }} from the group?');">Remove</button>
+              </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7">No members yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <details style="margin-top:0.75rem;" {% if member_form.errors %}open{% endif %}>
+      <summary><strong>Add member</strong></summary>
+      <form method="post" style="margin-top:0.5rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_member">
+        {{ member_form.as_p }}
+        <div class="da-actions"><button type="submit" class="btn-primary">Add member</button></div>
+      </form>
+    </details>
+  </section>
+
+  <section class="da-panel">
+    <h2><span>2</span> Loan applications</h2>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead><tr><th>Cycle</th><th>Loan type</th><th>Requested</th><th>Status</th><th>Opened</th><th></th></tr></thead>
+        <tbody>
+          {% for a in applications %}
+          <tr>
+            <td>{{ a.cycle_number }}</td>
+            <td>{{ a.category.name }} <small>({{ a.category.get_lending_model_display }})</small></td>
+            <td>{{ a.total_requested }} ETB</td>
+            <td>{{ a.get_status_display }}</td>
+            <td>{{ a.created_at|date:"Y-m-d" }}</td>
+            <td><a href="{% url 'group_lending:application_detail' a.pk %}">Open</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6">No loan applications yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if active_count >= min_members %}
+    <details style="margin-top:0.75rem;" {% if start_form.errors %}open{% endif %}>
+      <summary><strong>Open a new loan application</strong></summary>
+      <form method="post" style="margin-top:0.5rem;">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="start_application">
+        {{ start_form.as_p }}
+        <p class="da-note">Requested amount per member (leave blank to leave a member out of this cycle):</p>
+        <div class="da-table-wrap">
+          <table class="da-table">
+            <thead><tr><th>Member</th><th>Amount (ETB)</th></tr></thead>
+            <tbody>
+              {% for m in members %}{% if m.is_active %}
+              <tr>
+                <td><label for="amount_{{ m.pk }}">{{ m.full_name }}</label></td>
+                <td><input id="amount_{{ m.pk }}" type="text" inputmode="decimal" name="amount_{{ m.pk }}" class="form-control" style="max-width:10rem;"></td>
+              </tr>
+              {% endif %}{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="da-actions"><button type="submit" class="btn-primary">Open application</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

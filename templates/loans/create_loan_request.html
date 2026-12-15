@@ -27,6 +27,8 @@
 
   <form method="post" id="staff-loan-create-form" class="lw-panel" novalidate>
     {% csrf_token %}
+    {% if queue_ticket %}<input type="hidden" name="queue_ticket" value="{{ queue_ticket.pk }}">
+    <p class="lw-hint">From branch queue ticket <strong>{{ queue_ticket.ticket_code }}</strong> ({{ queue_ticket.customer_name }}).</p>{% endif %}
 
     <h2 class="reg-h">Customer</h2>
     <div class="reg-lookup">

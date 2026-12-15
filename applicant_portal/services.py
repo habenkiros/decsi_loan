@@ -139,6 +139,16 @@ def submit_online_application(application) -> object:
         operation_manager_approval=False,
         queue_approved=False,
     )
+    # The fee was settled on Digital Apply (Ado Pay or waived): carry it to the branch file.
+    loan.processing_fee_amount = application.processing_fee_amount or 0
+    if loan.processing_fee_amount <= 0:
+        loan.processing_fee_status = LoanRequest.FEE_NOT_REQUIRED
+    elif application.payment_status == application.PAY_WAIVED:
+        loan.processing_fee_status = LoanRequest.FEE_WAIVED
+    else:
+        loan.processing_fee_status = LoanRequest.FEE_PAID
+    loan.processing_fee_reference = (application.payment_reference or '')[:64]
+    loan.processing_fee_paid_at = application.payment_paid_at
     # Carry core-banking snapshot onto the staff loan when present
     profile = {}
     if application.applicant_id and getattr(application.applicant, 'customer_profile_snapshot', None):

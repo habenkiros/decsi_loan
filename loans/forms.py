@@ -147,7 +147,7 @@ class CityForm(HubModelForm):
 class LoanCategoryForm(HubModelForm):
     class Meta:
         model = LoanCategory
-        fields = ['name', 'appraisal_mode']
+        fields = ['name', 'appraisal_mode', 'lending_model', 'processing_fee_etb']
 
 class CollateralTypeForm(HubModelForm):
     class Meta:

@@ -1,22 +1,21 @@
 {% extends "applicant_portal/base.html" %}
 {% block title %}Processing fee{% endblock %}
 {% block extra_head %}
-{% if chapa_inline %}
-<script src="https://js.chapa.co/v1/inline.js"></script>
 <style>
-  #chapa-inline-form { margin: 1rem 0 0.5rem; min-height: 8rem; }
-  .chapa-stay { background: #e8f4ec; border: 1px solid #0a6b2e; border-radius: 8px; padding: 0.85rem 1rem; margin: 0.75rem 0; }
+  .ado-box { border: 1px solid var(--line, #d6dbd8); border-radius: 8px; padding: 0.9rem 1rem; margin: 0.9rem 0; }
+  .ado-box h2 { font-size: 1.05rem; margin: 0 0 0.35rem; }
+  .ado-box input[type=text], .ado-box input[type=tel] { width: 100%; max-width: 20rem; padding: 0.55rem 0.6rem; font-size: 1rem; }
+  .ado-wait { background: #fff8e6; border: 1px solid #c98a00; border-radius: 8px; padding: 0.8rem 1rem; margin: 0.75rem 0; }
 </style>
-{% endif %}
 {% endblock %}
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=3 %}
 <div class="ap-card">
   <h1 class="ap-hero-title">Processing fee</h1>
   <p class="ap-sub">
-    Pay the application fee via <strong>Chapa</strong> to continue.
-    {% if not chapa_live %}
-    <span class="ap-badge ap-badge-warn">Dev / mock mode</span> — Chapa secret key not set; checkout is simulated.
+    Pay the application fee with <strong>Ado Pay</strong>, DECSI's mobile wallet, to continue.
+    {% if not adopay_live %}
+    <span class="ap-badge ap-badge-warn">Demo mode</span> — Ado Pay is not connected yet; payments are simulated.
     {% endif %}
   </p>
   <p style="font-size:1.25rem;font-weight:700;color:var(--accent-deep);">
@@ -30,88 +29,54 @@
     <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:apply_submit' application.public_id %}">Continue to submit</a>
   </div>
   {% else %}
-  {% if chapa_inline %}
-  <div class="chapa-stay">
-    Pay here on Digital Apply. After a successful payment you are taken to submit —
-    you should not see a Chapa receipt page or a different host.
+
+  {% if pending_payment %}
+  <div class="ado-wait" role="status">
+    <strong>Check your phone.</strong> We sent a payment request to
+    {{ pending_payment.phone_number|default:application.phone_number }}. Open the Ado Pay app, approve
+    {{ pending_payment.amount }} ETB, then tap <em>I approved it</em>.
+    <form method="post" style="margin-top:0.6rem;">
+      {% csrf_token %}
+      <button class="ap-btn ap-btn-primary" type="submit" name="action" value="check">I approved it — check payment</button>
+    </form>
   </div>
-  <div id="chapa-inline-form"></div>
-  {{ chapa_inline|json_script:"chapa-inline-config" }}
-  <p class="ap-help" id="chapa-inline-status">Loading payment form…</p>
-  {% elif pending %}
-  <p class="ap-help">Payment started{% if application.chapa_tx_ref %} ({{ application.chapa_tx_ref }}){% endif %}. Finish, then verify if needed.</p>
   {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <div class="ap-btn-row">
-      {% if not chapa_inline %}
-      <button class="ap-btn ap-btn-primary" type="submit" name="action" value="pay">
-        {% if chapa_live %}Pay with Chapa{% else %}Pay now (Chapa mock){% endif %}
-      </button>
-      {% endif %}
-      {% if pending %}
-      <button class="ap-btn ap-btn-ghost" type="submit" name="action" value="verify">I already paid — verify</button>
-      {% endif %}
-      {% if not chapa_inline %}
-      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_documents' application.public_id %}">Back to documents</a>
-      {% endif %}
-    </div>
-  </form>
-  {% if chapa_inline %}
+
+  <div class="ado-box">
+    <h2>1. Get a payment request in Ado Pay</h2>
+    <p class="ap-help">We send the fee to your Ado Pay app; you approve it with your PIN.</p>
+    <form method="post">
+      {% csrf_token %}
+      <label for="ado-phone">Ado Pay phone number</label><br>
+      <input id="ado-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel"
+             value="{{ application.phone_number }}" placeholder="09XXXXXXXX" required>
+      <div class="ap-btn-row" style="margin-top:0.6rem;">
+        <button class="ap-btn {% if pending_payment %}ap-btn-ghost{% else %}ap-btn-primary{% endif %}" type="submit" name="action" value="request">
+          {% if pending_payment %}Send a new request{% else %}Send payment request{% endif %}
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <div class="ado-box">
+    <h2>2. Or: already paid in Ado Pay?</h2>
+    <p class="ap-help">
+      {% if adopay_merchant_code %}Pay {{ fee }} ETB to DECSI merchant code <strong>{{ adopay_merchant_code }}</strong> in the Ado Pay app, then{% else %}If you paid DECSI from the Ado Pay app,{% endif %}
+      enter the transaction reference from your receipt.
+    </p>
+    <form method="post">
+      {% csrf_token %}
+      <label for="ado-ref">Transaction reference</label><br>
+      <input id="ado-ref" type="text" name="reference" autocomplete="off" maxlength="64" required>
+      <div class="ap-btn-row" style="margin-top:0.6rem;">
+        <button class="ap-btn ap-btn-ghost" type="submit" name="action" value="reference">Verify reference</button>
+      </div>
+    </form>
+  </div>
+
   <p class="ap-help">
     <a href="{% url 'applicant_portal:apply_documents' application.public_id %}">Back to documents</a>
   </p>
   {% endif %}
-  {% endif %}
 </div>
-{% endblock %}
-{% block extra_js %}
-{% if chapa_inline %}
-<script>
-(function () {
-  var cfgEl = document.getElementById('chapa-inline-config');
-  var statusEl = document.getElementById('chapa-inline-status');
-  if (!cfgEl || typeof ChapaCheckout === 'undefined') {
-    if (statusEl) statusEl.textContent = 'Payment form could not load. Use “I already paid — verify” after paying, or try again.';
-    return;
-  }
-  var cfg = JSON.parse(cfgEl.textContent);
-  var returnUrl = cfg.returnUrl;
-  try {
-    var opts = {
-      publicKey: cfg.publicKey,
-      amount: cfg.amount,
-      currency: cfg.currency || 'ETB',
-      email: cfg.email,
-      firstName: cfg.firstName,
-      lastName: cfg.lastName,
-      phoneNumber: cfg.phoneNumber,
-      txRef: cfg.txRef,
-      availablePaymentMethods: ['telebirr', 'cbebirr', 'ebirr', 'mpesa', 'chapa'],
-      returnUrl: returnUrl,
-      customizations: {
-        buttonText: 'Pay processing fee',
-        successMessage: 'Payment received. Returning to your application…',
-        styles: '.chapa-pay-button{background-color:#0a6b2e;color:#fff;border:0;border-radius:8px;padding:0.7rem 1.1rem;font-weight:600;}'
-      },
-      onSuccessfulPayment: function () {
-        window.location.replace(returnUrl);
-      },
-      onPaymentFailure: function () {
-        if (statusEl) statusEl.textContent = 'Payment did not complete. You can try again on this page.';
-      },
-      onClose: function () {
-        if (statusEl) statusEl.textContent = 'If you finished paying, tap “I already paid — verify”.';
-      }
-    };
-    if (cfg.callbackUrl) opts.callbackUrl = cfg.callbackUrl;
-    var chapa = new ChapaCheckout(opts);
-    chapa.initialize('chapa-inline-form');
-    if (statusEl) statusEl.textContent = '';
-  } catch (err) {
-    if (statusEl) statusEl.textContent = 'Payment form error. Refresh this page and try again.';
-  }
-})();
-</script>
-{% endif %}
 {% endblock %}

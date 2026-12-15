@@ -471,10 +471,13 @@ Create `.env` in the project root (and `deploy/https/.env.https` for field HTTPS
 
 | Variable | Description |
 |----------|-------------|
-| `GEBETA_MAPS_API_KEY` | Gebeta API key |
-| `GEBETA_MAPS_GEOCODE_PROVIDER` | `auto` \| `gebeta` \| `nominatim` |
-| `GEBETA_MAPS_TILES_PROVIDER` | `auto` \| `gebeta` \| `leaflet_osm` |
-| `GEBETA_MAPS_*_STYLE_*` | Style JSON URLs |
+| `GOOGLE_MAPS_API_KEY` | Google Maps JS + Geocoding |
+| `COLLATERAL_MAP_TILES_PROVIDER` | `auto` \| `google` \| `leaflet` \| `manual` \| `gebeta` |
+| `COLLATERAL_MAP_GEOCODE_PROVIDER` | `auto` \| `google` \| `gebeta` \| `nominatim` |
+| `GEBETA_MAPS_API_KEY` | Optional Gebeta API key |
+| `GEBETA_MAPS_GEOCODE_PROVIDER` | Legacy alias for geocode provider |
+| `GEBETA_MAPS_TILES_PROVIDER` | Legacy alias for tiles provider |
+| `GEBETA_MAPS_*_STYLE_*` | Gebeta style JSON URLs |
 
 ### HTTPS field proxy
 

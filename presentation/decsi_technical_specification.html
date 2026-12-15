@@ -37,6 +37,7 @@ body{margin:0;font-family:'DM Sans',system-ui,sans-serif;color:var(--ink);backgr
   .pagebreak{break-before:page;page-break-before:always;}
   h2,h3{break-after:avoid;}
   table,tr,.box{break-inside:avoid;}
+  table{width:calc(100% - 2px);}
   .cover{min-height:0!important;max-height:269mm;overflow:hidden;page-break-inside:avoid;}
   .cover-hero{padding:10mm 0 8mm;}
   .cover .brand-row{margin-bottom:8mm;}
@@ -126,16 +127,19 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
         <span class="badge">Django 3.2 · Python 3.9</span>
         <span class="badge">PostgreSQL 16</span>
         <span class="badge">Docker</span>
-        <span class="badge">CBS customer API</span>
+        <span class="badge">Temenos CBS API</span>
         <span class="badge">OCR eng+amh</span>
         <span class="badge">Digital Apply</span>
         <span class="badge">Agentic Assist</span>
         <span class="badge">Post-approval</span>
         <span class="badge">Offline field PWA</span>
+        <span class="badge">Ado Pay fees</span>
+        <span class="badge">Group lending</span>
+        <span class="badge">Branch queue</span>
       </div>
       <div class="meta">
         <div><div class="l">Document type</div><div class="v">Technical specification (TS)</div></div>
-        <div><div class="l">Version / date</div><div class="v">1.1 · 19 August 2026</div></div>
+        <div><div class="l">Version / date</div><div class="v">1.2 · 14 December 2026</div></div>
         <div><div class="l">Prepared by</div><div class="v">Seqela</div></div>
         <div><div class="l">Reference</div><div class="v">SEQ/DECSI/TS/2026-08</div></div>
         <div><div class="l">Companion</div><div class="v">Business proposal SEQ/DECSI/CAPH/2026-08</div></div>
@@ -161,8 +165,8 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <li><span class="n">7.</span><span class="t">Appraisal engine (Sheets 1–7)</span></li>
     <li><span class="n">8.</span><span class="t">Collateral, GPS &amp; offline PWA</span></li>
     <li><span class="n">9.</span><span class="t">Committee &amp; disbursement track</span></li>
-    <li><span class="n">10.</span><span class="t">Integrations (CBS / maps / OCR)</span></li>
-    <li><span class="n">11.</span><span class="t">Roles, access control &amp; security</span></li>
+    <li><span class="n">10.</span><span class="t">Integrations (Temenos / Ado Pay / SMS / maps / OCR)</span></li>
+    <li><span class="n">11.</span><span class="t">Roles, access control, security &amp; encryption</span></li>
     <li><span class="n">12.</span><span class="t">Non-functional requirements</span></li>
     <li><span class="n">13.</span><span class="t">Deployment, environments &amp; ops</span></li>
     <li><span class="n">14.</span><span class="t">Configuration &amp; bank policy knobs</span></li>
@@ -174,8 +178,15 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <tr><th>Item</th><th>Detail</th></tr>
     <tr><td>Audience</td><td>DECSI IT, Credit Operations, Collateral/Engineering, Risk &amp; Compliance, Executive sponsors</td></tr>
     <tr><td>Purpose</td><td>Define what the system is, how it works, how it deploys, and how DECSI accepts it</td></tr>
-    <tr><td>Baseline</td><td>Running production-shaped codebase designed around DECSI Branch → District → HO practices</td></tr>
-    <tr><td>Related docs</td><td>Business proposal <em>DECSI_AI_Credit_Intelligence_Proposal.pdf</em>; live UI screenshots</td></tr>
+    <tr><td>Baseline</td><td>Running production-shaped codebase designed around DECSI Branch → Zonal Office → Head Office practices</td></tr>
+    <tr><td>Terminology</td><td>DECSI’s <strong>Zonal Office</strong> is held in the system as the operational <em>District</em> record (users, branches and committee scope hang off it). Screen labels for committee levels are configurable, so DECSI staff see “Zonal Office”. <strong>CBS</strong> in this document means DECSI’s <strong>Temenos</strong> core banking system.</td></tr>
+    <tr><td>Related docs</td><td>Business proposal <em>DECSI_AI_Credit_Intelligence_Proposal.pdf</em>; DECSI loan application proposal (SRS, Oct 2025); live UI screenshots</td></tr>
+  </table>
+  <h3>Change log</h3>
+  <table>
+    <tr><th>Version</th><th>Date</th><th>Change</th></tr>
+    <tr><td>1.1</td><td>19 Aug 2026</td><td>Post-approval, MFA, delegations, Risk Desk, Agentic Assist</td></tr>
+    <tr><td>1.2</td><td>14 Dec 2026</td><td>Loan processing fees through DECSI <strong>Ado Pay</strong> (replaces Chapa); <strong>group lending</strong> (solidarity and group-as-borrower); <strong>branch customer queue</strong> (tickets, appointments, SMS, pre-eligibility, reports); documents existing SMS notices, SLA alerts, name screening and fraud case engine; aligns wording with DECSI’s proposal (Zonal Office, Temenos, cloud hosting, mobile-friendly web); adds data protection &amp; encryption (§11.3) and hosting options (§13.1)</td></tr>
   </table>
 </section>
 
@@ -186,59 +197,65 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   </div>
   <h3>1.1 In scope</h3>
   <ul>
-    <li>Staff web application (branch / district / HO roles)</li>
+    <li>Mobile-friendly web application: staff (branch / zonal / head office roles) and customers (Digital Apply, branch queue) on phone, tablet or desktop browsers</li>
     <li>Loan request lifecycle and role queues</li>
     <li>Document checklist with OCR (English + Amharic) and authentication workflow</li>
     <li>Appraisal Sheets 1–7 with Excel-faithful completeness gates, scorecard, analysis assist</li>
     <li>Collateral catalog, field visit (online + offline PWA), coverage, lock/unlock, evidence pack</li>
-    <li>Configurable Branch → District → Head Office → Management committee voting</li>
-    <li>CBS customer number lookup / smart prefill (and optional transactions feed)</li>
+    <li>Configurable Branch → Zonal Office → Operation Head Office → Management Head Office committee voting</li>
+    <li>Temenos CBS customer number lookup / smart prefill (and optional transactions feed)</li>
     <li>Digital Apply customer portal (<code>applicant_portal</code>) and staff online intake queue</li>
+    <li>Branch customer queue (<code>branch_queue</code>): walk-in and online tickets, appointments, SMS updates, staff board, pre-eligibility check, daily export</li>
+    <li>Group lending (<code>group_lending</code>): solidarity groups (one loan per member, joint guarantee) and group-as-borrower loans, simplified group appraisal</li>
+    <li>Loan processing fee collection through DECSI's <strong>Ado Pay</strong> mobile app (payment request to phone, or staff-entered reference), with branch-manager waiver</li>
     <li>Agentic Assist copilot and Credit Intelligence dashboards (hard rails — no auto-approve/disburse)</li>
     <li>Post-approval closing pack, e-signatures, Finance disbursement queue, optional book ops</li>
     <li>Seqela Market reporter portal (<code>partners</code>) for area price bands</li>
     <li>MFA (TOTP), staff delegations, Risk Desk, on-prem Ed25519 license</li>
-    <li>Docker-based deployment on DECSI infrastructure (on-prem or private cloud)</li>
+    <li>Docker-based deployment in the cloud (as in DECSI’s proposal) or on DECSI premises — same build either way (§13.1)</li>
   </ul>
   <h3>1.2 Out of scope (unless separately contracted)</h3>
   <ul>
-    <li>Full Temenos/CBS rip-and-replace or account booking engine</li>
-    <li>Full retail mobile/internet banking replacement (Digital Apply is loan self-service only)</li>
+    <li>Full Temenos rip-and-replace or account booking engine</li>
+    <li>A native mobile app or full retail mobile/internet banking (Digital Apply and the queue are mobile web pages for loans only; payments use DECSI’s own Ado Pay app)</li>
     <li>General ledger / IFRS reporting suite</li>
     <li>Hardware (tablets, GPS devices) procurement</li>
   </ul>
-  <div class="callout"><strong>Design principle:</strong> The Hub is DECSI’s <em>credit factory</em>. Core banking remains the system of record for accounts and fund disbursement.</div>
+  <div class="callout"><strong>Design principle:</strong> The Hub is DECSI’s <em>credit factory</em>. Temenos core banking remains the system of record for accounts and fund disbursement.</div>
 </section>
 
 <section class="screen pagebreak">
   <h2>2. System Overview &amp; Lifecycle</h2>
   <p>End-to-end secured / cashflow credit processing for MSME and corporate facilities:</p>
   <div class="flow">
-    <span>1. Intake</span><span class="arr">→</span>
+    <span>0. Queue</span><span class="arr">→</span>
+    <span>1. Intake &amp; fee</span><span class="arr">→</span>
     <span>2. Documents</span><span class="arr">→</span>
     <span>3. Appraisal 1–7</span><span class="arr">→</span>
     <span>4. Collateral / GPS</span><span class="arr">→</span>
     <span>5. Lock &amp; QA</span><span class="arr">→</span>
     <span>6. Committee</span><span class="arr">→</span>
     <span>7. Disburse track</span><span class="arr">→</span>
-    <span>8. CBS handoff</span>
+    <span>8. Temenos handoff</span>
   </div>
   <table>
     <tr><th>Stage</th><th>Primary actors</th><th>System behaviour</th></tr>
-    <tr><td>Intake</td><td>Branch manager / officer</td><td>Create <code>LoanRequest</code>; product, amount, collateral type, customer #</td></tr>
+    <tr><td>Queue</td><td>Customer / branch staff</td><td>Ticket (walk-in, online or appointment); place in line and wait estimate by SMS; core-banking and loan-history pre-check flags fast-track customers; served ticket opens a pre-filled loan request</td></tr>
+    <tr><td>Intake</td><td>Branch manager / officer</td><td>Create <code>LoanRequest</code>; product, amount, collateral type, customer #; group loans start from the group record</td></tr>
+    <tr><td>Processing fee</td><td>Customer / officer / accountant</td><td>Ado Pay request to customer's phone or reference check; branch-manager waiver; unpaid fee blocks the move to collateral</td></tr>
     <tr><td>Documents</td><td>Officer / engineer</td><td>Required types; OCR; identity match; verify/reject</td></tr>
     <tr><td>Pre-committee queues</td><td>Ops / finance managers</td><td>Optional approval flags before appraisal assignment</td></tr>
     <tr><td>Appraisal</td><td>Loan officer</td><td>Guided Sheets 1–7; MSME or Corporate mode; policy gates</td></tr>
     <tr><td>Collateral</td><td>Officer and/or engineer</td><td>Building BOQ / land / movable; GPS photos; offline sync</td></tr>
     <tr><td>Committee</td><td>Voters by level</td><td>Pack, vote, return-to-officer; amount routing</td></tr>
-    <tr><td>Post-approval</td><td>Ops / finance / officer</td><td>Conditions → schedule → ready → disbursed (CBS booking external)</td></tr>
+    <tr><td>Post-approval</td><td>Ops / finance / officer</td><td>Conditions → schedule → ready → disbursed (booking in Temenos)</td></tr>
   </table>
 </section>
 
 <section class="screen pagebreak">
   <h2>3. Logical Architecture</h2>
   <div class="arch">┌─────────────────────────────────────────────────────────────┐
-│                     Staff browsers / tablets                │
+│         Staff &amp; customer browsers · phones · tablets        │
 │          Django templates · jQuery · Leaflet / Gebeta       │
 └───────────────────────────┬─────────────────────────────────┘
                             │ HTTPS (optional nginx TLS)
@@ -256,7 +273,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
                             │
          ┌──────────────────┼──────────────────┐
          ▼                  ▼                  ▼
-   PostgreSQL 16      DECSI CBS APIs      Maps / OCR
+   PostgreSQL 16      Temenos CBS API     Maps / OCR
    (system of         party + txns        Tesseract
     record for        (prefill only)      eng+amh
     credit files)</div>
@@ -267,6 +284,8 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
         <li><code>loans/</code> — credit factory core</li>
         <li><code>collateral/</code> — valuation &amp; field PWA</li>
         <li><code>applicant_portal/</code> — Digital Apply (customer self-service)</li>
+        <li><code>group_lending/</code> — groups, members, group applications &amp; appraisal</li>
+        <li><code>branch_queue/</code> — customer queue, appointments, staff board, reports</li>
         <li><code>partners/</code> — Seqela Market reporter portal</li>
         <li><code>templates/</code>, <code>static/</code> — UI &amp; PWA assets</li>
       </ul>
@@ -305,21 +324,43 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   <h2>5. Functional Modules (Detailed)</h2>
   <table>
     <tr><th>Module</th><th>Capabilities</th></tr>
-    <tr><td><strong>A. Intake &amp; master data</strong></td><td>Loan requests; categories/products; collateral types; geography (Region→Zone→City→District→Branch); user administration; CSV bulk import commands</td></tr>
+    <tr><td><strong>A. Intake &amp; master data</strong></td><td>Loan requests; categories/products; collateral types; geography (Region → Zone → City/Woreda for collateral prices; Zonal Office → Branch for operations); user administration; CSV bulk import commands</td></tr>
     <tr><td><strong>B. Documents</strong></td><td>Configurable required types (MSME/corporate aware); size/MIME checks; OCR eng+amh; identity match (name/phone/TIN); statuses Pending → Auto-passed / Needs review → Verified / Rejected; replace-aware upload</td></tr>
     <tr><td><strong>C. Appraisal</strong></td><td>7-step wizard; MSME vs Corporate mode; qualitative ≥75% gate; DSCR/stress/capacity; E&amp;S 21 items; scorecard /100; analysis assist; amortization schedule; finish gates</td></tr>
     <tr><td><strong>D. Collateral</strong></td><td>Building BOQ catalog × woreda unit prices; land; movable; GPS site mark; photo rules; EXIF vs live GPS; lock after submit; supervised unlock; engineering QA; coverage vs ask; evidence pack (Print/PDF/JSON/ZIP)</td></tr>
     <tr><td><strong>E. Approvals</strong></td><td>Ops/finance queues; amount-routed committee levels; vote Approve/Decline; return-to-officer; notifications; read-only committee pack</td></tr>
-    <tr><td><strong>F. Digital Apply</strong></td><td>Customer register/apply; document upload; Chapa fee or waived; Queue ID; notices; post-approval schedule view; staff online intake auto-assign</td></tr>
-    <tr><td><strong>G. Post-approval</strong></td><td>Conditions checklist → closing pack (restriction, POA, title, mortgage, notary) → e-signatures → schedule confirm → Finance disbursement queue → disbursed (CBS booking external); partial disburse</td></tr>
+    <tr><td><strong>F. Digital Apply</strong></td><td>Customer register/apply; document upload; processing fee through Ado Pay (request to phone or reference) or waived; Queue ID; SMS and in-portal notices; post-approval schedule view; staff online intake auto-assign</td></tr>
+    <tr><td><strong>G. Post-approval</strong></td><td>Conditions checklist → closing pack (restriction, POA, title, mortgage, notary) → e-signatures → schedule confirm → Finance disbursement queue → disbursed (booking in Temenos); partial disburse</td></tr>
     <tr><td><strong>H. Intelligence</strong></td><td>Agentic Assist (bootstrap draft, checklist coach; audited; cannot approve/disburse); Credit Intelligence KPIs, workspaces, scoped Q&amp;A</td></tr>
-    <tr><td><strong>I. Risk &amp; governance</strong></td><td>Risk Desk queues; optional committee-submit gate; MFA; staff delegations; on-prem license; security audit export</td></tr>
+    <tr><td><strong>I. Risk &amp; governance</strong></td><td>Risk Desk queues; optional committee-submit gate; sanctions/PEP name screening at intake; fraud case engine (duplicate document fingerprints, banking anomalies, Digital Apply and disbursement signals); SLA alerts for ageing appraisals and committee votes; MFA; staff delegations; on-prem license; security audit export</td></tr>
     <tr><td><strong>J. Seqela Market</strong></td><td>Dealer/co-op price observations → recomputed area price bands for collateral/credit inputs</td></tr>
     <tr><td><strong>K. Book ops</strong></td><td>Post-disbursement monitoring, collections, covenants, watchlist, arrears DPD, workout/reschedule, write-off</td></tr>
     <tr><td><strong>L. Reporting</strong></td><td>Management report generation; in-app help manuals (HTML/PDF)</td></tr>
+    <tr><td><strong>M. Branch queue</strong></td><td>Public join page and SMS link; ticket number per branch per day; place in line and estimated wait; appointment booking in time slots; staff board to call next, prioritize, check in, mark no-show, filter/sort by loan type and pre-check; open a pre-filled loan request; daily report and CSV export</td></tr>
+    <tr><td><strong>N. Group lending</strong></td><td>Groups with members and roles; solidarity model (loan per member + joint guarantee) or group-as-borrower; cohesion checklist and per-member capacity sheet; shared group documents copied to every member file; submits to the normal committee</td></tr>
+    <tr><td><strong>O. Processing fee</strong></td><td>Fee per loan category; Ado Pay payment request or reference verification; duplicate-reference and under-payment checks; signed webhook; branch-manager waiver with reason</td></tr>
   </table>
   <h3>5.1 Appraisal mode</h3>
   <p>Mode is driven by <code>LoanCategory.appraisal_mode</code> (<code>msme</code> / <code>corporate</code>) and stamped on <code>LoanAppraisal</code>. Corporate mode changes Sheet 1 KYC depth, Sheet 2 qualitative factor set (governance), and Sheet 3 financial statement emphasis while keeping the same 7-step wizard and committee factory.</p>
+  <h3>5.2 Group lending</h3>
+  <p><code>LoanCategory.lending_model</code> is <code>individual</code>, <code>solidarity</code> or <code>group</code>. A group needs at least 3 members (configurable, up to 30).</p>
+  <ul>
+    <li><strong>Solidarity:</strong> one loan request per participating member, each backed by the group guarantee; every member confirms the guarantee</li>
+    <li><strong>Group as borrower:</strong> one loan request for the group total, under the group leader's contact</li>
+    <li><strong>Simplified group sheet</strong> instead of Sheets 1–7 per member: 8-item cohesion checklist (pass at 75%), per-member income, expenses and installment (installment at most 50% of monthly surplus), savings, recommended amounts</li>
+    <li>Finishing the group sheet completes the appraisal on each loan; submission uses the standard committee levels</li>
+  </ul>
+  <h3>5.3 Branch customer queue</h3>
+  <table>
+    <tr><th>Item</th><th>Behaviour</th></tr>
+    <tr><td>Joining</td><td>Customer joins online (<code>/queue/</code>) during queue hours or books an appointment slot; staff add walk-ins. One open ticket per phone per branch per day</td></tr>
+    <tr><td>Order</td><td>Priority customers first (reason required), then arrival time. Appointments keep their booked time when checked in</td></tr>
+    <tr><td>Wait estimate</td><td>Place in line × average service time (last 14 days of the branch, default 15 min) ÷ active desks</td></tr>
+    <tr><td>SMS</td><td>On joining or booking, when one of the next two in line, and when called to a desk; status page with link and cancel</td></tr>
+    <tr><td>Pre-eligibility</td><td>Customer number checked against core banking; phone and customer number matched to earlier loans. Flags: fast-track (repaid / current loans), existing, new, advisory (arrears, watchlist, decline in last 6 months, file in progress). Advisory only; it never decides a loan</td></tr>
+    <tr><td>Outcome</td><td>Loan request started (linked to ticket), advice given, documents missing, not eligible, referred; no-show and cancel kept for reporting</td></tr>
+    <tr><td>Reports</td><td>Tickets, served, no-shows, average wait and service time, by loan type, channel, result and branch; CSV export per day or range</td></tr>
+  </table>
 </section>
 
 <section class="screen pagebreak">
@@ -333,6 +374,9 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
         <li>Qualitative factors, E&amp;S items, amortization lines</li>
         <li>Documents &amp; document types / policies</li>
         <li>Committee progress, votes, notifications</li>
+        <li><code>ProcessingFeePayment</code> — Ado Pay requests and references</li>
+        <li><code>LoanGroup</code>, <code>GroupMember</code>, <code>GroupLoanApplication</code>, <code>GroupApplicationMember</code></li>
+        <li><code>QueueTicket</code> — branch queue tickets and appointments</li>
       </ul>
     </div>
     <div class="box gold"><h4>Collateral &amp; org</h4>
@@ -340,7 +384,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
         <li>Building / Land / Other collateral + images</li>
         <li>MainWork → SubWork → SubSubWork + unit prices</li>
         <li><code>CollateralPolicyConfig</code>, audit log, unlock requests</li>
-        <li><code>CustomUser</code> + roles; District / Branch masters</li>
+        <li><code>CustomUser</code> + roles; Zonal Office (<code>District</code>) / Branch masters</li>
         <li><code>LoanCategory</code>, <code>CollateralType</code></li>
       </ul>
     </div>
@@ -399,9 +443,9 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   <h2>9. Committee &amp; Disbursement Track</h2>
   <h3>9.1 Committee engine</h3>
   <ul>
-    <li>Configurable levels: Branch → District → Head Office → Management</li>
+    <li>Configurable levels: Branch → Zonal Office → Operation Head Office → Management Head Office (DECSI’s four tiers); further levels can be added</li>
     <li>Amount used for routing: Sheet 6 recommended amount (fallback: requested)</li>
-    <li>Member rules: by role scoped to branch/district/org, or named users</li>
+    <li>Member rules: by role scoped to branch / zonal office / organisation, or named users</li>
     <li>Thresholds: min approvals / declines per level (configurable)</li>
     <li>Outcomes: Approve · Decline · Return to officer with notes</li>
     <li>Read-only appraisal pack for voters (Sheets 1–7 summary)</li>
@@ -414,27 +458,39 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <li>Schedule confirm → ready-to-disburse → Finance disbursement queue → disbursed flag</li>
     <li>Optional partial disbursement and own-contribution verification</li>
   </ul>
-  <p><strong>Fund release and account booking remain in CBS</strong> via operational handoff — the Hub does not replace the ledger.</p>
+  <p><strong>Fund release and account booking remain in Temenos</strong> via operational handoff — the Hub does not replace the ledger. Posting disbursements to accounts or mobile wallets through a Temenos API (DECSI proposal §9) is a later phase once DECSI provides the API.</p>
 </section>
 
 <section class="screen pagebreak">
   <h2>10. Integrations</h2>
-  <h3>10.1 DECSI CBS — customer party lookup</h3>
+  <h3>10.1 Temenos CBS — customer party lookup</h3>
   <table>
     <tr><th>Item</th><th>Specification</th></tr>
     <tr><td>Config</td><td><code>DECSI_BASE_URL</code>, timeout, mock/fallback flags</td></tr>
     <tr><td>Typical path</td><td><code>/getCusByCusNo/api/v1.0.0/party/custid/{cid}/custdets</code></td></tr>
-    <tr><td>Use</td><td>Prefill Sheet 1 empty fields; conflict list for Accept</td></tr>
+    <tr><td>Use</td><td>Prefill Sheet 1 empty fields; conflict list for Accept; branch queue pre-eligibility (customer found, rating)</td></tr>
     <tr><td>Service</td><td><code>loans/services/customer.py</code></td></tr>
   </table>
   <h3>10.2 Transactions (optional banking pillar)</h3>
   <p>Optional path via <code>DECSI_TRANSACTIONS_PATH</code> for banking behaviour signals in scoring/assist (<code>loans/services/banking_transactions.py</code>).</p>
+  <p class="small">Repayment history for queue pre-eligibility currently comes from loans held in the Hub. Reading arrears and repayment history straight from Temenos needs a Temenos loan-account API from DECSI.</p>
   <h3>10.3 OCR &amp; maps</h3>
   <ul>
     <li>OCR language: <code>DOCUMENT_OCR_LANG</code> (default <code>eng+amh</code>)</li>
     <li>Gebeta Maps API for geocode/tiles; Nominatim / Leaflet+OSM fallbacks</li>
   </ul>
-  <div class="callout"><strong>Interface ownership:</strong> DECSI IT provides CBS sandbox credentials, network allow-lists, and field mapping for customer attributes. Seqela implements adapters and conflict UX.</div>
+  <h3>10.4 Ado Pay (DECSI mobile payments)</h3>
+  <table>
+    <tr><th>Item</th><th>Specification</th></tr>
+    <tr><td>Use</td><td>Loan processing fees for Digital Apply and branch loans</td></tr>
+    <tr><td>Calls</td><td>Payment request to customer phone; payment status by transaction ref; transaction lookup by Ado Pay reference; signed webhook (HMAC-SHA256)</td></tr>
+    <tr><td>Config</td><td><code>ADOPAY_BASE_URL</code>, <code>ADOPAY_API_KEY</code>, <code>ADOPAY_MERCHANT_*</code>, <code>ADOPAY_*_PATH</code>, <code>ADOPAY_WEBHOOK_SECRET</code>, <code>ADOPAY_FORCE_MOCK</code></td></tr>
+    <tr><td>Status</td><td>Built against a mock until DECSI shares the Ado Pay API specification and sandbox; paths are configurable so the adapter can follow the real API</td></tr>
+    <tr><td>Service</td><td><code>loans/services/adopay.py</code>, <code>loans/processing_fee.py</code></td></tr>
+  </table>
+  <h3>10.5 SMS gateway</h3>
+  <p>Customer SMS (application status, fee payment, queue tickets) through <code>APPLICANT_SMS_URL</code> / <code>APPLICANT_SMS_API_KEY</code>. Without a gateway, messages are kept in an outbox for review.</p>
+  <div class="callout"><strong>Interface ownership:</strong> DECSI IT provides Temenos sandbox credentials, network allow-lists, and field mapping for customer attributes. Seqela implements adapters and conflict UX.</div>
 </section>
 
 <section class="screen pagebreak">
@@ -454,11 +510,11 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <tr><td>Branch credit</td><td>loan_officer, branch_manager, accountant</td></tr>
     <tr><td>Engineering</td><td>engineer, engineering_head</td></tr>
     <tr><td>Pre-committee</td><td>operation_manager, finance_manager</td></tr>
-    <tr><td>District / HO</td><td>district_manager, credit_committee</td></tr>
+    <tr><td>Zonal / HO</td><td>district_manager (zonal manager), credit_committee</td></tr>
     <tr><td>Executive</td><td>ceo, vp, board_member</td></tr>
     <tr><td>Control</td><td>risk_compliance, auditor</td></tr>
   </table>
-  <p>Users may be scoped to <code>branch</code> and/or <code>district</code>. Committee eligibility follows level rules.</p>
+  <p>Users may be scoped to a <code>branch</code> and/or zonal office (<code>district</code>). Committee eligibility follows level rules.</p>
   <h3>11.2 Security controls</h3>
   <ul>
     <li>Authenticated session access on all operational screens</li>
@@ -467,8 +523,25 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <li>Collateral lock + supervised unlock + field audit log</li>
     <li>Hard/soft policy gates before finish / committee</li>
     <li>Evidence pack / dossier export for audit reconstruction</li>
-    <li>Bank-controlled data residency (on-prem / private cloud Docker)</li>
+    <li>DECSI-controlled data location (cloud region or premises agreed with DECSI IT)</li>
   </ul>
+</section>
+
+<section class="screen pagebreak">
+  <h2>11.3 Data Protection &amp; Encryption</h2>
+  <p>DECSI’s proposal asks for role-based access, data encryption and logging to meet National Bank of Ethiopia standards. The platform provides:</p>
+  <table>
+    <tr><th>Area</th><th>Control</th><th>Owner</th></tr>
+    <tr><td>In transit</td><td>HTTPS with TLS 1.2 / 1.3 at the nginx proxy; HSTS, secure cookies and HTTP→HTTPS redirect switched on with a trusted certificate</td><td>Seqela config · DECSI IT certificate</td></tr>
+    <tr><td>Database at rest</td><td>PostgreSQL volume and backups on encrypted disks (cloud provider disk encryption or LUKS on premises); database port not exposed outside the host network</td><td>DECSI IT / hosting provider</td></tr>
+    <tr><td>Documents at rest</td><td>Uploaded files and photos on the same encrypted storage; served only to signed-in staff with access to the loan</td><td>DECSI IT · Seqela</td></tr>
+    <tr><td>Passwords</td><td>Salted one-way hashes (PBKDF2-SHA256); login lockout after repeated failures</td><td>Built in</td></tr>
+    <tr><td>MFA secrets</td><td>TOTP secrets encrypted in the application (Fernet, AES-128 + HMAC) before they reach the database</td><td>Built in</td></tr>
+    <tr><td>Secrets &amp; keys</td><td>Kept in environment configuration, never in code; rotated on staff change or suspected exposure</td><td>DECSI IT · Seqela</td></tr>
+    <tr><td>Payments &amp; webhooks</td><td>Ado Pay calls over HTTPS; webhook body signed (HMAC-SHA256) and payment re-checked with Ado Pay before marking paid</td><td>Built in</td></tr>
+    <tr><td>Logging</td><td>Security audit log (logins, MFA, lockouts) with export; who/when trail on documents, appraisal, collateral locks, votes and fees</td><td>Built in</td></tr>
+  </table>
+  <p class="small">Formal NBE compliance sign-off (including any data-location requirement) is completed with DECSI Risk &amp; Compliance during UAT; this section lists the technical controls that support it.</p>
 </section>
 
 <section class="screen pagebreak">
@@ -482,27 +555,35 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <tr><td>Backup</td><td>PostgreSQL backup/restore procedures owned with DECSI IT</td></tr>
     <tr><td>Auditability</td><td>Who/when for documents, appraisal finish, locks, unlocks, votes</td></tr>
     <tr><td>Localisation</td><td>UI English; OCR supports Amharic; bilingual labels extendable</td></tr>
+    <tr><td>Mobile</td><td>Customer pages (Digital Apply, queue ticket) and staff pages are responsive and work on phone browsers; field capture runs as an installable offline web app on tablets</td></tr>
     <tr><td>Browser</td><td>Current Chrome/Edge/Firefox; Chromium-based for best PWA field support</td></tr>
   </table>
 </section>
 
 <section class="screen pagebreak">
   <h2>13. Deployment, Environments &amp; Ops</h2>
-  <h3>13.1 Standard topology</h3>
+  <h3>13.1 Hosting options</h3>
+  <table>
+    <tr><th>Option</th><th>Description</th><th>Notes</th></tr>
+    <tr><td><strong>Cloud (proposal default)</strong></td><td>Docker build on a cloud VM in a DECSI-owned or Seqela-managed tenancy</td><td>Scales with branch rollout; region chosen to meet NBE data rules</td></tr>
+    <tr><td>DECSI premises</td><td>Same Docker build on DECSI data-centre servers</td><td>Closest to Temenos; DECSI IT runs hardware and backups</td></tr>
+  </table>
+  <p>Both options use the same images, configuration and runbook, so moving between them is a backup-and-restore. A secure link (VPN or private connection) to Temenos and Ado Pay is required in either case.</p>
+  <h3>13.2 Standard topology</h3>
   <table>
     <tr><th>Service</th><th>Image / role</th><th>Port</th></tr>
     <tr><td><code>web</code></td><td>App build from <code>Dockerfile</code> (Python 3.9 + Tesseract eng/amh + WeasyPrint libs)</td><td>8000</td></tr>
     <tr><td><code>db</code></td><td><code>postgres:16</code> with persistent volume</td><td>5432 (internal)</td></tr>
     <tr><td><code>nginx</code> (optional)</td><td>TLS terminator for tablet HTTPS (<code>docker-compose.https.yml</code>)</td><td>8443→443</td></tr>
   </table>
-  <h3>13.2 Environments (recommended)</h3>
+  <h3>13.3 Environments (recommended)</h3>
   <ul>
-    <li><strong>Dev / UAT</strong> — configuration &amp; training; mock or sandbox CBS</li>
-    <li><strong>Production</strong> — DECSI-controlled host; real CBS; backup &amp; monitoring</li>
+    <li><strong>Dev / UAT</strong> — configuration &amp; training; mock or sandbox Temenos and Ado Pay</li>
+    <li><strong>Production</strong> — agreed cloud or premises host; live Temenos and Ado Pay; encrypted backups &amp; monitoring</li>
   </ul>
-  <h3>13.3 Configuration (non-secret names)</h3>
-  <p><code>SECRET_KEY</code>, <code>DEBUG</code>, <code>SITE_URL</code>, <code>DB_*</code>, <code>DECSI_BASE_URL</code>, <code>DECSI_CUSTOMER_TIMEOUT</code>, <code>DECSI_CUSTOMER_*_MOCK</code>, <code>DECSI_TRANSACTIONS_PATH</code>, <code>DOCUMENT_OCR_LANG</code>, <code>GEBETA_MAPS_*</code>, <code>USE_HTTPS_PROXY</code>, <code>CSRF_TRUSTED_ORIGINS</code>, email settings.</p>
-  <h3>13.4 Operations</h3>
+  <h3>13.4 Configuration (non-secret names)</h3>
+  <p><code>SECRET_KEY</code>, <code>DEBUG</code>, <code>SITE_URL</code>, <code>DB_*</code>, <code>DECSI_BASE_URL</code>, <code>DECSI_CUSTOMER_TIMEOUT</code>, <code>DECSI_CUSTOMER_*_MOCK</code>, <code>DECSI_TRANSACTIONS_PATH</code>, <code>DOCUMENT_OCR_LANG</code>, <code>GEBETA_MAPS_*</code>, <code>USE_HTTPS_PROXY</code>, <code>CSRF_TRUSTED_ORIGINS</code>, email settings, <code>ADOPAY_*</code>, <code>APPLICANT_SMS_*</code>, <code>QUEUE_*</code> (hours, slot length and capacity, booking window, default service time), <code>GROUP_LENDING_MIN_MEMBERS</code> / <code>_MAX_MEMBERS</code>.</p>
+  <h3>13.5 Operations</h3>
   <ul>
     <li>Migrations via Django manage.py</li>
     <li>Bulk master import management commands (zones, branches, users, catalogs)</li>
@@ -516,7 +597,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   <div class="two">
     <div class="box green"><h4>Credit / analysis</h4>
       <ul>
-        <li>Loan categories &amp; appraisal mode</li>
+        <li>Loan categories, appraisal mode, lending model (individual / solidarity / group) and processing fee</li>
         <li>Document type requirements</li>
         <li>Qualitative pass threshold</li>
         <li>DSCR / stress hard blocks</li>
@@ -541,20 +622,21 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   <h2>15. Assumptions, Exclusions &amp; Interfaces</h2>
   <h3>15.1 Assumptions</h3>
   <ul>
-    <li>DECSI provides infrastructure (VM/hosts), TLS certificates if required, and CBS connectivity</li>
+    <li>DECSI provides or approves the hosting (cloud tenancy or premises), TLS certificates, and connectivity to Temenos and Ado Pay</li>
     <li>Cashflow MSME methodology remains aligned to DECSI practice and the sector Excel standard</li>
     <li>Officers and engineers receive role-based training before go-live of each wave</li>
   </ul>
   <h3>15.2 Interface responsibilities</h3>
   <table>
     <tr><th>Party</th><th>Responsibility</th></tr>
-    <tr><td>DECSI IT</td><td>Hosting, network, backups, CBS API access, AD/SSO roadmap (if later required)</td></tr>
+    <tr><td>DECSI IT</td><td>Hosting approval, network, encrypted storage and backups, Temenos API access, AD/SSO roadmap (if later required)</td></tr>
     <tr><td>DECSI Credit</td><td>Policy thresholds, products, committee design, UAT sign-off</td></tr>
+    <tr><td>DECSI Digital / Ado Pay</td><td>Ado Pay merchant API specification, sandbox and production credentials, webhook registration</td></tr>
     <tr><td>Seqela</td><td>Application delivery, configuration, training, defect fix, methodology updates</td></tr>
   </table>
   <h3>15.3 Explicit exclusions</h3>
   <ul>
-    <li>CBS disbursement posting API (handoff process only, unless separately specified)</li>
+    <li>Temenos disbursement posting to accounts or mobile wallets (handoff process only until DECSI provides the API)</li>
     <li>National ID / NBE bureau live feed (flags captured on file; live bureau connector optional future work)</li>
   </ul>
 </section>
@@ -564,7 +646,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   <h3>16.1 Functional acceptance (must pass)</h3>
   <ol>
     <li>Create loan → upload required docs → OCR/auth statuses visible</li>
-    <li>CBS customer # prefill populates empty Sheet 1 fields; conflicts Acceptable</li>
+    <li>Temenos customer # prefill populates empty Sheet 1 fields; conflicts Acceptable</li>
     <li>Complete MSME Sheets 1–7; qualitative &lt;75% and E&amp;S REJECT and DSCR&lt;1.0 block finish as configured</li>
     <li>Corporate mode switches labels/factors for a corporate category loan</li>
     <li>Field visit captures GPS + min photos; offline capture syncs when online</li>
@@ -575,18 +657,22 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <li>Closing pack gates block Finance disbursement until required legal steps cleared</li>
     <li>E-signature capture binds to agreement content hash</li>
     <li>Agentic Assist cannot invoke approve/disburse tools (verified in audit log)</li>
+    <li>Processing fee paid through Ado Pay (request or reference) or waived by the branch manager; an unpaid fee blocks the move to collateral; a reference cannot be used twice</li>
+    <li>Solidarity group creates one loan per member with group guarantee; group sheet below 75% cohesion or above 50% installment-to-surplus cannot finish</li>
+    <li>Customer joins the branch queue online, receives a ticket SMS and sees place in line; staff call, serve and close the ticket; appointment check-in works; CSV export lists the day's tickets</li>
     <li>MFA required for configured roles; delegation cover works without password sharing</li>
   </ol>
   <h3>16.2 Non-functional acceptance</h3>
   <ul>
     <li>UAT environment restored from backup successfully (drill)</li>
     <li>HTTPS field tablet can access camera/GPS (if HTTPS overlay used)</li>
+    <li>TLS 1.2+ only on the public address; database storage and backups confirmed encrypted; MFA secrets unreadable in a database dump</li>
     <li>Production deploy runbook executed with DECSI IT sign-off</li>
   </ul>
   <h3>16.3 Test types</h3>
-  <p>Unit tests (cashflow helpers, gates, modes) · Integration tests (CBS mock) · UAT scripts by role · Parallel-run sample files vs Excel baseline for credit sign-off.</p>
+  <p>Unit tests (cashflow helpers, gates, modes) · Integration tests (Temenos and Ado Pay mocks) · UAT scripts by role · Parallel-run sample files vs Excel baseline for credit sign-off.</p>
   <div class="callout">
-    <strong>Next step:</strong> Joint TS walkthrough with DECSI IT + Credit → confirm CBS field map → freeze UAT script → schedule environment build.<br><br>
+    <strong>Next step:</strong> Joint TS walkthrough with DECSI IT + Credit → confirm hosting option, Temenos field map and Ado Pay API → freeze UAT script → schedule environment build.<br><br>
     <strong>Seqela</strong> · info@seqela.com · +251 964 790 724 · seqela.com
   </div>
   <div class="footer">

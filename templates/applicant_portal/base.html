@@ -38,6 +38,7 @@
         </a>
         <nav class="ap-nav" id="ap-main-nav" aria-label="Main">
           <a href="{% url 'applicant_portal:help_index' %}">Help</a>
+          <a href="{% url 'branch_queue:join' %}">Branch queue</a>
           {% if request.session.applicant_portal_account_id %}
             <a href="{% url 'applicant_portal:home' %}">My applications</a>
             <a href="{% url 'applicant_portal:notices' %}">

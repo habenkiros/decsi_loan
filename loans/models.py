@@ -97,6 +97,34 @@ class LoanCategory(models.Model):
         default=MODE_MSME,
         help_text='Which appraisal wizard content to use for loans in this category.',
     )
+    processing_fee_etb = models.DecimalField(
+        max_digits=12,
+        decimal_places=2,
+        default=Decimal('0.00'),
+        help_text=(
+            'Processing fee (ETB) for branch loans of this type, paid through Ado Pay. '
+            '0 = no fee.'
+        ),
+    )
+
+    LENDING_INDIVIDUAL = 'individual'
+    LENDING_SOLIDARITY = 'solidarity'
+    LENDING_GROUP = 'group'
+    LENDING_MODEL_CHOICES = [
+        (LENDING_INDIVIDUAL, 'Individual loan'),
+        (LENDING_SOLIDARITY, 'Solidarity group (each member own loan, joint guarantee)'),
+        (LENDING_GROUP, 'Group loan (one loan to the group, members co-borrowers)'),
+    ]
+    lending_model = models.CharField(
+        max_length=20,
+        choices=LENDING_MODEL_CHOICES,
+        default=LENDING_INDIVIDUAL,
+        help_text='Group types are opened from Group loans and use the simplified group appraisal.',
+    )
+
+    @property
+    def is_group_lending(self) -> bool:
+        return self.lending_model in (self.LENDING_SOLIDARITY, self.LENDING_GROUP)
 
     def __str__(self):
         return self.name
@@ -534,6 +562,7 @@ class SecurityAuditLog(models.Model):
     EVT_AUDIT_EXPORTED = 'audit_exported'
     EVT_SESSION_TIMEOUT = 'session_timeout'
     EVT_LOAN_AUDIT_PACK = 'loan_audit_pack'
+    EVT_MFA_KEY_ROTATED = 'mfa_key_rotated'
     EVT_CHOICES = [
         (EVT_LOGIN_SUCCESS, 'Login success'),
         (EVT_LOGIN_FAILED, 'Login failed'),
@@ -553,6 +582,7 @@ class SecurityAuditLog(models.Model):
         (EVT_AUDIT_EXPORTED, 'Security audit exported'),
         (EVT_SESSION_TIMEOUT, 'Session idle timeout'),
         (EVT_LOAN_AUDIT_PACK, 'Loan audit pack exported'),
+        (EVT_MFA_KEY_ROTATED, 'MFA secrets moved to new key'),
     ]
 
     event_type = models.CharField(max_length=32, choices=EVT_CHOICES, db_index=True)
@@ -718,6 +748,36 @@ class LoanRequest(models.Model):
         db_index=True,
         help_text='Where the loan was originated: branch (default) or head-office Credit.',
     )
+    # Processing fee (paid through Ado Pay). '' = not decided yet; set on first save.
+    FEE_NOT_REQUIRED = 'not_required'
+    FEE_UNPAID = 'unpaid'
+    FEE_PENDING = 'pending'
+    FEE_PAID = 'paid'
+    FEE_WAIVED = 'waived'
+    FEE_STATUS_CHOICES = [
+        (FEE_NOT_REQUIRED, 'No fee'),
+        (FEE_UNPAID, 'Unpaid'),
+        (FEE_PENDING, 'Payment requested'),
+        (FEE_PAID, 'Paid'),
+        (FEE_WAIVED, 'Waived'),
+    ]
+    processing_fee_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=Decimal('0.00'),
+    )
+    processing_fee_status = models.CharField(
+        max_length=20, choices=FEE_STATUS_CHOICES, blank=True, default='', db_index=True,
+    )
+    processing_fee_reference = models.CharField(max_length=64, blank=True)
+    processing_fee_paid_at = models.DateTimeField(null=True, blank=True)
+    processing_fee_waived_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    processing_fee_waive_reason = models.CharField(max_length=255, blank=True)
+
     SOURCE_STAFF = 'staff'
     SOURCE_ONLINE = 'online'
     SOURCE_CHANNEL_CHOICES = [
@@ -1147,7 +1207,19 @@ class LoanRequest(models.Model):
             return 'Loan must be submitted and approved by the credit committee.'
         return 'Complete appraisal and submit to the credit committee.'
 
+    def processing_fee_satisfied(self) -> bool:
+        return self.processing_fee_status in (
+            '', self.FEE_NOT_REQUIRED, self.FEE_PAID, self.FEE_WAIVED,
+        )
+
     def save(self, *args, **kwargs):
+        if self._state.adding and not self.processing_fee_status:
+            fee = getattr(self.category, 'processing_fee_etb', None) if self.category_id else None
+            if fee and fee > 0:
+                self.processing_fee_amount = fee
+                self.processing_fee_status = self.FEE_UNPAID
+            else:
+                self.processing_fee_status = self.FEE_NOT_REQUIRED
         if self.origin_level == self.ORIGIN_HEAD_OFFICE and not self.operation_manager_approval:
             self.operation_manager_approval = True
         if self.managers_queue_approved():
@@ -3665,3 +3737,88 @@ class SanctionsScreeningResult(models.Model):
         flag = 'HIT' if self.hit else 'clear'
         return f'{self.loan_request.loan_request_id} sanctions={flag}'
 
+
+
+class ProcessingFeePayment(models.Model):
+    """One Ado Pay attempt to collect a loan processing fee.
+
+    Linked to a branch LoanRequest or a Digital Apply OnlineApplication (exactly one).
+    """
+
+    PROVIDER_ADOPAY = 'adopay'
+    PROVIDER_CHOICES = [(PROVIDER_ADOPAY, 'Ado Pay')]
+
+    METHOD_PUSH = 'push'
+    METHOD_REFERENCE = 'reference'
+    METHOD_CHOICES = [
+        (METHOD_PUSH, 'Payment request to phone'),
+        (METHOD_REFERENCE, 'Customer paid, reference entered'),
+    ]
+
+    STATUS_PENDING = 'pending'
+    STATUS_PAID = 'paid'
+    STATUS_FAILED = 'failed'
+    STATUS_CHOICES = [
+        (STATUS_PENDING, 'Pending'),
+        (STATUS_PAID, 'Paid'),
+        (STATUS_FAILED, 'Failed'),
+    ]
+
+    loan_request = models.ForeignKey(
+        LoanRequest,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='fee_payments',
+    )
+    online_application = models.ForeignKey(
+        'applicant_portal.OnlineApplication',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='fee_payments',
+    )
+    provider = models.CharField(max_length=20, choices=PROVIDER_CHOICES, default=PROVIDER_ADOPAY)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES)
+    amount = models.DecimalField(max_digits=12, decimal_places=2)
+    currency = models.CharField(max_length=3, default='ETB')
+    phone_number = models.CharField(max_length=20, blank=True)
+    tx_ref = models.CharField(max_length=64, unique=True)
+    provider_reference = models.CharField(max_length=64, blank=True, db_index=True)
+    status = models.CharField(
+        max_length=20, choices=STATUS_CHOICES, default=STATUS_PENDING, db_index=True,
+    )
+    message = models.CharField(max_length=255, blank=True)
+    raw_response = models.JSONField(default=dict, blank=True)
+    is_mock = models.BooleanField(default=False)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            # One Ado Pay transaction can only pay one fee.
+            models.UniqueConstraint(
+                fields=['provider', 'provider_reference'],
+                condition=models.Q(status='paid') & ~models.Q(provider_reference=''),
+                name='loans_fee_payment_unique_paid_reference',
+            ),
+            models.CheckConstraint(
+                check=(
+                    models.Q(loan_request__isnull=False, online_application__isnull=True)
+                    | models.Q(loan_request__isnull=True, online_application__isnull=False)
+                ),
+                name='loans_fee_payment_one_target',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.tx_ref} · {self.amount} {self.currency} · {self.status}'
