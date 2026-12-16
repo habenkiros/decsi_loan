@@ -2118,61 +2118,11 @@ def _group_es_formset(es_formset):
     return groups
 
 
-def _add_months(date, months):
-    """Add months to a date (stdlib only)."""
-    import calendar
-    month = date.month - 1 + months
-    year = date.year + month // 12
-    month = month % 12 + 1
-    day = min(date.day, calendar.monthrange(year, month)[1])
-    return date.replace(year=year, month=month, day=day)
-
-
 def _generate_amortization_schedule(appraisal, basic_info, loan_request):
-    """Generate amortization from final approved terms when available (else request + Sheet 1)."""
-    from decimal import Decimal
-    from django.utils import timezone
-    from loans.disbursement import final_annual_rate_pct, final_loan_amount, final_term_months
+    """Generate the repayment schedule from final terms and Sheet 1 repayment settings."""
+    from loans.repayment_schedule import generate_schedule
 
-    AppraisalAmortizationEntry.objects.filter(appraisal=appraisal).delete()
-    amount = final_loan_amount(loan_request, appraisal)
-    term_months = final_term_months(loan_request, appraisal, basic_info)
-    annual_rate = final_annual_rate_pct(loan_request, appraisal, basic_info) / Decimal('100')
-    if amount <= 0 or term_months <= 0:
-        return
-    n = term_months
-    r = annual_rate / 12 if annual_rate else Decimal('0')
-    balance = amount
-    start_date = timezone.now().date()
-    entries = []
-    for period in range(1, n + 1):
-        if r > 0:
-            interest = (balance * r).quantize(Decimal('0.01'))
-            remaining_periods = n - period + 1
-            principal = (balance / remaining_periods).quantize(Decimal('0.01'))
-            if period == n:
-                principal = balance
-            payment = principal + interest
-        else:
-            interest = Decimal('0')
-            principal = (amount / n).quantize(Decimal('0.01'))
-            if period == n:
-                principal = balance
-            payment = principal
-        balance = (balance - principal).quantize(Decimal('0.01'))
-        if balance < 0:
-            balance = Decimal('0')
-        pay_date = _add_months(start_date, period)
-        entries.append(AppraisalAmortizationEntry(
-            appraisal=appraisal,
-            period_number=period,
-            payment_date=pay_date,
-            payment_amount=payment,
-            principal=principal,
-            interest=interest,
-            balance_after=balance,
-        ))
-    AppraisalAmortizationEntry.objects.bulk_create(entries)
+    generate_schedule(appraisal, basic_info, loan_request)
 
 
 @login_required

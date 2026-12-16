@@ -29,7 +29,6 @@ from loans.models import (
     Department,
     ApprovalCommitteeLevel,
     ApprovalCommitteeMemberRule,
-    AppraisalAmortizationEntry,
     AppraisalCondition,
     AppraisalCreditHistoryEntry,
     AppraisalESChecklistItem,
@@ -892,49 +891,9 @@ class Command(BaseCommand):
         )
 
     def _seed_amortization(self, appraisal, basic_info, loan):
-        AppraisalAmortizationEntry.objects.filter(appraisal=appraisal).delete()
-        amount = loan.amount_requested or Decimal('0')
-        term_months = basic_info.term_months or 12
-        annual_rate = (basic_info.interest_rate or Decimal('0')) / Decimal('100')
-        if amount <= 0 or term_months <= 0:
-            return
-        n = term_months
-        r = annual_rate / 12 if annual_rate else Decimal('0')
-        balance = amount
-        start = timezone.now().date()
-        entries = []
-        for period in range(1, n + 1):
-            if r > 0:
-                interest = (balance * r).quantize(Decimal('0.01'))
-                remaining = n - period + 1
-                principal = (balance / remaining).quantize(Decimal('0.01'))
-                if period == n:
-                    principal = balance
-                payment = principal + interest
-            else:
-                interest = Decimal('0')
-                principal = (amount / n).quantize(Decimal('0.01'))
-                if period == n:
-                    principal = balance
-                payment = principal
-            balance = max((balance - principal).quantize(Decimal('0.01')), Decimal('0'))
-            # simple month add
-            month = start.month - 1 + period
-            year = start.year + month // 12
-            month = month % 12 + 1
-            day = min(start.day, 28)
-            from datetime import date
-            pay_date = date(year, month, day)
-            entries.append(AppraisalAmortizationEntry(
-                appraisal=appraisal,
-                period_number=period,
-                payment_date=pay_date,
-                payment_amount=payment,
-                principal=principal,
-                interest=interest,
-                balance_after=balance,
-            ))
-        AppraisalAmortizationEntry.objects.bulk_create(entries)
+        from loans.repayment_schedule import generate_schedule
+
+        generate_schedule(appraisal, basic_info, loan)
 
     def _seed_full_appraisal(self, loan, spec, index, now):
         """Populate Sheets 1–7 with realistic demo content."""
