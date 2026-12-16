@@ -7,10 +7,8 @@
 .sheet3-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.55rem 1.1rem; }
 .sheet3-grid .field { display: flex; flex-direction: column; gap: 0.2rem; }
 .sheet3-grid .field label, .sheet3-grid .field .label { font-weight: 600; font-size: 0.9rem; }
-.sheet3-readonly { background: #eef6ee; border: 1px solid #c8dcc8; border-radius: 6px; padding: 0.75rem 1rem; margin-top: 0.5rem; }
-.sheet3-readonly strong { color: #064420; }
-.sheet3-hint { font-size: 0.85rem; color: #555; margin: 0 0 0.5rem 0; }
-.sheet3-ref { background: #f0f4ff; border: 1px solid #c5d4f0; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
+.sheet3-hint { font-size: 0.85rem; color: var(--c-muted, #555); margin: 0 0 0.5rem 0; }
+.sheet3-ref { background: var(--c-info-bg, #f0f4ff); color: var(--c-text, inherit); border: 1px solid color-mix(in srgb, var(--c-info, #1d5fa8) 25%, transparent); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
 </style>
 
 <form method="post">
@@ -56,17 +54,17 @@
       </div>
     </div>
 
-    <details class="lw-fold">
+    <details class="lw-fold" open>
       <summary>Computed cashflow &amp; annual capacity <span class="lw-fold-hint">after save</span></summary>
       <div class="lw-fold-body">
-      <div class="sheet3-readonly">
-        <div><strong>Net monthly cashflow:</strong> {% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Monthly DSCR:</strong> {% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Annual net:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Suggested installment per repayment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Max loan capacity:</strong> {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:"2g" }}{% else %}—{% endif %}</div>
+      <div class="kpi-figures" aria-label="Computed cashflow results">
+        <div class="kpi-figure{% if appraisal.net_monthly_cashflow is not None and appraisal.net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Net monthly cashflow</span><span class="kpi-figure-value">{% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
+        <div class="kpi-figure{% if appraisal.dscr is not None and appraisal.dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">Monthly DSCR</span><span class="kpi-figure-value">{% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Below 1.00 cannot cover the installment</span></div>
+        <div class="kpi-figure{% if appraisal.cf_annual_net_cashflow is not None and appraisal.cf_annual_net_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Annual net cashflow</span><span class="kpi-figure-value">{% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">Annual debt service</span><span class="kpi-figure-value">{% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
+        <div class="kpi-figure{% if appraisal.dscr_annual is not None and appraisal.dscr_annual < 1 %} bad{% endif %}"><span class="kpi-figure-label">Annual DSCR</span><span class="kpi-figure-value">{% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">Suggested installment</span><span class="kpi-figure-value">{% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Per repayment, ETB</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">Max loan capacity</span><span class="kpi-figure-value">{% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
       </div>
       </div>
     </details>
@@ -79,9 +77,9 @@
         <div class="field">{{ form.stress_sales_drop_pct.label_tag }}{{ form.stress_sales_drop_pct }}</div>
         <div class="field">{{ form.stress_cost_increase_pct.label_tag }}{{ form.stress_cost_increase_pct }}</div>
       </div>
-      <div class="sheet3-readonly">
-        <div><strong>Stressed net monthly cashflow:</strong> {% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Stressed DSCR:</strong> {% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:"2g" }}{% else %}—{% endif %}</div>
+      <div class="kpi-figures" aria-label="Stress test results">
+        <div class="kpi-figure{% if appraisal.stressed_net_monthly_cashflow is not None and appraisal.stressed_net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Stressed net monthly cashflow</span><span class="kpi-figure-value">{% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
+        <div class="kpi-figure{% if appraisal.stressed_dscr is not None and appraisal.stressed_dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">Stressed DSCR</span><span class="kpi-figure-value">{% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
       </div>
       </div>
     </details>
@@ -109,10 +107,10 @@
         <div class="field">{{ form.bs_total_liabilities.label_tag }}{{ form.bs_total_liabilities }}</div>
         <div class="field">{{ form.bs_equity.label_tag }}{{ form.bs_equity }}</div>
       </div>
-      <div class="sheet3-readonly">
-        <div><strong>Current ratio:</strong> {% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Acid test:</strong> {% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</div>
-        <div><strong>Debt / equity:</strong> {% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</div>
+      <div class="kpi-figures" aria-label="Key ratios">
+        <div class="kpi-figure"><span class="kpi-figure-label">Current ratio</span><span class="kpi-figure-value">{% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">Acid test</span><span class="kpi-figure-value">{% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">Debt / equity</span><span class="kpi-figure-value">{% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
       </div>
       </div>
     </details>

@@ -102,7 +102,7 @@
         {{ form.auth_notes }}
       </div>
 
-      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color:#123a5c;">Upload rules (optional)</h3>
+      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color: var(--c-ink, #123a5c);">Upload rules (optional)</h3>
       <div class="da-grid-2">
         <div class="da-field">
           <label for="{{ form.allowed_extensions.id_for_label }}">{{ form.allowed_extensions.label }}</label>
@@ -114,7 +114,7 @@
         </div>
       </div>
 
-      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color:#123a5c;">Appraisal auto-fill &amp; content validation</h3>
+      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color: var(--c-ink, #123a5c);">Appraisal auto-fill &amp; content validation</h3>
       <div class="da-field">
         <label for="{{ form.content_extraction_mappings.id_for_label }}">{{ form.content_extraction_mappings.label }}</label>
         {{ form.content_extraction_mappings }}
@@ -136,7 +136,7 @@
         </div>
       </div>
 
-      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color:#123a5c;">Authentication checks</h3>
+      <h3 style="margin:1.15rem 0 0.55rem;font-size:0.95rem;color: var(--c-ink, #123a5c);">Authentication checks</h3>
       <div class="da-checks">
         <div class="da-check">
           {{ form.require_officer_verification }}

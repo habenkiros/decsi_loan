@@ -46,7 +46,7 @@
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
   }
   .da-stat .value {
     display: block;
@@ -65,7 +65,7 @@
     font-weight: 700;
   }
   .da-pill-on { background: #eef8f2; color: #0a6b2e; border: 1px solid #b7d9c8; }
-  .da-pill-off { background: #f0f2f4; color: #4f6558; border: 1px solid #d5dde5; }
+  .da-pill-off { background: #f0f2f4; color: var(--c-muted, #4f6558); border: 1px solid #d5dde5; }
   .da-pill-warn { background: #fdf6e8; color: #8a6418; border: 1px solid #ebd29a; }
   .da-panel {
     background: #fff;
@@ -126,12 +126,12 @@
     font-weight: 600;
     font-size: 0.9rem;
     margin-bottom: 0.3rem;
-    color: #0e2418;
+    color: var(--c-ink, #0e2418);
   }
   .da-field .help {
     display: block;
     margin-top: 0.25rem;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
     font-size: 0.85rem;
     line-height: 1.4;
   }
@@ -204,7 +204,7 @@
     background: #f3f8f5;
     border: 1px dashed #c9dbd1;
     border-radius: 10px;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
     font-size: 0.9rem;
     line-height: 1.45;
   }
@@ -233,7 +233,7 @@
     font-size: 0.72rem;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
     padding: 0.55rem 0.5rem;
     border-bottom: 1px solid #c9dbd1;
     background: transparent;
@@ -266,17 +266,17 @@
     gap: 0.45rem 1rem;
     grid-template-columns: 1fr;
     font-size: 0.9rem;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
   }
   @media (min-width: 640px) {
     .da-level-meta { grid-template-columns: 1fr 1fr; }
   }
-  .da-level-meta strong { color: #0e2418; }
-  .da-rules { margin: 0.35rem 0 0; padding-left: 1.1rem; color: #0e2418; }
+  .da-level-meta strong { color: var(--c-ink, #0e2418); }
+  .da-rules { margin: 0.35rem 0 0; padding-left: 1.1rem; color: var(--c-ink, #0e2418); }
   .da-pagination {
     margin-top: 0.75rem;
     font-size: 0.9rem;
-    color: #4f6558;
+    color: var(--c-muted, #4f6558);
   }
   .da-pagination a { color: #0a6b2e; font-weight: 600; margin-right: 0.5rem; }
 </style>

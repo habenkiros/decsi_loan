@@ -1,0 +1,8 @@
+{# Legal paper state from loans.collateral_legal._doc_state. Params: state #}
+{% if state == 'verified' %}<span class="status-badge ok">Verified</span>
+{% elif state == 'pending' %}<span class="status-badge warn">Uploaded, awaiting verification</span>
+{% elif state == 'rejected' %}<span class="status-badge bad">Rejected, re-upload</span>
+{% elif state == 'missing' %}<span class="status-badge bad">Not uploaded</span>
+{% elif state == 'waived' %}<span class="status-badge neutral">Not required</span>
+{% elif state == 'not_used' %}<span class="status-badge neutral">Not used</span>
+{% else %}<span class="status-badge neutral">{{ state|default:"—" }}</span>{% endif %}

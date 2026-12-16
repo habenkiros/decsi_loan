@@ -2,14 +2,10 @@
 {% load static %}
 {% block title %}Portfolio reporting dashboard{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 {% endblock %}
 {% block content %}
 <div class="dash dash-report">
-  <p class="help" style="margin:0 0 0.75rem;">
-    <a href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
-  </p>
-
   <section class="dash-hero">
     <div>
       <h1>Portfolio reporting dashboard</h1>
@@ -21,7 +17,8 @@
     <div class="dash-hero-meta">
       {% url 'generate_report' as gen_url %}
       {% with export_href=gen_url|add:'?'|add:querystring %}
-      {% include "includes/list_action.html" with href=export_href icon="download" label="Export Excel" tone="green" only %}
+      <a class="dash-hero-btn" href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
+      <a class="dash-hero-btn dash-hero-btn-primary" href="{{ export_href }}">{% include "includes/action_icon.html" with icon="download" only %}<span>Export Excel</span></a>
       {% endwith %}
     </div>
   </section>
@@ -404,8 +401,9 @@
 <script>
 window.REPORT_CHARTS = {{ charts_json|safe }};
 </script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="{% static 'js/report_dashboard.js' %}"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}?v=4.4.6"></script>
+<script src="{% static 'js/chart_setup.js' %}?v=1"></script>
+<script src="{% static 'js/report_dashboard.js' %}?v=2"></script>
 <script>
 (function () {
   var district = document.getElementById('district_id');

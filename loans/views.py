@@ -223,7 +223,7 @@ def edit_user(request, user_id):
             return redirect('manage_users')
     else:
         form = CustomUserChangeForm(instance=user)
-    return render(request, 'loans/edit_user.html', {'form': form, 'user': user})
+    return render(request, 'loans/edit_user.html', {'form': form, 'edited_user': user})
 
 def _queue_ticket_for(request):
     """Branch queue ticket this loan request is being started from (?queue_ticket= / hidden field)."""

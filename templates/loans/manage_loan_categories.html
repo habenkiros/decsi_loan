@@ -4,8 +4,12 @@
 {% block title %}Manage Loan Categories{% endblock %}
 
 {% block content %}
-<h1>Manage Loan Categories</h1>
-<form method="post">
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Loan categories</h1>
+  </div>
+</header>
+<form method="post" class="admin-add-form">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Add Loan Category</button>

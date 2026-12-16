@@ -3,26 +3,35 @@
 {% block title %}Edit User{% endblock %}
 
 {% block content %}
-<h1>Edit User</h1>
-<form method="post" action="{% url 'edit_user' user.id %}">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save Changes</button>
-</form>
-
-{% if user.lockout_until %}
-<p style="margin-top:1rem;color:#721c24;">
-  Account locked until {{ user.lockout_until }}.
-</p>
-<form method="post" action="{% url 'unlock_user' user.id %}" style="margin-top:0.5rem;">
+<header class="page-header">
+  <div class="page-header-main">
+    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'manage_users' %}">Users</a></li><li aria-current="page">Edit user</li></ol></nav>
+    <h1>Edit user</h1>
+    <p class="page-header-sub">{{ edited_user.get_full_name|default:edited_user.username }} · {{ edited_user.username }}</p>
+  </div>
+</header>
+<form method="post" action="{% url 'edit_user' edited_user.id %}" class="form-card">
   {% csrf_token %}
-  <button type="submit">Unlock account</button>
+  {% include "includes/form_fields.html" with form=form only %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save changes</button>
+    <a class="btn btn-secondary" href="{% url 'manage_users' %}">Cancel</a>
+  </div>
 </form>
-{% endif %}
 
-<p style="margin-top:1rem;font-size:0.9rem;color:#555;">
-  MFA: {% if user.mfa_enabled %}<strong>enabled</strong>{% else %}not enrolled{% endif %}
-</p>
+<section class="form-card form-card-aside" aria-labelledby="acct-status">
+  <h2 id="acct-status">Account security</h2>
+  <dl class="detail-list">
+    <div><dt>Two-step sign-in (MFA)</dt><dd>{% if edited_user.mfa_enabled %}<span class="status-badge ok">Enabled</span>{% else %}<span class="status-badge warn">Not enrolled</span>{% endif %}</dd></div>
+    <div><dt>Sign-in lock</dt><dd>{% if edited_user.lockout_until %}<span class="status-badge bad">Locked until {{ edited_user.lockout_until|date:"d M Y H:i" }}</span>{% else %}Not locked{% endif %}</dd></div>
+  </dl>
+  {% if edited_user.lockout_until %}
+  <form method="post" action="{% url 'unlock_user' edited_user.id %}" class="form-inline-plain">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-secondary">Unlock account</button>
+  </form>
+  {% endif %}
+</section>
 {% endblock %}
 
 {% block extra_scripts %}

@@ -83,7 +83,7 @@
   display: block;
   font-size: 1.25rem;
   font-weight: 800;
-  color: #0e2418;
+  color: var(--c-ink, #0e2418);
   line-height: 1.2;
 }
 .lw-milestone-amt small {
@@ -139,7 +139,7 @@
   padding: 0.55rem 0.9rem;
   margin: 0 0 0.85rem;
   font-size: 0.9rem;
-  color: #0e2418;
+  color: var(--c-ink, #0e2418);
 }
 .lw-delegation-banner a { font-weight: 700; color: #064420; }
 .lw-delegation-pending {
@@ -451,7 +451,7 @@ td .list-actions {
   font: inherit;
   font-size: 0.86rem;
   font-weight: 650;
-  color: #3d5346;
+  color: var(--c-text, #3d5346);
   text-decoration: none;
   cursor: pointer;
   display: inline-flex;

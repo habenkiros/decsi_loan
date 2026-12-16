@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Manage Cities (Woredas){% endblock %}
 {% block content %}
-<h1>Manage Cities / Woredas</h1>
-<form method="post">
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Cities and woredas</h1>
+    <p class="page-header-sub">Cities and woredas sit under a zone.</p>
+  </div>
+</header>
+<form method="post" class="admin-add-form">
     {% csrf_token %}
     <p><strong>Add city:</strong> Select Region → Zone, then enter city name.</p>
     <table>

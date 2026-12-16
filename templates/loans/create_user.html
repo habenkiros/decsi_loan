@@ -3,11 +3,19 @@
 {% block title %}Create User{% endblock %}
 
 {% block content %}
-<h1>Create User</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Create User</button>
+<header class="page-header">
+  <div class="page-header-main">
+    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'manage_users' %}">Users</a></li><li aria-current="page">Create user</li></ol></nav>
+    <h1>Create user</h1>
+  </div>
+</header>
+<form method="post" class="form-card">
+  {% csrf_token %}
+  {% include "includes/form_fields.html" with form=form only %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Create user</button>
+    <a class="btn btn-secondary" href="{% url 'manage_users' %}">Cancel</a>
+  </div>
 </form>
 {% endblock %}
 

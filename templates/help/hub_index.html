@@ -1,18 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Help · User manuals{% endblock %}
 {% block content %}
-<div class="loan-page" style="max-width:52rem;margin:0 auto;padding:1.25rem 1rem 2rem;">
-  <h1 style="margin:0 0 0.35rem;">Help · User manuals</h1>
-  <p style="color:#4a5c54;margin:0 0 1.25rem;">
-    Guides for configuring and operating AI-powered Credit Intelligence.
-    Open a chapter below, or open the printable pack.
-  </p>
-  <p style="margin:0 0 1.5rem;display:flex;flex-wrap:wrap;gap:0.65rem;">
-    {% if pdf_ready %}
-    <a class="btn" href="{% url 'help_manual_pdf' %}">Download PDF</a>
-    {% endif %}
-    <a class="btn" href="{% url 'help_manual_html' %}">Open printable HTML</a>
-  </p>
+<div class="loan-page" style="max-width:56rem;">
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>Help and user manuals</h1>
+      <p class="page-header-sub">Guides for configuring and operating AI-powered Credit Intelligence. Open a chapter below, or the printable pack.</p>
+    </div>
+    <div class="page-header-actions">
+      {% if pdf_ready %}<a class="btn btn-primary" href="{% url 'help_manual_pdf' %}">Download PDF</a>{% endif %}
+      <a class="btn btn-secondary" href="{% url 'help_manual_html' %}">Printable HTML</a>
+    </div>
+  </header>
   <ul style="list-style:none;padding:0;margin:0;">
     {% for filename, label, label_am, slug in chapters %}
     <li style="border:1px solid #c9dbd1;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.55rem;background:#fff;">

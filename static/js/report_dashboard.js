@@ -49,8 +49,29 @@
     instances = [];
   }
 
+  // Each chart gets its own copy of the options: Chart.js writes into the
+  // options it is given (scale types, resolved defaults), so sharing one
+  // object let a vertical chart turn a later horizontal chart's axes around.
+  function clone(value) {
+    if (Array.isArray(value)) return value.map(clone);
+    if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
+      var copy = {};
+      Object.keys(value).forEach(function (key) { copy[key] = clone(value[key]); });
+      return copy;
+    }
+    return value;
+  }
+
   function make(el, config) {
     if (!el || typeof Chart === 'undefined') return;
+    config.options = clone(config.options || {});
+    if (config.options.indexAxis === 'y' && config.options.scales) {
+      // Horizontal bars: categories on y, values on x.
+      var sx = config.options.scales.x || {};
+      var sy = config.options.scales.y || {};
+      config.options.scales.x = Object.assign({}, sy, { type: 'linear', beginAtZero: true, grid: sy.grid || sx.grid });
+      config.options.scales.y = Object.assign({}, sx, { type: 'category', grid: { display: false } });
+    }
     instances.push(new Chart(el, config));
   }
 

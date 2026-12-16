@@ -35,7 +35,7 @@
   <a href="{% url 'security_audit_export' %}?{{ export_query }}&amp;format=xlsx">Export Excel</a>
 </form>
 
-<p style="font-size:0.9rem;color:#555;">
+<p style="font-size:0.9rem;color:var(--c-muted, #555);">
   {{ result_count }} matching event(s)
   {% if page_obj %}· page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}{% endif %}.
 </p>

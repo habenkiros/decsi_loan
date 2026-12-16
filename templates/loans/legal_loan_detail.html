@@ -28,17 +28,17 @@
   <h3>Collateral legal papers</h3>
   {% if paper_blockers %}
   <ul>
-    {% for b in paper_blockers %}<li style="color:#9a3412;">{{ b }}</li>{% endfor %}
+    {% for b in paper_blockers %}<li class="text-danger">{{ b }}</li>{% endfor %}
   </ul>
   {% else %}
-  <p class="help" style="color:#0a6b2e;">Required legal papers are verified (or not required for this loan).</p>
+  <p class="help text-success">Required legal papers are verified (or not required for this loan).</p>
   {% endif %}
   <table class="table">
-    <tr><th>Restriction</th><td>{{ legal.restriction_state }}</td></tr>
-    <tr><th>Power of attorney</th><td>{{ legal.poa_state }}</td></tr>
-    <tr><th>Title search</th><td>{{ legal.title_state }}</td></tr>
-    <tr><th>Mortgage registration</th><td>{{ legal.mortgage_state }}</td></tr>
-    <tr><th>Notary / stamp</th><td>{{ legal.notary_state }}</td></tr>
+    <tr><th>Restriction</th><td>{% include "includes/legal_state_badge.html" with state=legal.restriction_state only %}</td></tr>
+    <tr><th>Power of attorney</th><td>{% include "includes/legal_state_badge.html" with state=legal.poa_state only %}</td></tr>
+    <tr><th>Title search</th><td>{% include "includes/legal_state_badge.html" with state=legal.title_state only %}</td></tr>
+    <tr><th>Mortgage registration</th><td>{% include "includes/legal_state_badge.html" with state=legal.mortgage_state only %}</td></tr>
+    <tr><th>Notary / stamp</th><td>{% include "includes/legal_state_badge.html" with state=legal.notary_state only %}</td></tr>
   </table>
   <p><a class="btn btn-blue" href="{% url 'post_approval_detail' loan_request.id %}">Verify / upload papers on closing pack</a></p>
 </div>

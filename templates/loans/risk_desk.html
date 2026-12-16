@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Risk desk{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 {% endblock %}
 {% block content %}
 <div class="dash">
@@ -23,10 +23,9 @@
     </div>
   </section>
 
-  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;">
+  <nav class="view-tabs" aria-label="Risk queues">
     {% for key, label in queue_choices %}
-    <a href="?queue={{ key }}"
-       style="text-decoration:none;border:1px solid {% if queue == key %}#1a5c3a{% else %}#c9dbd1{% endif %};background:{% if queue == key %}#e8f5ee{% else %}#fff{% endif %};padding:0.4rem 0.7rem;border-radius:4px;font-size:0.9rem;color:#1a2e24;">
+    <a href="?queue={{ key }}"{% if queue == key %} aria-current="page"{% endif %}>
       {{ label }} · <strong>
         {% if key == 'alerts' %}{{ counts.alerts }}
         {% elif key == 'weak_score' %}{{ counts.weak_score }}
@@ -38,7 +37,7 @@
       </strong>
     </a>
     {% endfor %}
-  </div>
+  </nav>
 
   {% if queue == 'alerts' %}
   <section class="lw-panel">

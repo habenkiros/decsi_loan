@@ -708,3 +708,374 @@ body.hub-shell .view-tabs a[aria-current="page"] {
   color: var(--c-primary) !important;
   text-decoration: underline;
 }
+
+/* ── Fixes from the page audit ─────────────────────────────────────────── */
+
+/* Top-bar icons: the older stylesheet hid them on desktop (it showed text). */
+body.hub-shell .hub-user .hub-top-ico,
+body.hub-shell .hub-user .hub-notify-ico {
+  display: block !important;
+  width: 20px !important;
+  height: 20px !important;
+  fill: currentColor;
+}
+/* The logout button sits in a form; keep the site-wide form style off it. */
+body.hub-shell .hub-top form.hub-logout-form {
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  width: auto !important;
+}
+
+/* Page titles read from the left, like the rest of the page (the old
+   stylesheet centred every h1). Zero-specificity so page styles still win. */
+:where(body.hub-shell > .container) h1 {
+  text-align: left;
+}
+:where(body.hub-shell > .container) > h1:first-child,
+:where(body.hub-shell > .container) > h2:first-child {
+  font-size: 1.5rem;
+  color: var(--c-ink);
+}
+
+/* "Add …" forms on the admin pages: a compact card above the list */
+body.hub-shell form.admin-add-form {
+  max-width: 640px;
+  margin: 0 0 24px !important;
+  padding: 20px 24px !important;
+  background: var(--c-surface) !important;
+  border: 1px solid var(--c-border) !important;
+  border-radius: var(--radius-lg, 12px) !important;
+  box-shadow: var(--shadow-sm) !important;
+}
+body.hub-shell form.admin-add-form p {
+  margin: 0 0 14px;
+}
+body.hub-shell form.admin-add-form label {
+  display: block;
+  margin: 0 0 6px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--c-text);
+}
+body.hub-shell form.admin-add-form table {
+  width: auto;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+body.hub-shell form.admin-add-form table th,
+body.hub-shell form.admin-add-form table td {
+  padding: 6px 12px 6px 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+/* Empty-value dashes in tables: readable, still quiet */
+.lw-amt-pending,
+td .text-muted {
+  color: var(--c-muted) !important;
+}
+
+/* View tabs may carry a count: "Awaiting · 3" */
+body.hub-shell .view-tabs a strong {
+  margin-left: 2px;
+  color: inherit;
+}
+
+/* ── Dark theme: components that had light-only colours ────────────────── */
+html[data-theme="dark"] .lw-strip {
+  background: var(--c-surface) !important;
+  border-color: var(--c-border) !important;
+}
+html[data-theme="dark"] .lw-strip .lw-meta,
+html[data-theme="dark"] .lw-strip .lw-meta small {
+  color: var(--c-muted);
+}
+html[data-theme="dark"] .lw-inline-alert.ok {
+  background: color-mix(in srgb, var(--c-success) 14%, transparent);
+  border-color: color-mix(in srgb, var(--c-success) 40%, transparent);
+}
+html[data-theme="dark"] .lw-inline-alert.risk {
+  background: color-mix(in srgb, var(--c-warning) 14%, transparent);
+  border-color: color-mix(in srgb, var(--c-warning) 40%, transparent);
+}
+html[data-theme="dark"] .lw-inline-alert.bad {
+  background: color-mix(in srgb, var(--c-danger) 14%, transparent);
+  border-color: color-mix(in srgb, var(--c-danger) 40%, transparent);
+}
+html[data-theme="dark"] .ci-insight,
+html[data-theme="dark"] .da-level-card {
+  background: var(--c-surface) !important;
+  border-color: var(--c-border) !important;
+  color: var(--c-text);
+}
+html[data-theme="dark"] body.hub-shell .container input.form-control,
+html[data-theme="dark"] body.hub-shell .container select.form-control,
+html[data-theme="dark"] body.hub-shell .container textarea.form-control {
+  background: var(--c-surface-2);
+  border-color: var(--c-border-strong);
+  color: var(--c-ink);
+}
+/* Old pastel status chips: tinted, not light, in the dark theme */
+html[data-theme="dark"] .committee-badge,
+html[data-theme="dark"] .da-badge,
+html[data-theme="dark"] .notif-chip {
+  background: var(--c-surface-2) !important;
+  color: var(--c-text) !important;
+}
+html[data-theme="dark"] .committee-pending,
+html[data-theme="dark"] .da-await {
+  background: color-mix(in srgb, var(--c-warning) 20%, transparent) !important;
+  color: #f3cf7a !important;
+}
+html[data-theme="dark"] .committee-ok,
+html[data-theme="dark"] .da-ready {
+  background: color-mix(in srgb, var(--c-success) 20%, transparent) !important;
+  color: #8fd8a8 !important;
+}
+html[data-theme="dark"] .committee-bad {
+  background: color-mix(in srgb, var(--c-danger) 20%, transparent) !important;
+  color: #f1a1a1 !important;
+}
+
+/* Dark theme: text that used fixed dark greys */
+html[data-theme="dark"] .lw-identity-sub,
+html[data-theme="dark"] .lw-identity-sub strong {
+  color: var(--c-text);
+}
+html[data-theme="dark"] .lw-identity-sub strong {
+  color: var(--c-ink);
+}
+html[data-theme="dark"] .lw-milestone-amt,
+html[data-theme="dark"] .lw-milestone-amt small {
+  color: var(--c-ink) !important;
+}
+html[data-theme="dark"] .lw-milestone-kicker {
+  color: var(--c-muted) !important;
+}
+html[data-theme="dark"] .lw-milestone-request .lw-milestone-kicker {
+  color: #f3cf7a !important;
+}
+html[data-theme="dark"] .lw-milestone-approved .lw-milestone-kicker {
+  color: #8fd8a8 !important;
+}
+html[data-theme="dark"] .lw-wrap strong {
+  color: var(--c-ink);
+}
+
+/* Long menus (admin Settings, Area): the sidebar scrolls instead of squeezing.
+   The older stylesheet forced overflow: visible on the nav, and flex items
+   could shrink, so an open group slid under the items after it. */
+body.hub-shell > nav.hub-main-nav {
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+body.hub-shell > nav.hub-main-nav > * {
+  flex-shrink: 0 !important;
+}
+@media (min-width: 901px) {
+  body.hub-shell > nav .hub-sidebar-toggle {
+    position: sticky;
+    bottom: -10px;
+    background: var(--c-surface) !important;
+    box-shadow: 0 -8px 8px -8px rgba(0, 0, 0, 0.12) !important;
+  }
+}
+
+/* ===== Forms: card, field grid, errors, read-only fields ===== */
+body.hub-shell form.form-card,
+body.hub-shell section.form-card {
+  max-width: 760px;
+  margin: 0 0 20px;
+  padding: 22px 24px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-sm, none);
+  text-align: left;
+}
+body.hub-shell section.form-card h2 {
+  margin: 0 0 12px;
+  font-size: 1.05rem;
+  color: var(--c-ink);
+  text-align: left;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 20px;
+}
+.form-field { min-width: 0; }
+.form-field-wide { grid-column: 1 / -1; }
+body.hub-shell .form-field > label {
+  display: block;
+  margin: 0 0 6px;
+  font-weight: 600;
+  font-size: var(--text-sm, 0.875rem);
+  color: var(--c-ink);
+}
+.form-field .req { color: var(--c-danger); }
+body.hub-shell .form-field input:not([type=checkbox]):not([type=radio]),
+body.hub-shell .form-field select,
+body.hub-shell .form-field textarea {
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
+}
+.form-field .helptext { margin-top: 6px; }
+.form-field .helptext ul { margin: 0; padding-left: 18px; }
+.form-field .helptext li { margin: 2px 0; }
+.form-field-check {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-self: end;
+}
+body.hub-shell .form-field-check > label { margin: 0; font-weight: 500; }
+.form-field-check .helptext { flex-basis: 100%; order: -1; margin-top: 0; }
+body.hub-shell ul.errorlist {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--c-danger);
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: 600;
+}
+.form-field.has-error input,
+.form-field.has-error select,
+.form-field.has-error textarea { border-color: var(--c-danger) !important; }
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--c-border);
+}
+body.hub-shell form.form-inline-plain {
+  margin: 12px 0 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+@media (max-width: 700px) {
+  .form-grid { grid-template-columns: 1fr; }
+  body.hub-shell form.form-card,
+  body.hub-shell section.form-card { padding: 16px; }
+}
+
+/* Disabled fields (locked appraisal sheets, read-only forms) must not look editable */
+body.hub-shell .container input:disabled,
+body.hub-shell .container select:disabled,
+body.hub-shell .container textarea:disabled {
+  background: var(--c-surface-2) !important;
+  color: var(--c-text) !important;
+  border-color: var(--c-border) !important;
+  border-style: dashed !important;
+  cursor: not-allowed;
+  opacity: 1;
+  -webkit-text-fill-color: var(--c-text);
+}
+
+/* ===== Detail key/value list ===== */
+dl.detail-list { margin: 0; display: grid; gap: 0; }
+dl.detail-list > div {
+  display: grid;
+  grid-template-columns: minmax(140px, 220px) 1fr;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--c-border);
+}
+dl.detail-list > div:first-child { border-top: 0; }
+dl.detail-list dt { color: var(--c-muted); font-size: var(--text-sm, 0.875rem); }
+dl.detail-list dd { margin: 0; color: var(--c-ink); }
+
+/* ===== Status badge ===== */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  border: 1px solid var(--c-border);
+}
+.status-badge.ok { background: var(--c-success-bg); color: var(--c-success); border-color: transparent; }
+.status-badge.warn { background: var(--c-warning-bg); color: var(--c-warning); border-color: transparent; }
+.status-badge.bad { background: var(--c-danger-bg); color: var(--c-danger); border-color: transparent; }
+.status-badge.neutral { color: var(--c-muted); }
+.text-danger { color: var(--c-danger) !important; }
+.text-success { color: var(--c-success) !important; }
+
+/* ===== Key figures (appraisal results and similar) ===== */
+.kpi-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.kpi-figure {
+  padding: 12px 14px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+  min-width: 0;
+}
+.kpi-figure-label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--c-muted);
+}
+.kpi-figure-value {
+  display: block;
+  margin-top: 4px;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--c-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kpi-figure-note { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--c-muted); }
+.kpi-figure.ok { border-color: color-mix(in srgb, var(--c-success) 45%, transparent); }
+.kpi-figure.ok .kpi-figure-value { color: var(--c-success); }
+.kpi-figure.warn { border-color: color-mix(in srgb, var(--c-warning) 45%, transparent); }
+.kpi-figure.warn .kpi-figure-value { color: var(--c-warning); }
+.kpi-figure.bad { border-color: color-mix(in srgb, var(--c-danger) 45%, transparent); }
+.kpi-figure.bad .kpi-figure-value { color: var(--c-danger); }
+
+/* Breadcrumb <nav>: undo the old global nav bar styles */
+body.hub-shell .container nav[aria-label="Breadcrumb"] {
+  display: block;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+body.hub-shell .container nav[aria-label="Breadcrumb"] a {
+  display: inline;
+  padding: 0;
+  background: none;
+  color: var(--c-muted);
+  text-align: left;
+}
+body.hub-shell .container nav[aria-label="Breadcrumb"] a:hover { color: var(--c-primary); }

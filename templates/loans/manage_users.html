@@ -4,16 +4,23 @@
 {% block title %}Manage Users{% endblock %}
 
 {% block content %}
-<h1>Manage Users</h1>
-<p><a href="{% url 'create_user' %}">Create user</a></p>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Users</h1>
+    <p class="page-header-sub">Staff accounts, roles and branch assignments.</p>
+  </div>
+  <div class="page-header-actions">
+    <a class="btn btn-primary" href="{% url 'create_user' %}">Create user</a>
+  </div>
+</header>
 
 <form method="get" class="form-inline" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px;">
     <div class="form-group">
-        <label for="id_branch">username-phone-email:</label>
+        <label for="id_branch">Search</label>
         <input type="text" id="id_branch" name="q" placeholder="Search by username, email, phone" value="{{ query }}" class="form-control" style="width: 200px;">
     </div>
     <div class="form-group">
-        <label for="id_status">Role:</label>
+        <label for="id_status">Role</label>
         <select name="role" id="id_status" class="form-control" style="width: 200px;">
             <option value="">All Roles</option>
             {% for key, label in roles %}

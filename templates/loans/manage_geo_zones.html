@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Manage Zones (Region → Zone){% endblock %}
 {% block content %}
-<h1>Manage Zones (under Region)</h1>
-<form method="post">
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Zones</h1>
+    <p class="page-header-sub">Zones sit under a region.</p>
+  </div>
+</header>
+<form method="post" class="admin-add-form">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Add Zone</button>

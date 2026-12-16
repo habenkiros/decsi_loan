@@ -3,10 +3,14 @@
 {% block title %}Collateral estimation config{% endblock %}
 
 {% block content %}
-<h1>Collateral estimation config</h1>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Collateral estimation settings</h1>
+  </div>
+</header>
 <p>Choose who performs collateral estimation for approved loans. Only <strong>Super Administrator</strong> can change this.</p>
 
-<form method="post">
+<form method="post" class="admin-add-form">
     {% csrf_token %}
     <table>
         <tr>

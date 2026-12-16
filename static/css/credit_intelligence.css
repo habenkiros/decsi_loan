@@ -13,7 +13,7 @@
   border-radius: 8px;
   font-size: 0.86rem;
   font-weight: 600;
-  color: #3d5346;
+  color: var(--c-text, #3d5346);
   text-decoration: none;
 }
 .ci-subnav-link:hover { background: #fff; color: #064420; }
@@ -58,7 +58,7 @@
   margin-bottom: 0.75rem;
 }
 .ci-decision-head h3 { margin: 0 0 0.35rem; color: #0f2418; }
-.ci-decision-rationale { margin: 0; color: #3d5346; font-size: 0.9rem; }
+.ci-decision-rationale { margin: 0; color: var(--c-text, #3d5346); font-size: 0.9rem; }
 .ci-decision-score .total {
   font-size: 1.6rem;
   font-weight: 700;
@@ -118,7 +118,7 @@
   border-radius: 10px;
   background: #eef5f0;
   border: 1px solid #d5e6db;
-  color: #3d5346;
+  color: var(--c-text, #3d5346);
   font-size: 0.86rem;
 }
 
@@ -184,7 +184,7 @@
 
 .ci-insight p {
   margin: 0 0 0.5rem;
-  color: #3d5346;
+  color: var(--c-text, #3d5346);
   font-size: 0.9rem;
   line-height: 1.45;
 }

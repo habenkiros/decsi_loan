@@ -96,3 +96,58 @@ class AppShellTests(TestCase):
         self.assertNotContains(self.client.get(reverse('view_loan_requests')), 'New loan request')
         self.client.force_login(self._user('shell_bm', 'branch_manager', '0911666007'))
         self.assertContains(self.client.get(reverse('view_loan_requests')), 'New loan request')
+
+
+class DetailAndFormUiTests(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username='ui_forms_admin', password='x-Test-pass-123', phone_number='0911777001',
+        )
+        self.client.force_login(self.admin)
+
+    def test_charts_use_the_self_hosted_chart_js(self):
+        from pathlib import Path
+        from django.conf import settings
+
+        templates = Path(settings.BASE_DIR) / 'templates'
+        for path in templates.rglob('*.html'):
+            self.assertNotIn('cdn.jsdelivr.net/npm/chart.js', path.read_text(encoding='utf-8'), path)
+        vendored = Path(settings.BASE_DIR) / 'static' / 'vendor' / 'chartjs' / 'chart.umd.min.js'
+        self.assertIn('Chart.js v4.4.6', vendored.read_text(encoding='utf-8')[:400])
+
+    def test_admin_forms_render_labelled_fields_with_cancel(self):
+        district = District.objects.create(name='Form District')
+        html = self.client.get(reverse('edit_district', args=[district.id])).content.decode()
+        self.assertIn('class="form-card"', html)
+        self.assertIn('class="form-grid"', html)
+        self.assertIn('aria-current="page">Edit district', html)
+        self.assertIn(f'href="{reverse("manage_districts")}">Cancel', html)
+
+    def test_create_user_shows_field_errors_next_to_fields(self):
+        resp = self.client.post(reverse('create_user'), {'username': ''})
+        html = resp.content.decode()
+        self.assertIn('form-field has-error', html)
+        self.assertIn('class="errorlist', html)
+
+    def test_legal_state_badge_uses_readable_labels(self):
+        from django.template.loader import render_to_string
+
+        cases = {
+            'verified': 'Verified', 'pending': 'Uploaded, awaiting verification',
+            'rejected': 'Rejected, re-upload', 'missing': 'Not uploaded',
+            'waived': 'Not required', 'not_used': 'Not used',
+        }
+        for state, label in cases.items():
+            html = render_to_string('includes/legal_state_badge.html', {'state': state})
+            self.assertIn(label, html, state)
+            self.assertNotIn(state + '<', html)
+
+    def test_edit_user_keeps_the_signed_in_identity_in_the_header(self):
+        other = get_user_model().objects.create_user(
+            username='ui_forms_target', password='x-Test-pass-123', phone_number='0911777002',
+            first_name='Target', last_name='Person', role='engineering_head',
+        )
+        html = self.client.get(reverse('edit_user', args=[other.id])).content.decode()
+        header = html.split('<nav', 1)[0]
+        self.assertNotIn('Target Person', header)
+        self.assertIn('Target Person · ui_forms_target', html)

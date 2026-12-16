@@ -2,8 +2,8 @@
 {% load static %}
 {% block title %}Collateral Intelligence{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
-<link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m1">
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
+<link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
 {% endblock %}
 {% block content %}
 <div class="dash ci">
@@ -63,7 +63,8 @@
     </div>
   </section>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}?v=4.4.6"></script>
+<script src="{% static 'js/chart_setup.js' %}?v=1"></script>
 <script>
   window.CI_COLLATERAL_TYPES = {{ by_type_json|safe }};
 </script>

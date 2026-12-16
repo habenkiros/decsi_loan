@@ -444,3 +444,29 @@
     align-items: stretch;
   }
 }
+
+/* Labelled header actions on the reporting dashboard hero */
+.dash-hero-meta { align-items: center; }
+.dash-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  padding: 0.4rem 0.9rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.dash-hero-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; text-decoration: none; }
+.dash-hero-btn-primary { background: #fff; color: #064420; border-color: #fff; }
+.dash-hero-btn-primary:hover { background: #e9f3ec; color: #064420; }
+.dash-hero-btn svg { width: 16px; height: 16px; }
+.dash-hero-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+html[data-theme="dark"] .dash-hero .dash-hero-btn { color: #ececec !important; border-color: #3a3a3a; background: #1c1c1c; }
+html[data-theme="dark"] .dash-hero .dash-hero-btn:hover { background: #2a2a2a; color: #fff !important; }
+html[data-theme="dark"] .dash-hero .dash-hero-btn-primary { background: var(--c-primary, #1f8a4c); border-color: transparent; color: #fff !important; }
+html[data-theme="dark"] .dash-hero .dash-hero-btn-primary:hover { background: color-mix(in srgb, var(--c-primary, #1f8a4c) 85%, #fff); color: #fff !important; }

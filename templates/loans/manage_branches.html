@@ -4,9 +4,14 @@
 {% block title %}Manage Branches{% endblock %}
 
 {% block content %}
-<h1>Manage Branches</h1>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Branches</h1>
+    <p class="page-header-sub">Each branch belongs to a district.</p>
+  </div>
+</header>
 
-<form method="post" action="{% url 'manage_branches' %}">
+<form method="post" class="admin-add-form" action="{% url 'manage_branches' %}">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">Add Branch</button>
@@ -18,7 +23,7 @@
             <tr>
                 <th>ID</th>
                 <th>Branch Name</th>
-                <th>Zone</th>
+                <th>District</th>
                 <th>Actions</th>
             </tr>
         </thead>

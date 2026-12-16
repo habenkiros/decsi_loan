@@ -4,10 +4,18 @@
 {% block title %}Edit Branch{% endblock %}
 
 {% block content %}
-<h1>Edit Branch</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Save Changes</button>
+<header class="page-header">
+  <div class="page-header-main">
+    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'manage_branches' %}">Branches</a></li><li aria-current="page">Edit branch</li></ol></nav>
+    <h1>Edit branch</h1>
+  </div>
+</header>
+<form method="post" class="form-card">
+  {% csrf_token %}
+  {% include "includes/form_fields.html" with form=form only %}
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">Save changes</button>
+    <a class="btn btn-secondary" href="{% url 'manage_branches' %}">Cancel</a>
+  </div>
 </form>
 {% endblock %}
