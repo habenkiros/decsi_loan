@@ -46,7 +46,7 @@
                 <td>{{ b.city.name|default:"—" }}</td>
                 <td>
                   {% if r.ready %}<span class="field-check-ok">Ready</span>{% else %}<span class="field-check-fail">Incomplete</span>{% endif %}
-                  <br><small>{{ r.image_count }}/{{ r.min_images }} photos · {{ r.valuation_count }} BOQ · {{ r.building_total|floatformat:0 }}</small>
+                  <br><small>{{ r.image_count }}/{{ r.min_images }} photos · {{ r.valuation_count }} BOQ · {{ r.building_total|floatformat:"0g" }}</small>
                 </td>
                 <td>
                     <div class="list-actions">

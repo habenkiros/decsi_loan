@@ -44,7 +44,7 @@
         <td>{{ lr.loan_request_id }}</td>
         <td>{{ lr.applicant_name }}</td>
         <td>{{ lr.branch.name }}</td>
-        <td>{% if lr.committee_final_amount %}{{ lr.committee_final_amount|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>{% if lr.committee_final_amount %}{{ lr.committee_final_amount|floatformat:"2g" }}{% else %}—{% endif %}</td>
         <td>{% if lr.committee_decided_at %}{{ lr.committee_decided_at|date:"Y-m-d" }}{% else %}—{% endif %}</td>
         <td>
           {% if lr.disbursement_status == 'awaiting_conditions' %}

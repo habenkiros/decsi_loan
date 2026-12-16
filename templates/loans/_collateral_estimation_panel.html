@@ -50,7 +50,7 @@
   {% endif %}
 
   {% if collateral_totals and collateral_totals.grand_total %}
-  <p style="margin:0.5rem 0 0;" class="help">Estimated value: <strong>{{ collateral_totals.grand_total|floatformat:2 }}</strong>
+  <p style="margin:0.5rem 0 0;" class="help">Estimated value: <strong>{{ collateral_totals.grand_total|floatformat:"2g" }}</strong>
     {% if coverage and coverage.coverage_pct %} · Coverage <strong>{{ coverage.coverage_pct }}%</strong>{% endif %}
   </p>
   {% endif %}

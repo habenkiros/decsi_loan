@@ -39,7 +39,7 @@
 <p><em>Collateral submitted — desktop edit locked. View field visit for photos.</em></p>
 {% endif %}
 {% if land.total_value is not None %}
-<p><strong>Land total value: {{ land.total_value|floatformat:2 }}</strong></p>
+<p><strong>Land total value: {{ land.total_value|floatformat:"2g" }}</strong></p>
 {% endif %}
 
 {% if land_images %}

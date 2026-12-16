@@ -4,7 +4,7 @@
   <strong>Approval routing</strong>
   <p style="margin:0.35rem 0;">
     Amount used for routing:
-    <strong>{{ routing.amount|floatformat:2 }}</strong>
+    <strong>{{ routing.amount|floatformat:"2g" }}</strong>
     ({% if routing.amount_source == 'recommended' %}Sheet 6 recommended{% else %}requested amount{% endif %})
   </p>
   {% if routing.applied_levels %}
@@ -12,7 +12,7 @@
   <ol style="margin:0 0 0.5rem 1.1rem; padding:0;">
     {% for level in routing.applied_levels %}
     <li>{{ level.name }}{% if level.min_loan_amount or level.max_loan_amount %}
-      <small>({% if level.min_loan_amount %}≥ {{ level.min_loan_amount|floatformat:0 }}{% endif %}{% if level.min_loan_amount and level.max_loan_amount %} · {% endif %}{% if level.max_loan_amount %}≤ {{ level.max_loan_amount|floatformat:0 }}{% endif %})</small>
+      <small>({% if level.min_loan_amount %}≥ {{ level.min_loan_amount|floatformat:"0g" }}{% endif %}{% if level.min_loan_amount and level.max_loan_amount %} · {% endif %}{% if level.max_loan_amount %}≤ {{ level.max_loan_amount|floatformat:"0g" }}{% endif %})</small>
     {% endif %}</li>
     {% endfor %}
   </ol>

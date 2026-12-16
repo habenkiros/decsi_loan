@@ -2,7 +2,7 @@
 {% block title %}Loan appraisal – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 <h1>Loan appraisal – {{ loan_request.loan_request_id }}</h1>
-<p class="sub">Applicant: <strong>{{ loan_request.applicant_name }}</strong> — Phone: {{ loan_request.phone_number }} — Amount requested: <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong></p>
+<p class="sub">Applicant: <strong>{{ loan_request.applicant_name }}</strong> — Phone: {{ loan_request.phone_number }} — Amount requested: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong></p>
 <p>Based on: <strong>Cashflow based MSME loan appraisal tool – V1.8.3</strong>. Fill Sheet (1) Basic Info, Sheet (2) Business & character, then cashflow, collateral, and decision.</p>
 
 <form method="post">

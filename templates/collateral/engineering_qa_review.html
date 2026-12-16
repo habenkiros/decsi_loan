@@ -28,7 +28,7 @@
     <div>
       <span class="qa-badge">{{ pipeline_label }}</span>
       {% if totals and totals.grand_total %}
-      · Estimated value <strong>{{ totals.grand_total|floatformat:2 }}</strong>
+      · Estimated value <strong>{{ totals.grand_total|floatformat:"2g" }}</strong>
       {% endif %}
       {% if coverage.coverage_pct %}
       · Coverage <strong>{{ coverage.coverage_pct }}%</strong>
@@ -57,7 +57,7 @@
         <strong>{{ row.building.name }}</strong>
         — {% if row.readiness.ready %}<span style="color:#155724;">ready</span>{% else %}<span style="color:#856404;">incomplete</span>{% endif %}
         · {{ row.readiness.image_count }}/{{ row.readiness.min_images }} photos
-        · BOQ {{ row.readiness.building_total|floatformat:0 }}
+        · BOQ {{ row.readiness.building_total|floatformat:"0g" }}
         <span class="list-actions" style="margin-left:0.35rem;">
         {% url 'collateral:field_visit' row.building.id as visit_url %}
         {% include "includes/list_action.html" with href=visit_url icon="open" label="Field visit" tone="green" only %}
@@ -100,7 +100,7 @@
         <tr>
           <td>{{ row.building.name }}</td>
           <td style="text-align:center;">{{ row.line_count }}</td>
-          <td style="text-align:right;">{{ row.total|floatformat:2 }}</td>
+          <td style="text-align:right;">{{ row.total|floatformat:"2g" }}</td>
           <td>
             <div class="list-actions">
             {% url 'collateral:valuation_list' row.building.id as boq_url %}

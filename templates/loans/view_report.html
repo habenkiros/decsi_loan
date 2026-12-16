@@ -97,7 +97,7 @@
           <td>{{ loan_request.loan_request_id }}</td>
           <td>{{ loan_request.applicant_name }}</td>
           <td>{{ loan_request.branch.name }}</td>
-          <td>{{ loan_request.amount_requested|floatformat:2 }}</td>
+          <td>{{ loan_request.amount_requested|floatformat:"2g" }}</td>
           <td><div class="lw-chip-row">{% include "loans/_loan_status_chips.html" %}</div></td>
           <td>{{ loan_request.date_requested|date:"Y-m-d" }}</td>
           <td>

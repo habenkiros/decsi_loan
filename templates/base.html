@@ -17,13 +17,12 @@
       } catch (e) {}
     })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m9">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m9">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m9">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/fonts.css' %}?v=hub-m10">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m10">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m10">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m10">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_foundation.css' %}?v=hub-m12">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m10">
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
@@ -679,6 +678,24 @@
                     if (window.matchMedia('(max-width: 900px)').matches) setNavOpen(false);
                 });
             });
+
+            // Mark the menu entry for the current page: the longest matching link path wins.
+            // Home ("/hub/") only matches itself, since every hub page starts with it.
+            var here = window.location.pathname;
+            var homePath = '{% url "home" %}';
+            var best = null;
+            var bestLen = 0;
+            nav.querySelectorAll('a.nav-link, .dropdown-content a').forEach(function(link) {
+                var path = new URL(link.href, window.location.href).pathname;
+                var match = path === homePath ? here === homePath : here.indexOf(path) === 0;
+                if (match && path.length > bestLen) { best = link; bestLen = path.length; }
+            });
+            if (best) {
+                best.setAttribute('aria-current', 'page');
+                var dropdown = best.closest('.dropdown');
+                var button = dropdown && dropdown.querySelector('.dropbtn');
+                if (button) button.classList.add('nav-current');
+            }
         }
     });
     </script>

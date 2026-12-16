@@ -80,7 +80,7 @@
       {% for o in recent %}
       <div class="mp-quote-item">
         <strong>{{ o.item_label }}</strong>
-        <span class="mp-q-price">{{ o.unit_price_etb|floatformat:0 }} ETB</span>
+        <span class="mp-q-price">{{ o.unit_price_etb|floatformat:"0g" }} ETB</span>
         <span class="mp-q-meta">{{ o.observed_at }} · {{ o.city.name }}{% if o.unit %} · per {{ o.unit }}{% endif %}</span>
       </div>
       {% endfor %}

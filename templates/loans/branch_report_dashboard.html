@@ -158,7 +158,7 @@
     <article class="dash-kpi kpi-total">
       <p class="dash-kpi-label">Loans</p>
       <p class="dash-kpi-value">{{ stats.total }}</p>
-      <p class="dash-kpi-hint">{{ stats.amount_requested|floatformat:0 }} requested</p>
+      <p class="dash-kpi-hint">{{ stats.amount_requested|floatformat:"0g" }} requested</p>
     </article>
     <article class="dash-kpi kpi-approved">
       <p class="dash-kpi-label">Queue approved</p>
@@ -182,7 +182,7 @@
     <article class="dash-kpi kpi-rate">
       <p class="dash-kpi-label">Disbursed</p>
       <p class="dash-kpi-value">{{ stats.disbursed }}</p>
-      <p class="dash-kpi-hint">{{ stats.disbursement_conversion }}% of committee · {{ stats.amount_disbursed|floatformat:0 }}</p>
+      <p class="dash-kpi-hint">{{ stats.disbursement_conversion }}% of committee · {{ stats.amount_disbursed|floatformat:"0g" }}</p>
     </article>
     <article class="dash-kpi kpi-amount">
       <p class="dash-kpi-label">Avg credit score</p>
@@ -303,8 +303,8 @@
               <td>{{ row.branch__name|default:"—" }}</td>
               <td>{{ row.branch__district__name|default:"—" }}</td>
               <td>{{ row.total }}</td>
-              <td>{{ row.amount|floatformat:0 }}</td>
-              <td>{% if row.avg_score != None %}{{ row.avg_score|floatformat:1 }}{% else %}—{% endif %}</td>
+              <td>{{ row.amount|floatformat:"0g" }}</td>
+              <td>{% if row.avg_score != None %}{{ row.avg_score|floatformat:"1g" }}{% else %}—{% endif %}</td>
               <td>{{ row.weak_band }}</td>
               <td>{{ row.committee_ok }}</td>
               <td>{{ row.disbursed }}</td>
@@ -328,7 +328,7 @@
             <tr>
               <td>{{ row.name }}</td>
               <td>{{ row.total }}</td>
-              <td>{{ row.amount|floatformat:0 }}</td>
+              <td>{{ row.amount|floatformat:"0g" }}</td>
               <td>{{ row.committee_ok }}</td>
               <td>{{ row.disbursed }}</td>
               <td>{{ row.rejected }}</td>
@@ -355,7 +355,7 @@
             <tr>
               <td>{{ row.name }}</td>
               <td>{{ row.total }}</td>
-              <td>{{ row.amount|floatformat:0 }}</td>
+              <td>{{ row.amount|floatformat:"0g" }}</td>
               <td>{{ row.committee_ok }}</td>
               <td>{{ row.disbursed }}</td>
               <td>{{ row.rejected }}</td>

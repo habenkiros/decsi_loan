@@ -11,7 +11,7 @@
       {% if decision_card.score_1000 %}
       <div class="total">{{ decision_card.score_1000 }} <span>/ 1000</span></div>
       {% elif decision_card.score_total %}
-      <div class="total">{{ decision_card.score_total|floatformat:1 }} <span>/ 100</span></div>
+      <div class="total">{{ decision_card.score_total|floatformat:"1g" }} <span>/ 100</span></div>
       {% else %}
       <div class="total">—</div>
       {% endif %}

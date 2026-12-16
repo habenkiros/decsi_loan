@@ -20,7 +20,7 @@
 
     <div class="sheet3-ref">
       <strong>From Sheet 1 / loan request (reference):</strong>
-      Amount requested: <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong>
+      Amount requested: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
       {% if basic_info.term_months %} · Term: {{ basic_info.term_months }} mo{% endif %}
       {% if basic_info.interest_rate %} · Rate: {{ basic_info.interest_rate }}%{% endif %}
       {% if basic_info.repayment_frequency %} · Repayment: {{ basic_info.repayment_frequency }}{% endif %}
@@ -60,13 +60,13 @@
       <summary>Computed cashflow &amp; annual capacity <span class="lw-fold-hint">after save</span></summary>
       <div class="lw-fold-body">
       <div class="sheet3-readonly">
-        <div><strong>Net monthly cashflow:</strong> {% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Monthly DSCR:</strong> {% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Annual net:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Suggested installment per repayment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Max loan capacity:</strong> {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Net monthly cashflow:</strong> {% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Monthly DSCR:</strong> {% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Annual net:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Suggested installment per repayment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Max loan capacity:</strong> {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:"2g" }}{% else %}—{% endif %}</div>
       </div>
       </div>
     </details>
@@ -80,8 +80,8 @@
         <div class="field">{{ form.stress_cost_increase_pct.label_tag }}{{ form.stress_cost_increase_pct }}</div>
       </div>
       <div class="sheet3-readonly">
-        <div><strong>Stressed net monthly cashflow:</strong> {% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Stressed DSCR:</strong> {% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Stressed net monthly cashflow:</strong> {% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Stressed DSCR:</strong> {% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:"2g" }}{% else %}—{% endif %}</div>
       </div>
       </div>
     </details>
@@ -110,9 +110,9 @@
         <div class="field">{{ form.bs_equity.label_tag }}{{ form.bs_equity }}</div>
       </div>
       <div class="sheet3-readonly">
-        <div><strong>Current ratio:</strong> {% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Acid test:</strong> {% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Debt / equity:</strong> {% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Current ratio:</strong> {% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Acid test:</strong> {% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</div>
+        <div><strong>Debt / equity:</strong> {% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</div>
       </div>
       </div>
     </details>

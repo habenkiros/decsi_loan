@@ -1,11 +1,7 @@
 {# Shared status / committee / disbursement chips. Expects `loan_request`. #}
-<span class="lw-badge lw-request" title="Amount the customer requested">
-  Requested {{ loan_request.amount_requested|floatformat:0 }}
-</span>
-
 {% if loan_request.committee_status == 'committee_approved' %}
 <span class="lw-badge lw-approved" title="Credit committee final amount">
-  APPROVED {% if loan_request.committee_final_amount %}{{ loan_request.committee_final_amount|floatformat:0 }}{% else %}{{ loan_request.amount_requested|floatformat:0 }}{% endif %}
+  Approved {% if loan_request.committee_final_amount %}{{ loan_request.committee_final_amount|floatformat:"0g" }}{% else %}{{ loan_request.amount_requested|floatformat:"0g" }}{% endif %}
 </span>
 {% elif loan_request.committee_status == 'committee_declined' %}
 <span class="lw-badge lw-bad" title="Credit decision">Not approved</span>

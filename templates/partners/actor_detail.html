@@ -53,7 +53,7 @@
       <td>{{ o.observed_at }}</td>
       <td>{{ o.item_label }}</td>
       <td>{{ o.unit|default:"—" }}</td>
-      <td>{{ o.unit_price_etb|floatformat:0 }}</td>
+      <td>{{ o.unit_price_etb|floatformat:"0g" }}</td>
       <td>{{ o.city.name }}</td>
       <td>{% if o.recorded_by %}{{ o.recorded_by.username }}{% else %}—{% endif %}</td>
     </tr>

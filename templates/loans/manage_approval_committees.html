@@ -80,9 +80,9 @@
           <div>
             <strong>Amount filter</strong><br>
             {% if level.min_loan_amount or level.max_loan_amount %}
-              {% if level.min_loan_amount %}≥ {{ level.min_loan_amount|floatformat:0 }}{% endif %}
+              {% if level.min_loan_amount %}≥ {{ level.min_loan_amount|floatformat:"0g" }}{% endif %}
               {% if level.min_loan_amount and level.max_loan_amount %} · {% endif %}
-              {% if level.max_loan_amount %}≤ {{ level.max_loan_amount|floatformat:0 }}{% endif %}
+              {% if level.max_loan_amount %}≤ {{ level.max_loan_amount|floatformat:"0g" }}{% endif %}
             {% else %}
               Always applies
             {% endif %}

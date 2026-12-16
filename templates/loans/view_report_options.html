@@ -57,7 +57,7 @@
     <h3>Scope snapshot</h3>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:0.75rem;">
       <div><div class="help">Loans</div><strong>{{ stats.total }}</strong></div>
-      <div><div class="help">Requested</div><strong>{{ stats.amount_requested|floatformat:0 }}</strong></div>
+      <div><div class="help">Requested</div><strong>{{ stats.amount_requested|floatformat:"0g" }}</strong></div>
       <div><div class="help">Approval rate</div><strong>{{ stats.approval_rate }}%</strong></div>
       <div><div class="help">Committee pending</div><strong>{{ stats.committee_pending }}</strong></div>
       <div><div class="help">Disbursed</div><strong>{{ stats.disbursed }}</strong></div>

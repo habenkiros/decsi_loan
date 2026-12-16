@@ -52,7 +52,7 @@
         {% if step.tally.votes %}
         <ul style="margin:0.25rem 0 0 1rem; font-size:0.85rem;">
           {% for v in step.tally.votes %}
-          <li>{{ v.member.username }}: {{ v.get_vote_display }}{% if v.amount_supported %} ({{ v.amount_supported|floatformat:2 }}){% endif %}</li>
+          <li>{{ v.member.username }}: {{ v.get_vote_display }}{% if v.amount_supported %} ({{ v.amount_supported|floatformat:"2g" }}){% endif %}</li>
           {% endfor %}
         </ul>
         {% endif %}

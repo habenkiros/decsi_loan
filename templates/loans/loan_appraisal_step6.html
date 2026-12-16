@@ -36,12 +36,12 @@
         {% endif %}
         {% if scorecard %}
           <span class="lw-badge {% if scorecard.band == 'strong' %}lw-strong{% elif scorecard.band == 'acceptable' %}lw-ok{% elif scorecard.band == 'weak' %}lw-warn{% else %}lw-bad{% endif %}">
-            {{ scorecard.total|floatformat:1 }}/100 · {{ scorecard.band_label }}
+            {{ scorecard.total|floatformat:"1g" }}/100 · {{ scorecard.band_label }}
           </span>
         {% endif %}
         <br>
         <small>{{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}
-          · Requested {{ loan_request.amount_requested|floatformat:2 }}
+          · Requested {{ loan_request.amount_requested|floatformat:"2g" }}
         </small>
       </div>
       <div class="lw-ctas">
@@ -89,17 +89,17 @@
 
     {% if scorecard %}
     <details class="lw-fold">
-      <summary>Decision snapshot <span class="lw-fold-hint">{{ scorecard.total|floatformat:1 }}/100 · {{ scorecard.band_label }}</span></summary>
+      <summary>Decision snapshot <span class="lw-fold-hint">{{ scorecard.total|floatformat:"1g" }}/100 · {{ scorecard.band_label }}</span></summary>
       <div class="lw-fold-body">
       <div class="lw-score-hero">
-        <div class="total">{{ scorecard.total|floatformat:1 }} <span>/ 100</span></div>
+        <div class="total">{{ scorecard.total|floatformat:"1g" }} <span>/ 100</span></div>
         <span class="lw-badge {% if scorecard.band == 'strong' %}lw-strong{% elif scorecard.band == 'acceptable' %}lw-ok{% elif scorecard.band == 'weak' %}lw-warn{% else %}lw-bad{% endif %}">
           {{ scorecard.band_label }}
         </span>
       </div>
       <div class="lw-facts" style="margin-bottom:0.75rem;">
         <span class="lbl">Mode</span><span>{{ mode_label|default:"—" }}</span>
-        <span class="lbl">Requested</span><span>{{ loan_request.amount_requested|floatformat:2 }}</span>
+        <span class="lbl">Requested</span><span>{{ loan_request.amount_requested|floatformat:"2g" }}</span>
       </div>
       <table class="sheet6-table">
         <thead>
@@ -109,8 +109,8 @@
           {% for p in scorecard.pillars %}
           <tr>
             <td>{{ p.label }}</td>
-            <td>{{ p.earned|floatformat:1 }}</td>
-            <td>{{ p.max|floatformat:0 }}</td>
+            <td>{{ p.earned|floatformat:"1g" }}</td>
+            <td>{{ p.max|floatformat:"0g" }}</td>
             <td>{{ p.remark }}</td>
           </tr>
           {% endfor %}

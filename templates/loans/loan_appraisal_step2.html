@@ -205,9 +205,9 @@
                 {% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}
               </td>
               <td>{{ f.rating }}</td>
-              <td class="weight-cell">{{ f.instance.weight|default:qual_factor_weight|floatformat:2 }}</td>
+              <td class="weight-cell">{{ f.instance.weight|default:qual_factor_weight|floatformat:"2g" }}</td>
               <td class="earned-cell">
-                <strong class="earned-value">{% if f.instance.earned_score is not None %}{{ f.instance.earned_score|floatformat:2 }}{% else %}—{% endif %}</strong>
+                <strong class="earned-value">{% if f.instance.earned_score is not None %}{{ f.instance.earned_score|floatformat:"2g" }}{% else %}—{% endif %}</strong>
               </td>
               <td>{{ f.notes }}</td>
             </tr>

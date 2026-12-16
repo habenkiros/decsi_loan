@@ -38,9 +38,9 @@
         {% if b.unit %} <small>({{ b.unit }})</small>{% endif %}
       </td>
       <td>{{ b.sample_count }}</td>
-      <td>{% if b.median_price %}{{ b.median_price|floatformat:0 }}{% else %}—{% endif %}</td>
+      <td>{% if b.median_price %}{{ b.median_price|floatformat:"0g" }}{% else %}—{% endif %}</td>
       <td>
-        {% if b.p25_price %}{{ b.p25_price|floatformat:0 }} – {{ b.p75_price|floatformat:0 }}{% else %}—{% endif %}
+        {% if b.p25_price %}{{ b.p25_price|floatformat:"0g" }} – {{ b.p75_price|floatformat:"0g" }}{% else %}—{% endif %}
       </td>
       <td>{{ b.last_observed_at|default:"—" }}</td>
       <td>{% if b.is_suggestible %}Yes{% else %}Need more data{% endif %}</td>

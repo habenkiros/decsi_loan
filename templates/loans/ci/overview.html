@@ -55,10 +55,10 @@
     <article class="dash-kpi ci-kpi risk-{{ kpi.risk }}">
       <p class="dash-kpi-label">{{ kpi.label }}</p>
       <p class="dash-kpi-value">
-        {% if kpi.format == 'currency' %}{{ kpi.value|floatformat:0 }}
+        {% if kpi.format == 'currency' %}{{ kpi.value|floatformat:"0g" }}
         {% elif kpi.format == 'percent' %}{{ kpi.value }}%
         {% elif kpi.format == 'score' %}{% if kpi.value %}{{ kpi.value }}{% else %}—{% endif %}
-        {% else %}{{ kpi.value|floatformat:0 }}{% endif %}
+        {% else %}{{ kpi.value|floatformat:"0g" }}{% endif %}
       </p>
       {% if kpi.delta_pct != None %}
       <p class="ci-delta {% if kpi.delta_pct >= 0 %}up{% else %}down{% endif %}">
@@ -79,7 +79,7 @@
         <article class="ci-insight sev-{{ insight.severity }}">
           <div class="ci-insight-head">
             <strong>{{ insight.title }}</strong>
-            <span class="ci-conf">{{ insight.confidence|floatformat:0 }}% conf.</span>
+            <span class="ci-conf">{{ insight.confidence|floatformat:"0g" }}% conf.</span>
           </div>
           <p>{{ insight.body }}</p>
           {% if insight.action_url and insight.action_url != '#' %}
@@ -113,7 +113,7 @@
               <td>{{ row.applicant_name }}</td>
               <td>{% if row.score_1000 %}{{ row.score_1000 }}{% elif row.score %}{{ row.score }}{% else %}—{% endif %}</td>
               <td><span class="ci-band band-{{ row.band }}">{{ row.band|default:"—" }}</span></td>
-              <td>{{ row.amount|floatformat:0 }}</td>
+              <td>{{ row.amount|floatformat:"0g" }}</td>
               <td>
                 <div class="list-actions">
                 {% url 'loan_request_detail' row.id as wl_url %}

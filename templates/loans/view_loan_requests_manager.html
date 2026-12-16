@@ -91,9 +91,9 @@
                               {{ loan_request.applicant_name }}<br><small>{{ loan_request.branch.name }}</small>
                               {% include "loans/_loan_cbs_highlights.html" %}
                             </td>
-                            <td>{{ loan_request.amount_requested|floatformat:2 }}</td>
-                            <td>{% if loan_request.amount_approved_display != None %}<strong>{{ loan_request.amount_approved_display|floatformat:2 }}</strong>{% else %}—{% endif %}</td>
-                            <td>{% if loan_request.appraisal.amount_approved %}{{ loan_request.appraisal.amount_approved|floatformat:2 }}{% else %}—{% endif %}</td>
+                            <td>{{ loan_request.amount_requested|floatformat:"2g" }}</td>
+                            <td>{% if loan_request.amount_approved_display != None %}<strong>{{ loan_request.amount_approved_display|floatformat:"2g" }}</strong>{% else %}—{% endif %}</td>
+                            <td>{% if loan_request.appraisal.amount_approved %}{{ loan_request.appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td>
                             <td>
                               {% if loan_request.committee_status == 'pending_committee' %}
                                 <span class="committee-badge committee-pending">Pending</span>

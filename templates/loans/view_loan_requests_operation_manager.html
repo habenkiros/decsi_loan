@@ -96,8 +96,8 @@
                               {% include "loans/_loan_cbs_highlights.html" %}
                             </td>
                             <td>{{ loan_request.category.name }}</td>
-                            <td>{{ loan_request.amount_requested|floatformat:2 }}</td>
-                            <td>{% if loan_request.amount_approved_display != None %}{{ loan_request.amount_approved_display|floatformat:2 }}{% else %}—{% endif %}</td>
+                            <td>{{ loan_request.amount_requested|floatformat:"2g" }}</td>
+                            <td>{% if loan_request.amount_approved_display != None %}{{ loan_request.amount_approved_display|floatformat:"2g" }}{% else %}—{% endif %}</td>
                             <td>{{ loan_request.status }}</td>
                             <td>{{ loan_request.date_requested|date:"Y-m-d" }}</td>
                             <td>

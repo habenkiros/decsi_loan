@@ -15,7 +15,7 @@
         <p class="lw-identity-sub">
           <strong>{{ loan_request.loan_request_id }}</strong> · {{ loan_request.applicant_name }}
           · {{ loan_request.branch.name }}
-          · {{ final_amount|floatformat:2 }} ETB
+          · {{ final_amount|floatformat:"2g" }} ETB
         </p>
         <p style="margin:0.35rem 0 0; display:flex; flex-wrap:wrap; gap:0.3rem; align-items:center;">
           <span class="lw-badge {% if loan_request.disbursement_status == 'disbursed' or loan_request.disbursement_status == 'ready_for_disbursement' %}lw-ok{% else %}lw-warn{% endif %}">
@@ -425,7 +425,7 @@
     <summary>Repayment schedule <span class="lw-fold-hint">{% if readiness.schedule.confirmed %}confirmed{% else %}{{ readiness.schedule.row_count }} rows{% endif %}</span></summary>
     <div class="lw-fold-body">
     <p style="margin:0 0 0.45rem;">
-      {{ readiness.schedule.amount|floatformat:2 }} · {{ readiness.schedule.term_months }} mo · {{ readiness.schedule.rate_pct }}%
+      {{ readiness.schedule.amount|floatformat:"2g" }} · {{ readiness.schedule.term_months }} mo · {{ readiness.schedule.rate_pct }}%
       {% if readiness.schedule.has_full_schedule %}
         {% if readiness.schedule.amount_matches %}
           <span class="lw-badge lw-ok">Matches amount</span>
@@ -446,10 +446,10 @@
       <tr>
         <td>{{ row.period_number }}</td>
         <td>{{ row.payment_date|date:"Y-m-d"|default:"—" }}</td>
-        <td>{{ row.payment_amount|floatformat:2 }}</td>
-        <td>{{ row.principal|floatformat:2 }}</td>
-        <td>{{ row.interest|floatformat:2 }}</td>
-        <td>{{ row.balance_after|floatformat:2 }}</td>
+        <td>{{ row.payment_amount|floatformat:"2g" }}</td>
+        <td>{{ row.principal|floatformat:"2g" }}</td>
+        <td>{{ row.interest|floatformat:"2g" }}</td>
+        <td>{{ row.balance_after|floatformat:"2g" }}</td>
       </tr>
       {% endfor %}
       </tbody>
@@ -480,7 +480,7 @@
       Own contribution:
       {% if loan_request.own_contribution_verified_at %}
         <span class="lw-badge lw-ok">Verified</span>
-        {% if loan_request.own_contribution_amount %} {{ loan_request.own_contribution_amount|floatformat:2 }}{% endif %}
+        {% if loan_request.own_contribution_amount %} {{ loan_request.own_contribution_amount|floatformat:"2g" }}{% endif %}
       {% else %}
         <span class="lw-badge lw-bad">Not verified</span>
       {% endif %}
@@ -500,7 +500,7 @@
     <p style="margin:0 0 0.35rem;"><strong>Tranches</strong></p>
     <ul style="margin:0 0 0.65rem 1.1rem;">
       {% for t in tranches %}
-      <li>T{{ t.sequence }} · {{ t.amount|floatformat:2 }} · {{ t.get_status_display }}{% if t.note %} — {{ t.note }}{% endif %}</li>
+      <li>T{{ t.sequence }} · {{ t.amount|floatformat:"2g" }} · {{ t.get_status_display }}{% if t.note %} — {{ t.note }}{% endif %}</li>
       {% endfor %}
     </ul>
     {% endif %}

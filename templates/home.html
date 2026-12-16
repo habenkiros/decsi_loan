@@ -74,7 +74,7 @@
     </article>
     <article class="dash-kpi kpi-amount">
       <p class="dash-kpi-label">Requested amount</p>
-      <p class="dash-kpi-value">{{ total_amount|floatformat:0 }}</p>
+      <p class="dash-kpi-value">{{ total_amount|floatformat:"0g" }}</p>
       <p class="dash-kpi-hint">ETB across visible loans</p>
     </article>
     <article class="dash-kpi kpi-rate">
@@ -157,7 +157,7 @@
             <td>{{ loan.loan_request_id }}</td>
             <td>{{ loan.applicant_name }}</td>
             <td>{{ loan.branch.name|default:"—" }}</td>
-            <td>{{ loan.amount_requested|floatformat:2 }}</td>
+            <td>{{ loan.amount_requested|floatformat:"2g" }}</td>
             <td>
               <div class="lw-chip-row">
                 {% include "loans/_loan_status_chips.html" with loan_request=loan %}

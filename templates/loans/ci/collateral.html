@@ -16,15 +16,15 @@
     </div>
     <div class="dash-hero-meta">
       <span class="dash-pill">Scope: {{ scope_label }}</span>
-      <span class="dash-pill">Policy min {{ kpis.policy_min_ratio|floatformat:0 }}×</span>
+      <span class="dash-pill">Policy min {{ kpis.policy_min_ratio|floatformat:"0g" }}×</span>
     </div>
   </section>
   <p class="ci-disclaimer">{{ disclaimer }}</p>
 
   <section class="dash-kpis">
-    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Total collateral (ETB)</p><p class="dash-kpi-value">{{ kpis.total_collateral_value|floatformat:0 }}</p></article>
-    <article class="dash-kpi"><p class="dash-kpi-label">Immovable</p><p class="dash-kpi-value">{{ kpis.immovable_value|floatformat:0 }}</p></article>
-    <article class="dash-kpi"><p class="dash-kpi-label">Moveable</p><p class="dash-kpi-value">{{ kpis.moveable_value|floatformat:0 }}</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Total collateral (ETB)</p><p class="dash-kpi-value">{{ kpis.total_collateral_value|floatformat:"0g" }}</p></article>
+    <article class="dash-kpi"><p class="dash-kpi-label">Immovable</p><p class="dash-kpi-value">{{ kpis.immovable_value|floatformat:"0g" }}</p></article>
+    <article class="dash-kpi"><p class="dash-kpi-label">Moveable</p><p class="dash-kpi-value">{{ kpis.moveable_value|floatformat:"0g" }}</p></article>
     <article class="dash-kpi kpi-rate"><p class="dash-kpi-label">Avg coverage</p><p class="dash-kpi-value">{% if kpis.avg_coverage_ratio %}{{ kpis.avg_coverage_ratio }}×{% else %}—{% endif %}</p></article>
     <article class="dash-kpi kpi-rejected"><p class="dash-kpi-label">Below policy</p><p class="dash-kpi-value">{{ kpis.below_policy_count }}</p></article>
     <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">Missing value</p><p class="dash-kpi-value">{{ kpis.missing_value_count }}</p></article>
@@ -42,7 +42,7 @@
               <td>{{ row.loan_request_id }}</td>
               <td>{{ row.applicant_name }}</td>
               <td>{% if row.coverage_pct %}{{ row.coverage_pct }}%{% else %}—{% endif %}</td>
-              <td>{{ row.collateral_total|floatformat:0 }}</td>
+              <td>{{ row.collateral_total|floatformat:"0g" }}</td>
               <td>
                 <div class="list-actions">
                 {% url 'loan_request_detail' row.id as url %}

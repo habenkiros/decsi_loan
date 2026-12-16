@@ -125,7 +125,7 @@
           <td>{{ row.committee_pending }}</td>
           <td>{{ row.disbursed }}</td>
           <td>{{ row.weak_band }}</td>
-          <td>{% if row.avg_score != None %}{{ row.avg_score|floatformat:1 }}{% else %}—{% endif %}</td>
+          <td>{% if row.avg_score != None %}{{ row.avg_score|floatformat:"1g" }}{% else %}—{% endif %}</td>
         </tr>
         {% endfor %}
       </tbody>

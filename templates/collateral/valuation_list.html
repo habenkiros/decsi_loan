@@ -41,9 +41,9 @@
                 <td>{% if r.sub_work_id %}{{ r.sub_work.main_work.name }}{% else %}{{ r.sub_sub_work.sub_work.main_work.name }}{% endif %}</td>
                 <td>{% if r.sub_work_id %}{{ r.sub_work.name }}{% else %}{{ r.sub_sub_work.sub_work.name }}{% endif %}</td>
                 <td>{% if r.sub_sub_work_id %}{{ r.sub_sub_work.name }}{% else %}— (sub work only){% endif %}</td>
-                <td>{{ r.quantity|floatformat:2 }}</td>
-                <td>{{ r.unit_price|floatformat:2 }}</td>
-                <td>{{ r.total|floatformat:2 }}</td>
+                <td>{{ r.quantity|floatformat:"2g" }}</td>
+                <td>{{ r.unit_price|floatformat:"2g" }}</td>
+                <td>{{ r.total|floatformat:"2g" }}</td>
                 {% if not locked %}
                 <td>
                     <div class="list-actions">
@@ -65,5 +65,5 @@
         </tbody>
     </table>
 </div>
-<p><strong>Building total: {{ building_total|floatformat:2 }}</strong></p>
+<p><strong>Building total: {{ building_total|floatformat:"2g" }}</strong></p>
 {% endblock %}

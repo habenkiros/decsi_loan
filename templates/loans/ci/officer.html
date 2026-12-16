@@ -37,7 +37,7 @@
             <tr>
               <td>{{ row.loan_request_id }}</td>
               <td>{{ row.applicant_name }}</td>
-              <td>{% if row.score %}{{ row.score|floatformat:0 }}{% else %}—{% endif %}</td>
+              <td>{% if row.score %}{{ row.score|floatformat:"0g" }}{% else %}—{% endif %}</td>
               <td>
                 <div class="list-actions">
                 {% url 'loan_appraisal_step' row.id 6 as s6 %}

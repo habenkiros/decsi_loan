@@ -36,9 +36,9 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
   <p style="margin-top:0;">
     <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
     &nbsp;|&nbsp; {{ loan_request.branch.name }}
-    &nbsp;|&nbsp; Requested: <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong>
+    &nbsp;|&nbsp; Requested: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
     {% if appraisal and appraisal.amount_approved %}
-    &nbsp;|&nbsp; Recommended: <strong>{{ appraisal.amount_approved|floatformat:2 }}</strong>
+    &nbsp;|&nbsp; Recommended: <strong>{{ appraisal.amount_approved|floatformat:"2g" }}</strong>
     {% endif %}
   </p>
 
@@ -67,7 +67,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
           {% endif %}
         {% endif %}
         {% if scorecard %}
-          <br><small>Credit score: <strong>{{ scorecard.total|floatformat:1 }}/100</strong> ({{ scorecard.band_label }})</small>
+          <br><small>Credit score: <strong>{{ scorecard.total|floatformat:"1g" }}/100</strong> ({{ scorecard.band_label }})</small>
         {% endif %}
       </div>
       <div class="ctas list-actions list-actions-lg">
@@ -101,7 +101,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     <p style="margin:0.5rem 0 0;"><strong>Officer notes:</strong> {{ loan_request.committee_submission_notes|linebreaksbr }}</p>
     {% endif %}
     {% if loan_request.committee_final_amount %}
-    <p style="margin:0.5rem 0 0;"><strong>Final approved amount:</strong> {{ loan_request.committee_final_amount|floatformat:2 }}</p>
+    <p style="margin:0.5rem 0 0;"><strong>Final approved amount:</strong> {{ loan_request.committee_final_amount|floatformat:"2g" }}</p>
     {% endif %}
   </div>
   {% endif %}
@@ -141,7 +141,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     <p style="margin:0;">You already voted <strong>{{ committee_tally.user_vote.get_vote_display }}</strong>
       at {{ committee_tally.user_vote.approval_level.name }}
       {% if committee_tally.user_vote.amount_supported %}
-        ({{ committee_tally.user_vote.amount_supported|floatformat:2 }})
+        ({{ committee_tally.user_vote.amount_supported|floatformat:"2g" }})
       {% endif %}.
     </p>
   </div>
@@ -156,7 +156,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     <summary>Officer recommendation detail (Sheet 6)</summary>
     <table style="width:100%; border-collapse:collapse; margin-top:0.65rem;">
       <tr><th style="text-align:left; width:180px;">Recommendation</th><td>{{ appraisal.get_recommendation_display|default:"—" }}</td></tr>
-      <tr><th style="text-align:left;">Recommended amount</th><td>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:2 }}{% else %}—{% endif %}</td></tr>
+      <tr><th style="text-align:left;">Recommended amount</th><td>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
       <tr><th style="text-align:left;">Term / rate</th><td>{{ appraisal.term_approved_months|default:"—" }} months · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</td></tr>
       <tr><th style="text-align:left;">Strengths</th><td>{{ appraisal.strengths|default:"—"|linebreaksbr }}</td></tr>
       <tr><th style="text-align:left;">Weaknesses</th><td>{{ appraisal.weaknesses|default:"—"|linebreaksbr }}</td></tr>

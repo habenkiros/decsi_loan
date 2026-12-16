@@ -117,7 +117,7 @@
       <label class="field-boq-filter"><input type="checkbox" id="boq-entered-only"> Entered only</label>
     </div>
     <div class="field-boq-estimate-bar" id="offline-estimate-bar">
-      <div>Building estimate: <strong id="offline-building-total">{{ readiness.building_total|floatformat:2 }}</strong></div>
+      <div>Building estimate: <strong id="offline-building-total">{{ readiness.building_total|floatformat:"2g" }}</strong></div>
       <div class="help" id="offline-coverage-line"></div>
     </div>
     <form method="post" id="boq-form">
@@ -128,7 +128,7 @@
       <div class="field-boq-row" data-label="{{ row.label|escape }}" data-key="{{ row.key }}">
         <label for="qty_{{ row.index }}">
           {{ row.label }}
-          {% if row.unit_price %}<br><small>Unit: {{ row.unit_price|floatformat:2 }}{% if row.unit_measure %} / {{ row.unit_measure }}{% endif %}</small>{% endif %}
+          {% if row.unit_price %}<br><small>Unit: {{ row.unit_price|floatformat:"2g" }}{% if row.unit_measure %} / {{ row.unit_measure }}{% endif %}</small>{% endif %}
         </label>
         <input type="text" name="quantity_{{ row.index }}" id="qty_{{ row.index }}"
                value="{{ row.quantity }}" placeholder="0" inputmode="decimal"
@@ -209,7 +209,7 @@
   <div class="field-card">
     <h3>Step 4 — Review</h3>
     {% include "collateral/_collateral_location_map.html" with map_id="field-visit-review-map" map_config_id="field-visit-review-map-data" map_data=map_data map_title="Collateral location verification" %}
-    <p><strong>Building total: <span id="offline-building-total">{{ readiness.building_total|floatformat:2 }}</span></strong></p>
+    <p><strong>Building total: <span id="offline-building-total">{{ readiness.building_total|floatformat:"2g" }}</span></strong></p>
     <p class="help" id="offline-coverage-line"></p>
     <ul class="field-checklist">
       {% for check in readiness.checks %}

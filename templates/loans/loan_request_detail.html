@@ -40,7 +40,7 @@
             No loan officer assigned
           {% endif %}
           {% if appraisal and appraisal.amount_approved %}
-            · Appraisal recommended {{ appraisal.amount_approved|floatformat:2 }}
+            · Appraisal recommended {{ appraisal.amount_approved|floatformat:"2g" }}
           {% endif %}
         </small>
       </div>
@@ -314,7 +314,7 @@
         {% endif %}
       </div>
       {% if appraisal and appraisal.amount_approved %}
-      <p><strong>Recommended amount (Sheet 6):</strong> {{ appraisal.amount_approved|floatformat:2 }}</p>
+      <p><strong>Recommended amount (Sheet 6):</strong> {{ appraisal.amount_approved|floatformat:"2g" }}</p>
       {% endif %}
       {% if loan_request.committee_status == 'pending_committee' %}
       {% if committee_tally.current_level %}
@@ -325,7 +325,7 @@
       {% endif %}
       {% include "loans/_approval_pipeline.html" %}
       {% elif loan_request.committee_status == 'committee_approved' %}
-      <p><strong>Committee approved</strong>{% if loan_request.committee_final_amount %} — {{ loan_request.committee_final_amount|floatformat:2 }}{% endif %}
+      <p><strong>Committee approved</strong>{% if loan_request.committee_final_amount %} — {{ loan_request.committee_final_amount|floatformat:"2g" }}{% endif %}
          on {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
       <div class="lw-actions-bar">
         <span class="lw-badge lw-warn">{{ loan_request.get_disbursement_status_display|default:"Not started" }}</span>

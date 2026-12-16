@@ -106,7 +106,7 @@
             <tr>
               <td>{{ r.name }}</td>
               <td>{{ r.count }}</td>
-              <td>{{ r.amount|floatformat:0 }}</td>
+              <td>{{ r.amount|floatformat:"0g" }}</td>
               <td>{% if r.avg_score %}{{ r.avg_score }}{% else %}—{% endif %}</td>
             </tr>
           {% empty %}
@@ -123,7 +123,7 @@
           <thead><tr><th>Type</th><th>Loans</th><th>Requested</th></tr></thead>
           <tbody>
           {% for r in by_collateral %}
-            <tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.amount|floatformat:0 }}</td></tr>
+            <tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.amount|floatformat:"0g" }}</td></tr>
           {% empty %}
             <tr><td colspan="3"><div class="dash-empty">No data.</div></td></tr>
           {% endfor %}

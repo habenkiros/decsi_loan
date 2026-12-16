@@ -3,7 +3,7 @@
 <div class="lw-milestones" role="group" aria-label="Loan request and approval amounts">
   <div class="lw-milestone lw-milestone-request">
     <span class="lw-milestone-kicker">Loan requested</span>
-    <span class="lw-milestone-amt">{{ lr.amount_requested|floatformat:2 }} <small>ETB</small></span>
+    <span class="lw-milestone-amt">{{ lr.amount_requested|floatformat:"2g" }} <small>ETB</small></span>
     {% if lr.date_requested %}
     <span class="lw-milestone-meta">{{ lr.date_requested|date:"d M Y" }}</span>
     {% endif %}
@@ -16,7 +16,7 @@
     </span>
     <span class="lw-milestone-amt">
       {% if lr.committee_status == 'committee_approved' %}
-        {% if lr.committee_final_amount %}{{ lr.committee_final_amount|floatformat:2 }}{% else %}{{ lr.amount_requested|floatformat:2 }}{% endif %}
+        {% if lr.committee_final_amount %}{{ lr.committee_final_amount|floatformat:"2g" }}{% else %}{{ lr.amount_requested|floatformat:"2g" }}{% endif %}
         <small>ETB</small>
       {% elif lr.committee_status == 'committee_declined' %}
         —

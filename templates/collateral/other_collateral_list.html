@@ -58,7 +58,7 @@
                   {% if row.item.plate_number %}<br><small>Plate: {{ row.item.plate_number }}</small>{% endif %}
                   {% if row.item.condition_grade %}<br><small>{{ row.item.get_condition_grade_display }}</small>{% endif %}
                 </td>
-                <td>{{ row.item.estimated_value|floatformat:2 }}</td>
+                <td>{{ row.item.estimated_value|floatformat:"2g" }}</td>
                 <td>
                   {% if row.readiness.ready %}<span class="field-check-ok">Ready</span>{% else %}<span class="field-check-fail">Incomplete</span>{% endif %}
                   <br><small>{{ row.readiness.image_count }}/{{ row.readiness.min_images }} photos</small>
@@ -86,7 +86,7 @@
         </tbody>
     </table>
 </div>
-<p><strong>Total ({{ collateral_label|lower }}): {{ total_other|floatformat:2 }}</strong></p>
+<p><strong>Total ({{ collateral_label|lower }}): {{ total_other|floatformat:"2g" }}</strong></p>
 {% if not locked and item_rows %}
 <p>
   <form method="post" action="{% url 'collateral:other_collateral_add' loan_request.id %}" style="display:inline;">

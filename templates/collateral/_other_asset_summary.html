@@ -8,6 +8,6 @@
   {% if item.chassis_vin %}<span class="help">{% if item.plate_number %} · {% endif %}Chassis/VIN: {{ item.chassis_vin }}</span>{% endif %}
   {% if item.odometer_or_hours %}<br><span class="help">Odometer/hours: {{ item.odometer_or_hours }}</span>{% endif %}
   {% if item.condition_grade %}<span class="help"> · {{ item.get_condition_grade_display }}</span>{% endif %}
-  <br><span class="help">Estimated value: <strong>{{ item.estimated_value|floatformat:2 }}</strong></span>
+  <br><span class="help">Estimated value: <strong>{{ item.estimated_value|floatformat:"2g" }}</strong></span>
   {% if item.notes %}<br><span class="help">{{ item.notes }}</span>{% endif %}
 </div>

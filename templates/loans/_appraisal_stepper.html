@@ -10,7 +10,7 @@
       <span style="font-size:0.72rem; font-weight:600; vertical-align:middle; margin-left:0.3rem; padding:0.12rem 0.45rem; border-radius:999px; background:#5c4500; color:#fff;">LOCKED</span>
       {% endif %}
     </h1>
-    <p class="meta">{{ loan_request.applicant_name }} · {{ loan_request.phone_number }} · <strong>{{ loan_request.amount_requested|floatformat:2 }}</strong>
+    <p class="meta">{{ loan_request.applicant_name }} · {{ loan_request.phone_number }} · <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
       {% if is_corporate %} · Entity / corporate{% endif %}
       · <a href="{% url 'loan_request_detail' loan_request.id %}">Loan detail</a>
     </p>

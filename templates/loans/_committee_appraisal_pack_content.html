@@ -16,13 +16,13 @@
     <span class="lbl">Recommendation</span>
     <span><strong>{{ appraisal.get_recommendation_display|default:"—" }}</strong></span>
     <span class="lbl">Recommended amount</span>
-    <span><strong>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:2 }}{% else %}—{% endif %}</strong>
-      <small>(requested {{ loan_request.amount_requested|floatformat:2 }})</small></span>
+    <span><strong>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</strong>
+      <small>(requested {{ loan_request.amount_requested|floatformat:"2g" }})</small></span>
     <span class="lbl">Term / rate</span>
     <span>{{ appraisal.term_approved_months|default:"—" }} months · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</span>
     {% if scorecard %}
     <span class="lbl">Credit score</span>
-    <span><strong>{{ scorecard.total|floatformat:1 }}/100</strong> — {{ scorecard.band_label }}</span>
+    <span><strong>{{ scorecard.total|floatformat:"1g" }}/100</strong> — {{ scorecard.band_label }}</span>
     {% endif %}
   </div>
   {% if scorecard.pillars %}
@@ -55,7 +55,7 @@
 <p>
   <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
   &nbsp;|&nbsp; Branch: {{ loan_request.branch.name }}
-  &nbsp;|&nbsp; Requested: {{ loan_request.amount_requested|floatformat:2 }}
+  &nbsp;|&nbsp; Requested: {{ loan_request.amount_requested|floatformat:"2g" }}
   {% if appraisal.created_by %}&nbsp;|&nbsp; Officer: {{ appraisal.created_by.username }}{% endif %}
 </p>
 <p class="pack-nav no-print">
@@ -70,7 +70,7 @@
 <p>
   <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
   | Branch: {{ loan_request.branch.name }}
-  | Requested: {{ loan_request.amount_requested|floatformat:2 }}
+  | Requested: {{ loan_request.amount_requested|floatformat:"2g" }}
   {% if appraisal.created_by %}| Officer: {{ appraisal.created_by.username }}{% endif %}
 </p>
 {% endif %}
@@ -173,10 +173,10 @@
     <tr>
       <td>{{ row.period_number }}</td>
       <td>{{ row.payment_date|date:"Y-m-d"|default:"—" }}</td>
-      <td>{{ row.payment_amount|floatformat:2 }}</td>
-      <td>{{ row.principal|floatformat:2 }}</td>
-      <td>{{ row.interest|floatformat:2 }}</td>
-      <td>{{ row.balance_after|floatformat:2 }}</td>
+      <td>{{ row.payment_amount|floatformat:"2g" }}</td>
+      <td>{{ row.principal|floatformat:"2g" }}</td>
+      <td>{{ row.interest|floatformat:"2g" }}</td>
+      <td>{{ row.balance_after|floatformat:"2g" }}</td>
     </tr>
     {% endfor %}
   </table>

@@ -33,11 +33,11 @@
     </tr>
     <tr>
         <th>Amount Requested</th>
-        <td>{{ loan_request.amount_requested|floatformat:2 }}</td>
+        <td>{{ loan_request.amount_requested|floatformat:"2g" }}</td>
     </tr>
     <tr>
         <th>Amount Approved</th>
-        <td>{% if loan_request.amount_approved_display != None %}{{ loan_request.amount_approved_display|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td>{% if loan_request.amount_approved_display != None %}{{ loan_request.amount_approved_display|floatformat:"2g" }}{% else %}—{% endif %}</td>
     </tr>
     <tr>
         <th>Reason</th>

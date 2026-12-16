@@ -41,7 +41,7 @@
 {% for bdata in buildings_data %}
 <div class="pack-section">
   <h2>Building — {{ bdata.building.name }}</h2>
-  <p>Total: <strong>{{ bdata.total|floatformat:2 }}</strong>
+  <p>Total: <strong>{{ bdata.total|floatformat:"2g" }}</strong>
     {% if bdata.building.city %} · Woreda {{ bdata.building.city.name }}{% endif %}
     {% if bdata.building.site_gps_lat %} · Site GPS {{ bdata.building.site_gps_lat }}, {{ bdata.building.site_gps_lon }}{% endif %}
   </p>
@@ -50,7 +50,7 @@
   {% endwith %}
   {% if bdata.valuations %}
   <h3>BOQ summary</h3>
-  <ul>{% for v in bdata.valuations %}<li>{% if v.sub_work_id %}{{ v.sub_work.name }}{% else %}{{ v.sub_sub_work.name }}{% endif %} — qty {{ v.quantity|floatformat:2 }} × {{ v.unit_price|floatformat:2 }} = {{ v.total|floatformat:2 }}</li>{% endfor %}</ul>
+  <ul>{% for v in bdata.valuations %}<li>{% if v.sub_work_id %}{{ v.sub_work.name }}{% else %}{{ v.sub_sub_work.name }}{% endif %} — qty {{ v.quantity|floatformat:"2g" }} × {{ v.unit_price|floatformat:"2g" }} = {{ v.total|floatformat:"2g" }}</li>{% endfor %}</ul>
   {% endif %}
   {% if bdata.images %}
   <h3>Field photos ({{ bdata.images|length }})</h3>
@@ -67,7 +67,7 @@
 <div class="pack-section">
   <h2>Land collateral</h2>
   <p>Size {{ land_data.land.land_size_sqm|default:"—" }} sqm × {{ land_data.land.unit_price_per_sqm|default:"—" }}/sqm
-    = <strong>{{ land_data.land.total_value|floatformat:2|default:"—" }}</strong></p>
+    = <strong>{{ land_data.land.total_value|floatformat:"2g"|default:"—" }}</strong></p>
   {% include "collateral/_collateral_location_map.html" with map_id="pack-land-map" map_config_id="pack-land-map-data" map_data=land_data.map_data map_title="Plot location" compact=True %}
   <div class="pack-photo-grid">{% for img in land_data.images %}<div><img src="{{ img.image.url }}" alt=""></div>{% endfor %}</div>
 </div>
@@ -76,7 +76,7 @@
 {% for o in other_data %}
 <div class="pack-section">
   <h2>{{ o.item.name }}</h2>
-  <p>Value: <strong>{{ o.item.estimated_value|floatformat:2 }}</strong></p>
+  <p>Value: <strong>{{ o.item.estimated_value|floatformat:"2g" }}</strong></p>
   {% with oid=o.item.id %}
   {% include "collateral/_collateral_location_map.html" with map_id="pack-other-"|add:oid map_config_id="pack-other-data-"|add:oid map_data=o.map_data compact=True %}
   {% endwith %}

@@ -51,7 +51,7 @@
       <td><a href="{% url 'partners:actor_detail' o.market_actor_id %}">{{ o.market_actor.name }}</a></td>
       <td>{{ o.item_label }}</td>
       <td>{{ o.unit|default:"—" }}</td>
-      <td>{{ o.unit_price_etb|floatformat:0 }}</td>
+      <td>{{ o.unit_price_etb|floatformat:"0g" }}</td>
       <td>{{ o.city.name }}</td>
       <td>{{ o.get_asset_class_display }}</td>
       <td>{{ o.get_channel_display }}</td>

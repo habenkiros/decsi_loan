@@ -8,13 +8,13 @@
   <p class="meta">Optional repayment / amortization schedule for the appraisal pack. The decision and committee submission happen on <strong>Sheet 6</strong>.</p>
 
   {% if loan_request.applicant_name %}
-  <p><strong>Loan amount:</strong> {{ loan_request.amount_requested|floatformat:2 }} &nbsp;|&nbsp;
+  <p><strong>Loan amount:</strong> {{ loan_request.amount_requested|floatformat:"2g" }} &nbsp;|&nbsp;
      <strong>Applicant:</strong> {{ loan_request.applicant_name }}</p>
   {% endif %}
 
   {% if scorecard %}
   <div style="margin:1rem 0;padding:1rem;background:#f8faf8;border:1px solid #c8dcc8;border-radius:8px;">
-    <strong>Credit scorecard:</strong> {{ scorecard.total|floatformat:1 }}/100 — {{ scorecard.band_label }}
+    <strong>Credit scorecard:</strong> {{ scorecard.total|floatformat:"1g" }}/100 — {{ scorecard.band_label }}
     {% if feature_snapshot %}
     <br><small>Feature snapshot <code>{{ feature_snapshot.schema_version }}</code> will refresh when you finish.</small>
     {% endif %}
@@ -58,10 +58,10 @@
         <tr>
           <td>{{ row.period_number }}</td>
           <td>{{ row.payment_date|date:"Y-m-d" }}</td>
-          <td>{{ row.payment_amount|floatformat:2 }}</td>
-          <td>{{ row.principal|floatformat:2 }}</td>
-          <td>{{ row.interest|floatformat:2 }}</td>
-          <td>{{ row.balance_after|floatformat:2 }}</td>
+          <td>{{ row.payment_amount|floatformat:"2g" }}</td>
+          <td>{{ row.principal|floatformat:"2g" }}</td>
+          <td>{{ row.interest|floatformat:"2g" }}</td>
+          <td>{{ row.balance_after|floatformat:"2g" }}</td>
         </tr>
         {% endfor %}
       </tbody>

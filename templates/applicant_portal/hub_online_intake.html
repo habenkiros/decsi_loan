@@ -67,10 +67,10 @@
             <td>{{ loan.branch.name }}</td>
               <td>
               <div style="font-size:0.8rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#7a5a00;">Requested</div>
-              <strong>{{ loan.amount_requested|floatformat:0 }}</strong> ETB
+              <strong>{{ loan.amount_requested|floatformat:"0g" }}</strong> ETB
               {% if loan.amount_approved_display != None %}
               <div style="margin-top:0.35rem;font-size:0.8rem;font-weight:800;letter-spacing:0.04em;text-transform:uppercase;color:#064420;">Approved</div>
-              <strong style="color:#0a6b2e;">{{ loan.amount_approved_display|floatformat:0 }}</strong> ETB
+              <strong style="color:#0a6b2e;">{{ loan.amount_approved_display|floatformat:"0g" }}</strong> ETB
               {% else %}
               <div class="help" style="margin:0.25rem 0 0;">Approved: pending credit</div>
               {% endif %}

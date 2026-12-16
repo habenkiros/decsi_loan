@@ -47,7 +47,7 @@
         <input type="text" name="unit_price_per_sqm" id="id_unit_price_per_sqm" class="field-input-lg" inputmode="decimal"
                value="{{ land_form.unit_price_per_sqm.value|default:land.unit_price_per_sqm|default:'' }}" {% if locked %}disabled{% endif %}></p>
       <p class="field-boq-estimate-bar" id="offline-estimate-bar">
-        Land estimate: <strong id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:2 }}{% else %}—{% endif %}</strong>
+        Land estimate: <strong id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</strong>
         <span class="help" id="offline-coverage-line"></span>
       </p>
       <p><label for="id_notes">Notes</label><br>
@@ -221,10 +221,10 @@
     {% endif %}
     {% include "collateral/_collateral_location_map.html" with map_id="asset-review-map" map_config_id="asset-review-map-data" map_data=map_data map_title="Collateral location verification" %}
     {% if visit_kind == 'land' %}
-    <p><strong>Land total: <span id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:2 }}{% else %}—{% endif %}</span></strong></p>
+    <p><strong>Land total: <span id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</span></strong></p>
     <p class="help" id="offline-coverage-line"></p>
     {% elif visit_kind == 'other' %}
-    <p><strong>Estimated value: <span id="offline-other-total">{{ item.estimated_value|floatformat:2 }}</span></strong></p>
+    <p><strong>Estimated value: <span id="offline-other-total">{{ item.estimated_value|floatformat:"2g" }}</span></strong></p>
     <p class="help" id="offline-coverage-line"></p>
     {% endif %}
     <ul class="field-checklist">

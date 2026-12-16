@@ -87,14 +87,14 @@
       <p class="ev-meta">
         <span class="ev-badge ev-ok">{{ evidence.appraisal.get_recommendation_display|default:"—" }}</span>
         {% if evidence.scorecard %}
-        · Score <strong>{{ evidence.scorecard.total|floatformat:1 }}/100</strong>
+        · Score <strong>{{ evidence.scorecard.total|floatformat:"1g" }}/100</strong>
         ({{ evidence.scorecard.band_label }})
         {% endif %}
       </p>
       <ul style="list-style:none; padding-left:0;">
         <li><strong>Amount:</strong>
-          {% if evidence.appraisal.amount_approved %}{{ evidence.appraisal.amount_approved|floatformat:2 }}{% else %}—{% endif %}
-          <small>(asked {{ loan_request.amount_requested|floatformat:2 }})</small>
+          {% if evidence.appraisal.amount_approved %}{{ evidence.appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}
+          <small>(asked {{ loan_request.amount_requested|floatformat:"2g" }})</small>
         </li>
         <li><strong>Term / rate:</strong>
           {{ evidence.appraisal.term_approved_months|default:"—" }} mo
@@ -102,9 +102,9 @@
         </li>
         {% if evidence.appraisal.collateral_total_value or evidence.appraisal.collateral_coverage_ratio %}
         <li><strong>Sheet 5 coverage:</strong>
-          {% if evidence.appraisal.collateral_total_value %}{{ evidence.appraisal.collateral_total_value|floatformat:2 }}{% else %}—{% endif %}
+          {% if evidence.appraisal.collateral_total_value %}{{ evidence.appraisal.collateral_total_value|floatformat:"2g" }}{% else %}—{% endif %}
           {% if evidence.appraisal.collateral_coverage_ratio %}
-          · {{ evidence.appraisal.collateral_coverage_ratio|floatformat:2 }}×
+          · {{ evidence.appraisal.collateral_coverage_ratio|floatformat:"2g" }}×
           {% endif %}
         </li>
         {% endif %}
@@ -138,7 +138,7 @@
       {% endif %}
       {% if evidence.collateral_totals and evidence.collateral_totals.grand_total %}
       <ul style="list-style:none; padding-left:0;">
-        <li><strong>Estimated value:</strong> {{ evidence.collateral_totals.grand_total|floatformat:2 }}</li>
+        <li><strong>Estimated value:</strong> {{ evidence.collateral_totals.grand_total|floatformat:"2g" }}</li>
         {% if evidence.coverage and evidence.coverage.coverage_pct %}
         <li><strong>Coverage:</strong> {{ evidence.coverage.coverage_pct }}%
           {% if evidence.coverage.adequate_for_submit %}<span class="ev-badge ev-ok">Meets policy</span>
@@ -146,13 +146,13 @@
         </li>
         {% endif %}
         {% if evidence.collateral_totals.total_buildings %}
-        <li>Buildings: {{ evidence.collateral_totals.total_buildings|floatformat:2 }}</li>
+        <li>Buildings: {{ evidence.collateral_totals.total_buildings|floatformat:"2g" }}</li>
         {% endif %}
         {% if evidence.collateral_totals.land_value %}
-        <li>Land: {{ evidence.collateral_totals.land_value|floatformat:2 }}</li>
+        <li>Land: {{ evidence.collateral_totals.land_value|floatformat:"2g" }}</li>
         {% endif %}
         {% if evidence.collateral_totals.total_other %}
-        <li>Other: {{ evidence.collateral_totals.total_other|floatformat:2 }}</li>
+        <li>Other: {{ evidence.collateral_totals.total_other|floatformat:"2g" }}</li>
         {% endif %}
       </ul>
       {% elif evidence.has_collateral %}

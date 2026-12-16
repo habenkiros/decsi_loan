@@ -68,19 +68,19 @@
 {% endif %}
 
 <div class="table-container">
-    <table>
+    <table class="da-table lw-list-table">
         <thead>
             <tr>
                 <th>ID</th>
                 <th>Applicant</th>
                 <th>Branch</th>
-                <th>Requested</th>
-                <th>Approved</th>
+                <th class="num">Requested</th>
+                <th class="num">Approved</th>
                 <th>Status / stage</th>
                 {% if can_assign_loan_officer %}
                 <th>Assigned to</th>
                 {% endif %}
-                <th>Requested date</th>
+                <th>Requested on</th>
                 <th>Reviewed</th>
                 <th></th>
             </tr>
@@ -88,19 +88,19 @@
         <tbody>
             {% for loan_request in page_obj %}
             <tr>
-                <td>{{ loan_request.loan_request_id }}</td>
+                <td class="ref-id">{{ loan_request.loan_request_id }}</td>
                 <td>
                   <strong>{{ loan_request.applicant_name }}</strong>
                   {% if loan_request.phone_number %}<br><small>{{ loan_request.phone_number }}</small>{% endif %}
                   {% include "loans/_loan_cbs_highlights.html" %}
                 </td>
                 <td>{{ loan_request.branch.name|default:"—" }}</td>
-                <td>
-                  <span class="lw-amt-req">{{ loan_request.amount_requested|floatformat:2 }}</span>
+                <td class="num">
+                  <span class="lw-amt-req">{{ loan_request.amount_requested|floatformat:"2g" }}</span>
                 </td>
-                <td>
+                <td class="num">
                   {% if loan_request.amount_approved_display != None %}
-                  <span class="lw-amt-ok">{{ loan_request.amount_approved_display|floatformat:2 }}</span>
+                  <span class="lw-amt-ok">{{ loan_request.amount_approved_display|floatformat:"2g" }}</span>
                   {% else %}
                   <span class="lw-amt-pending">—</span>
                   {% endif %}
@@ -113,8 +113,8 @@
                 {% if can_assign_loan_officer %}
                 <td>{% if loan_request.assigned_loan_officer %}{{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username }}{% else %}—{% endif %}</td>
                 {% endif %}
-                <td>{{ loan_request.date_requested|date:"Y-m-d" }}</td>
-                <td>{% if loan_request.date_reviewed %}{{ loan_request.date_reviewed|date:"Y-m-d" }}{% else %}—{% endif %}</td>
+                <td class="date">{{ loan_request.date_requested|date:"j M Y" }}</td>
+                <td class="date">{% if loan_request.date_reviewed %}{{ loan_request.date_reviewed|date:"j M Y" }}{% else %}—{% endif %}</td>
                 <td>
                     <div class="list-actions">
                     {% url 'loan_request_detail' loan_request.id as detail_url %}
