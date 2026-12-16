@@ -52,7 +52,7 @@
         <div class="field">{{ form.monthly_business_expenses.label_tag }}{{ form.monthly_business_expenses }}{% if form.monthly_business_expenses.help_text %}<small class="sheet3-hint">{{ form.monthly_business_expenses.help_text }}</small>{% endif %}</div>
         <div class="field">{{ form.other_monthly_income.label_tag }}{{ form.other_monthly_income }}</div>
         <div class="field">{{ form.other_monthly_expenses.label_tag }}{{ form.other_monthly_expenses }}</div>
-        <div class="field">{{ form.proposed_monthly_installment.label_tag }}{{ form.proposed_monthly_installment }}</div>
+        <div class="field">{{ form.proposed_monthly_installment.label_tag }}{{ form.proposed_monthly_installment }}{% if form.proposed_monthly_installment.help_text %}<small class="sheet3-hint">{{ form.proposed_monthly_installment.help_text }}</small>{% endif %}</div>
       </div>
     </div>
 
@@ -65,7 +65,7 @@
         <div><strong>Annual net:</strong> {% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:2 }}{% else %}—{% endif %}</div>
         <div><strong>Annual debt service:</strong> {% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:2 }}{% else %}—{% endif %}</div>
         <div><strong>Annual DSCR:</strong> {% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:2 }}{% else %}—{% endif %}</div>
-        <div><strong>Suggested installment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:2 }}{% else %}—{% endif %}</div>
+        <div><strong>Suggested installment per repayment:</strong> {% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:2 }}{% else %}—{% endif %}</div>
         <div><strong>Max loan capacity:</strong> {% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:2 }}{% else %}—{% endif %}</div>
       </div>
       </div>

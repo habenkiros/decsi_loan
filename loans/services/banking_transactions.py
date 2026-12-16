@@ -265,7 +265,12 @@ def refresh_appraisal_banking(appraisal, loan_request=None, *, months: int = DEF
     loan = loan_request or appraisal.loan_request
     cid = (getattr(loan, 'customer_number', None) or '').strip()
     rows, provider = fetch_account_transactions(cid, months=months)
-    installment = getattr(appraisal, 'proposed_monthly_installment', None)
+    from loans.cashflow_utils import monthly_equivalent_installment, payments_per_year_for_loan
+
+    # Monthly credits are compared with the installment's monthly equivalent.
+    installment = monthly_equivalent_installment(
+        getattr(appraisal, 'proposed_monthly_installment', None), payments_per_year_for_loan(loan),
+    )
     metrics = compute_banking_metrics(rows, proposed_installment=installment, window_months=months)
     payload = {
         **metrics,
