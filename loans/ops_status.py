@@ -51,8 +51,8 @@ def collect_go_live_checks() -> List[Dict[str, Any]]:
     use_gunicorn = os.getenv('USE_GUNICORN', '0').strip() == '1'
     tz = getattr(settings, 'TIME_ZONE', '')
     hosts = list(getattr(settings, 'ALLOWED_HOSTS', []) or [])
-    chapa_mock = bool(getattr(settings, 'CHAPA_FORCE_MOCK', False))
-    chapa_key = bool((getattr(settings, 'CHAPA_SECRET_KEY', '') or '').strip())
+    from loans.services.adopay import adopay_live_enabled
+    adopay_live = adopay_live_enabled()
     cbs_mock = bool(getattr(settings, 'DECSI_CBS_USE_MOCK_LEDGER', True))
     cbs_url = bool((getattr(settings, 'DECSI_BASE_URL', '') or '').strip())
     customer_fallback = bool(getattr(settings, 'DECSI_CUSTOMER_FALLBACK_MOCK', True))
@@ -147,11 +147,11 @@ def collect_go_live_checks() -> List[Dict[str, Any]]:
             'high',
         ),
         _check(
-            'chapa',
-            'Chapa live checkout',
-            chapa_key and not chapa_mock,
-            'Live keys, mock off' if (chapa_key and not chapa_mock) else (
-                'CHAPA_FORCE_MOCK=True or secret key empty — Digital Apply fees are fake'
+            'adopay',
+            'Ado Pay live fee collection',
+            adopay_live,
+            'Connected, mock off' if adopay_live else (
+                'ADOPAY_FORCE_MOCK=True or ADOPAY_BASE_URL / ADOPAY_API_KEY empty — processing fees are simulated'
             ),
             'high',
         ),

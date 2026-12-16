@@ -108,10 +108,19 @@ def resolve_level_vote_decision(loan_request, level, tally) -> Tuple[Optional[st
             return None, f'Tie {approve}–{decline}: waiting for tiebreaker vote ({roles}).'
         return None, f'Tie {approve}–{decline}: waiting for more votes or tiebreaker.'
 
-    if approve >= min_a:
+    # A side wins only when it has reached its threshold AND has more votes than the
+    # other side, so a level can never approve a loan that most of its voters declined.
+    if approve >= min_a and approve > decline:
         return 'approve', f'Approvals reached ({approve} ≥ {min_a}).'
-    if decline >= min_d:
+    if decline >= min_d and decline > approve:
         return 'decline', f'Declines reached ({decline} ≥ {min_d}).'
+    if all_voted:
+        # Everyone has voted and approval was not won (below its threshold or not a
+        # majority): the loan cannot pass this level, so it is declined instead of stuck.
+        return 'decline', (
+            f'All {voted} voted; approval not reached ({approve} approve, {decline} decline, '
+            f'{min_a} approvals needed).'
+        )
     return None, 'Thresholds not yet met.'
 
 

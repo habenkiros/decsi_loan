@@ -68,6 +68,7 @@ _staff_auth_urlpatterns = [
         name='unlock_user',
     ),
     path('partners/', include('partners.urls')),
+    path('', include('group_lending.urls')),
     path('', include('loans.urls')),
 ]
 
@@ -81,6 +82,8 @@ urlpatterns = [
         RedirectView.as_view(url=settings.STATIC_URL + 'favicon.ico', permanent=False),
         name='favicon',
     ),
+    # Branch customer queue (public join/status + staff board under /hub/queue/)
+    path('', include('branch_queue.urls')),
     # Public digital apply at domain root
     path('', include('applicant_portal.urls')),
     # Public remote OTP agreement signing (no staff login)

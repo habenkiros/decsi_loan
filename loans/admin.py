@@ -111,7 +111,7 @@ class LoanCategoryDocumentRequirementInline(admin.TabularInline):
 
 @admin.register(LoanCategory)
 class LoanCategoryAdmin(admin.ModelAdmin):
-    list_display = ('name', 'appraisal_mode')
+    list_display = ('name', 'appraisal_mode', 'lending_model', 'processing_fee_etb')
     list_filter = ('appraisal_mode',)
     inlines = [LoanCategoryDocumentRequirementInline]
 

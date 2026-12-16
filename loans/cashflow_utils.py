@@ -23,6 +23,28 @@ def payments_per_year_from_repayment_frequency(frequency):
     return 12
 
 
+def monthly_equivalent_installment(installment_per_period, payments_per_year):
+    """Installment per repayment period expressed per month (× payments per year ÷ 12).
+
+    Monthly income must be compared with this, not with the raw installment: a quarterly
+    payment of 3,000 is 1,000 a month. Unchanged for monthly loans.
+    """
+    if not installment_per_period or installment_per_period <= 0:
+        return None
+    if not payments_per_year or payments_per_year <= 0:
+        payments_per_year = 12
+    try:
+        return (Decimal(str(installment_per_period)) * Decimal(payments_per_year) / Decimal('12')).quantize(Decimal('0.01'))
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def payments_per_year_for_loan(loan_request):
+    """Payments per year from the loan's Sheet 1 repayment frequency (12 when unknown)."""
+    bi = getattr(loan_request, 'basic_info', None) if loan_request is not None else None
+    return payments_per_year_from_repayment_frequency(getattr(bi, 'repayment_frequency', None))
+
+
 def annual_debt_service(proposed_installment_per_period, payments_per_year):
     """Annual total debt service from installment per period × payments per year."""
     if not proposed_installment_per_period or proposed_installment_per_period <= 0:

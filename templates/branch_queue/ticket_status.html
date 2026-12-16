@@ -1,0 +1,59 @@
+{% extends "applicant_portal/base.html" %}
+{% block title %}Ticket {{ ticket.ticket_code }}{% endblock %}
+{% block content %}
+<div class="ap-card" style="text-align:center;">
+  <p class="ap-sub" style="margin-bottom:0.25rem;">DECSI {{ ticket.branch.name }}{% if ticket.category %} · {{ ticket.category.name }}{% endif %}</p>
+  <p style="font-size:3rem;font-weight:800;letter-spacing:0.04em;margin:0.2rem 0;color:var(--accent-deep);">{{ ticket.ticket_code }}</p>
+  <p><span class="ap-badge" id="q-status">{{ status_label }}</span></p>
+
+  <div id="q-live" aria-live="polite">
+    {% if ticket.status == 'waiting' %}
+    <p style="font-size:1.2rem;margin:0.6rem 0;">
+      <strong id="q-ahead">{{ ahead }}</strong> {% if ahead == 1 %}person{% else %}people{% endif %} ahead of you ·
+      about <strong id="q-wait">{{ wait_minutes|default:0 }}</strong> min
+    </p>
+    <p class="ap-help">Please stay near the branch. We will SMS you when you are almost next.</p>
+    {% elif ticket.status == 'called' %}
+    <p style="font-size:1.3rem;font-weight:700;margin:0.6rem 0;">It's your turn — please go to the loan desk{% if ticket.desk %} ({{ ticket.desk }}){% endif %} now.</p>
+    {% elif ticket.status == 'serving' %}
+    <p>You are being served.</p>
+    {% elif ticket.status == 'booked' %}
+    <p style="font-size:1.1rem;">Appointment: <strong>{{ ticket.appointment_at|date:"l j F, H:i" }}</strong></p>
+    <p class="ap-help">Arrive 10 minutes early and tell the branch staff your ticket number.</p>
+    {% elif ticket.status == 'done' %}
+    <p>Thank you for visiting DECSI.</p>
+    {% else %}
+    <p>This ticket is no longer active.</p>
+    {% endif %}
+  </div>
+
+  {% if ticket.status == 'waiting' or ticket.status == 'booked' %}
+  <form method="post" style="margin-top:1rem;">
+    {% csrf_token %}
+    <button class="ap-btn ap-btn-ghost" type="submit" name="action" value="cancel"
+            onclick="return confirm('Cancel your place in the queue?');">Cancel my ticket</button>
+  </form>
+  {% endif %}
+  <p class="ap-help" style="margin-top:1rem;">Keep this page open or use the link in your SMS.</p>
+</div>
+{% endblock %}
+{% block extra_js %}
+{% if ticket.status == 'waiting' or ticket.status == 'called' %}
+<script>
+(function () {
+  var current = '{{ ticket.status }}';
+  setInterval(function () {
+    fetch(window.location.pathname + '?format=json', { headers: { 'Accept': 'application/json' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.status !== current) { window.location.reload(); return; }
+        var a = document.getElementById('q-ahead'), w = document.getElementById('q-wait');
+        if (a) a.textContent = d.ahead;
+        if (w) w.textContent = d.wait_minutes || 0;
+      })
+      .catch(function () {});
+  }, 20000);
+})();
+</script>
+{% endif %}
+{% endblock %}

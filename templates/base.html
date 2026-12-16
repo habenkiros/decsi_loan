@@ -20,10 +20,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m7">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m7">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m7">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m7">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m9">
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
@@ -44,6 +44,7 @@
                     <span class="hub-user-role">{{ user.get_role_display|default:user.role }}</span>
                     {% endif %}
                     <a class="hub-notify" href="{% url 'loan_notifications_list' %}" title="Notifications" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
+                        <svg class="hub-top-ico hub-notify-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
                         <span class="hub-notify-label">Notifications</span>
                         {% if unread_notification_count %}<span class="hub-badge">{{ unread_notification_count }}</span>{% endif %}
                     </a>
@@ -58,8 +59,16 @@
                             </svg>
                         </span>
                     </button>
-                    <a class="hub-top-link" href="{% url 'help_index' %}">Help</a>
-                    <a class="hub-top-link hub-logout" href="{% url 'logout' %}">Logout</a>
+                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="Help" aria-label="Help">
+                        <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+                        <span class="hub-top-link-label">Help</span>
+                    </a>
+                    <form method="post" action="{% url 'logout' %}" class="hub-logout-form">{% csrf_token %}
+                    <button type="submit" class="hub-top-link hub-logout" title="Logout" aria-label="Logout">
+                        <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3h-8v2h8v14h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+                        <span class="hub-top-link-label">Logout</span>
+                    </button>
+                    </form>
                 {% else %}
                     <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
                         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">
@@ -72,7 +81,10 @@
                             </svg>
                         </span>
                     </button>
-                    <a class="hub-top-link" href="{% url 'help_index' %}">Help</a>
+                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="Help" aria-label="Help">
+                        <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
+                        <span class="hub-top-link-label">Help</span>
+                    </a>
                     <a class="hub-top-link" href="{% url 'login' %}">Login</a>
                 {% endif %}
             </div>
@@ -134,6 +146,18 @@
                     My votes
                 </a>
                 {% endif %}
+                {% if nav_show_branch_queue %}
+                <a href="{% url 'branch_queue:board' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Branch queue
+                </a>
+                {% endif %}
+                {% if nav_show_group_lending %}
+                <a href="{% url 'group_lending:group_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    Group loans
+                </a>
+                {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
@@ -172,6 +196,18 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Branch performance
                 </a>
+                {% if nav_show_branch_queue %}
+                <a href="{% url 'branch_queue:board' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Branch queue
+                </a>
+                {% endif %}
+                {% if nav_show_group_lending %}
+                <a href="{% url 'group_lending:group_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    Group loans
+                </a>
+                {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
@@ -210,6 +246,18 @@
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
                     My votes
+                </a>
+                {% endif %}
+                {% if nav_show_branch_queue %}
+                <a href="{% url 'branch_queue:board' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Branch queue
+                </a>
+                {% endif %}
+                {% if nav_show_group_lending %}
+                <a href="{% url 'group_lending:group_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    Group loans
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
@@ -266,6 +314,18 @@
                     {% include "includes/nav_icon.html" with icon="shield" only %}
                     Legal desk
                 </a>
+                {% if nav_show_branch_queue %}
+                <a href="{% url 'branch_queue:board' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Branch queue
+                </a>
+                {% endif %}
+                {% if nav_show_group_lending %}
+                <a href="{% url 'group_lending:group_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    Group loans
+                </a>
+                {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
@@ -290,6 +350,18 @@
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
                     My votes
+                </a>
+                {% endif %}
+                {% if nav_show_branch_queue %}
+                <a href="{% url 'branch_queue:board' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Branch queue
+                </a>
+                {% endif %}
+                {% if nav_show_group_lending %}
+                <a href="{% url 'group_lending:group_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    Group loans
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}

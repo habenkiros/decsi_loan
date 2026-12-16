@@ -3,7 +3,7 @@
 
 {% block title %}{{ loan_request.loan_request_id }} — Loan detail{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}">
+<link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m1">
 {% endblock %}
 
 {% block content %}
@@ -11,6 +11,13 @@
   <p class="help lw-back">
     <a href="{% url 'view_loan_requests' %}">← Loan requests</a>
   </p>
+  {% if group_application %}
+  <div class="lw-panel" style="margin:0 0 0.75rem;padding:0.6rem 0.9rem;border-left:4px solid #2f6fb0;">
+    <strong>{{ group_application.category.get_lending_model_display }}</strong> —
+    group <a href="{% url 'group_lending:application_detail' group_application.pk %}">{{ group_application.group.name }} · cycle {{ group_application.cycle_number }}</a>.
+    Appraise this file with the simplified group appraisal, not Sheets 1–7.
+  </div>
+  {% endif %}
 
   <div class="lw-strip">
     <div class="lw-row">
@@ -156,7 +163,7 @@
           {% if can_upload_documents %}
           <a href="{% url 'upload_loan_request_documents' loan_request.id %}" class="btn btn-blue btn-sm">Upload / replace files</a>
           {% endif %}
-          {% if can_request_documents and doc_readiness.ready and not loan_request.documents_reviewed_at %}
+          {% if can_request_documents and doc_readiness.ready and not loan_request.documents_reviewed_at and loan_request.processing_fee_satisfied %}
           <form method="post" action="{% url 'proceed_to_collateral' loan_request.id %}">
             {% csrf_token %}
             <button type="submit" class="btn btn-green btn-sm">Proceed to collateral</button>
@@ -164,6 +171,7 @@
           {% endif %}
         </div>
       </div>
+{% include "loans/_processing_fee_panel.html" %}
 {% if document_types %}
 {% include "loans/_document_readiness_panel.html" %}
 <div class="table-container">

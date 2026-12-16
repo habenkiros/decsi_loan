@@ -107,6 +107,22 @@ def user_can_access_committee_queues(user) -> bool:
         return False
 
 
+def _show_group_lending(user) -> bool:
+    try:
+        from group_lending.services import user_can_use_group_lending
+        return user_can_use_group_lending(user)
+    except Exception:
+        return False
+
+
+def _show_branch_queue(user) -> bool:
+    try:
+        from branch_queue.services import user_can_use_queue
+        return user_can_use_queue(user)
+    except Exception:
+        return False
+
+
 def nav_flags_for(user) -> Dict[str, Any]:
     empty = {
         'nav_show_approval_votes': False,
@@ -116,6 +132,8 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_portfolio_dashboard': False,
         'nav_show_market': False,
         'nav_show_ops_status': False,
+        'nav_show_group_lending': False,
+        'nav_show_branch_queue': False,
         'nav_role': '',
     }
     if user is None or not getattr(user, 'is_authenticated', False):
@@ -142,5 +160,7 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_portfolio_dashboard': show_portfolio_dash,
         'nav_show_market': show_market,
         'nav_show_ops_status': show_ops,
+        'nav_show_group_lending': _show_group_lending(user),
+        'nav_show_branch_queue': _show_branch_queue(user),
         'nav_role': role,
     }

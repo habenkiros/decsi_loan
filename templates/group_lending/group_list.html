@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Group loans{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+{% endblock %}
+{% block content %}
+<div class="da-settings" style="max-width:72rem;">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>Group loans</h1>
+      <p>Solidarity groups and group loans. Each group needs at least {{ min_members }} members; members guarantee each other.</p>
+    </div>
+  </div>
+
+  <form method="get" class="da-panel" style="margin-bottom:1rem;">
+    <div class="da-field">
+      <label for="id_q">Search groups</label>
+      <input type="text" name="q" id="id_q" value="{{ q }}" class="form-control" placeholder="Group name">
+    </div>
+    <div class="da-actions" style="margin-top:0.75rem;">
+      <button type="submit" class="btn-primary">Search</button>
+      {% if q %}<a href="{% url 'group_lending:group_list' %}">Clear</a>{% endif %}
+    </div>
+  </form>
+
+  <section class="da-panel">
+    <h2><span>1</span> Groups</h2>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead><tr><th>Group</th><th>Branch</th><th>Kebele</th><th>Members</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          {% for g in groups %}
+          <tr>
+            <td><strong>{{ g.name }}</strong></td>
+            <td>{{ g.branch.name }}</td>
+            <td>{{ g.kebele|default:"—" }}</td>
+            <td>{{ g.members.all|length }}</td>
+            <td>{{ g.get_status_display }}</td>
+            <td><a href="{% url 'group_lending:group_detail' g.pk %}">Open</a></td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="6">No groups yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="da-panel">
+    <h2><span>2</span> New group</h2>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <div class="da-actions"><button type="submit" class="btn-primary">Create group</button></div>
+    </form>
+  </section>
+</div>
+{% endblock %}

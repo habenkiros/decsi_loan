@@ -1,0 +1,102 @@
+{% extends "applicant_portal/base.html" %}
+{% block title %}Branch queue{% endblock %}
+{% block content %}
+<div class="ap-card">
+  <h1 class="ap-hero-title">Get a place in the branch queue</h1>
+  <p class="ap-sub">
+    Join today's line for a loan consultation, or book a time. You get an SMS with your ticket
+    number and can follow your place from your phone. Queue hours: {{ open_hour|stringformat:"02d" }}:00–{{ close_hour|stringformat:"02d" }}:00, Monday to Saturday.
+  </p>
+  {% if form.non_field_errors %}
+  <ul class="ap-messages">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
+  {% endif %}
+  <form method="post" class="ap-form-grid" id="queue-form" novalidate>
+    {% csrf_token %}
+    {% for field in form %}
+    <div class="ap-field" data-field="{{ field.name }}">
+      {% if field.name == 'when' %}
+      <span class="ap-label">{{ field.label }}</span>
+      {% for radio in field %}<label style="display:block;margin:0.2rem 0;">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}
+      {% else %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+      {{ field }}
+      {% endif %}
+      {% for e in field.errors %}<p class="ap-error">{{ e }}</p>{% endfor %}
+    </div>
+    {% endfor %}
+    <p class="ap-help" id="slot-help" hidden>Choose a branch and date to see free times (up to {{ days_ahead }} days ahead).</p>
+    <div class="ap-btn-row">
+      <button type="submit" class="ap-btn ap-btn-primary">Get my ticket</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+(function () {
+  var branchesUrl = '{% url "applicant_portal:ajax_branches" %}';
+  var slotsUrl = '{% url "branch_queue:slots" %}';
+  var district = document.getElementById('id_district');
+  var branch = document.getElementById('id_branch');
+  var dateEl = document.getElementById('id_appointment_date');
+  var timeEl = document.getElementById('id_appointment_time');
+  var help = document.getElementById('slot-help');
+  var chosenTime = '{{ form.appointment_time.value|default_if_none:""|stringformat:"s"|slice:":5" }}';
+
+  function show(name, on) {
+    var el = document.querySelector('[data-field="' + name + '"]');
+    if (el) el.hidden = !on;
+  }
+  function whenValue() {
+    var r = document.querySelector('input[name="when"]:checked');
+    return r ? r.value : 'now';
+  }
+  function toggleWhen() {
+    var appt = whenValue() === 'appointment';
+    show('appointment_date', appt);
+    show('appointment_time', appt);
+    help.hidden = !appt;
+    if (appt) loadSlots();
+  }
+  function loadBranches() {
+    if (!district.value) return;
+    var keep = branch.value;
+    fetch(branchesUrl + '?district_id=' + encodeURIComponent(district.value))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        branch.innerHTML = '<option value="">---------</option>';
+        (data.branches || []).forEach(function (b) {
+          var o = document.createElement('option');
+          o.value = b.id; o.textContent = b.name;
+          if (String(b.id) === keep) o.selected = true;
+          branch.appendChild(o);
+        });
+      });
+  }
+  function loadSlots() {
+    if (!branch.value || !dateEl.value) {
+      timeEl.innerHTML = '<option value="">Choose branch and date</option>';
+      return;
+    }
+    fetch(slotsUrl + '?branch=' + encodeURIComponent(branch.value) + '&date=' + encodeURIComponent(dateEl.value))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var list = data.slots || [];
+        timeEl.innerHTML = list.length ? '' : '<option value="">No free times that day</option>';
+        list.forEach(function (t) {
+          var o = document.createElement('option');
+          o.value = t; o.textContent = t;
+          if (t === chosenTime) o.selected = true;
+          timeEl.appendChild(o);
+        });
+      });
+  }
+  district.addEventListener('change', loadBranches);
+  branch.addEventListener('change', loadSlots);
+  dateEl.addEventListener('change', loadSlots);
+  document.querySelectorAll('input[name="when"]').forEach(function (r) { r.addEventListener('change', toggleWhen); });
+  if (district.value) loadBranches();
+  toggleWhen();
+})();
+</script>
+{% endblock %}

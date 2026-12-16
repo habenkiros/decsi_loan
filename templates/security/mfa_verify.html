@@ -32,7 +32,7 @@
         </div>
         <button type="submit" class="submit-button">Verify</button>
     </form>
-    <p class="extra"><a href="{% url 'logout' %}">Cancel and return to login</a></p>
+    <form method="post" action="{% url 'logout' %}" class="extra link-form">{% csrf_token %}<button type="submit" class="link-button">Cancel and return to login</button></form>
 </div>
 </body>
 </html>

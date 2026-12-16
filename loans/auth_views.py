@@ -5,6 +5,7 @@ import base64
 import io
 import time
 
+from django.core.exceptions import PermissionDenied
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_backends, login, update_session_auth_hash
@@ -73,6 +74,13 @@ def _auth_backend_path(user) -> str:
 class StaffLoginView(LoginView):
     template_name = 'login.html'
     redirect_authenticated_user = True
+
+    def dispatch(self, request, *args, **kwargs):
+        # A signed-in user only lands here with ?next= when a role check (user_passes_test)
+        # refused the page. Sending them back to it would loop forever, so refuse instead.
+        if request.method == 'GET' and request.user.is_authenticated and self.get_redirect_url():
+            raise PermissionDenied('Your role does not have access to this page.')
+        return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -167,6 +175,9 @@ class StaffLogoutView(LogoutView):
     next_page = '/hub/login/'
 
     def dispatch(self, request, *args, **kwargs):
+        # Django 5 only logs out on POST; a GET is refused (405) and must not be audited.
+        if request.method != 'POST':
+            return super().dispatch(request, *args, **kwargs)
         user = request.user if getattr(request, 'user', None) and request.user.is_authenticated else None
         if user:
             log_security_event(

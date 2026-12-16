@@ -1,0 +1,84 @@
+{% comment %}
+Processing fee (Ado Pay) for a branch loan. Context from loans.views._processing_fee_context.
+{% endcomment %}
+{% if fee_panel_shown %}
+<div class="lw-panel fee-panel" id="processing-fee" style="margin:0 0 1rem;padding:0.9rem 1rem;border:1px solid var(--lw-line,#d9dee3);border-radius:8px;">
+  <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between;">
+    <h4 style="margin:0;">Processing fee · {{ loan_request.processing_fee_amount }} ETB via Ado Pay</h4>
+    <span class="status-chip {% if loan_request.processing_fee_satisfied %}status-chip-ok{% else %}status-chip-warn{% endif %}">
+      {{ loan_request.get_processing_fee_status_display }}
+    </span>
+  </div>
+  {% if not adopay_live %}
+  <p class="help" style="margin:0.35rem 0 0;">Demo mode: Ado Pay is not connected, so payments are simulated.</p>
+  {% endif %}
+
+  {% if loan_request.processing_fee_status == 'paid' %}
+  <p class="help" style="margin:0.5rem 0 0;">Paid {{ loan_request.processing_fee_paid_at|date:"SHORT_DATETIME_FORMAT" }} · Ado Pay ref <strong>{{ loan_request.processing_fee_reference }}</strong></p>
+  {% elif loan_request.processing_fee_status == 'waived' %}
+  <p class="help" style="margin:0.5rem 0 0;">Waived {{ loan_request.processing_fee_paid_at|date:"SHORT_DATETIME_FORMAT" }}{% if loan_request.processing_fee_waived_by %} by {{ loan_request.processing_fee_waived_by.get_full_name|default:loan_request.processing_fee_waived_by.username }}{% endif %}: {{ loan_request.processing_fee_waive_reason }}</p>
+  {% else %}
+  <p class="help" style="margin:0.5rem 0 0;">The fee must be paid (or waived by the branch manager) before the file goes to collateral.</p>
+
+  {% if fee_pending_payment %}
+  <div style="background:#fff8e6;border:1px solid #c98a00;border-radius:6px;padding:0.6rem 0.8rem;margin:0.6rem 0;">
+    Payment request sent to {{ fee_pending_payment.phone_number }} on {{ fee_pending_payment.created_at|date:"SHORT_DATETIME_FORMAT" }}. Ask the customer to approve it in Ado Pay.
+    {% if fee_can_collect %}
+    <form method="post" action="{% url 'loan_processing_fee' loan_request.id %}" style="display:inline;">
+      {% csrf_token %}
+      <button type="submit" name="action" value="check" class="btn btn-green btn-sm">Check payment</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if fee_can_collect %}
+  <div style="display:flex;flex-wrap:wrap;gap:1.25rem;margin-top:0.6rem;">
+    <form method="post" action="{% url 'loan_processing_fee' loan_request.id %}">
+      {% csrf_token %}
+      <label for="fee-phone"><strong>Send request to customer's Ado Pay</strong></label><br>
+      <input id="fee-phone" type="tel" name="phone" value="{{ loan_request.phone_number }}" placeholder="09XXXXXXXX" required style="max-width:12rem;">
+      <button type="submit" name="action" value="request" class="btn btn-blue btn-sm">{% if fee_pending_payment %}Send again{% else %}Request fee{% endif %}</button>
+    </form>
+    <form method="post" action="{% url 'loan_processing_fee' loan_request.id %}">
+      {% csrf_token %}
+      <label for="fee-ref"><strong>Customer already paid{% if adopay_merchant_code %} to {{ adopay_merchant_code }}{% endif %}?</strong></label><br>
+      <input id="fee-ref" type="text" name="reference" placeholder="Ado Pay transaction ref" maxlength="64" required style="max-width:14rem;">
+      <button type="submit" name="action" value="reference" class="btn btn-sm">Verify reference</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {% if fee_can_waive %}
+  <details style="margin-top:0.6rem;">
+    <summary>Waive the fee (branch manager)</summary>
+    <form method="post" action="{% url 'loan_processing_fee' loan_request.id %}" style="margin-top:0.4rem;">
+      {% csrf_token %}
+      <input type="text" name="reason" placeholder="Reason (required)" maxlength="255" required style="max-width:22rem;">
+      <button type="submit" name="action" value="waive" class="btn btn-red btn-sm">Waive fee</button>
+    </form>
+  </details>
+  {% endif %}
+  {% endif %}
+
+  {% if fee_payments %}
+  <details style="margin-top:0.6rem;">
+    <summary>Ado Pay attempts ({{ fee_payments|length }})</summary>
+    <table class="doc-check" style="margin-top:0.4rem;">
+      <thead><tr><th>When</th><th>How</th><th>Status</th><th>Reference</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for p in fee_payments %}
+        <tr>
+          <td>{{ p.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+          <td>{{ p.get_method_display }}</td>
+          <td>{{ p.get_status_display }}{% if p.is_mock %} (demo){% endif %}</td>
+          <td>{{ p.provider_reference|default:p.tx_ref }}</td>
+          <td>{{ p.message }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>
+{% endif %}

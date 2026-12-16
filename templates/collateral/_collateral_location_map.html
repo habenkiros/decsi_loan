@@ -42,10 +42,15 @@ Expects: map_data, map_id (unique), map_title (optional), compact (optional bool
   {{ map_data|json_script:map_config_id }}
   <p class="help collateral-map-help">
     Blue pin = field site GPS. House pin = declared address from Sheet 1 (geocoded). Camera pins = photo capture GPS.
-    {% if map_provider.map_tiles_provider == 'gebeta' %}
+    Click the map (or type lat/lon) to register coordinates — map is optional confirmation.
+    {% if map_provider.map_tiles_provider == 'google' %}
+    · Basemap: <strong>Google Maps</strong> — click map or type lat/lon.
+    {% elif map_provider.map_tiles_provider == 'gebeta' %}
     · Basemap: <strong>Gebeta Maps</strong> (Ethiopia tiles).
+    {% elif map_provider.map_tiles_provider == 'manual' %}
+    · Basemap: <strong>Manual</strong> — no tiles; type / paste / device GPS only.
     {% else %}
-    · Basemap: <strong>CARTO / Esri</strong> (OSM.org public tiles are not used — they block apps).
+    · Basemap: <strong>CARTO / Esri</strong> (free, no API key) — click map or type lat/lon.
     {% endif %}
   </p>
 </div>

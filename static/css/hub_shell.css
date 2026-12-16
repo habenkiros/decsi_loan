@@ -137,8 +137,15 @@ body {
   margin-right: 0.4rem;
 }
 
-.hub-user a {
+.hub-logout-form {
+  display: contents;
+}
+
+.hub-user a,
+.hub-user .hub-logout-form button.hub-top-link {
   display: inline-flex;
+  font-family: inherit;
+  cursor: pointer;
   align-items: center;
   gap: 0.3rem;
   color: #e8f6ee !important;
@@ -152,7 +159,20 @@ body {
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.hub-user a:hover {
+.hub-top-ico {
+  display: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+.hub-notify {
+  position: relative;
+}
+
+.hub-user a:hover,
+.hub-user .hub-logout-form button.hub-top-link:hover {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.28);
   color: #fff !important;
@@ -845,17 +865,9 @@ input[type="file"].loan-doc-file-input {
     gap: 0.45rem;
   }
 
-  .hub-brand-product {
-    font-size: 0.9rem;
-    max-width: min(42vw, 14rem);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
   .hub-brand-logo {
-    height: 1.85rem;
-    max-width: 3.75rem;
+    height: 2rem;
+    max-width: 4.5rem;
   }
 
   .hub-user {
@@ -868,43 +880,59 @@ input[type="file"].loan-doc-file-input {
   .hub-user-label,
   .hub-user-role,
   .hub-notify-label,
-  .hub-brand-line {
+  .hub-brand-line,
+  .hub-brand-text,
+  .hub-top-link-label {
     display: none !important;
   }
 
-  .hub-brand-product {
-    font-size: 0.82rem;
-    max-width: min(28vw, 7.5rem);
-  }
-
-  .hub-user a.hub-notify {
-    padding: 0.3rem 0.45rem;
-    min-width: 2.4rem;
+  .hub-user a.hub-notify,
+  .hub-user a.hub-top-link,
+  .hub-user .hub-logout-form button.hub-top-link {
+    width: 2.35rem;
+    height: 2.35rem;
+    min-width: 2.35rem;
+    padding: 0;
     justify-content: center;
+    gap: 0;
   }
 
-  .hub-user a {
-    padding: 0.3rem 0.55rem;
+  .hub-user a.hub-top-link .hub-top-ico,
+  .hub-user .hub-logout-form button.hub-top-link .hub-top-ico,
+  .hub-user a.hub-notify .hub-notify-ico {
+    display: block;
+  }
+
+  .hub-user a.hub-notify .hub-badge {
+    position: absolute;
+    top: -0.2rem;
+    right: -0.25rem;
+    min-width: 1rem;
+    height: 1rem;
+    font-size: 0.62rem;
+    padding: 0 0.22rem;
+  }
+
+  .hub-user a,
+  .hub-user .hub-logout-form button.hub-top-link {
+    padding: 0.3rem;
     font-size: 0.78rem;
-  }
-
-  .hub-nav-toggle {
-    display: inline-flex !important;
-    flex-shrink: 0;
-    width: 2.55rem;
-    height: 2.55rem;
-    border-color: #fff;
-    background: rgba(255, 255, 255, 0.28);
   }
 
   .hub-theme-toggle {
     display: inline-flex;
     flex-shrink: 0;
+    width: 2.35rem;
+    height: 2.35rem;
   }
 
-  .hub-user a.hub-top-link {
-    padding: 0.3rem 0.5rem;
-    font-size: 0.75rem;
+  .hub-nav-toggle {
+    display: inline-flex !important;
+    flex-shrink: 0;
+    width: 2.45rem;
+    height: 2.45rem;
+    border-color: #fff;
+    background: rgba(255, 255, 255, 0.28);
   }
 
   body.hub-nav-open {
@@ -1040,15 +1068,6 @@ input[type="file"].loan-doc-file-input {
 }
 
 @media (max-width: 640px) {
-  .hub-brand-text {
-    display: none;
-  }
-
-  .hub-brand-logo {
-    height: 2rem;
-    max-width: 4.5rem;
-  }
-
   body > .container {
     padding: 0.85rem 0.7rem 1.75rem !important;
   }
@@ -1065,6 +1084,10 @@ input[type="file"].loan-doc-file-input {
 }
 
 @media (max-width: 420px) {
+  .hub-theme-toggle {
+    display: none;
+  }
+
   .hub-brand-logo {
     height: 1.85rem;
     max-width: 4rem;

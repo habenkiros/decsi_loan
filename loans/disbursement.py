@@ -538,6 +538,10 @@ def mark_disbursed(loan_request, user, *, notes: str = '') -> Tuple[bool, List[s
         'cbs_booking_status', 'cbs_booking_ref', 'cbs_loan_account', 'cbs_booked_at',
         'cbs_outstanding_at_booking',
     ])
+    # Due dates count from the real disbursement date (amounts are unchanged).
+    from loans.repayment_schedule import redate_schedule_from_disbursement
+
+    redate_schedule_from_disbursement(loan_request)
 
     from loans.models import CustomUser, LoanNotification
     from loans.services.notifications import notify_users

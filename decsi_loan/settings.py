@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     'collateral',
     'partners',
     'applicant_portal',
+    'group_lending',
+    'branch_queue',
 ]
 
 MIDDLEWARE = [
@@ -176,17 +178,20 @@ TIME_ZONE = os.getenv('TIME_ZONE', 'Africa/Addis_Ababa').strip() or 'Africa/Addi
 
 USE_I18N = True
 
-USE_L10N = True
+# Localised formatting is always on since Django 4.0 (USE_L10N was removed in 5.0).
 
 USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/3.2/howto/static-files/
+# https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR / "presentation"]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 WHITENOISE_USE_FINDERS = DEBUG
 
 # Media files (collateral building images)
@@ -226,16 +231,26 @@ SESSION_EXPIRE_AT_BROWSER_CLOSE = os.getenv(
     'SESSION_EXPIRE_AT_BROWSER_CLOSE', 'True'
 ).strip().lower() in ('1', 'true', 'yes', 'on')
 
-# Chapa payments (digital apply processing fee)
-# Get test keys from https://dashboard.chapa.co — leave blank to use mock checkout in dev.
-CHAPA_SECRET_KEY = os.getenv('CHAPA_SECRET_KEY', '').strip()
-CHAPA_PUBLIC_KEY = os.getenv('CHAPA_PUBLIC_KEY', '').strip()
-CHAPA_CURRENCY = os.getenv('CHAPA_CURRENCY', 'ETB').strip() or 'ETB'
-# Force mock checkout even if secret key is set (tests / local demos)
-CHAPA_FORCE_MOCK = os.getenv('CHAPA_FORCE_MOCK', '').lower() in ('1', 'true', 'yes')
-# Optional public HTTPS webhook (full URL or origin). On-prem / localhost live
-# checkout still works without this: the hub verifies with Chapa after payment.
-CHAPA_CALLBACK_URL = os.getenv('CHAPA_CALLBACK_URL', '').strip()
+# Ado Pay — DECSI's mobile wallet; collects every loan processing fee
+# (Digital Apply and branch loans). Without ADOPAY_BASE_URL + ADOPAY_API_KEY the
+# hub runs in mock mode. Endpoint paths are configurable until DECSI publishes
+# the merchant API contract.
+ADOPAY_BASE_URL = os.getenv('ADOPAY_BASE_URL', '').strip().rstrip('/')
+ADOPAY_API_KEY = os.getenv('ADOPAY_API_KEY', '').strip()
+ADOPAY_MERCHANT_ID = os.getenv('ADOPAY_MERCHANT_ID', '').strip()
+# Merchant / till code customers pay to when staff enter a reference instead
+ADOPAY_MERCHANT_CODE = os.getenv('ADOPAY_MERCHANT_CODE', '').strip()
+ADOPAY_CURRENCY = os.getenv('ADOPAY_CURRENCY', 'ETB').strip() or 'ETB'
+ADOPAY_TIMEOUT = int(os.getenv('ADOPAY_TIMEOUT', '20'))
+ADOPAY_FORCE_MOCK = os.getenv('ADOPAY_FORCE_MOCK', '').lower() in ('1', 'true', 'yes')
+ADOPAY_REQUEST_PATH = os.getenv('ADOPAY_REQUEST_PATH', '/v1/payments/request')
+ADOPAY_STATUS_PATH = os.getenv('ADOPAY_STATUS_PATH', '/v1/payments/{tx_ref}')
+ADOPAY_LOOKUP_PATH = os.getenv('ADOPAY_LOOKUP_PATH', '/v1/transactions/{reference}')
+# HMAC-SHA256 secret for webhook signatures (header ADOPAY_SIGNATURE_HEADER)
+ADOPAY_WEBHOOK_SECRET = os.getenv('ADOPAY_WEBHOOK_SECRET', '').strip()
+ADOPAY_SIGNATURE_HEADER = os.getenv('ADOPAY_SIGNATURE_HEADER', 'X-AdoPay-Signature').strip()
+# Public URL Ado Pay calls back (full URL); blank = status is polled instead
+ADOPAY_CALLBACK_URL = os.getenv('ADOPAY_CALLBACK_URL', '').strip()
 
 # Optional SMS gateway for applicant OTP / status (POST JSON: to, message)
 APPLICANT_SMS_URL = os.getenv('APPLICANT_SMS_URL', '').strip()
@@ -251,8 +266,20 @@ EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True') == 'True'
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@decsi.local')
-# After Chapa marks fee paid, create LoanRequest + branch queue when docs are complete.
+# After the Ado Pay fee is confirmed, create LoanRequest + branch queue when docs are complete.
 DECSI_AUTO_QUEUE_ON_PAID = os.getenv('DECSI_AUTO_QUEUE_ON_PAID', 'True').lower() in ('1', 'true', 'yes')
+
+# Branch customer queue
+QUEUE_OPEN_HOUR = int(os.getenv('QUEUE_OPEN_HOUR', '8'))
+QUEUE_CLOSE_HOUR = int(os.getenv('QUEUE_CLOSE_HOUR', '17'))
+QUEUE_SLOT_MINUTES = int(os.getenv('QUEUE_SLOT_MINUTES', '30'))
+QUEUE_SLOT_CAPACITY = int(os.getenv('QUEUE_SLOT_CAPACITY', '3'))
+QUEUE_BOOKING_DAYS_AHEAD = int(os.getenv('QUEUE_BOOKING_DAYS_AHEAD', '14'))
+QUEUE_DEFAULT_SERVICE_MINUTES = int(os.getenv('QUEUE_DEFAULT_SERVICE_MINUTES', '15'))
+
+# Group lending
+GROUP_LENDING_MIN_MEMBERS = int(os.getenv('GROUP_LENDING_MIN_MEMBERS', '3'))
+GROUP_LENDING_MAX_MEMBERS = int(os.getenv('GROUP_LENDING_MAX_MEMBERS', '30'))
 
 # Document OCR (Tesseract language packs: eng, amh, or eng+amh)
 DOCUMENT_OCR_LANG = os.getenv('DOCUMENT_OCR_LANG', 'eng+amh')
@@ -346,7 +373,28 @@ SANCTIONS_HTTP_FALLBACK_MOCK = os.getenv('SANCTIONS_HTTP_FALLBACK_MOCK', 'True')
 SANCTIONS_DEMO_EXTRA_NAMES = os.getenv('SANCTIONS_DEMO_EXTRA_NAMES', '')
 SANCTIONS_KEEP_RAW = os.getenv('SANCTIONS_KEEP_RAW', '').lower() in ('1', 'true', 'yes')
 
-# Gebeta Maps — Ethiopia-local geocoding + map tiles (MapLibre / Gebeta styles)
+# --- Collateral map providers -------------------------------------------------
+# Prefer Google Maps (browser Maps JS API) when GOOGLE_MAPS_API_KEY is set.
+# Without keys: Leaflet + CARTO/Esri (no Gebeta). "manual" = coordinates only.
+# Docs: https://developers.google.com/maps/documentation/javascript
+GOOGLE_MAPS_API_KEY = os.getenv('GOOGLE_MAPS_API_KEY', '').strip()
+# auto | google | leaflet | leaflet_manual | gebeta | manual
+# Legacy alias leaflet_osm → leaflet_manual. Gebeta only if GEBETA_MAPS_API_KEY set.
+COLLATERAL_MAP_PROVIDER = os.getenv(
+    'COLLATERAL_MAP_PROVIDER',
+    os.getenv(
+        'COLLATERAL_MAP_TILES_PROVIDER',
+        os.getenv('GEBETA_MAPS_TILES_PROVIDER', 'auto'),
+    ),
+).strip().lower()
+COLLATERAL_MAP_TILES_PROVIDER = COLLATERAL_MAP_PROVIDER
+# auto | google | gebeta | nominatim
+COLLATERAL_MAP_GEOCODE_PROVIDER = os.getenv(
+    'COLLATERAL_MAP_GEOCODE_PROVIDER',
+    os.getenv('GEBETA_MAPS_GEOCODE_PROVIDER', 'auto'),
+).strip().lower()
+
+# Gebeta Maps — optional Ethiopia-local geocoding + MapLibre tiles
 # Docs: https://docs.gebeta.app/docs · JS tiles: https://github.com/AfriGebeta/gebeta-tiles-js
 GEBETA_MAPS_API_KEY = os.getenv('GEBETA_MAPS_API_KEY', '').strip()
 GEBETA_MAPS_GEOCODE_URL = os.getenv(
@@ -354,10 +402,9 @@ GEBETA_MAPS_GEOCODE_URL = os.getenv(
     'https://mapapi.gebeta.app/api/v1/route/geocoding',
 ).rstrip('/')
 GEBETA_MAPS_TIMEOUT = int(os.getenv('GEBETA_MAPS_TIMEOUT', '8'))
-# auto = Gebeta when key set, else Nominatim; force with gebeta|nominatim
-GEBETA_MAPS_GEOCODE_PROVIDER = os.getenv('GEBETA_MAPS_GEOCODE_PROVIDER', 'auto').strip().lower()
-# auto = Gebeta tiles when key set, else Leaflet/OSM; force with gebeta|leaflet_osm
-GEBETA_MAPS_TILES_PROVIDER = os.getenv('GEBETA_MAPS_TILES_PROVIDER', 'auto').strip().lower()
+# Keep legacy names for older .env files
+GEBETA_MAPS_GEOCODE_PROVIDER = COLLATERAL_MAP_GEOCODE_PROVIDER
+GEBETA_MAPS_TILES_PROVIDER = COLLATERAL_MAP_PROVIDER
 GEBETA_MAPS_STYLE_STANDARD = os.getenv(
     'GEBETA_MAPS_STYLE_STANDARD',
     'https://tiles.gebeta.app/styles/standard/style.json',

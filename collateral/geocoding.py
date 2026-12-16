@@ -1,9 +1,9 @@
 """Geocode declared addresses from Sheet 1 for map verification.
 
 Providers:
-  - Gebeta Maps (preferred when GEBETA_MAPS_API_KEY is set) — Ethiopia-local data
-    Docs: https://docs.gebeta.app/docs
-  - Nominatim / OSM (fallback)
+  - Google Maps Geocoding (when GOOGLE_MAPS_API_KEY is set)
+  - Gebeta Maps (optional Ethiopia-local; GEBETA_MAPS_API_KEY)
+  - Nominatim / OSM (fallback, no key)
 """
 
 from __future__ import annotations
@@ -150,21 +150,65 @@ def geocode_address_nominatim(address: str, *, country: str = 'Ethiopia') -> Opt
         return None
 
 
+def _google_api_key() -> str:
+    return (getattr(settings, 'GOOGLE_MAPS_API_KEY', None) or '').strip()
+
+
+def google_maps_configured() -> bool:
+    return bool(_google_api_key())
+
+
+def geocode_address_google(address: str, *, country: str = 'Ethiopia') -> Optional[Tuple[float, float]]:
+    """Google Geocoding API — needs GOOGLE_MAPS_API_KEY with Geocoding enabled."""
+    api_key = _google_api_key()
+    if not api_key or not address:
+        return None
+    q = address if country.lower() in address.lower() else f'{address}, {country}'
+    params = urllib.parse.urlencode({
+        'address': q,
+        'key': api_key,
+        'region': 'et',
+    })
+    url = f'https://maps.googleapis.com/maps/api/geocode/json?{params}'
+    req = urllib.request.Request(url, headers={'User-Agent': USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode('utf-8'))
+        if (data.get('status') or '') != 'OK':
+            logger.info('Google geocode status=%s for %s', data.get('status'), address[:80])
+            return None
+        results = data.get('results') or []
+        if not results:
+            return None
+        loc = results[0]['geometry']['location']
+        return float(loc['lat']), float(loc['lng'])
+    except Exception:
+        logger.exception('Google geocoding failed for address: %s', address[:80])
+        return None
+
+
 def geocode_address(address: str, *, country: str = 'Ethiopia') -> Optional[Tuple[float, float]]:
     """
-    Forward geocode. Prefers Gebeta Maps when configured, then Nominatim.
+    Forward geocode. Order in auto: Google → Gebeta → Nominatim.
     Returns (lat, lon) or None.
     """
-    provider = (getattr(settings, 'GEBETA_MAPS_GEOCODE_PROVIDER', None) or 'auto').strip().lower()
-    if provider in ('gebeta', 'auto') and gebeta_maps_configured():
+    provider = _geocode_setting()
+    if provider in ('google', 'google_maps'):
+        return geocode_address_google(address, country=country)
+    if provider == 'gebeta':
+        return geocode_address_gebeta(address)
+    if provider in ('nominatim', 'osm'):
+        return geocode_address_nominatim(address, country=country)
+    # auto: Google → Gebeta → Nominatim
+    if google_maps_configured():
+        coords = geocode_address_google(address, country=country)
+        if coords:
+            return coords
+    if gebeta_maps_configured():
         coords = geocode_address_gebeta(address)
         if coords:
             return coords
-        if provider == 'gebeta':
-            return None
-    if provider in ('nominatim', 'osm', 'auto', ''):
-        return geocode_address_nominatim(address, country=country)
-    return None
+    return geocode_address_nominatim(address, country=country)
 
 
 def resolve_declared_address_coords(loan_request, *, force: bool = False) -> Optional[Tuple[Decimal, Decimal]]:
@@ -206,34 +250,76 @@ def declared_address_for_loan(loan_request) -> str:
     return text
 
 
+def _tiles_setting() -> str:
+    """Prefer COLLATERAL_MAP_TILES_PROVIDER / COLLATERAL_MAP_PROVIDER; legacy Gebeta env last."""
+    for attr in ('COLLATERAL_MAP_PROVIDER', 'COLLATERAL_MAP_TILES_PROVIDER', 'GEBETA_MAPS_TILES_PROVIDER'):
+        val = (getattr(settings, attr, None) or '').strip().lower()
+        if val:
+            return val
+    return 'auto'
+
+
+def _geocode_setting() -> str:
+    for attr in ('COLLATERAL_MAP_GEOCODE_PROVIDER', 'GEBETA_MAPS_GEOCODE_PROVIDER'):
+        val = (getattr(settings, attr, None) or '').strip().lower()
+        if val:
+            return val
+    return 'auto'
+
+
 def resolve_map_tiles_provider() -> str:
     """
     Effective map UI provider for collateral canvases.
-    - gebeta: MapLibre GL + Gebeta vector/raster styles (needs API key)
-    - leaflet_osm: Leaflet + OpenStreetMap / Esri (fallback)
+    - google: Google Maps JavaScript API (needs GOOGLE_MAPS_API_KEY)
+    - gebeta: MapLibre GL + Gebeta styles (needs GEBETA_MAPS_API_KEY)
+    - leaflet_manual: Leaflet + CARTO/Esri — no key; type or click lat/lon
+    - leaflet_osm: alias of leaflet_manual (legacy name)
     """
-    configured = gebeta_maps_configured()
-    setting = (getattr(settings, 'GEBETA_MAPS_TILES_PROVIDER', None) or 'auto').strip().lower()
-    if setting in ('auto', ''):
-        return 'gebeta' if configured else 'leaflet_osm'
+    setting = _tiles_setting()
+    if setting in ('manual', 'coords', 'coordinates'):
+        return 'manual'
+    if setting in ('leaflet_osm', 'leaflet_manual', 'leaflet', 'carto', 'esri'):
+        return 'leaflet_manual'
+    if setting == 'google':
+        return 'google' if google_maps_configured() else 'leaflet_manual'
     if setting == 'gebeta':
-        return 'gebeta' if configured else 'leaflet_osm'
-    return 'leaflet_osm'
+        return 'gebeta' if gebeta_maps_configured() else 'leaflet_manual'
+    # auto: Google → Gebeta → free Leaflet (never OSM.org public tiles)
+    if google_maps_configured():
+        return 'google'
+    if gebeta_maps_configured():
+        return 'gebeta'
+    return 'leaflet_manual'
 
 
 def map_provider_context() -> Dict[str, Any]:
-    """Template/JS config for collateral maps (Gebeta/MapLibre or Leaflet/OSM)."""
-    configured = gebeta_maps_configured()
-    geocode_setting = (getattr(settings, 'GEBETA_MAPS_GEOCODE_PROVIDER', None) or 'auto').strip().lower()
+    """Template/JS config for collateral maps."""
+    gebeta_ok = gebeta_maps_configured()
+    google_ok = google_maps_configured()
+    geocode_setting = _geocode_setting()
     tiles_provider = resolve_map_tiles_provider()
+
+    if geocode_setting in ('google', 'google_maps') and google_ok:
+        geocode_provider = 'google'
+    elif geocode_setting == 'nominatim':
+        geocode_provider = 'nominatim'
+    elif geocode_setting == 'gebeta' and gebeta_ok:
+        geocode_provider = 'gebeta'
+    elif google_ok:
+        geocode_provider = 'google'
+    elif gebeta_ok:
+        geocode_provider = 'gebeta'
+    else:
+        geocode_provider = 'nominatim'
+
     return {
-        'gebeta_maps_configured': configured,
-        'geocode_provider': (
-            'gebeta' if configured and geocode_setting != 'nominatim' else 'nominatim'
-        ),
+        'gebeta_maps_configured': gebeta_ok,
+        'google_maps_configured': google_ok,
+        'geocode_provider': geocode_provider,
         'map_tiles_provider': tiles_provider,
-        'map_tiles_setting': (getattr(settings, 'GEBETA_MAPS_TILES_PROVIDER', None) or 'auto'),
-        'gebeta_maps_api_key': _gebeta_api_key() if configured else '',
+        'map_tiles_setting': _tiles_setting() or 'auto',
+        'gebeta_maps_api_key': _gebeta_api_key() if gebeta_ok else '',
+        'google_maps_api_key': _google_api_key() if google_ok else '',
         'gebeta_style_standard': getattr(
             settings, 'GEBETA_MAPS_STYLE_STANDARD',
             'https://tiles.gebeta.app/styles/standard/style.json',
@@ -247,4 +333,5 @@ def map_provider_context() -> Dict[str, Any]:
             'https://tiles.gebeta.app/styles/standard/terrain/terrain.json',
         ),
         'gebeta_maps_docs': 'https://docs.gebeta.app/docs',
+        'google_maps_docs': 'https://developers.google.com/maps/documentation/javascript',
     }

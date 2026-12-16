@@ -323,8 +323,6 @@ class OnlineApplication(models.Model):
     payment_reference = models.CharField(max_length=64, blank=True)
     payment_paid_at = models.DateTimeField(null=True, blank=True)
     payment_method = models.CharField(max_length=40, blank=True)
-    chapa_tx_ref = models.CharField(max_length=64, blank=True, db_index=True)
-    chapa_checkout_url = models.URLField(blank=True, max_length=500)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     withdraw_reason = models.CharField(max_length=255, blank=True)
 

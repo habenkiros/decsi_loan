@@ -95,22 +95,31 @@ class CollateralTier2Tests(TestCase):
         from django.test import override_settings
         from collateral.geocoding import map_provider_context, resolve_map_tiles_provider
 
-        with override_settings(GEBETA_MAPS_API_KEY='test-key', GEBETA_MAPS_TILES_PROVIDER='auto'):
+        with override_settings(GEBETA_MAPS_API_KEY='test-key', GEBETA_MAPS_TILES_PROVIDER='auto', GOOGLE_MAPS_API_KEY='', COLLATERAL_MAP_PROVIDER='auto', COLLATERAL_MAP_TILES_PROVIDER='auto'):
             self.assertEqual(resolve_map_tiles_provider(), 'gebeta')
             ctx = map_provider_context()
             self.assertEqual(ctx['map_tiles_provider'], 'gebeta')
             self.assertTrue(ctx['gebeta_maps_configured'])
             self.assertIn('styles/standard', ctx['gebeta_style_standard'])
 
-        with override_settings(GEBETA_MAPS_API_KEY='', GEBETA_MAPS_TILES_PROVIDER='auto'):
-            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_osm')
+        with override_settings(GEBETA_MAPS_API_KEY='', GEBETA_MAPS_TILES_PROVIDER='auto', GOOGLE_MAPS_API_KEY='', COLLATERAL_MAP_TILES_PROVIDER='auto', COLLATERAL_MAP_PROVIDER='auto'):
+            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_manual')
 
-        with override_settings(GEBETA_MAPS_API_KEY='test-key', GEBETA_MAPS_TILES_PROVIDER='leaflet_osm'):
-            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_osm')
+        with override_settings(GEBETA_MAPS_API_KEY='test-key', GEBETA_MAPS_TILES_PROVIDER='leaflet_osm', GOOGLE_MAPS_API_KEY='', COLLATERAL_MAP_PROVIDER='leaflet_osm', COLLATERAL_MAP_TILES_PROVIDER='leaflet_osm'):
+            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_manual')
 
-        with override_settings(GEBETA_MAPS_API_KEY='', GEBETA_MAPS_TILES_PROVIDER='gebeta'):
+        with override_settings(GEBETA_MAPS_API_KEY='', GEBETA_MAPS_TILES_PROVIDER='gebeta', GOOGLE_MAPS_API_KEY='', COLLATERAL_MAP_PROVIDER='gebeta', COLLATERAL_MAP_TILES_PROVIDER='gebeta'):
             # Forced gebeta without key still falls back — tiles need auth
-            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_osm')
+            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_manual')
+
+        with override_settings(GOOGLE_MAPS_API_KEY='g-test', COLLATERAL_MAP_TILES_PROVIDER='auto', COLLATERAL_MAP_PROVIDER='auto', GEBETA_MAPS_API_KEY=''):
+            self.assertEqual(resolve_map_tiles_provider(), 'google')
+
+        with override_settings(GOOGLE_MAPS_API_KEY='g-test', COLLATERAL_MAP_TILES_PROVIDER='leaflet', COLLATERAL_MAP_PROVIDER='leaflet', GEBETA_MAPS_API_KEY=''):
+            self.assertEqual(resolve_map_tiles_provider(), 'leaflet_manual')
+
+        with override_settings(GOOGLE_MAPS_API_KEY='', COLLATERAL_MAP_TILES_PROVIDER='manual', COLLATERAL_MAP_PROVIDER='manual'):
+            self.assertEqual(resolve_map_tiles_provider(), 'manual')
 
     def test_other_item_form_empty_year_saves(self):
         from collateral.forms import OtherCollateralItemForm

@@ -169,7 +169,7 @@ class OnlineAtBranchScenarioTests(FieldScenarioBase):
             reverse('collateral:field_visit_step', args=[self.building.pk, 1]),
         )
         self.assertEqual(visit.status_code, 200)
-        self.assertContains(visit, 'Mark site location')
+        self.assertContains(visit, 'Use device GPS')
         self.assertContains(visit, 'Download for offline')
 
         photos = self.client.get(

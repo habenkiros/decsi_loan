@@ -815,7 +815,16 @@ def run_automated_document_checks(document) -> Dict[str, Any]:
 
     duplicate_qs = LoanRequestDocument.objects.filter(file_sha256=sha256).exclude(pk=document.pk)
     duplicate_same_loan = duplicate_qs.filter(loan_request_id=document.loan_request_id).exists()
-    duplicate_other = duplicate_qs.exclude(loan_request_id=document.loan_request_id).exists()
+    try:
+        from group_lending.services import shared_copy_loan_ids
+        group_copies = shared_copy_loan_ids(document.loan_request_id, sha256)
+    except Exception:
+        group_copies = set()
+    duplicate_other = (
+        duplicate_qs.exclude(loan_request_id=document.loan_request_id)
+        .exclude(loan_request_id__in=group_copies)
+        .exists()
+    )
     if duplicate_same_loan:
         messages.append("Duplicate file: same fingerprint already uploaded for this loan.")
     if duplicate_other:

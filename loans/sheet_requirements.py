@@ -98,7 +98,7 @@ SHEET_3 = SheetRequirementSpec(
     excel_sheet_name='(3) Cashflow Analysis',
     required=(
         SheetFieldRequirement(
-            'Proposed monthly installment',
+            'Proposed installment per repayment',
             lambda c: _filled(c['appraisal'].proposed_monthly_installment),
         ),
         SheetFieldRequirement(

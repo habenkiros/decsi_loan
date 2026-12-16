@@ -582,14 +582,9 @@ def apply_documents(request, public_id):
 @applicant_login_required
 @require_http_methods(['GET', 'POST'])
 def apply_payment(request, public_id):
-    from applicant_portal.chapa import (
-        apply_verified_payment,
-        chapa_live_enabled,
-        initialize_checkout,
-        inline_checkout_config,
-        verify_transaction,
-    )
-    from applicant_portal.notify import notify_applicant
+    """Processing fee via Ado Pay: prompt to the applicant's phone, or paste a reference."""
+    from loans import processing_fee
+    from loans.services import adopay
 
     closed = _portal_or_closed(request)
     if closed:
@@ -606,157 +601,85 @@ def apply_payment(request, public_id):
     # Zero-fee: auto mark waived
     fee = app.processing_fee_amount or processing_fee_amount()
     if fee <= 0 and not app.payment_satisfied():
+        from django.utils import timezone
+
         app.payment_status = OnlineApplication.PAY_WAIVED
         app.payment_method = 'waived'
-        app.payment_paid_at = __import__('django.utils.timezone', fromlist=['timezone']).timezone.now()
+        app.payment_paid_at = timezone.now()
         app.status = OnlineApplication.STATUS_PAYMENT
         app.save(update_fields=[
             'payment_status', 'payment_method', 'payment_paid_at', 'status', 'updated_at',
         ])
         return redirect('applicant_portal:apply_submit', public_id=app.public_id)
+    if app.processing_fee_amount != fee:
+        app.processing_fee_amount = fee
+        app.save(update_fields=['processing_fee_amount', 'updated_at'])
 
-    if request.method == 'POST':
-        action = (request.POST.get('action') or 'pay').strip()
-        if action == 'pay' and not app.payment_satisfied():
-            ok_init, msg, checkout = initialize_checkout(app, request=request)
-            if not ok_init:
-                messages.error(request, msg)
-                return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-            if checkout:
-                if chapa_live_enabled():
-                    messages.success(request, 'Enter your payment details below. You will stay on this page.')
-                    return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-                return redirect(checkout)
-            messages.info(request, msg)
-            return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-        if action == 'verify' and app.chapa_tx_ref and not app.payment_satisfied():
-            ok_v, data = verify_transaction(app.chapa_tx_ref)
-            if ok_v:
-                apply_verified_payment(app, app.chapa_tx_ref, data)
-                notify_applicant(
-                    request.portal_applicant,
-                    title='Processing fee paid',
-                    message=f'Payment confirmed (ref {app.payment_reference or app.chapa_tx_ref}). You may submit.',
-                    kind='success',
-                    application=app,
-                )
-                messages.success(request, 'Payment verified. Continue to submit.')
-                return redirect('applicant_portal:apply_submit', public_id=app.public_id)
-            messages.error(request, 'Payment not confirmed yet. Finish on Chapa, then verify again.')
-            return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-        if action == 'submit_if_paid' and app.payment_satisfied():
+    if request.method == 'POST' and not app.payment_satisfied():
+        action = (request.POST.get('action') or '').strip()
+        if action == 'request':
+            phone = (request.POST.get('phone') or app.phone_number or '').strip()
+            ok_req, msg, _payment = processing_fee.request_fee_payment(app, phone=phone)
+            (messages.success if ok_req else messages.error)(request, msg)
+        elif action == 'check':
+            paid, msg = processing_fee.check_fee(app)
+            (messages.success if paid else messages.warning)(request, msg)
+        elif action == 'reference':
+            paid, msg = processing_fee.verify_reference(
+                app, reference=request.POST.get('reference') or '',
+            )
+            (messages.success if paid else messages.error)(request, msg)
+        app.refresh_from_db()
+        if app.loan_request_id:
+            return redirect('applicant_portal:apply_status', public_id=app.public_id)
+        if app.payment_satisfied():
             return redirect('applicant_portal:apply_submit', public_id=app.public_id)
+        return redirect('applicant_portal:apply_payment', public_id=app.public_id)
 
     app.refresh_from_db()
     return render(request, 'applicant_portal/apply_payment.html', {
         'application': app,
         'fee': fee,
         'paid': app.payment_satisfied(),
-        'pending': app.payment_status == OnlineApplication.PAY_PENDING,
-        'chapa_live': chapa_live_enabled(),
-        'chapa_inline': inline_checkout_config(app, request=request) if not app.payment_satisfied() else None,
+        'pending_payment': processing_fee.latest_pending_push(app),
+        'adopay_live': adopay.adopay_live_enabled(),
+        'adopay_merchant_code': adopay.merchant_code(),
         'step': 3,
     })
 
 
-@applicant_login_required
-def apply_payment_return(request, public_id):
-    """Chapa return_url (and mock checkout landing)."""
-    from applicant_portal.chapa import (
-        apply_verified_payment,
-        tx_ref_from_request,
-        verify_transaction,
-    )
-    from applicant_portal.notify import notify_applicant
-
-    closed = _portal_or_closed(request)
-    if closed:
-        return closed
-    app = _get_owned_app(request, public_id)
-    if app.payment_satisfied():
-        messages.success(request, 'Fee already recorded.')
-        return redirect('applicant_portal:apply_submit', public_id=app.public_id)
-
-    tx_ref = tx_ref_from_request(request, app)
-    status = (request.GET.get('status') or '').lower()
-    if not tx_ref:
-        messages.error(request, 'Missing payment reference.')
-        return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-
-    # When Chapa reports cancelled, just return.
-    if status in ('cancelled', 'failed', 'error'):
-        messages.warning(request, 'Payment was not completed. You can try again.')
-        return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-
-    ok_v, data = verify_transaction(tx_ref)
-    if ok_v:
-        apply_verified_payment(app, tx_ref, data)
-        notify_applicant(
-            request.portal_applicant,
-            title='Processing fee paid',
-            message=f'Chapa payment confirmed. Reference: {app.payment_reference or tx_ref}.',
-            kind='success',
-            application=app,
-            also_sms=True,
-        )
-        messages.success(request, 'Payment successful. Submit your application to the branch queue.')
-        return redirect('applicant_portal:apply_submit', public_id=app.public_id)
-
-    messages.warning(
-        request,
-        'We could not verify the payment yet. If you completed checkout, use “Verify payment”.',
-    )
-    return redirect('applicant_portal:apply_payment', public_id=app.public_id)
-
-
 @csrf_exempt
-@require_http_methods(['POST', 'GET'])
-def chapa_webhook(request):
-    """Chapa callback (server-to-server). Requires matching tx_ref."""
-    from django.http import HttpResponse, HttpResponseBadRequest
-    from applicant_portal.chapa import apply_verified_payment, tx_ref_from_request, verify_transaction
-    from applicant_portal.notify import notify_applicant
+@require_http_methods(['POST'])
+def adopay_webhook(request):
+    """Ado Pay server-to-server callback.
 
-    tx_ref = tx_ref_from_request(request)
-    if request.method == 'GET' and not tx_ref:
-        return HttpResponse('ok')
+    The body is only used to find our transaction; the payment is confirmed by
+    asking Ado Pay for its status, so a forged callback cannot mark a fee paid.
+    When ADOPAY_WEBHOOK_SECRET is set the signature must also match.
+    """
+    import json
 
-    payload = {}
-    if request.method == 'POST':
-        if request.content_type and 'application/json' in request.content_type:
-            import json
-            try:
-                payload = json.loads(request.body.decode('utf-8') or '{}')
-            except Exception:
-                payload = {}
-        else:
-            payload = request.POST.dict()
-        data = payload.get('data') if isinstance(payload.get('data'), dict) else payload
-        tx_ref = (
-            tx_ref
-            or (data.get('tx_ref') or data.get('trx_ref') or payload.get('tx_ref') or '')
-        ).strip()
+    from django.conf import settings
+    from django.http import HttpResponse, HttpResponseBadRequest, HttpResponseForbidden
+    from loans import processing_fee
+    from loans.services import adopay
 
+    raw = request.body or b''
+    if getattr(settings, 'ADOPAY_WEBHOOK_SECRET', ''):
+        header = getattr(settings, 'ADOPAY_SIGNATURE_HEADER', 'X-AdoPay-Signature')
+        if not adopay.verify_webhook_signature(raw, request.headers.get(header, '')):
+            return HttpResponseForbidden('bad signature')
+    try:
+        payload = json.loads(raw.decode('utf-8') or '{}') if raw else request.POST.dict()
+    except (ValueError, UnicodeDecodeError):
+        payload = request.POST.dict()
+    data = payload.get('data') if isinstance(payload.get('data'), dict) else payload
+    tx_ref = str(data.get('reference') or data.get('tx_ref') or data.get('merchant_reference') or '').strip()
     if not tx_ref:
-        return HttpResponseBadRequest('missing tx_ref')
-
-    app = OnlineApplication.objects.filter(chapa_tx_ref=tx_ref).select_related('applicant').first()
-    if not app:
+        return HttpResponseBadRequest('missing reference')
+    payment = processing_fee.handle_webhook(tx_ref)
+    if payment is None:
         return HttpResponse('unknown', status=404)
-
-    ok_v, verified = verify_transaction(tx_ref)
-    if ok_v and not app.payment_satisfied():
-        apply_verified_payment(app, tx_ref, verified)
-        try:
-            notify_applicant(
-                app.applicant,
-                title='Processing fee paid',
-                message=f'Payment confirmed via Chapa (ref {app.payment_reference}).',
-                kind='success',
-                application=app,
-            )
-        except Exception:
-            pass
     return HttpResponse('ok')
 
 

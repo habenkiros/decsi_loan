@@ -1,18 +1,17 @@
 # requirements.txt this is production
-Django>=3.2,<4.0
+Django>=5.2,<5.3
 psycopg2-binary>=2.9.9
 django-environ>=0.4.5
 pandas>=2.0.3
-django-import-export>=4.1.0
+django-import-export>=4.3.0
 openpyxl>=3.1.5
 reportlab>=4.0.0
 weasyprint>=60.0,<63.0
+# WeasyPrint < 63 calls pydyf APIs removed in pydyf 0.11 (PDF export fails otherwise).
+pydyf>=0.10,<0.11
 dj-database-url>=2.1.0
 python-dotenv
-requests==2.25.1
-drf-yasg
-djangorestframework-simplejwt
-djangorestframework
+requests>=2.32.3
 Pillow>=10.0.0
 pypdf>=4.0.0
 pytesseract>=0.3.10
@@ -21,4 +20,4 @@ pyotp>=2.9.0
 qrcode>=7.4
 cryptography>=41.0.0
 gunicorn>=21.2.0
-whitenoise>=6.6.0,<6.8
+whitenoise>=6.9.0

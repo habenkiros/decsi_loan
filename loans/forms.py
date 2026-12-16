@@ -147,7 +147,7 @@ class CityForm(HubModelForm):
 class LoanCategoryForm(HubModelForm):
     class Meta:
         model = LoanCategory
-        fields = ['name', 'appraisal_mode']
+        fields = ['name', 'appraisal_mode', 'lending_model', 'processing_fee_etb']
 
 class CollateralTypeForm(HubModelForm):
     class Meta:
@@ -927,10 +927,20 @@ class AppraisalSheet3Form(HubModelForm):
         self.fields['monthly_business_expenses'].help_text = (
             'When P&L expense lines sum to more than 0, that sum replaces monthly business expenses.'
         )
+        freq = getattr(basic_info, 'repayment_frequency', None) if basic_info else None
+        self.fields['proposed_monthly_installment'].label = 'Proposed installment per repayment'
+        self.fields['proposed_monthly_installment'].help_text = (
+            f'Amount due each repayment ({freq or "Monthly"}, from Sheet 1). '
+            'DSCR converts it to a monthly equivalent.'
+        )
 
     def clean(self):
         from decimal import Decimal, InvalidOperation
-        from .cashflow_utils import payments_per_year_from_repayment_frequency, annual_debt_service
+        from .cashflow_utils import (
+            annual_debt_service,
+            monthly_equivalent_installment,
+            payments_per_year_from_repayment_frequency,
+        )
 
         data = super().clean()
 
@@ -960,17 +970,19 @@ class AppraisalSheet3Form(HubModelForm):
         net = inc1 + inc2 - exp1 - exp2
         self._computed_net_monthly = net
 
+        # The installment is per repayment period (Sheet 1 frequency); compare monthly
+        # cashflow with its monthly equivalent, never with the raw quarterly/annual amount.
         installment = data.get('proposed_monthly_installment')
-        self._computed_dscr_monthly = None
-        if installment and installment > 0:
-            try:
-                self._computed_dscr_monthly = (net / installment).quantize(Decimal('0.01'))
-            except (InvalidOperation, ZeroDivisionError):
-                pass
-
         freq = getattr(self.basic_info, 'repayment_frequency', None) if self.basic_info else None
         ppy = payments_per_year_from_repayment_frequency(freq)
         self._payments_per_year = ppy
+        monthly_installment = monthly_equivalent_installment(installment, ppy)
+        self._computed_dscr_monthly = None
+        if monthly_installment:
+            try:
+                self._computed_dscr_monthly = (net / monthly_installment).quantize(Decimal('0.01'))
+            except (InvalidOperation, ZeroDivisionError):
+                pass
         self._computed_annual_debt = annual_debt_service(installment, ppy)
         self._computed_annual_net = (net * Decimal('12')).quantize(Decimal('0.01')) if net is not None else None
         self._computed_dscr_annual = None
@@ -994,8 +1006,10 @@ class AppraisalSheet3Form(HubModelForm):
                 stressed_inc = (inc1 + inc2) * (Decimal('1') - drop)
                 stressed_exp = (exp1 + exp2) * (Decimal('1') + cost)
                 self._computed_stressed_net = (stressed_inc - stressed_exp).quantize(Decimal('0.01'))
-                if installment and installment > 0:
-                    self._computed_stressed_dscr = (self._computed_stressed_net / installment).quantize(Decimal('0.01'))
+                if monthly_installment:
+                    self._computed_stressed_dscr = (
+                        self._computed_stressed_net / monthly_installment
+                    ).quantize(Decimal('0.01'))
             except (InvalidOperation, ZeroDivisionError):
                 pass
 
@@ -1381,10 +1395,15 @@ class LoanAppraisalForm(HubModelForm):
         exp2 = data.get('other_monthly_expenses') or Decimal('0')
         net = inc1 + inc2 - exp1 - exp2
         data['net_monthly_cashflow'] = net
-        installment = data.get('proposed_monthly_installment')
-        if installment and installment > 0:
+        from .cashflow_utils import monthly_equivalent_installment, payments_per_year_for_loan
+
+        loan = getattr(self.instance, 'loan_request', None) if self.instance.pk else None
+        monthly_installment = monthly_equivalent_installment(
+            data.get('proposed_monthly_installment'), payments_per_year_for_loan(loan),
+        )
+        if monthly_installment:
             try:
-                data['dscr'] = (net / installment).quantize(Decimal('0.01'))
+                data['dscr'] = (net / monthly_installment).quantize(Decimal('0.01'))
             except (InvalidOperation, ZeroDivisionError):
                 data['dscr'] = None
         return data

@@ -3,7 +3,7 @@
 {% block content %}
 <h2>Go-live status</h2>
 <p class="muted">
-  Configuration only — this page does not call CBS, Chapa, or SMS.
+  Configuration only — this page does not call CBS, Ado Pay, or SMS.
   {{ summary.ok_count }} of {{ summary.total }} checks passing.
   {% if summary.ready %}
   Blocker and high items are clear; remaining medium items can wait until after cutover.
@@ -37,7 +37,7 @@
 </div>
 
 <p class="muted">
-  Live CBS and Chapa keys are DECSI IT. Year-1 license is issued by Seqela.
+  Live CBS and Ado Pay keys are DECSI IT. Year-1 license is issued by Seqela.
   After changing <code>.env</code>, restart: <code>docker compose restart web</code>.
 </p>
 {% endblock %}

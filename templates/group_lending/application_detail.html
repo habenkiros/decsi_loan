@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name }} · cycle {{ app.cycle_number }}{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .ga-num { max-width: 8rem; }
+  .ga-ok { color: #0a6b2e; font-weight: 600; }
+  .ga-bad { color: #b42318; font-weight: 600; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings" style="max-width:80rem;">
+  <p><a href="{% url 'group_lending:group_detail' group.pk %}">← {{ group.name }}</a></p>
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>{{ group.name }} · cycle {{ app.cycle_number }}</h1>
+      <p>{{ app.category.name }} — {{ app.category.get_lending_model_display }}. {{ app.term_months }} months at {{ app.annual_rate_pct }}% flat.</p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">Status</span><span class="value" style="font-size:0.95rem;">{{ app.get_status_display }}</span></div>
+      <div class="da-stat"><span class="label">Requested</span><span class="value" style="font-size:1rem;">{{ app.total_requested }}</span></div>
+      <div class="da-stat"><span class="label">Recommended</span><span class="value" style="font-size:1rem;">{{ app.total_recommended }}</span></div>
+      <div class="da-stat"><span class="label">Savings cover</span><span class="value" style="font-size:1rem;">{{ app.guarantee_coverage_pct|default:"—" }}%</span></div>
+    </div>
+  </div>
+
+  <section class="da-panel">
+    <h2><span>1</span> Loan files</h2>
+    <p class="da-note">Each file follows the normal fee (Ado Pay) and document checks. Open a file to collect the fee and verify documents.</p>
+    <ul>
+      {% for loan in loans %}
+      <li><a href="{% url 'loan_request_detail' loan.id %}">{{ loan.loan_request_id }}</a> — {{ loan.applicant_name }} · {{ loan.amount_requested }} ETB · fee {{ loan.get_processing_fee_status_display|default:"—" }}{% if loan.committee_status %} · committee {{ loan.get_committee_status_display }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="da-panel">
+    <h2><span>2</span> Shared group documents</h2>
+    <p class="da-note">Upload once (bylaws, meeting minutes, joint guarantee agreement); the file is added to every loan in this cycle.</p>
+    {% if group_documents %}
+    <ul>
+      {% for d in group_documents %}
+      <li>{{ d.document_type.name }} — <a href="{{ d.file.url }}">{{ d.original_filename|default:"file" }}</a> · {{ d.uploaded_at|date:"Y-m-d H:i" }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if editable %}
+    <form method="post" enctype="multipart/form-data" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:flex-end;">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_document">
+      <div class="da-field">
+        <label for="doc_type">Document type</label>
+        <select id="doc_type" name="document_type" class="form-control" required>
+          {% for item in document_types %}<option value="{{ item.id }}">{{ item.name }}{% if item.is_required %} (required){% endif %}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="da-field">
+        <label for="doc_file">File</label>
+        <input id="doc_file" type="file" name="file" required>
+      </div>
+      <button type="submit" class="btn-primary">Upload for all members</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <form method="post">
+    {% csrf_token %}
+    <section class="da-panel">
+      <h2><span>3</span> Members, capacity and joint guarantee</h2>
+      <p class="da-note">An installment should use no more than {{ capacity_pct }}% of a member's monthly surplus (income − expenses − other loan payments).</p>
+      <div class="da-table-wrap">
+        <table class="da-table">
+          <thead>
+            <tr>
+              <th>Member</th><th>Requested</th><th>Monthly income</th><th>Monthly expenses</th>
+              <th>Other loan payments</th><th>Recommended</th><th>Installment</th><th>Capacity</th><th>Joint guarantee</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for line in lines %}
+            <tr>
+              <td>{{ line.member.full_name }}<br><small>{{ line.member.get_role_display }}{% if line.loan_request %} · <a href="{% url 'loan_request_detail' line.loan_request.id %}">{{ line.loan_request.loan_request_id }}</a>{% endif %}</small></td>
+              <td>{{ line.requested_amount }}</td>
+              <td><input class="form-control ga-num" type="text" inputmode="decimal" name="income_{{ line.id }}" value="{{ line.monthly_income|default_if_none:'' }}" {% if not editable %}disabled{% endif %}></td>
+              <td><input class="form-control ga-num" type="text" inputmode="decimal" name="expenses_{{ line.id }}" value="{{ line.monthly_expenses|default_if_none:'' }}" {% if not editable %}disabled{% endif %}></td>
+              <td><input class="form-control ga-num" type="text" inputmode="decimal" name="debt_{{ line.id }}" value="{{ line.other_debt_payments|default_if_none:'' }}" {% if not editable %}disabled{% endif %}></td>
+              <td><input class="form-control ga-num" type="text" inputmode="decimal" name="recommended_{{ line.id }}" value="{{ line.recommended_amount|default_if_none:'' }}" {% if not editable %}disabled{% endif %}></td>
+              <td>{{ line.installment }}</td>
+              <td>
+                {% with ok=line.capacity_ok %}
+                {% if ok is None %}—{% elif ok %}<span class="ga-ok">OK</span>{% else %}<span class="ga-bad">Too high</span>{% endif %}
+                {% endwith %}
+              </td>
+              <td>
+                {% if line.guarantee_confirmed_at %}
+                <span class="ga-ok">Confirmed</span><br><small>{{ line.guarantee_confirmed_at|date:"Y-m-d" }}</small>
+                {% elif editable %}
+                <button type="submit" name="action" value="guarantee:{{ line.id }}" class="btn btn-sm">Member signed</button>
+                {% else %}—{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>4</span> Group cohesion</h2>
+      <p class="da-note">Score: <strong>{{ app.cohesion_score_pct }}%</strong> (at least {{ cohesion_pass_pct }}% needed).</p>
+      {% for key, label, checked in cohesion_items %}
+      <label style="display:block;margin:0.3rem 0;">
+        <input type="checkbox" name="cohesion" value="{{ key }}" {% if checked %}checked{% endif %} {% if not editable %}disabled{% endif %}> {{ label }}
+      </label>
+      {% endfor %}
+    </section>
+
+    <section class="da-panel">
+      <h2><span>5</span> Recommendation</h2>
+      <div class="da-field">
+        <label for="recommendation">Recommendation</label>
+        <select id="recommendation" name="recommendation" class="form-control" {% if not editable %}disabled{% endif %}>
+          <option value="">—</option>
+          {% for value, label in app.RECOMMEND_CHOICES %}<option value="{{ value }}" {% if app.recommendation == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="da-field">
+        <label for="appraisal_comment">Comment for the committee</label>
+        <textarea id="appraisal_comment" name="appraisal_comment" rows="3" class="form-control" {% if not editable %}disabled{% endif %}>{{ app.appraisal_comment }}</textarea>
+      </div>
+
+      {% if editable %}
+      {% if blockers %}
+      <div class="da-note" style="margin-top:0.75rem;">
+        <strong>Before finishing:</strong>
+        <ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      <div class="da-actions">
+        <button type="submit" name="action" value="save_appraisal" class="btn-secondary">Save</button>
+        <button type="submit" name="action" value="finish" class="btn-primary">Finish group appraisal</button>
+      </div>
+      {% elif app.status == 'appraised' %}
+      <p>Appraised by {{ app.appraised_by.get_full_name|default:app.appraised_by.username }} on {{ app.appraised_at|date:"Y-m-d H:i" }}.</p>
+      <div class="da-field">
+        <label for="notes">Note to the committee (optional)</label>
+        <input id="notes" type="text" name="notes" class="form-control">
+      </div>
+      <div class="da-actions">
+        <button type="submit" name="action" value="submit" class="btn-primary">Submit all loans to committee</button>
+        <button type="submit" name="action" value="reopen" class="btn-secondary">Reopen appraisal</button>
+      </div>
+      {% endif %}
+    </section>
+  </form>
+
+  {% if app.status == 'draft' or app.status == 'appraised' %}
+  <form method="post" style="margin-top:1rem;">
+    {% csrf_token %}
+    <button type="submit" name="action" value="cancel" class="btn btn-sm"
+            onclick="return confirm('Cancel this group application? Its loan files will be marked rejected.');">Cancel application</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

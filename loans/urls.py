@@ -150,6 +150,7 @@ urlpatterns = [
         name='serve_loan_document_inline',
     ),
     path('loan_request/<int:loan_request_id>/proceed_to_collateral/', views.proceed_to_collateral, name='proceed_to_collateral'),
+    path('loan_request/<int:loan_request_id>/processing-fee/', views.loan_processing_fee, name='loan_processing_fee'),
     path('loan_request/<int:loan_request_id>/appraisal/', views.loan_appraisal_edit, name='loan_appraisal_edit'),
     path('loan_request/<int:loan_request_id>/appraisal/step/<int:step>/', views.loan_appraisal_step, name='loan_appraisal_step'),
     path(
