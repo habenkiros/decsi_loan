@@ -2,6 +2,7 @@ from typing import Optional
 import re
 
 from django import forms
+from django.db.models import Q
 from django.core.exceptions import ValidationError
 
 from loans.models import Branch, CollateralType, District, LoanCategory
@@ -571,10 +572,20 @@ class ApplicationDetailsForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['district'].queryset = District.objects.order_by('name')
-        self.fields['category'].queryset = LoanCategory.objects.order_by('name')
+        # Group loans are opened by the loan officer from the group's page, so
+        # individual online applications only offer individual loan types and
+        # never the group-guarantee "collateral". A draft that already holds
+        # one of them keeps it, so it can still be saved.
+        from group_lending.services import GUARANTEE_COLLATERAL_NAME
+
+        current_category = getattr(self.instance, 'category_id', None)
+        current_collateral = getattr(self.instance, 'collateral_id', None)
+        self.fields['category'].queryset = LoanCategory.objects.filter(
+            Q(lending_model=LoanCategory.LENDING_INDIVIDUAL) | Q(pk=current_category),
+        ).order_by('name')
         self.fields['collateral'].queryset = CollateralType.objects.order_by('name').exclude(
             name__icontains='to be determined',
-        )
+        ).exclude(Q(name=GUARANTEE_COLLATERAL_NAME) & ~Q(pk=current_collateral))
         self.fields['collateral'].required = True
         self.fields['collateral'].empty_label = '— Select collateral type —'
         self.fields['customer_number'].required = True

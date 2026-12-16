@@ -20,8 +20,9 @@
   --radius-sm: 10px;
   --shadow: 0 16px 40px rgba(6, 68, 32, 0.09);
   --shadow-lg: 0 28px 64px rgba(4, 42, 22, 0.18);
-  --font: "Source Sans 3", system-ui, sans-serif;
-  --display: "Fraunces", "Libre Baskerville", Georgia, serif;
+  --font: "Source Sans 3", "Noto Sans Ethiopic", system-ui, sans-serif;
+  /* Headings use the self-hosted app font (no third-party font requests). */
+  --display: "Source Sans 3", "Noto Sans Ethiopic", system-ui, sans-serif;
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-t: env(safe-area-inset-top, 0px);
   --wrap: min(70rem, calc(100% - 2rem));
@@ -1430,6 +1431,13 @@ html[data-theme="dark"] .ap-lp-section--dark {
 html[data-theme="dark"] .ap-need-icon {
   background: #2a2a2a;
   color: #f0f0f0;
+}
+
+/* Current step: light pill with dark text (white on light grey was unreadable). */
+html[data-theme="dark"] .ap-steps li.is-active {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: #0a0a0a;
 }
 
 html[data-theme="dark"] .ap-steps li.is-done {

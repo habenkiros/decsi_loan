@@ -1,0 +1,2 @@
+{# Status of a group or group application. Params: status, label #}
+<span class="status-badge {% if status == 'active' or status == 'submitted' or status == 'appraised' %}ok{% elif status == 'forming' or status == 'draft' %}warn{% elif status == 'cancelled' %}bad{% else %}neutral{% endif %}">{{ label }}</span>

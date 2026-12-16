@@ -328,3 +328,22 @@ class BranchQueueTests(TestCase):
         self.assertIn('Abebe', body)
         self.assertIn('Gone', body)
         self.assertNotIn('Elsewhere', body)  # other branch is not in this officer's scope
+
+    # ---------------------------------------------------------------- page layout
+
+    def test_board_keeps_secondary_row_actions_in_a_menu(self):
+        waiting = self._join('Abebe', '0911000101')
+        self.client.force_login(self.lo)
+        html = self.client.get(reverse('branch_queue:board')).content.decode()
+        self.assertIn('class="row-menu"', html)
+        self.assertIn(f'id="prio-{waiting.pk}"', html)  # priority reason field has a label
+        self.assertIn(f'<label for="prio-{waiting.pk}">', html)
+        self.assertIn('Remove from line', html)
+        self.assertNotIn('btn-gray', html)
+
+    def test_report_shows_figures(self):
+        self._join('Abebe', '0911000102')
+        self.client.force_login(self.lo)
+        html = self.client.get(reverse('branch_queue:report')).content.decode()
+        self.assertIn('class="kpi-figure"', html)
+        self.assertIn('Time with officer', html)

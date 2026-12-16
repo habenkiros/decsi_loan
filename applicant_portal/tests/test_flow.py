@@ -156,6 +156,25 @@ class ApplicantPortalFlowTests(TestCase):
         self.assertContains(res, 'class="ap-form-h"')
         self.assertNotContains(res, 'Choose district and branch carefully')
 
+    def test_apply_details_offers_only_individual_loan_types(self):
+        from group_lending.services import GUARANTEE_COLLATERAL_NAME
+
+        group_cat = LoanCategory.objects.create(name='AP Solidarity', lending_model=LoanCategory.LENDING_SOLIDARITY)
+        guarantee = CollateralType.objects.create(name=GUARANTEE_COLLATERAL_NAME)
+        self._register()
+        self.client.post(reverse('applicant_portal:apply_start'))
+        app = OnlineApplication.objects.get()
+        res = self.client.get(reverse('applicant_portal:apply_details', args=[app.public_id]))
+        self.assertContains(res, f'value="{self.category.pk}"')
+        self.assertNotContains(res, f'value="{group_cat.pk}"')
+        self.assertNotContains(res, GUARANTEE_COLLATERAL_NAME)
+        self.assertNotIn(guarantee.pk, [c.pk for c in res.context['form'].fields['collateral'].queryset])
+
+    def test_portal_pages_load_no_third_party_fonts(self):
+        res = self.client.get(reverse('applicant_portal:landing'))
+        self.assertNotContains(res, 'fonts.googleapis.com')
+        self.assertContains(res, 'css/fonts.css')
+
     @override_settings(ADOPAY_FORCE_MOCK=True)
     def test_full_submit_creates_loan_and_queue_id(self):
         self._register()

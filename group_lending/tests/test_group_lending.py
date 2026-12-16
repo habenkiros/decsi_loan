@@ -280,3 +280,30 @@ class GroupLendingFlowTests(TestCase):
         line.recommended_amount = Decimal('12000')
         # 12000 + 18% × 1 year = 14160 / 12 months
         self.assertEqual(line.installment(), Decimal('1180.00'))
+
+    # ---------------------------------------------------------------- page layout
+
+    def test_group_pages_format_amounts_and_show_status_badges(self):
+        self.members[0].savings_balance = Decimal('12500')
+        self.members[0].save()
+        app = self._open(self.solidarity)
+        self.client.force_login(self.lo)
+
+        html = self.client.get(reverse('group_lending:group_detail', args=[self.group.pk])).content.decode()
+        self.assertIn('13,500.00', html)  # group savings: 12,500 + 500 + 500
+        self.assertIn('12,500.00', html)
+        self.assertIn('class="status-badge', html)
+        self.assertIn('id="id_m-full_name"', html)  # add-member form uses the shared field layout
+        self.assertNotIn('<p><label', html)
+
+        html = self.client.get(reverse('group_lending:application_detail', args=[app.pk])).content.decode()
+        self.assertIn('18,000.00', html)  # 3 × 6,000 requested
+        self.assertIn('aria-current="page">Cycle 1', html)
+        self.assertNotIn('18000.00', html)
+
+    def test_group_list_shows_new_group_form_with_field_layout(self):
+        self.client.force_login(self.lo)
+        html = self.client.get(reverse('group_lending:group_list')).content.decode()
+        self.assertIn('id="new-group"', html)
+        self.assertIn('class="form-grid"', html)
+        self.assertIn('Tsehay Women', html)

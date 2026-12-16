@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.http import Http404
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -134,6 +135,7 @@ def group_detail(request, pk):
         'group': group,
         'members': group.members.all(),
         'active_count': group.active_members().count(),
+        'total_savings': group.active_members().aggregate(total=Sum('savings_balance'))['total'] or 0,
         'applications': group.applications.select_related('category').all(),
         'member_form': member_form,
         'start_form': start_form,

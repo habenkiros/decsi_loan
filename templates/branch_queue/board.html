@@ -4,33 +4,32 @@
 {% include "includes/hub_settings_ui.html" %}
 <style>
   .bq-code { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.03em; white-space: nowrap; }
-  .bq-chip { display: inline-block; padding: 0.1rem 0.45rem; border-radius: 999px; font-size: 0.78rem; border: 1px solid currentColor; }
-  .bq-fast_track { color: #0a6b2e; } .bq-existing { color: #2f6fb0; } .bq-new { color: #555; } .bq-advisory { color: #b42318; }
-  .bq-prio { color: #8a5a00; font-weight: 700; }
-  .bq-actions form { display: inline; }
-  .bq-actions .btn, .bq-actions button { margin: 0.1rem 0.15rem 0.1rem 0; }
-  .bq-inline input[type=text] { max-width: 9rem; display: inline-block; }
+  .bq-actions { white-space: nowrap; }
+  .bq-actions > form { display: inline; }
+  .bq-inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .bq-inline input[type=text], .bq-inline select { width: auto; max-width: 14rem; margin: 0; }
+  .bq-reasons { display: block; margin-top: 4px; color: var(--c-muted); font-size: 0.8125rem; white-space: normal; }
 </style>
 {% endblock %}
 {% block content %}
-<div class="da-settings" style="max-width:84rem;">
-  <div class="da-hero">
-    <div class="da-hero-main">
-      <h1>Branch queue · {{ branch.name }}</h1>
-      <p>Today, {% now "l j F" %}. Average service {{ avg_service }} min · {{ desks }} desk{{ desks|pluralize }} active.
-        <a href="{% url 'branch_queue:report' %}?branch={{ branch.pk }}">Reports &amp; export</a> ·
-        Customers join at <code>{% url 'branch_queue:join' %}</code></p>
-    </div>
-    <div class="da-stat-grid">
-      <div class="da-stat"><span class="label">Waiting</span><span class="value">{{ waiting_count }}</span></div>
-      <div class="da-stat"><span class="label">Served today</span><span class="value">{{ stats.served }}</span></div>
-      <div class="da-stat"><span class="label">Avg wait</span><span class="value" style="font-size:1rem;">{{ stats.avg_wait|default:"—" }} min</span></div>
-      <div class="da-stat"><span class="label">No-shows</span><span class="value">{{ stats.no_show }}</span></div>
-    </div>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Branch queue · {{ branch.name }}</h1>
+    <p class="page-header-sub">Today, {% now "l j F" %}. Average service {{ avg_service }} min · {{ desks }} desk{{ desks|pluralize }} active. Customers join at <code>{% url 'branch_queue:join' %}</code>. The board refreshes every 30 seconds.</p>
   </div>
+  <div class="page-header-actions">
+    <a class="btn btn-secondary" href="{% url 'branch_queue:report' %}?branch={{ branch.pk }}">Reports and export</a>
+  </div>
+</header>
+<div class="kpi-figures kpi-figures-row">
+  <div class="kpi-figure"><span class="kpi-figure-label">Waiting</span><span class="kpi-figure-value">{{ waiting_count }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Served today</span><span class="kpi-figure-value">{{ stats.served }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Average wait</span><span class="kpi-figure-value">{% if stats.avg_wait is not None %}{{ stats.avg_wait }} min{% else %}—{% endif %}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">No-shows</span><span class="kpi-figure-value">{{ stats.no_show }}</span></div>
+</div>
 
   {% if branches|length > 1 %}
-  <form method="get" class="da-panel" style="margin-bottom:1rem;">
+  <form method="get" class="da-panel">
     <div class="da-field">
       <label for="bq-branch">Branch</label>
       <select id="bq-branch" name="branch" class="form-control" onchange="this.form.submit()">
@@ -41,12 +40,13 @@
   {% endif %}
 
   <section class="da-panel">
-    <h2><span>1</span> At the desk</h2>
+    <h2>At the desk</h2>
     <form method="post" class="bq-inline" style="margin-bottom:0.75rem;">
+      <label for="bq-desk" class="sr-only">Desk</label>
       {% csrf_token %}
       <input type="hidden" name="branch" value="{{ branch.pk }}">
-      <input type="text" name="desk" class="form-control" placeholder="Desk (e.g. Desk 2)" style="max-width:14rem;display:inline-block;">
-      <button type="submit" name="action" value="call_next" class="btn-primary">Call next customer</button>
+      <input type="text" id="bq-desk" name="desk" class="form-control" placeholder="Desk (e.g. Desk 2)">
+      <button type="submit" name="action" value="call_next" class="btn btn-primary">Call next customer</button>
     </form>
     <div class="da-table-wrap">
       <table class="da-table">
@@ -57,25 +57,33 @@
             <td class="bq-code">{{ t.ticket_code }}</td>
             <td>{{ t.customer_name }}<br><small>{{ t.phone_number }}{% if t.customer_number %} · {{ t.customer_number }}{% endif %}</small></td>
             <td>{{ t.category.name|default:"—" }}</td>
-            <td>{{ t.get_status_display }}{% if t.desk %} · {{ t.desk }}{% endif %}</td>
+            <td><span class="status-badge {% if t.status == 'called' %}warn{% else %}ok{% endif %}">{{ t.get_status_display }}</span>{% if t.desk %}<br><small>{{ t.desk }}</small>{% endif %}</td>
             <td>{{ t.served_by.get_full_name|default:t.served_by.username|default:"—" }}</td>
             <td class="bq-actions">
+              {% if t.status == 'called' %}
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                {% if t.status == 'called' %}
-                <button type="submit" name="action" value="serve" class="btn btn-sm btn-green">Customer arrived</button>
-                <button type="submit" name="action" value="call" class="btn btn-gray btn-sm">Call again</button>
-                <button type="submit" name="action" value="return" class="btn btn-gray btn-sm">Back to line</button>
-                <button type="submit" name="action" value="no_show" class="btn btn-gray btn-sm">No-show</button>
-                {% endif %}
-                {% if can_start_loan %}<button type="submit" name="action" value="start_loan" class="btn btn-sm btn-blue">Start loan request</button>{% endif %}
+                <button type="submit" name="action" value="serve" class="btn btn-primary btn-sm">Customer arrived</button>
               </form>
-              <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="bq-inline">{% csrf_token %}
-                <select name="outcome" class="form-control" style="max-width:13rem;display:inline-block;" required>
+              {% endif %}
+              <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="bq-inline" style="display:inline-flex;">{% csrf_token %}
+                <label for="outcome-{{ t.pk }}" class="sr-only">Outcome for {{ t.ticket_code }}</label>
+                <select id="outcome-{{ t.pk }}" name="outcome" class="form-control" required>
                   <option value="">Outcome…</option>
                   {% for v, l in outcomes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
                 </select>
-                <button type="submit" name="action" value="done" class="btn btn-gray btn-sm">Done</button>
+                <button type="submit" name="action" value="done" class="btn btn-secondary btn-sm">Done</button>
               </form>
+              <details class="row-menu">
+                <summary class="btn btn-secondary btn-sm">More</summary>
+                <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-body">{% csrf_token %}
+                  {% if t.status == 'called' %}
+                  <button type="submit" name="action" value="call">Call again</button>
+                  <button type="submit" name="action" value="return">Back to line</button>
+                  <button type="submit" name="action" value="no_show">No-show</button>
+                  {% endif %}
+                  {% if can_start_loan %}<button type="submit" name="action" value="start_loan">Start loan request</button>{% endif %}
+                </form>
+              </details>
             </td>
           </tr>
           {% empty %}
@@ -87,7 +95,7 @@
   </section>
 
   <section class="da-panel">
-    <h2><span>2</span> Waiting line</h2>
+    <h2>Waiting line</h2>
     <form method="get" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:flex-end;margin-bottom:0.75rem;">
       <input type="hidden" name="branch" value="{{ branch.pk }}">
       <div class="da-field"><label for="f-cat">Loan type</label>
@@ -106,7 +114,7 @@
           <option value="arrival" {% if sort == 'arrival' %}selected{% endif %}>Arrival time</option>
           <option value="type" {% if sort == 'type' %}selected{% endif %}>Loan type</option>
         </select></div>
-      <button type="submit" class="btn-secondary">Apply</button>
+      <button type="submit" class="btn btn-secondary">Apply</button>
     </form>
     <div class="da-table-wrap">
       <table class="da-table">
@@ -115,33 +123,39 @@
           {% for r in rows %}{% with t=r.t %}
           <tr>
             <td>{{ r.position }}</td>
-            <td class="bq-code">{{ t.ticket_code }}{% if t.priority %}<br><span class="bq-prio" title="{{ t.priority_reason }}">Priority</span>{% endif %}</td>
+            <td class="bq-code">{{ t.ticket_code }}{% if t.priority %}<br><span class="status-badge warn" title="{{ t.priority_reason }}">Priority</span>{% endif %}</td>
             <td>{{ t.customer_name }}<br><small>{{ t.phone_number }}{% if t.customer_number %} · {{ t.customer_number }}{% endif %} · {{ t.get_channel_display }}</small>{% if t.note %}<br><small>{{ t.note }}</small>{% endif %}</td>
             <td>{{ t.category.name|default:"—" }}</td>
             <td>{{ t.checked_in_at|time:"H:i" }}<br><small>{{ t.wait_minutes }} min ago</small></td>
             <td>~{{ r.wait }} min</td>
             <td>
               {% if t.eligibility %}
-              <span class="bq-chip bq-{{ t.eligibility }}" title="{{ t.eligibility_detail.reasons|join:'; ' }}">{{ t.get_eligibility_display }}</span>
-              {% if t.eligibility_detail.reasons %}<br><small>{{ t.eligibility_detail.reasons|join:"; " }}</small>{% endif %}
-              {% else %}<small>Not checked</small>{% endif %}
+              <span class="status-badge {% if t.eligibility == 'fast_track' %}ok{% elif t.eligibility == 'advisory' %}bad{% elif t.eligibility == 'existing' %}info{% else %}neutral{% endif %}">{{ t.get_eligibility_display }}</span>
+              {% if t.eligibility_detail.reasons %}<span class="bq-reasons">{{ t.eligibility_detail.reasons|join:"; " }}</span>{% endif %}
+              {% else %}<span class="status-badge neutral">Not checked</span>{% endif %}
             </td>
             <td class="bq-actions">
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                <button type="submit" name="action" value="call" class="btn btn-sm btn-green">Call</button>
-                <button type="submit" name="action" value="eligibility" class="btn btn-gray btn-sm">Check eligibility</button>
-                {% if t.priority %}
-                <button type="submit" name="action" value="priority_off" class="btn btn-gray btn-sm">Remove priority</button>
-                {% endif %}
-                <button type="submit" name="action" value="no_show" class="btn btn-gray btn-sm">No-show</button>
-                <button type="submit" name="action" value="cancel" class="btn btn-gray btn-sm">Remove</button>
+                <button type="submit" name="action" value="call" class="btn btn-primary btn-sm">Call</button>
               </form>
-              {% if not t.priority %}
-              <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="bq-inline">{% csrf_token %}
-                <input type="text" name="reason" class="form-control" placeholder="Priority reason">
-                <button type="submit" name="action" value="priority_on" class="btn btn-gray btn-sm">Prioritize</button>
-              </form>
-              {% endif %}
+              <details class="row-menu">
+                <summary class="btn btn-secondary btn-sm">More</summary>
+                <div class="row-menu-body">
+                  <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
+                    <button type="submit" name="action" value="eligibility">Check eligibility</button>
+                    {% if t.priority %}<button type="submit" name="action" value="priority_off">Remove priority</button>{% endif %}
+                    <button type="submit" name="action" value="no_show">No-show</button>
+                    <button type="submit" name="action" value="cancel">Remove from line</button>
+                  </form>
+                  {% if not t.priority %}
+                  <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-field">{% csrf_token %}
+                    <label for="prio-{{ t.pk }}">Priority reason</label>
+                    <input type="text" id="prio-{{ t.pk }}" name="reason" class="form-control" placeholder="e.g. elderly, disability">
+                    <button type="submit" name="action" value="priority_on" class="btn btn-secondary btn-sm">Give priority</button>
+                  </form>
+                  {% endif %}
+                </div>
+              </details>
             </td>
           </tr>
           {% endwith %}{% empty %}
@@ -150,20 +164,20 @@
         </tbody>
       </table>
     </div>
-    <details style="margin-top:0.75rem;" {% if walk_in.errors %}open{% endif %}>
-      <summary><strong>Add walk-in customer</strong></summary>
-      <form method="post" style="margin-top:0.5rem;">
+    <details class="lw-fold panel-fold" {% if walk_in.errors %}open{% endif %}>
+      <summary>Add walk-in customer</summary>
+      <form method="post" class="form-inline-plain">
         {% csrf_token %}
         <input type="hidden" name="branch" value="{{ branch.pk }}">
         <input type="hidden" name="action" value="add_walk_in">
-        {{ walk_in.as_p }}
-        <div class="da-actions"><button type="submit" class="btn-primary">Give ticket</button></div>
+        {% include "includes/form_fields.html" with form=walk_in only %}
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Give ticket</button></div>
       </form>
     </details>
   </section>
 
   <section class="da-panel">
-    <h2><span>3</span> Appointments today</h2>
+    <h2>Appointments today</h2>
     <div class="da-table-wrap">
       <table class="da-table">
         <thead><tr><th>Time</th><th>Ticket</th><th>Customer</th><th>Loan type</th><th>Actions</th></tr></thead>
@@ -176,8 +190,8 @@
             <td>{{ t.category.name|default:"—" }}</td>
             <td class="bq-actions">
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                <button type="submit" name="action" value="check_in" class="btn btn-sm btn-green">Arrived — check in</button>
-                <button type="submit" name="action" value="no_show" class="btn btn-gray btn-sm">No-show</button>
+                <button type="submit" name="action" value="check_in" class="btn btn-primary btn-sm">Arrived, check in</button>
+                <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">No-show</button>
               </form>
             </td>
           </tr>
@@ -190,7 +204,7 @@
   </section>
 
   <section class="da-panel">
-    <h2><span>4</span> Finished today</h2>
+    <h2>Finished today</h2>
     <div class="da-table-wrap">
       <table class="da-table">
         <thead><tr><th>Ticket</th><th>Customer</th><th>Result</th><th>Waited</th><th>Loan</th></tr></thead>
@@ -199,7 +213,7 @@
           <tr>
             <td class="bq-code">{{ t.ticket_code }}</td>
             <td>{{ t.customer_name }}</td>
-            <td>{{ t.get_status_display }}{% if t.outcome %} · {{ t.get_outcome_display }}{% endif %}</td>
+            <td><span class="status-badge {% if t.status == 'done' %}ok{% else %}neutral{% endif %}">{{ t.get_status_display }}</span>{% if t.outcome %} {{ t.get_outcome_display }}{% endif %}</td>
             <td>{% if t.called_at %}{{ t.wait_minutes }} min{% else %}—{% endif %}</td>
             <td>{% if t.loan_request %}<a href="{% url 'loan_request_detail' t.loan_request.id %}">{{ t.loan_request.loan_request_id }}</a>{% else %}—{% endif %}</td>
           </tr>
@@ -210,14 +224,26 @@
       </table>
     </div>
   </section>
-</div>
 {% endblock %}
 {% block extra_scripts %}
 <script>
+// Close an open row "More" menu when clicking elsewhere or pressing Escape.
+document.addEventListener('click', function (e) {
+  document.querySelectorAll('details.row-menu[open]').forEach(function (d) {
+    if (!d.contains(e.target)) d.removeAttribute('open');
+  });
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('details.row-menu[open]').forEach(function (d) {
+    d.removeAttribute('open');
+    var s = d.querySelector('summary'); if (s) s.focus();
+  });
+});
 // Refresh the board every 30 s unless staff are typing or have a panel open.
 setInterval(function () {
   var busy = document.activeElement && /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
-  var open = document.querySelector('details[open]');
+  var open = document.querySelector('details[open]');  // includes the row "More" menus
   if (!busy && !open) window.location.reload();
 }, 30000);
 </script>

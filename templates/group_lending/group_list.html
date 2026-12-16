@@ -4,55 +4,48 @@
 {% include "includes/hub_settings_ui.html" %}
 {% endblock %}
 {% block content %}
-<div class="da-settings" style="max-width:72rem;">
-  <div class="da-hero">
-    <div class="da-hero-main">
-      <h1>Group loans</h1>
-      <p>Solidarity groups and group loans. Each group needs at least {{ min_members }} members; members guarantee each other.</p>
-    </div>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Group loans</h1>
+    <p class="page-header-sub">Solidarity groups and group loans. Each group needs at least {{ min_members }} members; members guarantee each other.</p>
   </div>
+  <div class="page-header-actions">
+    <a class="btn btn-primary" href="#new-group">New group</a>
+  </div>
+</header>
 
-  <form method="get" class="da-panel" style="margin-bottom:1rem;">
-    <div class="da-field">
-      <label for="id_q">Search groups</label>
-      <input type="text" name="q" id="id_q" value="{{ q }}" class="form-control" placeholder="Group name">
-    </div>
-    <div class="da-actions" style="margin-top:0.75rem;">
-      <button type="submit" class="btn-primary">Search</button>
-      {% if q %}<a href="{% url 'group_lending:group_list' %}">Clear</a>{% endif %}
-    </div>
+<section class="da-panel">
+  <form method="get" class="list-toolbar" role="search">
+    <label for="id_q" class="sr-only">Search groups</label>
+    <input type="search" name="q" id="id_q" value="{{ q }}" class="form-control" placeholder="Search by group name">
+    <button type="submit" class="btn btn-secondary">Search</button>
+    {% if q %}<a href="{% url 'group_lending:group_list' %}">Clear</a>{% endif %}
   </form>
+  <div class="da-table-wrap">
+    <table class="da-table">
+      <thead><tr><th>Group</th><th>Branch</th><th>Kebele</th><th class="num">Members</th><th>Status</th><th><span class="sr-only">Open</span></th></tr></thead>
+      <tbody>
+        {% for g in groups %}
+        <tr>
+          <td><a href="{% url 'group_lending:group_detail' g.pk %}"><strong>{{ g.name }}</strong></a></td>
+          <td>{{ g.branch.name }}</td>
+          <td>{{ g.kebele|default:"—" }}</td>
+          <td class="num">{{ g.members.all|length }}</td>
+          <td>{% include "group_lending/_status_badge.html" with status=g.status label=g.get_status_display only %}</td>
+          <td><a href="{% url 'group_lending:group_detail' g.pk %}">Open</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="empty-row">{% if q %}No groups match “{{ q }}”.{% else %}No groups yet. Create the first one below.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 
-  <section class="da-panel">
-    <h2><span>1</span> Groups</h2>
-    <div class="da-table-wrap">
-      <table class="da-table">
-        <thead><tr><th>Group</th><th>Branch</th><th>Kebele</th><th>Members</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-          {% for g in groups %}
-          <tr>
-            <td><strong>{{ g.name }}</strong></td>
-            <td>{{ g.branch.name }}</td>
-            <td>{{ g.kebele|default:"—" }}</td>
-            <td>{{ g.members.all|length }}</td>
-            <td>{{ g.get_status_display }}</td>
-            <td><a href="{% url 'group_lending:group_detail' g.pk %}">Open</a></td>
-          </tr>
-          {% empty %}
-          <tr><td colspan="6">No groups yet.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="da-panel">
-    <h2><span>2</span> New group</h2>
-    <form method="post">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="da-actions"><button type="submit" class="btn-primary">Create group</button></div>
-    </form>
-  </section>
-</div>
+<form method="post" class="form-card" id="new-group">
+  <h2>New group</h2>
+  {% csrf_token %}
+  {% include "includes/form_fields.html" with form=form only %}
+  <div class="form-actions"><button type="submit" class="btn btn-primary">Create group</button></div>
+</form>
 {% endblock %}

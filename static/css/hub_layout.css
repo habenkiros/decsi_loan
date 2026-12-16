@@ -1079,3 +1079,111 @@ body.hub-shell .container nav[aria-label="Breadcrumb"] a {
   text-align: left;
 }
 body.hub-shell .container nav[aria-label="Breadcrumb"] a:hover { color: var(--c-primary); }
+
+/* ===== Helpers for list and detail pages ===== */
+.sr-only {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+.kpi-figures-row { margin: 0 0 16px; }
+body.hub-shell .page-header h1 .status-badge { vertical-align: middle; margin-left: 6px; font-size: 0.8125rem; }
+.status-badge.info { background: var(--c-info-bg); color: var(--c-info); border-color: transparent; }
+.empty-row { color: var(--c-muted); padding: 14px 4px; }
+td.empty-row { text-align: center; }
+tr.row-inactive td { color: var(--c-muted); }
+tr.row-inactive td:first-child { text-decoration: line-through; text-decoration-color: var(--c-border-strong); }
+tr.row-inactive td:first-child .status-badge { text-decoration: none; }
+
+/* Search / filter bar at the top of a panel */
+body.hub-shell form.list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+body.hub-shell form.list-toolbar input[type=search] { flex: 1 1 260px; max-width: 420px; margin: 0; }
+body.hub-shell form.da-panel.list-toolbar-fields { align-items: flex-end; padding: 16px 18px; background: var(--c-surface); border: 1px solid var(--c-border); }
+.list-toolbar-fields .da-field { margin: 0; }
+
+/* Collapsible add-forms inside a panel */
+details.panel-fold { margin-top: 14px; }
+details.panel-fold > form { padding: 14px 16px 4px; }
+
+/* Inline upload row */
+body.hub-shell form.inline-upload {
+  display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+  margin: 12px 0 0; padding: 0; background: none; border: 0; box-shadow: none;
+}
+form.inline-upload .da-field { margin: 0; }
+
+/* Destructive secondary action */
+.btn.btn-danger-outline {
+  background: transparent;
+  color: var(--c-danger);
+  border: 1px solid color-mix(in srgb, var(--c-danger) 55%, transparent);
+}
+.btn.btn-danger-outline:hover { background: var(--c-danger-bg); color: var(--c-danger); }
+
+/* Row "More" menu: secondary row actions in a small dropdown */
+details.row-menu { display: inline-block; position: relative; vertical-align: middle; }
+details.row-menu > summary { list-style: none; cursor: pointer; }
+details.row-menu > summary::-webkit-details-marker { display: none; }
+details.row-menu > summary::after { content: " ▾"; font-size: 0.75em; }
+.row-menu-body {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 220px;
+  padding: 6px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md, 0 8px 24px rgba(0,0,0,0.14));
+  white-space: normal;
+  text-align: left;
+}
+body.hub-shell .row-menu-body form {
+  display: block; margin: 0; padding: 0; background: none; border: 0; box-shadow: none;
+}
+body.hub-shell .row-menu-body button:not(.btn) {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--c-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  cursor: pointer;
+}
+body.hub-shell .row-menu-body button:not(.btn):hover,
+body.hub-shell .row-menu-body button:not(.btn):focus-visible { background: var(--c-surface-2); }
+.row-menu-field { border-top: 1px solid var(--c-border) !important; margin-top: 6px !important; padding: 8px 4px 2px !important; }
+.row-menu-field label { display: block; font-size: 0.8125rem; font-weight: 600; margin-bottom: 4px; color: var(--c-ink); }
+.row-menu-field input { width: 100%; margin: 0 0 6px; box-sizing: border-box; }
+/* Menu items are plain rows, not the app's filled submit buttons */
+body.hub-shell .row-menu-body button:not(.btn) {
+  background: transparent !important;
+  color: var(--c-ink) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  min-height: 0 !important;
+  font-weight: 500 !important;
+  justify-content: flex-start;
+}
+body.hub-shell .row-menu-body button:not(.btn):hover,
+body.hub-shell .row-menu-body button:not(.btn):focus-visible { background: var(--c-surface-2) !important; }
+body.hub-shell .row-menu-body button[value="no_show"]:not(.btn),
+body.hub-shell .row-menu-body button[value="cancel"]:not(.btn) { color: var(--c-danger) !important; }

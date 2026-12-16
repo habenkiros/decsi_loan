@@ -4,21 +4,23 @@
 {% include "includes/hub_settings_ui.html" %}
 {% endblock %}
 {% block content %}
-<div class="da-settings" style="max-width:72rem;">
-  <div class="da-hero">
-    <div class="da-hero-main">
-      <h1>Branch queue report</h1>
-      <p>Queue traffic, waiting times and results for {{ date_from }}{% if date_to != date_from %} to {{ date_to }}{% endif %}.</p>
-    </div>
-    <div class="da-stat-grid">
-      <div class="da-stat"><span class="label">Tickets</span><span class="value">{{ stats.total }}</span></div>
-      <div class="da-stat"><span class="label">Served</span><span class="value">{{ stats.served }}</span></div>
-      <div class="da-stat"><span class="label">Loans started</span><span class="value">{{ stats.loans_started }}</span></div>
-      <div class="da-stat"><span class="label">No-shows</span><span class="value">{{ stats.no_show }}</span></div>
-    </div>
+<header class="page-header">
+  <div class="page-header-main">
+    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'branch_queue:board' %}">Branch queue</a></li><li aria-current="page">Report</li></ol></nav>
+    <h1>Branch queue report</h1>
+    <p class="page-header-sub">Queue traffic, waiting times and results for {{ date_from|date:"d M Y" }}{% if date_to != date_from %} to {{ date_to|date:"d M Y" }}{% endif %}.</p>
   </div>
+</header>
+<div class="kpi-figures kpi-figures-row">
+  <div class="kpi-figure"><span class="kpi-figure-label">Tickets</span><span class="kpi-figure-value">{{ stats.total }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Served</span><span class="kpi-figure-value">{{ stats.served }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Loans started</span><span class="kpi-figure-value">{{ stats.loans_started }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">No-shows</span><span class="kpi-figure-value">{{ stats.no_show }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Average wait</span><span class="kpi-figure-value">{% if stats.avg_wait is not None %}{{ stats.avg_wait }} min{% else %}—{% endif %}</span><span class="kpi-figure-note">Before being called</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">Time with officer</span><span class="kpi-figure-value">{% if stats.avg_service is not None %}{{ stats.avg_service }} min{% else %}—{% endif %}</span><span class="kpi-figure-note">Cancelled {{ stats.cancelled }} · still waiting {{ stats.waiting }}</span></div>
+</div>
 
-  <form method="get" class="da-panel" style="display:flex;flex-wrap:wrap;gap:0.75rem;align-items:flex-end;">
+  <form method="get" class="da-panel list-toolbar list-toolbar-fields">
     <div class="da-field"><label for="r-branch">Branch</label>
       <select id="r-branch" name="branch" class="form-control">
         {% if branches|length > 1 %}<option value="">All my branches</option>{% endif %}
@@ -26,45 +28,37 @@
       </select></div>
     <div class="da-field"><label for="r-from">From</label><input id="r-from" type="date" name="from" value="{{ date_from|date:'Y-m-d' }}" class="form-control"></div>
     <div class="da-field"><label for="r-to">To</label><input id="r-to" type="date" name="to" value="{{ date_to|date:'Y-m-d' }}" class="form-control"></div>
-    <button type="submit" class="btn-primary">Show</button>
-    <button type="submit" name="export" value="csv" class="btn-secondary">Export CSV</button>
+    <button type="submit" class="btn btn-primary">Show</button>
+    <button type="submit" name="export" value="csv" class="btn btn-secondary">Export CSV</button>
   </form>
 
   <section class="da-panel">
-    <h2><span>1</span> Times</h2>
-    <p>Average wait before being called: <strong>{{ stats.avg_wait|default:"—" }} min</strong> ·
-       average time with an officer: <strong>{{ stats.avg_service|default:"—" }} min</strong> ·
-       cancelled: {{ stats.cancelled }} · still waiting: {{ stats.waiting }}</p>
-  </section>
-
-  <section class="da-panel">
-    <h2><span>2</span> By loan type</h2>
+    <h2>By loan type</h2>
     <table class="da-table">
-      <thead><tr><th>Loan type</th><th>Tickets</th></tr></thead>
-      <tbody>{% for row in stats.by_type %}<tr><td>{{ row.category__name|default:"Not sure yet" }}</td><td>{{ row.n }}</td></tr>{% empty %}<tr><td colspan="2">No tickets.</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>Loan type</th><th class="num">Tickets</th></tr></thead>
+      <tbody>{% for row in stats.by_type %}<tr><td>{{ row.category__name|default:"Not sure yet" }}</td><td class="num">{{ row.n }}</td></tr>{% empty %}<tr><td colspan="2">No tickets.</td></tr>{% endfor %}</tbody>
     </table>
   </section>
 
   <section class="da-panel">
-    <h2><span>3</span> Results and channels</h2>
+    <h2>Results and channels</h2>
     <table class="da-table">
-      <thead><tr><th>Result</th><th>Tickets</th></tr></thead>
-      <tbody>{% for key, n in stats.by_outcome.items %}<tr><td>{% for k, label in outcome_labels.items %}{% if k == key %}{{ label }}{% endif %}{% endfor %}</td><td>{{ n }}</td></tr>{% empty %}<tr><td colspan="2">No finished tickets.</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>Result</th><th class="num">Tickets</th></tr></thead>
+      <tbody>{% for key, n in stats.by_outcome.items %}<tr><td>{% for k, label in outcome_labels.items %}{% if k == key %}{{ label }}{% endif %}{% endfor %}</td><td class="num">{{ n }}</td></tr>{% empty %}<tr><td colspan="2">No finished tickets.</td></tr>{% endfor %}</tbody>
     </table>
     <table class="da-table" style="margin-top:0.75rem;">
-      <thead><tr><th>Channel</th><th>Tickets</th></tr></thead>
-      <tbody>{% for key, n in stats.by_channel.items %}<tr><td>{% for k, label in channel_labels.items %}{% if k == key %}{{ label }}{% endif %}{% endfor %}</td><td>{{ n }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>Channel</th><th class="num">Tickets</th></tr></thead>
+      <tbody>{% for key, n in stats.by_channel.items %}<tr><td>{% for k, label in channel_labels.items %}{% if k == key %}{{ label }}{% endif %}{% endfor %}</td><td class="num">{{ n }}</td></tr>{% endfor %}</tbody>
     </table>
   </section>
 
   {% if stats.by_branch|length > 1 %}
   <section class="da-panel">
-    <h2><span>4</span> By branch</h2>
+    <h2>By branch</h2>
     <table class="da-table">
-      <thead><tr><th>Branch</th><th>Tickets</th></tr></thead>
-      <tbody>{% for row in stats.by_branch %}<tr><td>{{ row.branch__name }}</td><td>{{ row.n }}</td></tr>{% endfor %}</tbody>
+      <thead><tr><th>Branch</th><th class="num">Tickets</th></tr></thead>
+      <tbody>{% for row in stats.by_branch %}<tr><td>{{ row.branch__name }}</td><td class="num">{{ row.n }}</td></tr>{% endfor %}</tbody>
     </table>
   </section>
   {% endif %}
-</div>
 {% endblock %}
