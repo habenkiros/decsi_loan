@@ -20,10 +20,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m8">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m8">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m8">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m8">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/loan_workbench.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m9">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m9">
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
@@ -63,10 +63,12 @@
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
                         <span class="hub-top-link-label">Help</span>
                     </a>
-                    <a class="hub-top-link hub-logout" href="{% url 'logout' %}" title="Logout" aria-label="Logout">
+                    <form method="post" action="{% url 'logout' %}" class="hub-logout-form">{% csrf_token %}
+                    <button type="submit" class="hub-top-link hub-logout" title="Logout" aria-label="Logout">
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3h-8v2h8v14h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
                         <span class="hub-top-link-label">Logout</span>
-                    </a>
+                    </button>
+                    </form>
                 {% else %}
                     <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
                         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">

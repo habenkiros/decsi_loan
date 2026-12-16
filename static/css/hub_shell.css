@@ -137,8 +137,15 @@ body {
   margin-right: 0.4rem;
 }
 
-.hub-user a {
+.hub-logout-form {
+  display: contents;
+}
+
+.hub-user a,
+.hub-user .hub-logout-form button.hub-top-link {
   display: inline-flex;
+  font-family: inherit;
+  cursor: pointer;
   align-items: center;
   gap: 0.3rem;
   color: #e8f6ee !important;
@@ -164,7 +171,8 @@ body {
   position: relative;
 }
 
-.hub-user a:hover {
+.hub-user a:hover,
+.hub-user .hub-logout-form button.hub-top-link:hover {
   background: rgba(255, 255, 255, 0.16);
   border-color: rgba(255, 255, 255, 0.28);
   color: #fff !important;
@@ -879,7 +887,8 @@ input[type="file"].loan-doc-file-input {
   }
 
   .hub-user a.hub-notify,
-  .hub-user a.hub-top-link {
+  .hub-user a.hub-top-link,
+  .hub-user .hub-logout-form button.hub-top-link {
     width: 2.35rem;
     height: 2.35rem;
     min-width: 2.35rem;
@@ -889,6 +898,7 @@ input[type="file"].loan-doc-file-input {
   }
 
   .hub-user a.hub-top-link .hub-top-ico,
+  .hub-user .hub-logout-form button.hub-top-link .hub-top-ico,
   .hub-user a.hub-notify .hub-notify-ico {
     display: block;
   }
@@ -903,7 +913,8 @@ input[type="file"].loan-doc-file-input {
     padding: 0 0.22rem;
   }
 
-  .hub-user a {
+  .hub-user a,
+  .hub-user .hub-logout-form button.hub-top-link {
     padding: 0.3rem;
     font-size: 0.78rem;
   }

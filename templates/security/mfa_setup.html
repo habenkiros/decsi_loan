@@ -67,7 +67,7 @@
 
     <p class="extra">
       {% if pending_flow %}
-        <a href="{% url 'logout' %}">Cancel</a>
+        <form method="post" action="{% url 'logout' %}" class="link-form">{% csrf_token %}<button type="submit" class="link-button">Cancel</button></form>
       {% else %}
         <a href="{% url 'password_change' %}">Change password</a>
         · <a href="{% url 'home' %}">Back to home</a>

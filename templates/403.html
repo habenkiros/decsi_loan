@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}No access{% endblock %}
+{% block content %}
+<div class="card" style="max-width:36rem;margin:2rem auto;padding:1.5rem;">
+  <h2 style="margin-top:0;">You don't have access to this page</h2>
+  <p>
+    {% if user.is_authenticated %}
+      You are signed in as <strong>{{ user.username }}</strong>, but your role cannot open this page.
+      Ask an administrator if you need access.
+    {% else %}
+      You don't have permission to open this page.
+    {% endif %}
+  </p>
+  <p style="margin-bottom:0;">
+    <a class="btn" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}/{% endif %}">Back to home</a>
+  </p>
+</div>
+{% endblock %}

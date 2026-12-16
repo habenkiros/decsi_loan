@@ -178,17 +178,20 @@ TIME_ZONE = os.getenv('TIME_ZONE', 'Africa/Addis_Ababa').strip() or 'Africa/Addi
 
 USE_I18N = True
 
-USE_L10N = True
+# Localised formatting is always on since Django 4.0 (USE_L10N was removed in 5.0).
 
 USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
-# https://docs.djangoproject.com/en/3.2/howto/static-files/
+# https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = '/static/'
 STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR / "presentation"]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 WHITENOISE_USE_FINDERS = DEBUG
 
 # Media files (collateral building images)

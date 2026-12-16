@@ -3812,7 +3812,7 @@ class ProcessingFeePayment(models.Model):
                 name='loans_fee_payment_unique_paid_reference',
             ),
             models.CheckConstraint(
-                check=(
+                condition=(
                     models.Q(loan_request__isnull=False, online_application__isnull=True)
                     | models.Q(loan_request__isnull=True, online_application__isnull=False)
                 ),

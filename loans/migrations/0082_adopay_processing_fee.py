@@ -88,6 +88,6 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='processingfeepayment',
-            constraint=models.CheckConstraint(check=models.Q(models.Q(('loan_request__isnull', False), ('online_application__isnull', True)), models.Q(('loan_request__isnull', True), ('online_application__isnull', False)), _connector='OR'), name='loans_fee_payment_one_target'),
+            constraint=models.CheckConstraint(condition=models.Q(models.Q(('loan_request__isnull', False), ('online_application__isnull', True)), models.Q(('loan_request__isnull', True), ('online_application__isnull', False)), _connector='OR'), name='loans_fee_payment_one_target'),
         ),
     ]
