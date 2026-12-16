@@ -1,0 +1,710 @@
+/*
+ * Staff hub app shell: top bar, left sidebar menu, content area, page header.
+ * Applies to signed-in pages only (body.hub-shell). Loaded after hub_dark.css,
+ * so it wins over the older nav and header rules; colours come from the
+ * tokens in hub_foundation.css, which already switch for the dark theme.
+ */
+
+:root {
+  --topbar-h: 60px;
+  --sidebar-w: 248px;
+}
+html.hub-sidebar-collapsed {
+  --sidebar-w: 68px;
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ── Top bar ────────────────────────────────────────────────────────────── */
+body.hub-shell .hub-top {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--topbar-h);
+  padding: 0 16px;
+  background: var(--c-brand-900);
+  box-shadow: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+html[data-theme="dark"] body.hub-shell .hub-top {
+  background: var(--c-surface);
+  border-bottom-color: var(--c-border);
+}
+body.hub-shell .hub-top-inner {
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  gap: 16px;
+}
+body.hub-shell .hub-brand {
+  flex: 0 0 auto;
+  min-width: calc(var(--sidebar-w) - 32px);
+  gap: 10px;
+}
+body.hub-shell .hub-brand-product {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+body.hub-shell .hub-brand-line {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+body.hub-shell .hub-brand-logo {
+  height: 30px;
+  width: auto;
+}
+
+/* Search */
+body.hub-shell .hub-top form.hub-search {
+  position: relative;
+  flex: 1 1 auto;
+  max-width: 520px;
+  height: 38px;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0;
+  box-shadow: none !important;
+}
+body.hub-shell .hub-top .hub-search input[type="search"] {
+  display: block;
+  width: 100%;
+  height: 38px;
+  margin: 0;
+  padding: 0 36px 0 38px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font: inherit;
+  font-size: var(--text-sm);
+  box-shadow: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+body.hub-shell .hub-top .hub-search input[type="search"]::placeholder {
+  color: rgba(255, 255, 255, 0.62);
+}
+body.hub-shell .hub-top .hub-search input[type="search"]:focus {
+  outline: none;
+  background: var(--c-surface);
+  border-color: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: 0 0 0 3px rgba(127, 211, 155, 0.45);
+}
+body.hub-shell .hub-top .hub-search input[type="search"]:focus::placeholder {
+  color: var(--c-subtle);
+}
+html[data-theme="dark"] body.hub-shell .hub-top .hub-search input[type="search"] {
+  background: var(--c-surface-2);
+  border-color: var(--c-border);
+}
+.hub-search-ico {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  transform: translateY(-50%);
+  fill: rgba(255, 255, 255, 0.66);
+  pointer-events: none;
+}
+.hub-search:focus-within .hub-search-ico {
+  fill: var(--c-muted);
+}
+.hub-search-key {
+  position: absolute;
+  right: 9px;
+  top: 50%;
+  transform: translateY(-50%);
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: rgba(255, 255, 255, 0.7);
+  font: 600 11px/18px var(--font-sans);
+  text-align: center;
+  pointer-events: none;
+}
+.hub-search:focus-within .hub-search-key {
+  display: none;
+}
+
+/* User area: compact icon buttons and an identity chip */
+body.hub-shell .hub-user {
+  margin-left: auto;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+}
+body.hub-shell .hub-user .hub-notify,
+body.hub-shell .hub-user .hub-theme-toggle,
+body.hub-shell .hub-user .hub-top-link {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 !important;
+  border-radius: var(--radius) !important;
+  border: 0 !important;
+  background: transparent !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+body.hub-shell .hub-user .hub-notify:hover,
+body.hub-shell .hub-user .hub-theme-toggle:hover,
+body.hub-shell .hub-user .hub-top-link:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #fff !important;
+}
+html[data-theme="dark"] body.hub-shell .hub-user .hub-notify,
+html[data-theme="dark"] body.hub-shell .hub-user .hub-theme-toggle,
+html[data-theme="dark"] body.hub-shell .hub-user .hub-top-link {
+  color: var(--c-muted) !important;
+}
+html[data-theme="dark"] body.hub-shell .hub-user .hub-notify:hover,
+html[data-theme="dark"] body.hub-shell .hub-user .hub-theme-toggle:hover,
+html[data-theme="dark"] body.hub-shell .hub-user .hub-top-link:hover {
+  background: var(--c-surface-2) !important;
+  color: var(--c-ink) !important;
+}
+body.hub-shell .hub-notify-label,
+body.hub-shell .hub-top-link-label {
+  display: none !important;
+}
+body.hub-shell .hub-top-ico,
+body.hub-shell .hub-theme-icon svg {
+  width: 20px;
+  height: 20px;
+}
+body.hub-shell .hub-notify .hub-badge {
+  position: absolute;
+  top: 3px;
+  right: 2px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 9px;
+  font-size: 10.5px;
+  line-height: 17px;
+  font-weight: 700;
+  background: #f5b82e;
+  color: #2b1d00;
+  box-shadow: 0 0 0 2px var(--c-brand-900);
+}
+html[data-theme="dark"] body.hub-shell .hub-notify .hub-badge {
+  box-shadow: 0 0 0 2px var(--c-surface);
+}
+body.hub-shell .hub-logout-form {
+  margin: 0 !important;
+  display: inline-flex;
+}
+
+.hub-identity {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin-right: 6px;
+  padding-right: 12px;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+html[data-theme="dark"] .hub-identity {
+  border-right-color: var(--c-border);
+  color: var(--c-ink);
+}
+.hub-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #7fd39b;
+  color: var(--c-brand-900);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.hub-identity-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+body.hub-shell .hub-identity .hub-user-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 180px;
+}
+body.hub-shell .hub-identity .hub-user-role {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  opacity: 0.7;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+/* ── Sidebar menu: shared item styles (sidebar and phone drawer) ────────── */
+body.hub-shell > nav.hub-main-nav {
+  display: flex !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 1px !important;
+  padding: 12px 10px 10px !important;
+  background: var(--c-surface) !important;
+  border-right: 1px solid var(--c-border);
+  box-shadow: none;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  box-sizing: border-box;
+}
+
+body.hub-shell > nav .nav-section-label {
+  margin: 14px 12px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--c-subtle);
+  white-space: nowrap;
+}
+body.hub-shell > nav .nav-section-label:first-child {
+  margin-top: 4px;
+}
+
+body.hub-shell > nav .nav-link,
+body.hub-shell > nav a.nav-link,
+body.hub-shell > nav .dropbtn,
+body.hub-shell > nav .hub-sidebar-toggle {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 11px !important;
+  width: 100% !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 12px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: var(--radius) !important;
+  background: transparent !important;
+  color: var(--c-text) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  font-family: inherit;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0;
+  line-height: 1.2;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+body.hub-shell > nav .nav-link:hover,
+body.hub-shell > nav .dropbtn:hover,
+body.hub-shell > nav .hub-sidebar-toggle:hover,
+body.hub-shell > nav .dropdown.show .dropbtn {
+  background: var(--c-surface-2) !important;
+  color: var(--c-ink) !important;
+}
+body.hub-shell > nav .nav-ico {
+  width: 18px;
+  height: 18px;
+  color: var(--c-subtle);
+}
+body.hub-shell > nav .nav-link:hover .nav-ico,
+body.hub-shell > nav .dropbtn:hover .nav-ico {
+  color: var(--c-muted);
+}
+
+/* Current page */
+body.hub-shell > nav .nav-link[aria-current="page"],
+body.hub-shell > nav .dropbtn.nav-current {
+  background: var(--c-brand-50) !important;
+  color: var(--c-primary) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 3px 0 0 var(--c-primary) !important;
+}
+body.hub-shell > nav .nav-link[aria-current="page"] .nav-ico,
+body.hub-shell > nav .dropbtn.nav-current .nav-ico {
+  color: var(--c-primary);
+}
+html[data-theme="dark"] body.hub-shell > nav .nav-link[aria-current="page"],
+html[data-theme="dark"] body.hub-shell > nav .dropbtn.nav-current {
+  background: color-mix(in srgb, var(--c-primary) 16%, transparent) !important;
+}
+
+/* Groups open in place, like an accordion */
+body.hub-shell > nav .dropdown {
+  display: block !important;
+  position: static !important;
+  width: 100%;
+}
+body.hub-shell > nav .dropbtn-chevron {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--c-subtle);
+  transition: transform 0.15s ease;
+}
+body.hub-shell > nav .dropdown.show .dropbtn-chevron {
+  transform: rotate(180deg);
+}
+body.hub-shell > nav .dropdown-content,
+body.hub-shell > nav .dropdown:hover .dropdown-content {
+  display: none !important;
+  position: static !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  padding: 2px 0 6px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+body.hub-shell > nav .dropdown.show .dropdown-content {
+  display: block !important;
+}
+body.hub-shell > nav .dropdown-content a {
+  display: flex !important;
+  align-items: center;
+  height: 34px !important;
+  min-height: 34px !important;
+  box-sizing: border-box;
+  padding: 0 12px 0 41px !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: var(--radius);
+  background: transparent !important;
+  color: var(--c-muted) !important;
+  font-size: 13.5px !important;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+}
+body.hub-shell > nav .dropdown-content a:hover {
+  background: var(--c-surface-2) !important;
+  color: var(--c-ink) !important;
+}
+body.hub-shell > nav .dropdown-content a[aria-current="page"] {
+  color: var(--c-primary) !important;
+  font-weight: 600;
+  background: var(--c-brand-50) !important;
+}
+html[data-theme="dark"] body.hub-shell > nav .dropdown-content a[aria-current="page"] {
+  background: color-mix(in srgb, var(--c-primary) 16%, transparent) !important;
+}
+body.hub-shell > nav .dropdown-content .dropdown-ico {
+  display: none;
+}
+
+/* Collapse control */
+body.hub-shell > nav .hub-sidebar-toggle {
+  margin-top: auto !important;
+  color: var(--c-muted) !important;
+  font-size: 13px !important;
+  flex-shrink: 0;
+}
+body.hub-shell > nav .hub-sidebar-toggle svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+html.hub-sidebar-collapsed body.hub-shell > nav .hub-sidebar-toggle svg {
+  transform: rotate(180deg);
+}
+
+/* ── Desktop: fixed sidebar beside the content ─────────────────────────── */
+@media (min-width: 901px) {
+  body.hub-shell .hub-nav-toggle {
+    display: none !important;
+  }
+  body.hub-shell > nav.hub-main-nav {
+    position: fixed !important;
+    top: var(--topbar-h) !important;
+    left: 0;
+    bottom: 0;
+    width: var(--sidebar-w);
+    z-index: 30;
+    transition: width 0.18s ease;
+  }
+  body.hub-shell > .container,
+  body.hub-shell > .hub-footer {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 0 0 var(--sidebar-w) !important;
+    transition: margin-left 0.18s ease;
+  }
+  body.hub-shell > .container {
+    padding: 24px 32px 48px !important;
+  }
+
+  /* Collapsed: icons only; groups reopen the full menu (see base.html) */
+  html.hub-sidebar-collapsed body.hub-shell > nav .nav-link,
+  html.hub-sidebar-collapsed body.hub-shell > nav .dropbtn,
+  html.hub-sidebar-collapsed body.hub-shell > nav .hub-sidebar-toggle {
+    justify-content: center !important;
+    gap: 0 !important;
+    padding: 0 !important;
+    font-size: 0 !important;
+  }
+  html.hub-sidebar-collapsed body.hub-shell > nav .dropbtn-chevron,
+  html.hub-sidebar-collapsed body.hub-shell > nav .hub-sidebar-toggle-label,
+  html.hub-sidebar-collapsed body.hub-shell > nav .dropdown-content {
+    display: none !important;
+  }
+  html.hub-sidebar-collapsed body.hub-shell > nav .nav-section-label {
+    height: 1px;
+    margin: 10px 8px;
+    font-size: 0;
+    background: var(--c-border);
+  }
+  html.hub-sidebar-collapsed body.hub-shell > nav .nav-section-label:first-child {
+    display: none;
+  }
+}
+
+/* Narrower desktops: avatar only */
+@media (max-width: 1180px) {
+  .hub-identity-text {
+    display: none;
+  }
+  .hub-identity {
+    padding-right: 8px;
+  }
+}
+
+/* ── Tablets and phones: the menu becomes a drawer ─────────────────────── */
+@media (max-width: 900px) {
+  body.hub-shell .hub-top {
+    padding: 0 10px;
+  }
+  body.hub-shell .hub-top-inner {
+    gap: 8px;
+  }
+  body.hub-shell .hub-nav-toggle {
+    display: inline-flex !important;
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: transparent;
+    border-radius: var(--radius);
+  }
+  body.hub-shell .hub-nav-toggle:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+  html[data-theme="dark"] body.hub-shell .hub-nav-toggle span {
+    background: var(--c-ink);
+  }
+  body.hub-shell .hub-brand {
+    min-width: 0;
+  }
+  body.hub-shell .hub-brand-text {
+    display: none;
+  }
+  body.hub-shell .hub-identity {
+    display: none;
+  }
+
+  body.hub-shell > nav.hub-main-nav {
+    position: fixed !important;
+    top: var(--topbar-h) !important;
+    left: 0 !important;
+    right: auto !important;
+    bottom: 0 !important;
+    width: min(300px, 86vw);
+    max-height: none !important;
+    padding: 12px 10px 16px !important;
+    z-index: 45;
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform 0.2s ease, visibility 0.2s;
+    box-shadow: var(--shadow-lg);
+  }
+  body.hub-shell.hub-nav-open > nav.hub-main-nav {
+    transform: none;
+    visibility: visible;
+  }
+  body.hub-shell.hub-nav-open::before {
+    top: var(--topbar-h);
+  }
+  body.hub-shell > nav .hub-sidebar-toggle {
+    display: none !important;
+  }
+  body.hub-shell > nav .nav-link,
+  body.hub-shell > nav .dropbtn {
+    height: 44px !important;
+    min-height: 44px !important;
+    font-size: 15px !important;
+  }
+  body.hub-shell > .container {
+    padding: 16px 14px 40px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  body.hub-shell .hub-top form.hub-search {
+    display: none;
+  }
+}
+
+/* ── Page header ────────────────────────────────────────────────────────── */
+body.hub-shell > .container > h1:first-child,
+body.hub-shell > .container > h2:first-child {
+  color: var(--c-ink);
+}
+
+.page-header,
+body.hub-shell header.page-header {
+  padding: 0;
+  background: none;
+  color: inherit;
+  box-shadow: none;
+  border: 0;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin: 0 0 20px;
+}
+.page-header-main {
+  min-width: 0;
+}
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--c-muted);
+}
+.breadcrumbs li + li::before {
+  content: "/";
+  margin-right: 6px;
+  color: var(--c-subtle);
+}
+body.hub-shell .breadcrumbs a {
+  color: var(--c-muted);
+  text-decoration: none;
+}
+body.hub-shell .breadcrumbs a:hover {
+  color: var(--c-primary);
+  text-decoration: underline;
+}
+body.hub-shell .page-header h1,
+body.hub-shell .page-header .page-title {
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  font-size: 1.5rem;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--c-ink);
+}
+.page-header-sub {
+  margin: 4px 0 0;
+  font-size: var(--text-sm);
+  color: var(--c-muted);
+}
+.page-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.page-header-actions form {
+  margin: 0 !important;
+}
+
+/* Delegation and licence notices sit flush with the page header */
+body.hub-shell > .container > .lw-delegation-banner {
+  margin: 0 0 16px;
+}
+
+/* View switcher (segmented tabs under a page header) */
+.view-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin: 0 0 16px;
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--c-surface-2);
+  border: 1px solid var(--c-border);
+}
+body.hub-shell .view-tabs a {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: calc(var(--radius) - 2px);
+  color: var(--c-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+body.hub-shell .view-tabs a:hover {
+  color: var(--c-ink);
+}
+body.hub-shell .view-tabs a[aria-current="page"] {
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Footer link: readable on the neutral footer in both themes */
+.hub-footer .hub-footer-inner span a {
+  color: var(--c-text) !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.hub-footer .hub-footer-inner span a:hover {
+  color: var(--c-primary) !important;
+  text-decoration: underline;
+}

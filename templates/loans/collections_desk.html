@@ -6,12 +6,19 @@
 {% endblock %}
 {% block content %}
 <div class="dash">
-  <h1>Collections</h1>
-  <p class="help">Hub case file — arrears, actions, workout, write-off. Money posting stays in CBS. <a href="{% url 'monitoring_desk' %}">Monitoring</a></p>
-  <p>
-    <a href="?">Past due / NPL</a>
-    · <a href="?all=1">All booked</a>
-  </p>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>Collections</h1>
+      <p class="page-header-sub">Arrears, actions, workout and write-off. Payments are still posted in the core banking system.</p>
+    </div>
+    <div class="page-header-actions">
+      <a class="btn btn-secondary" href="{% url 'monitoring_desk' %}">Monitoring</a>
+    </div>
+  </header>
+  <nav class="view-tabs" aria-label="Collections views">
+    <a href="?"{% if not request.GET.all %} aria-current="page"{% endif %}>Past due / NPL</a>
+    <a href="?all=1"{% if request.GET.all %} aria-current="page"{% endif %}>All booked</a>
+  </nav>
   <table class="table table-striped">
     <thead>
       <tr><th>Loan</th><th>Applicant</th><th>Arrears</th><th>Workout</th><th>Write-off</th><th></th></tr>

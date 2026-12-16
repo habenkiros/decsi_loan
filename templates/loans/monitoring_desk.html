@@ -6,12 +6,19 @@
 {% endblock %}
 {% block content %}
 <div class="dash">
-  <h1>Follow-up &amp; monitoring</h1>
-  <p class="help">Disbursed loans — covenants, visits, watchlist. <a href="{% url 'collections_desk' %}">Collections</a></p>
-  <p>
-    <a href="?">All booked</a>
-    · <a href="?watch=1">Watchlist only</a>
-  </p>
+  <header class="page-header">
+    <div class="page-header-main">
+      <h1>Monitoring</h1>
+      <p class="page-header-sub">Disbursed loans: covenants, visits and the watchlist.</p>
+    </div>
+    <div class="page-header-actions">
+      <a class="btn btn-secondary" href="{% url 'collections_desk' %}">Collections</a>
+    </div>
+  </header>
+  <nav class="view-tabs" aria-label="Monitoring views">
+    <a href="?"{% if not request.GET.watch %} aria-current="page"{% endif %}>All booked</a>
+    <a href="?watch=1"{% if request.GET.watch %} aria-current="page"{% endif %}>Watchlist only</a>
+  </nav>
   <table class="table table-striped">
     <thead>
       <tr><th>Loan</th><th>Applicant</th><th>Branch</th><th>Watchlist</th><th></th></tr>

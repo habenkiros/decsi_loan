@@ -23,12 +23,17 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m10">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_foundation.css' %}?v=hub-m12">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m10">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_layout.css' %}?v=hub-m16">
+    <script>try{if(localStorage.getItem('decsi-hub-sidebar')==='collapsed'){document.documentElement.classList.add('hub-sidebar-collapsed');}}catch(e){}</script>
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
 </head>
-<body{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
+<body{% if user.is_authenticated %} class="hub-shell"{% endif %}{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
     <header class="hub-top">
         <div class="hub-top-inner">
+            <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="hub-main-nav">
+                <span></span><span></span><span></span>
+            </button>
             <a class="hub-brand" href="{% url 'home' %}">
                 <span class="hub-brand-text">
                     <span class="hub-brand-product">AI-powered Credit Intelligence</span>
@@ -36,12 +41,22 @@
                 </span>
                 <img class="hub-brand-logo" src="{% static 'logo_green.png' %}" alt="Seqela">
             </a>
+            {% if nav_show_loan_search %}
+            <form class="hub-search" role="search" method="get" action="{% url 'view_loan_requests' %}">
+                <svg class="hub-search-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                <input id="hub-search-q" type="search" name="q" aria-label="Search loans" placeholder="Search loans by name, ID or phone" value="{% if request.resolver_match.url_name == 'view_loan_requests' %}{{ request.GET.q }}{% endif %}" autocomplete="off">
+                <kbd class="hub-search-key" aria-hidden="true">/</kbd>
+            </form>
+            {% endif %}
             <div class="hub-user">
                 {% if user.is_authenticated %}
-                    <span class="hub-user-label">Welcome, <strong>{{ user.get_full_name|default:user.username }}</strong></span>
-                    {% if user.role %}
-                    <span class="hub-user-role">{{ user.get_role_display|default:user.role }}</span>
-                    {% endif %}
+                    <span class="hub-identity" title="{{ user.get_full_name|default:user.username }}{% if user.role %} · {{ user.get_role_display|default:user.role }}{% endif %}">
+                        <span class="hub-avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
+                        <span class="hub-identity-text">
+                            <span class="hub-user-label">{{ user.get_full_name|default:user.username }}</span>
+                            {% if user.role %}<span class="hub-user-role">{{ user.get_role_display|default:user.role }}</span>{% endif %}
+                        </span>
+                    </span>
                     <a class="hub-notify" href="{% url 'loan_notifications_list' %}" title="Notifications" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
                         <svg class="hub-top-ico hub-notify-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
                         <span class="hub-notify-label">Notifications</span>
@@ -87,13 +102,11 @@
                     <a class="hub-top-link" href="{% url 'login' %}">Login</a>
                 {% endif %}
             </div>
-            <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="hub-main-nav">
-                <span></span><span></span><span></span>
-            </button>
         </div>
     </header>
 
     <nav id="hub-main-nav" class="hub-main-nav" aria-label="Main">
+        <div class="nav-section-label">Workspace</div>
         <a href="{% url 'home' %}" class="nav-link">
             {% include "includes/nav_icon.html" with icon="home" only %}
             Home
@@ -496,6 +509,7 @@
             {% endif %}
 
             {% if user.is_authenticated and user.is_superuser %}
+                <div class="nav-section-label">Administration</div>
                 <a href="{% url 'manage_users' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
                     Users
@@ -565,6 +579,12 @@
                     </div>
                 </div>
             {% endif %}
+        {% endif %}
+        {% if user.is_authenticated %}
+        <button type="button" class="hub-sidebar-toggle" id="hub-sidebar-toggle" aria-pressed="false" title="Collapse menu">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+            <span class="hub-sidebar-toggle-label">Collapse menu</span>
+        </button>
         {% endif %}
     </nav>
 
@@ -640,20 +660,71 @@
             });
         }
 
+        // Signed-in pages: the menu is a sidebar (desktop) or drawer (phone) whose groups stay open until closed.
+        function isSidebar() {
+            return body.classList.contains('hub-shell');
+        }
+        var root = document.documentElement;
+        var sidebarToggle = document.getElementById('hub-sidebar-toggle');
+        function syncSidebarToggle() {
+            if (!sidebarToggle) return;
+            var collapsed = root.classList.contains('hub-sidebar-collapsed');
+            sidebarToggle.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
+            sidebarToggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
+            sidebarToggle.querySelector('.hub-sidebar-toggle-label').textContent = collapsed ? 'Expand menu' : 'Collapse menu';
+        }
+        if (sidebarToggle) {
+            syncSidebarToggle();
+            sidebarToggle.addEventListener('click', function() {
+                var collapsed = root.classList.toggle('hub-sidebar-collapsed');
+                try { localStorage.setItem('decsi-hub-sidebar', collapsed ? 'collapsed' : 'expanded'); } catch (err) {}
+                syncSidebarToggle();
+            });
+        }
+        if (nav) {
+            // Name each item for the collapsed (icon-only) sidebar.
+            nav.querySelectorAll('a.nav-link, .dropbtn').forEach(function(item) {
+                if (!item.title) item.title = item.textContent.replace(/[\s▾]+/g, ' ').trim();
+            });
+        }
+        var search = document.getElementById('hub-search-q');
+        if (search) {
+            document.addEventListener('keydown', function(e) {
+                var t = e.target;
+                var typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+                if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                    e.preventDefault();
+                    search.focus();
+                }
+            });
+        }
+
         var dropbtns = document.querySelectorAll('.dropbtn');
         dropbtns.forEach(function(btn) {
             btn.addEventListener('click', function(e) {
                 e.preventDefault();
                 e.stopPropagation();
                 var drop = this.closest('.dropdown');
-                var open = document.querySelector('.dropdown.show');
-                if (open && open !== drop) open.classList.remove('show');
+                if (isSidebar() && root.classList.contains('hub-sidebar-collapsed') && window.matchMedia('(min-width: 901px)').matches) {
+                    // Icon-only sidebar: open the full menu with this group expanded.
+                    root.classList.remove('hub-sidebar-collapsed');
+                    try { localStorage.setItem('decsi-hub-sidebar', 'expanded'); } catch (err) {}
+                    syncSidebarToggle();
+                    drop.classList.add('show');
+                    this.setAttribute('aria-expanded', 'true');
+                    return;
+                }
+                if (!isSidebar()) {
+                    var open = document.querySelector('.dropdown.show');
+                    if (open && open !== drop) open.classList.remove('show');
+                }
                 drop.classList.toggle('show');
+                this.setAttribute('aria-expanded', drop.classList.contains('show') ? 'true' : 'false');
             });
         });
 
         document.addEventListener('click', function(e) {
-            if (!e.target.closest('.dropdown')) {
+            if (!e.target.closest('.dropdown') && !isSidebar()) {
                 document.querySelectorAll('.dropdown.show').forEach(function(d) { d.classList.remove('show'); });
             }
             if (body.classList.contains('hub-nav-open') && !e.target.closest('#hub-main-nav') && !e.target.closest('#hub-nav-toggle')) {
@@ -694,7 +765,13 @@
                 best.setAttribute('aria-current', 'page');
                 var dropdown = best.closest('.dropdown');
                 var button = dropdown && dropdown.querySelector('.dropbtn');
-                if (button) button.classList.add('nav-current');
+                if (button) {
+                    button.classList.add('nav-current');
+                    if (isSidebar()) {
+                        dropdown.classList.add('show');
+                        button.setAttribute('aria-expanded', 'true');
+                    }
+                }
             }
         }
     });

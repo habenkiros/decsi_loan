@@ -123,6 +123,17 @@ def _show_branch_queue(user) -> bool:
         return False
 
 
+def _show_loan_search(user) -> bool:
+    """Header search opens the loan list, so show it only to people who can open that list."""
+    if getattr(user, 'role', None) in ('engineer', 'engineering_head'):
+        return False  # their loan list redirects to the collateral desks
+    try:
+        from loans.views import _user_can_view_loan_list
+        return _user_can_view_loan_list(user)
+    except Exception:
+        return False
+
+
 def nav_flags_for(user) -> Dict[str, Any]:
     empty = {
         'nav_show_approval_votes': False,
@@ -134,6 +145,7 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_ops_status': False,
         'nav_show_group_lending': False,
         'nav_show_branch_queue': False,
+        'nav_show_loan_search': False,
         'nav_role': '',
     }
     if user is None or not getattr(user, 'is_authenticated', False):
@@ -162,5 +174,6 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_ops_status': show_ops,
         'nav_show_group_lending': _show_group_lending(user),
         'nav_show_branch_queue': _show_branch_queue(user),
+        'nav_show_loan_search': _show_loan_search(user),
         'nav_role': role,
     }

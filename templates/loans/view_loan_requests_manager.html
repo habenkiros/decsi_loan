@@ -1,5 +1,7 @@
 {% extends 'base.html' %}
 
+{% block title %}Approval committee{% endblock %}
+
 {% block content %}
 <style>
 .committee-badge { display: inline-block; padding: 0.15rem 0.45rem; border-radius: 4px; font-size: 0.8rem; font-weight: 600; }
@@ -11,12 +13,17 @@
 .vote-pill { background:#064420; color:#fff; font-size:0.75rem; padding:0.12rem 0.4rem; border-radius:999px; margin-left:0.35rem; }
 </style>
 <div class="table-container">
-    <h2>Approval committee — loan requests</h2>
+    <header class="page-header">
+      <div class="page-header-main">
+        <h1>Approval committee</h1>
+        <p class="page-header-sub">Loans waiting for a committee decision</p>
+      </div>
+    </header>
     {% if is_participant %}
-    <p>
-      <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="btn btn-green">My votes needed</a>
-      <a href="{% url 'view_loan_requests_manager' %}" class="btn btn-gray">{% if scope_limited %}Loans in my scope{% else %}All committee loans{% endif %}</a>
-    </p>
+    <nav class="view-tabs" aria-label="Committee queues">
+      <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes"{% if request.GET.queue == 'my_votes' %} aria-current="page"{% endif %}>My votes needed</a>
+      <a href="{% url 'view_loan_requests_manager' %}"{% if request.GET.queue != 'my_votes' %} aria-current="page"{% endif %}>{% if scope_limited %}Loans in my scope{% else %}All committee loans{% endif %}</a>
+    </nav>
     {% endif %}
     {% if queue_my_votes %}
     <p><strong>Showing loans where you can vote at the current approval level.</strong></p>

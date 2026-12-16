@@ -3,7 +3,19 @@
 {% block title %}View Loan Requests{% endblock %}
 
 {% block content %}
-<h2>Loan requests</h2>
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Loan requests</h1>
+    {% if not loan_list_needs_filter %}
+    <p class="page-header-sub">{{ page_obj.paginator.count }} loan{{ page_obj.paginator.count|pluralize }}{% if query %} matching “{{ query }}”{% endif %}</p>
+    {% endif %}
+  </div>
+  {% if user.role == 'branch_manager' or user.role == 'credit_head' or user.role == 'credit_loan_officer' %}
+  <div class="page-header-actions">
+    <a class="btn btn-primary" href="{% url 'create_loan_request' %}">New loan request</a>
+  </div>
+  {% endif %}
+</header>
 {% if loan_list_filter_first %}
 <p class="help" style="margin:0 0 0.75rem;">
   {% if user.role == 'credit_head' %}
