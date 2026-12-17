@@ -1489,3 +1489,19 @@ html[data-theme="dark"] .ap-fact-request {
     border-bottom-color: #1f1f1f;
   }
 }
+
+/* Loan product information on the details step */
+.ap-product-info {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--soft);
+  padding: 0.85rem 1rem;
+  color: var(--ink);
+}
+.ap-product-info[hidden] { display: none; }
+.ap-product-info-title { margin: 0 0 0.35rem; font-size: 1.05rem; }
+.ap-product-info p { margin: 0 0 0.5rem; }
+.ap-product-info h4 { margin: 0.6rem 0 0.2rem; font-size: 0.9rem; color: var(--muted); font-weight: 600; }
+.ap-product-info ul { margin: 0; padding-left: 1.2rem; }
+.ap-product-info li { margin: 0.1rem 0; }

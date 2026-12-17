@@ -140,7 +140,7 @@ If payment fails, retry from the Fee step or contact support with the time of th
 2. Confirm submit.  
 3. Save your **Queue ID** immediately — you will also get a **Notice** (Loan requested).
 
-After submit, the application enters the DECSI branch queue. Staff will continue documents review, appraisal, collateral, credit decision, and disbursement preparation.
+After submit, the application enters the DECSI loan intake queue. Staff will continue documents review, appraisal, collateral, credit decision, and disbursement preparation.
 
 ### Withdraw a draft
 
@@ -175,7 +175,7 @@ Typical pipeline:
 
 | Stage | Meaning |
 |-------|---------|
-| **Submitted** | Received online; waiting in the branch queue (**Loan requested**) |
+| **Submitted** | Received online; waiting in the loan intake queue (**Loan requested**) |
 | **Branch intake** | Branch cooperative reviews your application |
 | **Loan processing** | Officer reviews documents, collateral, and analysis |
 | **Credit decision** | Credit approval process underway |
@@ -218,7 +218,7 @@ Before funds are released, the branch may ask you to **sign the loan agreement**
 
 You do **not** complete appraisal or collateral online. DECSI staff:
 
-1. Accept the request into the branch queue.  
+1. Accept the request into the loan intake queue.  
 2. Verify documents and run internal checks.  
 3. Complete credit appraisal and collateral valuation as required.  
 4. Send the file through credit committee.  

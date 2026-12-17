@@ -39,6 +39,9 @@ class ApplicantPortalSettingsForm(forms.ModelForm):
             'require_terms_acceptance',
             'require_customer_lookup',
             'require_fayda_kyc',
+            'reminder_after_hours',
+            'reminder_repeat_hours',
+            'reminder_max_count',
         ]
         widgets = {
             'processing_fee_etb': forms.NumberInput(attrs={'step': '0.01', 'min': '0'}),
@@ -47,6 +50,9 @@ class ApplicantPortalSettingsForm(forms.ModelForm):
             'lockout_minutes': forms.NumberInput(attrs={'min': '5', 'max': '1440'}),
             'register_rate_limit_per_hour': forms.NumberInput(attrs={'min': '1', 'max': '100'}),
             'session_idle_minutes': forms.NumberInput(attrs={'min': '5', 'max': '480'}),
+            'reminder_after_hours': forms.NumberInput(attrs={'min': '0', 'max': '720'}),
+            'reminder_repeat_hours': forms.NumberInput(attrs={'min': '12', 'max': '720'}),
+            'reminder_max_count': forms.NumberInput(attrs={'min': '0', 'max': '10'}),
         }
 
     def __init__(self, *args, **kwargs):

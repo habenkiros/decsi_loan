@@ -124,10 +124,14 @@ class ApplicantPortalFlowTests(TestCase):
             'register_rate_limit_per_hour': '8',
             'session_idle_minutes': '30',
             'require_terms_acceptance': 'on',
+            'reminder_after_hours': '24',
+            'reminder_repeat_hours': '48',
+            'reminder_max_count': '2',
         })
         self.assertEqual(post.status_code, 302)
         policy = ApplicantPortalSettings.objects.get(pk=1)
         self.assertEqual(policy.processing_fee_etb, Decimal('75.00'))
+        self.assertEqual(policy.reminder_after_hours, 24)
 
     def test_phone_normalize_safaricom_and_intl(self):
         cases = [

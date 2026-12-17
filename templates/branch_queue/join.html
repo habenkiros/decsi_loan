@@ -1,11 +1,12 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Branch queue{% endblock %}
+{% block title %}Book a consultation{% endblock %}
 {% block content %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Get a place in the branch queue</h1>
+  <h1 class="ap-hero-title">Book a loan consultation</h1>
   <p class="ap-sub">
-    Join today's line for a loan consultation, or book a time. You get an SMS with your ticket
-    number and can follow your place from your phone. Queue hours: {{ open_hour|stringformat:"02d" }}:00–{{ close_hour|stringformat:"02d" }}:00, Monday to Saturday.
+    Talk to a loan officer at the branch: join today's line or book a time. You get an SMS with your ticket
+    number and can follow your place from your phone. This is not a loan application — to apply for a loan
+    online, use <a href="{% url 'applicant_portal:apply_start' %}">Apply for a loan</a>. Queue hours: {{ open_hour|stringformat:"02d" }}:00–{{ close_hour|stringformat:"02d" }}:00, Monday to Saturday.
   </p>
   {% if form.non_field_errors %}
   <ul class="ap-messages">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>

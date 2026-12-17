@@ -83,7 +83,7 @@ Open the **Settings** dropdown in the hub navigation (superuser). Configure in r
 7. Approval committees
 8. Collateral types, policy, estimation config
 9. Digital Apply (open/close, fee, security)
-10. Spot-check Online loan intake
+10. Spot-check Loan intake (online)
 ```
 
 ### 3.1 Geography and organisation
@@ -165,7 +165,7 @@ Typical controls:
 | Require CBS customer lookup | Validates customer number against core banking when enabled |
 | Chapa status | Live vs mock/demo payment mode (environment-driven; shown for operators) |
 
-After go-live, use **Online loan intake** to confirm applications appear for branch staff.
+After go-live, use **Loan intake (online)** to confirm applications appear for branch staff.
 
 ### 3.8 Authority delegation (approve as admin)
 
@@ -229,7 +229,7 @@ Admins see a banner when requests await approval.
 
 ### 4.6 Monitor online applications
 
-**Settings → Online loan intake** (`/hub/online_loan_intake/` — nav under Settings for superuser)
+**Settings → Loan intake (online)** (`/hub/online_loan_intake/` — nav under Settings for superuser)
 
 - Lists **submitted** Digital Apply loans and **open drafts**.  
 - Search by Queue ID, name, phone, or customer number.  
@@ -301,7 +301,7 @@ Coordinate with DevOps before changing production secrets.
 | Product checklist | Category → Document pack |
 | Committees | Settings → Approval committees |
 | Portal fee / open | Settings → Digital apply |
-| Online apps | Settings → Online loan intake |
+| Online apps | Settings → Loan intake (online) |
 | Delegations | Hub → Delegations |
 | Collateral rules | Settings → Collateral policy / Estimation config |
 | Audit | `/hub/security/audit/` |

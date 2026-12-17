@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Online loan intake{% endblock %}
+{% block title %}Loan intake (online){% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
 {% endblock %}
@@ -7,7 +7,7 @@
 <div class="da-settings" style="max-width:72rem;">
   <div class="da-hero">
     <div class="da-hero-main">
-      <h1>Digital apply intake</h1>
+      <h1>Loan intake queue · Digital Apply</h1>
       <p>Loans that arrived from the public Digital Apply portal. Assign officers from the loan detail when needed.</p>
     </div>
     <div class="da-stat-grid">
@@ -29,6 +29,9 @@
       </div>
     </div>
   </div>
+
+  {% include "includes/queue_kind_note.html" with kind="intake" only %}
+  {% include "includes/intake_csv_form.html" with source="online" only %}
 
   <form method="get" class="da-panel" style="margin-bottom:1rem;">
     <div class="da-field">

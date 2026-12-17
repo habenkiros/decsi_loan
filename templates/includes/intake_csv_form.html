@@ -1,0 +1,18 @@
+{% comment %}Daily loan intake CSV download. Pass source="online", "staff" or "" (all).{% endcomment %}
+<form method="get" action="{% url 'intake_queue_csv' %}" class="list-toolbar intake-csv-form" aria-label="Download daily intake list">
+  <div class="list-toolbar-fields">
+    <div class="form-field">
+      <label for="intake-csv-date">Day</label>
+      <input type="date" id="intake-csv-date" name="date" value="{% now 'Y-m-d' %}" class="form-control">
+    </div>
+    <div class="form-field">
+      <label for="intake-csv-source">Source</label>
+      <select id="intake-csv-source" name="source" class="form-control">
+        <option value=""{% if not source %} selected{% endif %}>All new loans</option>
+        <option value="online"{% if source == "online" %} selected{% endif %}>Digital Apply only</option>
+        <option value="staff"{% if source == "staff" %} selected{% endif %}>Branch entry only</option>
+      </select>
+    </div>
+  </div>
+  <button type="submit" class="btn btn-secondary">Download intake CSV</button>
+</form>

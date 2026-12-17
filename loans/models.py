@@ -122,9 +122,50 @@ class LoanCategory(models.Model):
         help_text='Group types are opened from Group loans and use the simplified group appraisal.',
     )
 
+    # Product information shown to applicants on Digital Apply (editable by DECSI).
+    applicant_summary = models.CharField(
+        'Short description',
+        max_length=300,
+        blank=True,
+        help_text='One or two sentences shown when an applicant picks this loan type.',
+    )
+    applicant_eligibility = models.TextField(
+        'Who can apply',
+        blank=True,
+        help_text='One point per line, e.g. "Ethiopian resident aged 18 or over".',
+    )
+    applicant_notes = models.TextField(
+        'Other notes',
+        blank=True,
+        help_text='Optional: terms, typical amounts, repayment period. One point per line.',
+    )
+
     @property
     def is_group_lending(self) -> bool:
         return self.lending_model in (self.LENDING_SOLIDARITY, self.LENDING_GROUP)
+
+    @staticmethod
+    def _lines(text):
+        return [line.strip(' \t-•') for line in (text or '').splitlines() if line.strip(' \t-•')]
+
+    def applicant_eligibility_lines(self):
+        return self._lines(self.applicant_eligibility)
+
+    def applicant_notes_lines(self):
+        return self._lines(self.applicant_notes)
+
+    def applicant_info_payload(self) -> dict:
+        """What Digital Apply shows for this product (text plus documents needed)."""
+        docs = [
+            {'name': req.document_type.name, 'required': req.is_required}
+            for req in self.document_requirements.select_related('document_type').order_by('order', 'id')
+        ]
+        return {
+            'summary': self.applicant_summary,
+            'eligibility': self.applicant_eligibility_lines(),
+            'notes': self.applicant_notes_lines(),
+            'documents': docs,
+        }
 
     def __str__(self):
         return self.name

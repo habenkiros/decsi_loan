@@ -41,7 +41,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["sh", "-c", "while true; do python manage.py tick_sla_alerts || true; sleep 3600; done"]
+    command: ["sh", "-c", "while true; do python manage.py tick_sla_alerts || true; python manage.py send_apply_reminders || true; sleep 3600; done"]
     restart: unless-stopped
 
   db:

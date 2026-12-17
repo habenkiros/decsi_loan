@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from branch_queue import services
 from branch_queue.forms import JoinQueueForm, WalkInForm
 from branch_queue.models import QueueTicket
+from loans.csv_safe import safe_row
 
 
 # --------------------------------------------------------------------------- public
@@ -258,7 +259,7 @@ def report(request):
             'Wait (min)', 'Served by', 'Loan request',
         ])
         for t in services.tickets_for_export(scope, date_from, date_to):
-            w.writerow([
+            w.writerow(safe_row([
                 t.service_date, t.branch.name, t.ticket_code, t.get_channel_display(), t.customer_name,
                 t.phone_number, t.customer_number, t.category.name if t.category else '',
                 t.priority_reason if t.priority else '', t.get_eligibility_display(), t.get_status_display(),
@@ -269,7 +270,7 @@ def report(request):
                 t.wait_minutes() if t.called_at else '',
                 (t.served_by.get_full_name() or t.served_by.username) if t.served_by else '',
                 t.loan_request.loan_request_id if t.loan_request else '',
-            ])
+            ]))
         return resp
 
     return render(request, 'branch_queue/report.html', {

@@ -42,7 +42,7 @@ Menus are role-scoped. Examples:
 |------|----------------|
 | Branch Manager | Loan requests, Collateral, Approval queue, Post-approval, Notifications, Reports, Unlock, **Delegations** |
 | Loan Officer | Loan requests, documents, appraisal, collateral (when allowed), **Delegations** |
-| Cooperative Manager | Cooperative queue, Approval / Post-approval, Collateral, Reports, **Delegations** |
+| Cooperative Manager | Loan intake (cooperative), Approval / Post-approval, Collateral, Reports, **Delegations** |
 | Credit Loan Officer / Credit Head | HO loans, committees (head), oversight, **Delegations** |
 | Finance Manager | Disbursement queue, Approval / Post-approval, Reports, **Delegations** |
 | Accountant / District Manager / Exec / Board | Approval queue, Committee loans, Reports, **Delegations** |
@@ -75,7 +75,7 @@ Keep the **Queue ID** (for example `HK-000000001`) in emails, calls, and notes.
 | Source | How it enters the hub |
 |--------|------------------------|
 | Branch / HO staff | **Add loan request** (or Agentic Assist draft for eligible roles); `source_channel` = staff/branch |
-| Digital Apply | Customer submit mints a loan with **`source_channel=online`**; appears in **Online loan intake** and **Notifications**; may **auto-assign** LO (or BM) at the branch |
+| Digital Apply | Customer submit mints a loan with **`source_channel=online`**; appears in **Loan intake (online)** and **Notifications**; may **auto-assign** LO (or BM) at the branch |
 
 ---
 
@@ -132,7 +132,7 @@ Document authentication may show statuses such as pending, needs review, verifie
 
 ### 3.3 Cooperative Manager
 
-1. Open **Cooperative queue**.
+1. Open **Loan intake (cooperative)**.
 2. Review new branch requests (including online intake).
 3. **Approve into queue** when the request is acceptable for officer work.
 4. Escalate incomplete or suspicious files per branch procedure.
@@ -213,9 +213,9 @@ Typical path: loan sent for collateral → assign engineer → field work → su
 >
 > ![H-09 — Loan request detail (online)](screenshots/H-09_loan_detail.png)
 
-### 4.2 Online loan intake (virtual / Digital Apply)
+### 4.2 Loan intake (online) (virtual / Digital Apply)
 
-1. Open **Online loan intake** (`/hub/online_loan_intake/` — Settings nav for superuser; others may open the URL or use **Notifications**).  
+1. Open **Loan intake (online)** (`/hub/online_loan_intake/` — Settings nav for superuser; others may open the URL or use **Notifications**).  
 2. Find **submitted** Digital Apply loans and open **drafts** if you need to assist.  
 3. Search by Queue ID, name, phone, or customer number.  
 4. Continue the same lifecycle as branch-created loans (cooperative → LO → …).  
@@ -223,7 +223,7 @@ Typical path: loan sent for collateral → assign engineer → field work → su
 
 Customers also get in-portal **Notices** when you accept intake or when credit is decided.
 
-> **Screenshot (H-18):** Online loan intake — submitted Digital Apply loans in the branch queue.
+> **Screenshot (H-18):** Loan intake (online) — submitted Digital Apply loans in the loan intake queue.
 >
 > ![H-18 — Digital apply / online intake](screenshots/H-18_online_intake.png)
 
@@ -350,10 +350,10 @@ Floating chat and `/hub/agent/` help staff draft and look up information.
 |---------|-------------|
 | Missing menu | Confirm your **role** and **branch/district** with admin |
 | Cannot edit collateral | Estimation may be **locked** — use unlock queue |
-| Cannot progress branch loan | Check **Cooperative queue** approval |
+| Cannot progress branch loan | Check **Loan intake (cooperative)** approval |
 | Documents incomplete | Open category **document pack**; upload or **Request document** |
 | MFA / lockout | Contact admin; use password reset if email works |
-| Online application missing | Confirm customer **submitted** (not draft); check Notifications / Online loan intake |
+| Online application missing | Confirm customer **submitted** (not draft); check Notifications / Loan intake (online) |
 | Cannot act for colleague | Delegation must be **Approved** and inside the date window |
 | Customer has no schedule | Complete post-approval amortization after committee **Approved** |
 | Finance blocked / not ready | Check closing pack: restriction verified, POA verified if used, agreement fully signed |

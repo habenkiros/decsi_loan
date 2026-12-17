@@ -1187,3 +1187,33 @@ body.hub-shell .row-menu-body button:not(.btn):hover,
 body.hub-shell .row-menu-body button:not(.btn):focus-visible { background: var(--c-surface-2) !important; }
 body.hub-shell .row-menu-body button[value="no_show"]:not(.btn),
 body.hub-shell .row-menu-body button[value="cancel"]:not(.btn) { color: var(--c-danger) !important; }
+
+/* Which queue is this? (consultation vs loan intake) */
+.queue-kind-note {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 3px solid var(--c-primary);
+  background: var(--c-surface-2);
+  color: var(--c-text);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+.queue-kind-note code { font-size: 0.8125rem; }
+
+/* Daily intake CSV download row */
+body.hub-shell form.intake-csv-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 1rem;
+  padding: 12px 16px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+body.hub-shell form.intake-csv-form .list-toolbar-fields { display: flex; flex-wrap: wrap; gap: 12px; }
+body.hub-shell form.intake-csv-form .form-field { margin: 0; min-width: 10rem; }
+body.hub-shell form.intake-csv-form label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; }
+body.hub-shell form.intake-csv-form .form-control { width: auto; margin: 0; }

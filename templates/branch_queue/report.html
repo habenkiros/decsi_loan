@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Branch queue report{% endblock %}
+{% block title %}Consultation queue report{% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
 {% endblock %}
 {% block content %}
 <header class="page-header">
   <div class="page-header-main">
-    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'branch_queue:board' %}">Branch queue</a></li><li aria-current="page">Report</li></ol></nav>
-    <h1>Branch queue report</h1>
+    <nav aria-label="Breadcrumb"><ol class="breadcrumbs"><li><a href="{% url 'branch_queue:board' %}">Consultation queue</a></li><li aria-current="page">Report</li></ol></nav>
+    <h1>Consultation queue report</h1>
     <p class="page-header-sub">Queue traffic, waiting times and results for {{ date_from|date:"d M Y" }}{% if date_to != date_from %} to {{ date_to|date:"d M Y" }}{% endif %}.</p>
   </div>
 </header>

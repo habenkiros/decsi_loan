@@ -10,6 +10,7 @@ from . import views_cooperative
 from . import views_book
 from . import views_compliance
 from . import views_legal
+from . import intake_export
 from . import views_policy
 from . import views_ops
 from applicant_portal import hub_views as applicant_hub_views
@@ -341,6 +342,7 @@ urlpatterns = [
         applicant_hub_views.online_loan_intake,
         name='online_loan_intake',
     ),
+    path('intake/export.csv', intake_export.intake_queue_csv, name='intake_queue_csv'),
     path('edit_loan_application_document_type/<int:document_type_id>/', views.edit_loan_application_document_type, name='edit_loan_application_document_type'),
     path(
         'document_type/<int:document_type_id>/reference_sample/file/',

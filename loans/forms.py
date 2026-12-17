@@ -147,7 +147,14 @@ class CityForm(HubModelForm):
 class LoanCategoryForm(HubModelForm):
     class Meta:
         model = LoanCategory
-        fields = ['name', 'appraisal_mode', 'lending_model', 'processing_fee_etb']
+        fields = [
+            'name', 'appraisal_mode', 'lending_model', 'processing_fee_etb',
+            'applicant_summary', 'applicant_eligibility', 'applicant_notes',
+        ]
+        widgets = {
+            'applicant_eligibility': forms.Textarea(attrs={'rows': 4}),
+            'applicant_notes': forms.Textarea(attrs={'rows': 4}),
+        }
 
 class CollateralTypeForm(HubModelForm):
     class Meta:

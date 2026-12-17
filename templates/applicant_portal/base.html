@@ -19,7 +19,7 @@
   <meta name="description" content="Digital loan apply — register, upload documents, pay your fee, and track your application online.">
   <title>{% block title %}Apply{% endblock %} · AI-powered Credit Intelligence</title>
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}?v=hub-m10">
-  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-3">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-4">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
@@ -36,7 +36,7 @@
         </a>
         <nav class="ap-nav" id="ap-main-nav" aria-label="Main">
           <a href="{% url 'applicant_portal:help_index' %}">Help</a>
-          <a href="{% url 'branch_queue:join' %}">Branch queue</a>
+          <a href="{% url 'branch_queue:join' %}">Book a consultation</a>
           {% if request.session.applicant_portal_account_id %}
             <a href="{% url 'applicant_portal:home' %}">My applications</a>
             <a href="{% url 'applicant_portal:notices' %}">

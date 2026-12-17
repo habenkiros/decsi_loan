@@ -2,7 +2,9 @@
 
 {% block content %}
 <div class="table-container">
-    <h2>Branch Cooperative intake queue</h2>
+    <h2>Loan intake queue · cooperative</h2>
+    {% include "includes/queue_kind_note.html" with kind="intake" only %}
+    {% include "includes/intake_csv_form.html" with source="" only %}
     <p class="help">
       Approve new branch loan requests before loan officer assignment.
       <a href="{% url 'cooperative_performance' %}">Branch performance →</a>

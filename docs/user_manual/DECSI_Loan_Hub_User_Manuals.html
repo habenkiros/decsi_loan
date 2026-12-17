@@ -452,7 +452,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <tr><td><strong>Document pack</strong></td><td>Required/optional docs for a product</td></tr>
 <tr><td><strong>Digital Apply</strong></td><td>Public online application</td></tr>
 <tr><td><strong>Processing fee</strong></td><td>Application fee (ETB)</td></tr>
-<tr><td><strong>Cooperative queue</strong></td><td>Branch intake gate</td></tr>
+<tr><td><strong>Loan intake (cooperative)</strong></td><td>Branch intake gate</td></tr>
 <tr><td><strong>Approval queue</strong></td><td>Committee voting</td></tr>
 <tr><td><strong>Post-approval</strong></td><td>Conditions → schedule → closing pack → ready</td></tr>
 <tr><td><strong>Closing pack</strong></td><td>Restriction, POA (if used), optional title/mortgage/notary, digital agreement</td></tr>
@@ -533,7 +533,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 7. Approval committees
 8. Collateral types, policy, estimation config
 9. Digital Apply (open/close, fee, security)
-10. Spot-check Online loan intake</code></pre>
+10. Spot-check Loan intake (online)</code></pre>
 <h3>3.1 Geography and organisation</h3>
 <table>
 <thead><tr><th>Setting</th><th>Purpose</th></tr></thead>
@@ -609,7 +609,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <tr><td>Chapa status</td><td>Live vs mock/demo payment mode (environment-driven; shown for operators)</td></tr>
 </tbody>
 </table>
-<p>After go-live, use <strong>Online loan intake</strong> to confirm applications appear for branch staff.</p>
+<p>After go-live, use <strong>Loan intake (online)</strong> to confirm applications appear for branch staff.</p>
 <h3>3.8 Authority delegation (approve as admin)</h3>
 <p>Staff can request a colleague to cover selected powers (<strong>Delegations</strong> in the hub nav → <code>/hub/delegations/</code>).</p>
 <ol>
@@ -664,7 +664,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <li>Advise password reset and MFA check.</li>
 </ol>
 <h3>4.6 Monitor online applications</h3>
-<p><strong>Settings → Online loan intake</strong> (<code>/hub/online_loan_intake/</code> — nav under Settings for superuser)</p>
+<p><strong>Settings → Loan intake (online)</strong> (<code>/hub/online_loan_intake/</code> — nav under Settings for superuser)</p>
 <ul>
 <li>Lists <strong>submitted</strong> Digital Apply loans and <strong>open drafts</strong>.  </li>
 <li>Search by Queue ID, name, phone, or customer number.  </li>
@@ -726,7 +726,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <tr><td>Product checklist</td><td>Category → Document pack</td></tr>
 <tr><td>Committees</td><td>Settings → Approval committees</td></tr>
 <tr><td>Portal fee / open</td><td>Settings → Digital apply</td></tr>
-<tr><td>Online apps</td><td>Settings → Online loan intake</td></tr>
+<tr><td>Online apps</td><td>Settings → Loan intake (online)</td></tr>
 <tr><td>Delegations</td><td>Hub → Delegations</td></tr>
 <tr><td>Collateral rules</td><td>Settings → Collateral policy / Estimation config</td></tr>
 <tr><td>Audit</td><td><code>/hub/security/audit/</code></td></tr>
@@ -773,7 +773,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <tbody>
 <tr><td>Branch Manager</td><td>Loan requests, Collateral, Approval queue, Post-approval, Notifications, Reports, Unlock, <strong>Delegations</strong></td></tr>
 <tr><td>Loan Officer</td><td>Loan requests, documents, appraisal, collateral (when allowed), <strong>Delegations</strong></td></tr>
-<tr><td>Cooperative Manager</td><td>Cooperative queue, Approval / Post-approval, Collateral, Reports, <strong>Delegations</strong></td></tr>
+<tr><td>Cooperative Manager</td><td>Loan intake (cooperative), Approval / Post-approval, Collateral, Reports, <strong>Delegations</strong></td></tr>
 <tr><td>Credit Loan Officer / Credit Head</td><td>HO loans, committees (head), oversight, <strong>Delegations</strong></td></tr>
 <tr><td>Finance Manager</td><td>Disbursement queue, Approval / Post-approval, Reports, <strong>Delegations</strong></td></tr>
 <tr><td>Accountant / District Manager / Exec / Board</td><td>Approval queue, Committee loans, Reports, <strong>Delegations</strong></td></tr>
@@ -800,7 +800,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <thead><tr><th>Source</th><th>How it enters the hub</th></tr></thead>
 <tbody>
 <tr><td>Branch / HO staff</td><td><strong>Add loan request</strong> (or Agentic Assist draft for eligible roles); <code>source_channel</code> = staff/branch</td></tr>
-<tr><td>Digital Apply</td><td>Customer submit mints a loan with <strong><code>source_channel=online</code></strong>; appears in <strong>Online loan intake</strong> and <strong>Notifications</strong>; may <strong>auto-assign</strong> LO (or BM) at the branch</td></tr>
+<tr><td>Digital Apply</td><td>Customer submit mints a loan with <strong><code>source_channel=online</code></strong>; appears in <strong>Loan intake (online)</strong> and <strong>Notifications</strong>; may <strong>auto-assign</strong> LO (or BM) at the branch</td></tr>
 </tbody>
 </table>
 <hr>
@@ -850,7 +850,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <p>Document authentication may show statuses such as pending, needs review, verified, or rejected — clear exceptions before committee.</p>
 <h3>3.3 Cooperative Manager</h3>
 <ol>
-<li>Open <strong>Cooperative queue</strong>.</li>
+<li>Open <strong>Loan intake (cooperative)</strong>.</li>
 <li>Review new branch requests (including online intake).</li>
 <li><strong>Approve into queue</strong> when the request is acceptable for officer work.</li>
 <li>Escalate incomplete or suspicious files per branch procedure.</li>
@@ -912,16 +912,16 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <li>Assign a loan officer if you are a manager.</li>
 </ol>
 <blockquote class="manual-shot"><strong>Screenshot (H-08):</strong> Create loan request — capture customer number, product, amount, and branch.<br><br><figure class="manual-figure"><img src="screenshots/H-08_create_loan.png" alt="H-08 — Register / create loan request"/><figcaption>H-08 — Register / create loan request</figcaption></figure><br><br><strong>Screenshot (H-07):</strong> Loan requests — open a Queue ID to continue documents, appraisal, or collateral.<br><br><figure class="manual-figure"><img src="screenshots/H-07_loan_requests.png" alt="H-07 — Loan requests list"/><figcaption>H-07 — Loan requests list</figcaption></figure><br><br><strong>Screenshot (H-09):</strong> Loan detail — Queue ID, requested amount, intake status, and core-banking snapshot.<br><br><figure class="manual-figure"><img src="screenshots/H-09_loan_detail.png" alt="H-09 — Loan request detail (online)"/><figcaption>H-09 — Loan request detail (online)</figcaption></figure></blockquote>
-<h3>4.2 Online loan intake (virtual / Digital Apply)</h3>
+<h3>4.2 Loan intake (online) (virtual / Digital Apply)</h3>
 <ol>
-<li>Open <strong>Online loan intake</strong> (<code>/hub/online_loan_intake/</code> — Settings nav for superuser; others may open the URL or use <strong>Notifications</strong>).  </li>
+<li>Open <strong>Loan intake (online)</strong> (<code>/hub/online_loan_intake/</code> — Settings nav for superuser; others may open the URL or use <strong>Notifications</strong>).  </li>
 <li>Find <strong>submitted</strong> Digital Apply loans and open <strong>drafts</strong> if you need to assist.  </li>
 <li>Search by Queue ID, name, phone, or customer number.  </li>
 <li>Continue the same lifecycle as branch-created loans (cooperative → LO → …).  </li>
 <li>Confirm officer assignment (auto-assign may already have set an LO).</li>
 </ol>
 <p>Customers also get in-portal <strong>Notices</strong> when you accept intake or when credit is decided.</p>
-<blockquote class="manual-shot"><strong>Screenshot (H-18):</strong> Online loan intake — submitted Digital Apply loans in the branch queue.<br><br><figure class="manual-figure"><img src="screenshots/H-18_online_intake.png" alt="H-18 — Digital apply / online intake"/><figcaption>H-18 — Digital apply / online intake</figcaption></figure></blockquote>
+<blockquote class="manual-shot"><strong>Screenshot (H-18):</strong> Loan intake (online) — submitted Digital Apply loans in the loan intake queue.<br><br><figure class="manual-figure"><img src="screenshots/H-18_online_intake.png" alt="H-18 — Digital apply / online intake"/><figcaption>H-18 — Digital apply / online intake</figcaption></figure></blockquote>
 <h3>4.3 Documents</h3>
 <ol>
 <li>Open the loan → document upload / checklist screen.  </li>
@@ -1028,10 +1028,10 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <tbody>
 <tr><td>Missing menu</td><td>Confirm your <strong>role</strong> and <strong>branch/district</strong> with admin</td></tr>
 <tr><td>Cannot edit collateral</td><td>Estimation may be <strong>locked</strong> — use unlock queue</td></tr>
-<tr><td>Cannot progress branch loan</td><td>Check <strong>Cooperative queue</strong> approval</td></tr>
+<tr><td>Cannot progress branch loan</td><td>Check <strong>Loan intake (cooperative)</strong> approval</td></tr>
 <tr><td>Documents incomplete</td><td>Open category <strong>document pack</strong>; upload or <strong>Request document</strong></td></tr>
 <tr><td>MFA / lockout</td><td>Contact admin; use password reset if email works</td></tr>
-<tr><td>Online application missing</td><td>Confirm customer <strong>submitted</strong> (not draft); check Notifications / Online loan intake</td></tr>
+<tr><td>Online application missing</td><td>Confirm customer <strong>submitted</strong> (not draft); check Notifications / Loan intake (online)</td></tr>
 <tr><td>Cannot act for colleague</td><td>Delegation must be <strong>Approved</strong> and inside the date window</td></tr>
 <tr><td>Customer has no schedule</td><td>Complete post-approval amortization after committee <strong>Approved</strong></td></tr>
 <tr><td>Finance blocked / not ready</td><td>Check closing pack: restriction verified, POA verified if used, agreement fully signed</td></tr>
@@ -1144,7 +1144,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <li>Confirm submit.  </li>
 <li>Save your <strong>Queue ID</strong> immediately — you will also get a <strong>Notice</strong> (Loan requested).</li>
 </ol>
-<p>After submit, the application enters the DECSI branch queue. Staff will continue documents review, appraisal, collateral, credit decision, and disbursement preparation.</p>
+<p>After submit, the application enters the DECSI loan intake queue. Staff will continue documents review, appraisal, collateral, credit decision, and disbursement preparation.</p>
 <h3>Withdraw a draft</h3>
 <p>Unsubmitted drafts can be cancelled/withdrawn from the application actions if shown (optional reason). Submitted applications are handled by the branch — visit the branch for withdrawal or cancellation requests.</p>
 <hr>
@@ -1167,7 +1167,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <table>
 <thead><tr><th>Stage</th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><strong>Submitted</strong></td><td>Received online; waiting in the branch queue (<strong>Loan requested</strong>)</td></tr>
+<tr><td><strong>Submitted</strong></td><td>Received online; waiting in the loan intake queue (<strong>Loan requested</strong>)</td></tr>
 <tr><td><strong>Branch intake</strong></td><td>Branch cooperative reviews your application</td></tr>
 <tr><td><strong>Loan processing</strong></td><td>Officer reviews documents, collateral, and analysis</td></tr>
 <tr><td><strong>Credit decision</strong></td><td>Credit approval process underway</td></tr>
@@ -1201,7 +1201,7 @@ Market (Seqela Market): Area → Product &amp; price → price bands</code></pre
 <h2>6. What happens after you submit?</h2>
 <p>You do <strong>not</strong> complete appraisal or collateral online. DECSI staff:</p>
 <ol>
-<li>Accept the request into the branch queue.  </li>
+<li>Accept the request into the loan intake queue.  </li>
 <li>Verify documents and run internal checks.  </li>
 <li>Complete credit appraisal and collateral valuation as required.  </li>
 <li>Send the file through credit committee.  </li>
@@ -1611,7 +1611,7 @@ docker compose exec web python manage.py import_users &lt;file&gt;</code></pre>
 <tr><td>7</td><td>Upload a PDF/image document</td><td>File stored under media</td></tr>
 <tr><td>8</td><td>(If MFA on) Setup + verify TOTP</td><td>Login succeeds with code</td></tr>
 <tr><td>9</td><td>Digital Apply fee (mock)</td><td>Mock/waived fee path reaches Submit</td></tr>
-<tr><td>10</td><td>Submit online app</td><td>Appears in Online loan intake + staff Notification</td></tr>
+<tr><td>10</td><td>Submit online app</td><td>Appears in Loan intake (online) + staff Notification</td></tr>
 <tr><td>11</td><td><code>/market-portal/</code></td><td>Guest price quote saves</td></tr>
 <tr><td>12</td><td>Restart stack</td><td><code>docker compose restart</code> — data persists</td></tr>
 <tr><td>13</td><td>Migrations</td><td>Includes loan delegation (<code>0064</code>–<code>0066</code>) and applicant portal latest</td></tr>

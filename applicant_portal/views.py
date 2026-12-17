@@ -477,10 +477,15 @@ def apply_details(request, public_id):
         app.save(update_fields=['status', 'updated_at'])
         messages.success(request, 'Details saved. Upload your documents next.')
         return redirect('applicant_portal:apply_documents', public_id=app.public_id)
+    product_info = {
+        str(cat.pk): cat.applicant_info_payload()
+        for cat in form.fields['category'].queryset.prefetch_related('document_requirements__document_type')
+    }
     return render(request, 'applicant_portal/apply_details.html', {
         'application': app,
         'form': form,
         'step': 1,
+        'product_info': product_info,
     })
 
 

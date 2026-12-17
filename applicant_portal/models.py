@@ -60,6 +60,21 @@ class ApplicantPortalSettings(models.Model):
         default=False,
         help_text='If on, Digital Apply registration requires a verified Fayda National ID (FIN + OTP).',
     )
+    reminder_after_hours = models.PositiveSmallIntegerField(
+        'First reminder after (hours)',
+        default=48,
+        help_text='Remind applicants about missing documents this long after their last change. 0 = no reminders.',
+    )
+    reminder_repeat_hours = models.PositiveSmallIntegerField(
+        'Repeat every (hours)',
+        default=72,
+        help_text='Wait at least this long between reminders to the same application.',
+    )
+    reminder_max_count = models.PositiveSmallIntegerField(
+        'Most reminders per application',
+        default=3,
+        help_text='Stop reminding after this many messages.',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -325,6 +340,8 @@ class OnlineApplication(models.Model):
     payment_method = models.CharField(max_length=40, blank=True)
     withdrawn_at = models.DateTimeField(null=True, blank=True)
     withdraw_reason = models.CharField(max_length=255, blank=True)
+    last_reminder_at = models.DateTimeField(null=True, blank=True)
+    reminder_count = models.PositiveSmallIntegerField(default=0)
 
     loan_request = models.OneToOneField(
         'loans.LoanRequest',

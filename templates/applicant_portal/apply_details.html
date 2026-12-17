@@ -60,6 +60,13 @@
         {{ form.branch }}
         {{ form.branch.errors }}
       </div>
+      <section class="ap-field ap-field-full ap-product-info" id="ap-product-info" aria-live="polite" hidden>
+        <h3 class="ap-product-info-title" data-pi="title"></h3>
+        <p data-pi="summary"></p>
+        <div data-pi="eligibility-wrap"><h4>Who can apply</h4><ul data-pi="eligibility"></ul></div>
+        <div data-pi="documents-wrap"><h4>Documents you will need</h4><ul data-pi="documents"></ul></div>
+        <div data-pi="notes-wrap"><h4>Good to know</h4><ul data-pi="notes"></ul></div>
+      </section>
     </div>
 
     <h2 class="ap-form-h">Request</h2>
@@ -83,6 +90,45 @@
     </div>
   </form>
 </div>
+{{ product_info|json_script:"ap-product-data" }}
+<script>
+(function () {
+  // Product info for the chosen loan type (text set with textContent only).
+  var select = document.getElementById('id_category');
+  var panel = document.getElementById('ap-product-info');
+  var dataEl = document.getElementById('ap-product-data');
+  if (!select || !panel || !dataEl) return;
+  var info = JSON.parse(dataEl.textContent || '{}');
+  function part(name) { return panel.querySelector('[data-pi="' + name + '"]'); }
+  function fillList(name, items, render) {
+    var ul = part(name);
+    ul.textContent = '';
+    (items || []).forEach(function (item) {
+      var li = document.createElement('li');
+      render(li, item);
+      ul.appendChild(li);
+    });
+    part(name + '-wrap').hidden = !(items && items.length);
+  }
+  function show() {
+    var data = info[select.value];
+    if (!data) { panel.hidden = true; return; }
+    var opt = select.options[select.selectedIndex];
+    part('title').textContent = opt ? opt.textContent : '';
+    part('summary').textContent = data.summary || '';
+    part('summary').hidden = !data.summary;
+    fillList('eligibility', data.eligibility, function (li, t) { li.textContent = t; });
+    fillList('notes', data.notes, function (li, t) { li.textContent = t; });
+    fillList('documents', data.documents, function (li, d) {
+      li.textContent = d.name + (d.required ? '' : ' (optional)');
+    });
+    var empty = !data.summary && !(data.eligibility || []).length && !(data.notes || []).length && !(data.documents || []).length;
+    panel.hidden = empty;
+  }
+  select.addEventListener('change', show);
+  show();
+})();
+</script>
 <script>
 (function () {
   var district = document.getElementById('id_district');

@@ -1,8 +1,9 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Ticket {{ ticket.ticket_code }}{% endblock %}
+{% block title %}Consultation ticket {{ ticket.ticket_code }}{% endblock %}
 {% block content %}
 <div class="ap-card" style="text-align:center;">
   <p class="ap-sub" style="margin-bottom:0.25rem;">DECSI {{ ticket.branch.name }}{% if ticket.category %} · {{ ticket.category.name }}{% endif %}</p>
+  <p class="ap-help" style="margin:0;">Your consultation ticket number</p>
   <p style="font-size:3rem;font-weight:800;letter-spacing:0.04em;margin:0.2rem 0;color:var(--accent-deep);">{{ ticket.ticket_code }}</p>
   <p><span class="ap-badge" id="q-status">{{ status_label }}</span></p>
 

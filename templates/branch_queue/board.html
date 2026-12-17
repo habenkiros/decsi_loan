@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Branch queue · {{ branch.name }}{% endblock %}
+{% block title %}Consultation queue · {{ branch.name }}{% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
 <style>
@@ -14,13 +14,14 @@
 {% block content %}
 <header class="page-header">
   <div class="page-header-main">
-    <h1>Branch queue · {{ branch.name }}</h1>
+    <h1>Consultation queue · {{ branch.name }}</h1>
     <p class="page-header-sub">Today, {% now "l j F" %}. Average service {{ avg_service }} min · {{ desks }} desk{{ desks|pluralize }} active. Customers join at <code>{% url 'branch_queue:join' %}</code>. The board refreshes every 30 seconds.</p>
   </div>
   <div class="page-header-actions">
     <a class="btn btn-secondary" href="{% url 'branch_queue:report' %}?branch={{ branch.pk }}">Reports and export</a>
   </div>
 </header>
+{% include "includes/queue_kind_note.html" with kind="consultation" only %}
 <div class="kpi-figures kpi-figures-row">
   <div class="kpi-figure"><span class="kpi-figure-label">Waiting</span><span class="kpi-figure-value">{{ waiting_count }}</span></div>
   <div class="kpi-figure"><span class="kpi-figure-label">Served today</span><span class="kpi-figure-value">{{ stats.served }}</span></div>

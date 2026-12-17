@@ -1,0 +1,14 @@
+{% comment %}
+Explains which of the two queues this screen is. kind = "consultation" or "intake".
+{% endcomment %}
+<aside class="queue-kind-note" role="note">
+  {% if kind == "consultation" %}
+  <strong>Consultation queue</strong> — people waiting to talk to loan staff, walk-in or booked.
+  Ticket numbers look like <code>A-012</code> and start again every day. This is not a loan:
+  a loan gets its <strong>Queue ID</strong> only when an application is created.
+  {% else %}
+  <strong>Loan intake queue</strong> — loan applications already created, each with a
+  <strong>Queue ID</strong> such as <code>HK-000000001</code> that stays with the loan.
+  People waiting to talk to staff are in the <a href="{% url 'branch_queue:board' %}">consultation queue</a>.
+  {% endif %}
+</aside>

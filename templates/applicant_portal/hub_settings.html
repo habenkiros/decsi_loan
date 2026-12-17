@@ -152,7 +152,25 @@
     </section>
 
     <section class="da-panel">
-      <h2><span>5</span> Ado Pay fee payments</h2>
+      <h2><span>5</span> Missing-document reminders</h2>
+      <p class="da-note" style="margin-top:0;">
+        Applicants with an unfinished application get an email (and SMS when the SMS gateway is set up)
+        listing the documents still missing, with a link to continue. Checked every hour.
+      </p>
+      <div class="da-grid-2">
+        {% for field in form %}{% if field.name == 'reminder_after_hours' or field.name == 'reminder_repeat_hours' or field.name == 'reminder_max_count' %}
+        <div class="da-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          <span class="help">{{ field.help_text }}</span>
+          {{ field.errors }}
+        </div>
+        {% endif %}{% endfor %}
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>6</span> Ado Pay fee payments</h2>
       <p class="da-note" style="margin-top:0;">
         {% if adopay_live %}
         <span class="da-pill da-pill-on">Live</span>
@@ -176,7 +194,7 @@
     </section>
 
     <section class="da-panel">
-      <h2><span>6</span> DECSI customer account API</h2>
+      <h2><span>7</span> DECSI customer account API</h2>
       <p class="da-note" style="margin-top:0;">
         Digital Apply registration is driven by <strong>customer number</strong>.
         Set <code>DECSI_BASE_URL</code> (and optionally <code>DECSI_CBS_API_KEY</code>) when DECSI grants API access.

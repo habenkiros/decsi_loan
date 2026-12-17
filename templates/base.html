@@ -23,7 +23,7 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m10">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_foundation.css' %}?v=hub-m12">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m10">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_layout.css' %}?v=hub-m23">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_layout.css' %}?v=hub-m25">
     <script>try{if(localStorage.getItem('decsi-hub-sidebar')==='collapsed'){document.documentElement.classList.add('hub-sidebar-collapsed');}}catch(e){}</script>
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
@@ -161,7 +161,7 @@
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Branch queue
+                    Consultation queue
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
@@ -202,7 +202,7 @@
             {% elif user.role == 'cooperative_manager' or user.role == 'operation_manager' %}
                 <a href="{% url 'view_loan_requests_operation_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Cooperative queue
+                    Loan intake (cooperative)
                 </a>
                 <a href="{% url 'cooperative_performance' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
@@ -211,7 +211,7 @@
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Branch queue
+                    Consultation queue
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
@@ -263,7 +263,7 @@
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Branch queue
+                    Consultation queue
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
@@ -329,7 +329,7 @@
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Branch queue
+                    Consultation queue
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
@@ -367,7 +367,7 @@
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Branch queue
+                    Consultation queue
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
@@ -491,7 +491,7 @@
             {% if can_cooperative_intake and user.role != 'cooperative_manager' and user.role != 'operation_manager' %}
                 <a href="{% url 'view_loan_requests_operation_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Cooperative queue
+                    Loan intake (cooperative)
                 </a>
             {% endif %}
             {% if can_finance_disbursement and user.role != 'finance_manager' and user.role != 'admin' and user.role != 'superadmin' %}
@@ -563,7 +563,7 @@
                         {% url 'security_audit_list' as audit_url %}
                         {% include "includes/dropdown_link.html" with href=audit_url icon="report" label="Security audit" only %}
                         {% url 'online_loan_intake' as online_intake_url %}
-                        {% include "includes/dropdown_link.html" with href=online_intake_url icon="loan" label="Online loan intake" only %}
+                        {% include "includes/dropdown_link.html" with href=online_intake_url icon="loan" label="Loan intake (online)" only %}
                         {% url 'manage_approval_committees' as committees_url %}
                         {% include "includes/dropdown_link.html" with href=committees_url icon="users" label="Approval committees" only %}
                         {% url 'collateral:collateral_policy_config' as policy_url %}
