@@ -177,6 +177,8 @@
   var applicantName = "{{ loan_request.applicant_name|escapejs }}";
   var officerName = "{{ officer_name|escapejs }}";
   var applicantTin = "{{ applicant_tin|escapejs }}";
+  var guarantorName = "{{ guarantor_prefill.name|default:''|escapejs }}";
+  var guarantorId = "{{ guarantor_prefill.id_number|default:''|escapejs }}";
 
   function resize() {
     var wrap = document.getElementById('pad-wrap');
@@ -248,6 +250,9 @@
     } else if (role === 'officer' || role === 'branch_manager') {
       nameEl.value = officerName;
       idEl.value = '';
+    } else if (role === 'guarantor') {
+      nameEl.value = guarantorName;
+      idEl.value = guarantorId;
     } else {
       nameEl.value = '';
       idEl.value = '';

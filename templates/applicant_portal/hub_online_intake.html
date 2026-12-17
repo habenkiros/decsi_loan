@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load kyc_tags %}
 {% block title %}Loan intake (online){% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
@@ -83,6 +84,8 @@
               <div class="lw-chip-row" style="display:flex;flex-wrap:wrap;gap:0.25rem;">
                 {% include "loans/_loan_status_chips.html" with loan_request=loan %}
               </div>
+              <div class="lw-chip-row kyc-chip-row">{% kyc_chips loan loan.kyc_chip_list %}</div>
+              <span class="help" style="margin:0.25rem 0 0;display:block;">Guarantors: {{ loan.guarantor_count }}</span>
             </td>
             <td>
               {% if loan.assigned_loan_officer %}
@@ -123,6 +126,7 @@
             <th>Product</th>
             <th>Branch</th>
             <th>Fee</th>
+            <th>Complete</th>
           </tr>
         </thead>
         <tbody>
@@ -137,9 +141,10 @@
             <td>{{ app.category.name|default:"—" }}</td>
             <td>{{ app.branch.name|default:"—" }}</td>
             <td>{{ app.payment_status }} · {{ app.processing_fee_amount }}</td>
+            <td>{% if app.category_id %}<strong>{{ app.completeness.percent }}%</strong><br><span class="help" style="margin:0;">{{ app.completeness.done }} of {{ app.completeness.total }}</span>{% else %}—{% endif %}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="6">No open drafts.</td></tr>
+          <tr><td colspan="7">No open drafts.</td></tr>
           {% endfor %}
         </tbody>
       </table>

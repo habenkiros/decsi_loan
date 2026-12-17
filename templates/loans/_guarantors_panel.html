@@ -1,0 +1,47 @@
+{# Guarantors on a loan. Expects loan_request; optional can_edit_guarantors, guarantor_form. #}
+<div class="lw-panel" id="guarantors">
+  <h3>Guarantors{% with n=loan_request.guarantors.count %}{% if n %} <span class="lw-tab-count">{{ n }}</span>{% endif %}{% endwith %}</h3>
+  {% with need=loan_request.category.guarantors_required %}
+  {% if need %}<p class="help" style="margin-top:0;">This loan type needs {{ need }} guarantor{{ need|pluralize }}.{% if loan_request.guarantors.count < need %} <span class="lw-badge lw-warn">{{ loan_request.guarantors.count }} of {{ need }}</span>{% endif %}</p>{% endif %}
+  {% endwith %}
+  <div class="table-container">
+    <table class="da-table">
+      <thead><tr><th>Name</th><th>Phone</th><th>Relationship</th><th>ID number</th><th>Monthly income</th><th>Document</th>{% if can_edit_guarantors %}<th></th>{% endif %}</tr></thead>
+      <tbody>
+        {% for g in loan_request.guarantors.all %}
+        <tr>
+          <td><strong>{{ g.full_name }}</strong>{% if g.address %}<br><small>{{ g.address }}</small>{% endif %}
+            <br><small class="help" style="margin:0;">{{ g.get_source_display }}{% if g.added_by %} · {{ g.added_by.get_full_name|default:g.added_by.username }}{% endif %} · {{ g.created_at|date:"Y-m-d" }}</small></td>
+          <td>{{ g.phone_number }}</td>
+          <td>{{ g.get_relationship_display }}</td>
+          <td>{{ g.id_number|default:"—" }}</td>
+          <td>{% if g.monthly_income_etb != None %}{{ g.monthly_income_etb|floatformat:"0g" }} ETB{% else %}—{% endif %}</td>
+          <td>{% if g.guarantee_document %}<a href="{% url 'loan_guarantor_file' loan_request.pk g.pk %}" target="_blank" rel="noopener">{{ g.guarantee_document_name|default:"View file"|truncatechars:32 }}</a>{% else %}—{% endif %}</td>
+          {% if can_edit_guarantors %}
+          <td>
+            <form method="post" action="{% url 'loan_guarantor_remove' loan_request.pk g.pk %}" onsubmit="return confirm('Remove this guarantor?');">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-gray btn-sm">Remove</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{% if can_edit_guarantors %}7{% else %}6{% endif %}">No guarantors recorded.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if can_edit_guarantors and guarantor_form %}
+  <details class="lw-fold" style="margin-top:0.75rem;">
+    <summary>Add guarantor</summary>
+    <div class="lw-fold-body">
+      <form method="post" enctype="multipart/form-data" action="{% url 'loan_guarantor_add' loan_request.pk %}">
+        {% csrf_token %}
+        {% include "includes/form_fields.html" with form=guarantor_form only %}
+        <div class="form-actions"><button type="submit" class="btn btn-green">Add guarantor</button></div>
+      </form>
+    </div>
+  </details>
+  {% endif %}
+</div>

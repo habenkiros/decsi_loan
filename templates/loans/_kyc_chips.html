@@ -1,0 +1,2 @@
+{# KYC / document / AML chips (loans.kyc_status). #}
+{% for c in chips %}<span class="lw-badge {% if c.state == 'ok' %}lw-ok{% elif c.state == 'warn' %}lw-warn{% elif c.state == 'bad' %}lw-bad{% else %}lw-muted{% endif %} kyc-chip" title="{{ c.title }}">{{ c.label }}: {{ c.text }}</span>{% endfor %}

@@ -3,14 +3,33 @@
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=2 %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Upload documents</h1>
+  <h1 class="ap-hero-title">Documents{% if completeness.guarantors_required %} and guarantors{% endif %}</h1>
   <p class="ap-sub">
-    Checklist for <strong>{{ application.category.name }}</strong>. Required files before payment.
+    Checklist for <strong>{{ application.category.name }}</strong>. Required files{% if completeness.guarantors_required %} and guarantors{% endif %} before payment.
   </p>
+
+  <div class="ap-progress" id="ap-progress"
+       data-done="{{ completeness.done }}" data-total="{{ completeness.total }}">
+    <div class="ap-progress-head">
+      <strong><span id="ap-progress-pct">{{ completeness.percent }}</span>% complete</strong>
+      <span class="ap-help" id="ap-progress-detail">
+        {% if completeness.total %}{{ completeness.done }} of {{ completeness.total }} required item{{ completeness.total|pluralize }}{% else %}Nothing required for this loan type{% endif %}
+      </span>
+    </div>
+    <div class="ap-progress-track" role="progressbar" aria-labelledby="ap-progress-pct"
+         aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completeness.percent }}">
+      <div class="ap-progress-bar" id="ap-progress-bar" style="width: {{ completeness.percent }}%;"></div>
+    </div>
+    <p class="ap-help ap-progress-note" id="ap-progress-note" hidden></p>
+    <p class="ap-help ap-progress-note">Counts the items on your checklist. The branch still checks each file.</p>
+  </div>
+
+  {% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}
+
   {% if missing %}
   <p class="ap-help" style="color:var(--warn);">Still missing: {{ missing|join:", " }}</p>
   {% endif %}
-  <form method="post" enctype="multipart/form-data">
+  <form method="post" enctype="multipart/form-data" id="ap-docs-form">
     {% csrf_token %}
     <input type="hidden" name="action" value="upload">
     <table class="ap-table">
@@ -29,9 +48,14 @@
           <td>{% if row.is_required %}<span class="ap-badge ap-badge-warn">Required</span>{% else %}<span class="ap-badge">Optional</span>{% endif %}</td>
           <td>{% if row.have %}<span class="ap-badge ap-badge-ok">Uploaded</span>{% else %}—{% endif %}</td>
           <td>
-            <input type="file" name="doc_type_{{ row.item.id }}" class="ap-input" accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
+            <label class="sr-only" for="doc-{{ row.item.id }}">{{ row.item.name }}</label>
+            <input type="file" id="doc-{{ row.item.id }}" name="doc_type_{{ row.item.id }}" class="ap-input ap-doc-input"
+                   data-required="{% if row.is_required %}1{% endif %}" data-have="{% if row.have %}1{% endif %}"
+                   accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
             {% if row.document %}
-            <p class="ap-help">{{ row.document.original_filename }}</p>
+            <p class="ap-help ap-doc-have">{{ row.document.original_filename }}
+              <button type="submit" form="ap-remove-doc-{{ row.document.pk }}" class="ap-link-btn">Remove</button>
+            </p>
             {% endif %}
           </td>
         </tr>
@@ -45,12 +69,105 @@
       <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_details' application.public_id %}">Edit details</a>
     </div>
   </form>
+  {% for row in rows %}{% if row.document %}
+  <form method="post" id="ap-remove-doc-{{ row.document.pk }}" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="remove_document">
+    <input type="hidden" name="document_id" value="{{ row.document.pk }}">
+  </form>
+  {% endif %}{% endfor %}
+
+  <section class="ap-guarantors" id="guarantors" aria-labelledby="ap-guarantors-h">
+    <h2 class="ap-form-h" id="ap-guarantors-h">Guarantors</h2>
+    {% if completeness.guarantors_required %}
+    <p class="ap-help">This loan type needs <strong>{{ completeness.guarantors_required }}</strong> guarantor{{ completeness.guarantors_required|pluralize }}: someone who agrees to repay if you cannot. The branch will contact them.</p>
+    {% else %}
+    <p class="ap-help">Optional for this loan type. Adding a guarantor now saves time at the branch.</p>
+    {% endif %}
+    {% if guarantors %}
+    <ul class="ap-guarantor-list">
+      {% for g in guarantors %}
+      <li>
+        <div>
+          <strong>{{ g.full_name }}</strong> · {{ g.phone_number }}
+          <span class="ap-help">{% if g.id_number %}ID {{ g.id_number }} · {% endif %}{% if g.guarantee_document %}File: {{ g.guarantee_document_name }}{% else %}No file yet{% endif %}</span>
+        </div>
+        <form method="post">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="remove_guarantor">
+          <input type="hidden" name="guarantor_id" value="{{ g.pk }}">
+          <button type="submit" class="ap-link-btn">Remove</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% if guarantors|length < 5 %}
+    <details class="ap-guarantor-add"{% if guarantor_form.errors or guarantors_short %} open{% endif %}>
+      <summary>Add a guarantor</summary>
+      <form method="post" enctype="multipart/form-data" class="ap-apply-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_guarantor">
+        {{ guarantor_form.non_field_errors }}
+        <div class="ap-form-grid">
+          {% for field in guarantor_form %}
+          <div class="ap-field{% if field.name == 'guarantee_document' or field.name == 'address' %} ap-field-full{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+            {{ field }}
+            {% if field.help_text %}<p class="ap-help">{{ field.help_text }}</p>{% endif %}
+            {{ field.errors }}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="ap-btn-row"><button class="ap-btn ap-btn-primary" type="submit">Add guarantor</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </section>
+
   {% if can_continue %}
-  <form method="post" style="margin-top:0.75rem;">
+  <form method="post" style="margin-top:1rem;">
     {% csrf_token %}
     <input type="hidden" name="action" value="continue">
     <button class="ap-btn ap-btn-primary" type="submit">Continue to processing fee</button>
   </form>
+  {% elif guarantors_short and not missing %}
+  <p class="ap-help" style="color:var(--warn);margin-top:1rem;">Add {{ guarantors_short }} more guarantor{{ guarantors_short|pluralize }} to continue.</p>
   {% endif %}
 </div>
+<script>
+(function () {
+  // Live checklist percent: counts files already uploaded plus files picked but not yet uploaded.
+  var box = document.getElementById('ap-progress');
+  if (!box) return;
+  var baseDone = parseInt(box.dataset.done, 10) || 0;
+  var total = parseInt(box.dataset.total, 10) || 0;
+  var pctEl = document.getElementById('ap-progress-pct');
+  var bar = document.getElementById('ap-progress-bar');
+  var track = bar.parentNode;
+  var detail = document.getElementById('ap-progress-detail');
+  var note = document.getElementById('ap-progress-note');
+  function update() {
+    var picked = 0;
+    document.querySelectorAll('.ap-doc-input').forEach(function (input) {
+      if (input.dataset.required && !input.dataset.have && input.files && input.files.length) picked += 1;
+    });
+    var done = Math.min(total, baseDone + picked);
+    var pct = total ? Math.round(100 * done / total) : 100;
+    pctEl.textContent = pct;
+    bar.style.width = pct + '%';
+    track.setAttribute('aria-valuenow', pct);
+    if (total) detail.textContent = done + ' of ' + total + ' required item' + (total === 1 ? '' : 's');
+    if (picked) {
+      note.textContent = picked + ' file' + (picked === 1 ? '' : 's') + ' selected — press “Upload selected files” to save.';
+      note.hidden = false;
+    } else {
+      note.hidden = true;
+    }
+  }
+  document.querySelectorAll('.ap-doc-input').forEach(function (input) {
+    input.addEventListener('change', update);
+  });
+})();
+</script>
 {% endblock %}

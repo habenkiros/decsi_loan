@@ -27,6 +27,7 @@ from applicant_portal.models import (
     ApplicantNotification,
     OnlineApplication,
     OnlineApplicationDocument,
+    OnlineApplicationGuarantor,
 )
 from applicant_portal.security import (
     check_register_rate,
@@ -38,6 +39,8 @@ from applicant_portal.security import (
 from applicant_portal.services import (
     can_proceed_to_payment,
     can_submit,
+    completeness,
+    missing_guarantor_count,
     missing_required_documents,
     submit_online_application,
     withdraw_application,
@@ -512,9 +515,41 @@ def apply_documents(request, public_id):
         for d in app.documents.select_related('document_type')
     }
 
+    from loans.guarantors import GuarantorForm
+
+    docs_url = redirect('applicant_portal:apply_documents', public_id=app.public_id)
+    guarantor_form = GuarantorForm(
+        prefix='g', applicant_phone=app.phone_number or app.applicant.phone_number, input_class='ap-input',
+    )
     if request.method == 'POST':
         action = (request.POST.get('action') or 'upload').strip()
-        if action == 'continue':
+        if action == 'add_guarantor':
+            guarantor_form = GuarantorForm(
+                request.POST, request.FILES, prefix='g',
+                applicant_phone=app.phone_number or app.applicant.phone_number, input_class='ap-input',
+            )
+            if app.guarantors.count() >= 5:
+                messages.error(request, 'You can name up to 5 guarantors.')
+                return docs_url
+            if guarantor_form.is_valid():
+                if app.guarantors.filter(phone_number=guarantor_form.cleaned_data['phone_number']).exists():
+                    guarantor_form.add_error('phone_number', 'This guarantor is already on your application.')
+                else:
+                    g = guarantor_form.apply_to(OnlineApplicationGuarantor(application=app))
+                    messages.success(request, f'Guarantor {g.full_name} added.')
+                    return docs_url
+            messages.error(request, 'Check the guarantor details below.')
+        elif action == 'remove_guarantor':
+            deleted, _ = app.guarantors.filter(pk=request.POST.get('guarantor_id') or 0).delete()
+            if deleted:
+                messages.success(request, 'Guarantor removed.')
+            return docs_url
+        elif action == 'remove_document':
+            deleted, _ = app.documents.filter(pk=request.POST.get('document_id') or 0).delete()
+            if deleted:
+                messages.success(request, 'File removed.')
+            return docs_url
+        elif action == 'continue':
             ok, reason = can_proceed_to_payment(app)
             if not ok:
                 messages.error(request, reason)
@@ -575,12 +610,20 @@ def apply_documents(request, public_id):
             'have': doc is not None,
         })
     missing = missing_required_documents(app)
+    guarantors_short = missing_guarantor_count(app)
+    from loans.kyc_status import chips_for_application
+
     return render(request, 'applicant_portal/apply_documents.html', {
         'application': app,
         'rows': rows,
         'missing': missing,
         'step': 2,
-        'can_continue': not missing,
+        'can_continue': not missing and not guarantors_short,
+        'completeness': completeness(app),
+        'guarantors': list(app.guarantors.all()),
+        'guarantors_short': guarantors_short,
+        'guarantor_form': guarantor_form,
+        'kyc_chips': chips_for_application(app),
     })
 
 
@@ -718,11 +761,15 @@ def apply_submit(request, public_id):
         )
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
+    from loans.kyc_status import chips_for_application
+
     return render(request, 'applicant_portal/apply_submit.html', {
         'application': app,
         'can_submit': ok,
         'block_reason': reason,
         'step': 4,
+        'kyc_chips': chips_for_application(app),
+        'guarantors': list(app.guarantors.all()),
     })
 
 
@@ -736,9 +783,12 @@ def apply_status(request, public_id):
     from applicant_portal.status import build_applicant_status
 
     status = build_applicant_status(app)
+    from loans.kyc_status import chips_for_application
+
     return render(request, 'applicant_portal/apply_status.html', {
         'application': app,
         'status': status,
+        'kyc_chips': chips_for_application(app) if app.status != OnlineApplication.STATUS_CANCELLED else [],
         'continue_url': _draft_continue_url(app) if status.can_continue_draft else '',
         'step': 4 if app.loan_request_id else app.step_index(),
         'can_withdraw': (

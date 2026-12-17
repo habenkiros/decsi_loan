@@ -507,3 +507,26 @@ class ApplicantMessageOutbox(models.Model):
 
     def __str__(self):
         return f'{self.channel} · {self.recipient}'
+
+
+class OnlineApplicationGuarantor(models.Model):
+    """Guarantor named by the applicant before submit; copied to the loan on submit."""
+
+    application = models.ForeignKey(
+        OnlineApplication, on_delete=models.CASCADE, related_name='guarantors',
+    )
+    full_name = models.CharField(max_length=255)
+    phone_number = models.CharField(max_length=30)
+    relationship = models.CharField(max_length=20, default='other')
+    id_number = models.CharField(max_length=80, blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    monthly_income_etb = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
+    guarantee_document = models.FileField(upload_to='online_apply_guarantors/%Y/%m/', blank=True)
+    guarantee_document_name = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.full_name} (guarantor)'

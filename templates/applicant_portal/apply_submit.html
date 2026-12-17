@@ -12,7 +12,9 @@
     <li><strong>Branch:</strong> {{ application.branch.name }}</li>
     <li><strong>Amount:</strong> {{ application.amount_requested }} ETB</li>
     <li><strong>Fee:</strong> {% if application.payment_satisfied %}<span class="ap-badge ap-badge-ok">Paid</span>{% else %}Unpaid{% endif %}</li>
+    <li><strong>Guarantors:</strong> {% for g in guarantors %}{{ g.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</li>
   </ul>
+  <div style="margin-top:0.85rem;">{% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}</div>
   {% if not can_submit %}
   <p class="ap-help" style="color:var(--warn);margin-top:0.85rem;">{{ block_reason }}</p>
   {% endif %}

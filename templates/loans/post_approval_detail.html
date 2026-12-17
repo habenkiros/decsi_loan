@@ -410,7 +410,7 @@
       {% if can_manage_conditions and loan_request.disbursement_status != 'disbursed' %}
       <form method="post" action="{% url 'post_approval_agreement_generate' loan_request.id %}" style="margin-top:0.4rem;">
         {% csrf_token %}
-        <label class="help" style="margin-right:0.75rem;"><input type="checkbox" name="require_guarantor" value="1"> Guarantor</label>
+        <label class="help" style="margin-right:0.75rem;"><input type="checkbox" name="require_guarantor" value="1"{% if loan_request.guarantors.exists %} checked{% endif %}> Guarantor{% with n=loan_request.guarantors.count %}{% if n %} ({{ n }} on file){% endif %}{% endwith %}</label>
         <label class="help" style="margin-right:0.75rem;"><input type="checkbox" name="require_branch_manager" value="1"> Branch manager</label>
         <button type="submit" class="btn btn-gray btn-sm">
           {% if agreement_signing.latest_loan %}Regenerate{% else %}Generate agreement{% endif %}

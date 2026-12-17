@@ -32,6 +32,43 @@ def missing_required_documents(application) -> list:
     return [i.name for i in required_items(checklist) if i.id not in have]
 
 
+def missing_guarantor_count(application) -> int:
+    from loans.guarantors import missing_guarantors
+
+    if not application.category_id:
+        return 0
+    return missing_guarantors(application.category, application.guarantors.count())
+
+
+def completeness(application) -> dict:
+    """Checklist completeness for the documents step (not an authenticity score).
+
+    Counts required documents uploaded plus guarantors named, against what the
+    loan type needs. 100 when nothing is required.
+    """
+    from loans.document_checklist import checklist_for_category, required_items
+
+    required_ids = []
+    if application.category_id:
+        required_ids = [i.id for i in required_items(checklist_for_category(application.category))]
+    have_ids = set(application.documents.values_list('document_type_id', flat=True))
+    docs_done = sum(1 for i in required_ids if i in have_ids)
+    g_needed = getattr(application.category, 'guarantors_required', 0) if application.category_id else 0
+    g_done = min(application.guarantors.count(), g_needed)
+    total = len(required_ids) + g_needed
+    done = docs_done + g_done
+    return {
+        'percent': 100 if not total else int(round(100 * done / total)),
+        'done': done,
+        'total': total,
+        'docs_required': len(required_ids),
+        'docs_done': docs_done,
+        'required_doc_ids': required_ids,
+        'guarantors_required': g_needed,
+        'guarantors_done': g_done,
+    }
+
+
 def can_proceed_to_payment(application) -> Tuple[bool, str]:
     if not application.category_id or not application.branch_id:
         return False, 'Complete product, branch, and amount first.'
@@ -48,6 +85,9 @@ def can_proceed_to_payment(application) -> Tuple[bool, str]:
     missing = missing_required_documents(application)
     if missing:
         return False, 'Upload required documents: ' + ', '.join(missing)
+    short = missing_guarantor_count(application)
+    if short:
+        return False, f'Add {short} more guarantor{"s" if short != 1 else ""}.'
     return True, ''
 
 
@@ -205,6 +245,9 @@ def submit_online_application(application) -> object:
             run_automated_document_checks(doc)
         except Exception:
             pass
+
+    from loans.guarantors import copy_application_guarantors
+    copy_application_guarantors(application, loan)
 
     try:
         from loans.services.document_extraction_defaults import sync_sheet1_from_documents

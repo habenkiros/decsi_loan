@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load kyc_tags %}
 {% block title %}Committee review – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 <style>
@@ -105,6 +106,9 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     {% endif %}
   </div>
   {% endif %}
+
+  <div class="lw-chip-row" style="margin:0 0 0.75rem;">{% kyc_chips loan_request %}</div>
+  {% include "loans/_guarantors_panel.html" %}
 
   {% include "loans/_committee_evidence_panel.html" %}
 

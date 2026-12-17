@@ -48,6 +48,7 @@
     <span class="ap-queue">{{ status.queue_id }}</span>
   </p>
   {% endif %}
+  {% if kyc_chips %}<div style="margin-top:0.85rem;">{% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}</div>{% endif %}
 
   {% if status.stages %}
   <h2 style="margin:1.35rem 0 0.35rem;font-size:1rem;">Progress</h2>

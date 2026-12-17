@@ -140,6 +140,12 @@ class LoanCategory(models.Model):
         help_text='Optional: terms, typical amounts, repayment period. One point per line.',
     )
 
+    guarantors_required = models.PositiveSmallIntegerField(
+        'Guarantors needed',
+        default=0,
+        help_text='How many personal guarantors an applicant must name when applying (0 = none).',
+    )
+
     @property
     def is_group_lending(self) -> bool:
         return self.lending_model in (self.LENDING_SOLIDARITY, self.LENDING_GROUP)
@@ -3863,3 +3869,53 @@ class ProcessingFeePayment(models.Model):
 
     def __str__(self):
         return f'{self.tx_ref} · {self.amount} {self.currency} · {self.status}'
+
+
+GUARANTOR_RELATIONSHIP_CHOICES = [
+    ('family', 'Family member'),
+    ('spouse', 'Spouse'),
+    ('friend', 'Friend / neighbour'),
+    ('employer', 'Employer'),
+    ('business', 'Business partner'),
+    ('salary', 'Salaried guarantor (salary deduction)'),
+    ('other', 'Other'),
+]
+
+
+class LoanGuarantor(models.Model):
+    """A personal guarantor on a loan, captured at apply time or by staff."""
+
+    SOURCE_DIGITAL_APPLY = 'digital_apply'
+    SOURCE_STAFF = 'staff'
+    SOURCE_CHOICES = [
+        (SOURCE_DIGITAL_APPLY, 'Digital Apply'),
+        (SOURCE_STAFF, 'Staff'),
+    ]
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='guarantors')
+    full_name = models.CharField(max_length=255)
+    phone_number = models.CharField(max_length=30)
+    relationship = models.CharField(max_length=20, choices=GUARANTOR_RELATIONSHIP_CHOICES, default='other')
+    id_number = models.CharField('ID number', max_length=80, blank=True,
+                                 help_text='Fayda FIN, kebele ID or passport number.')
+    customer_number = models.CharField('DECSI customer no.', max_length=50, blank=True)
+    address = models.CharField(max_length=255, blank=True)
+    monthly_income_etb = models.DecimalField(
+        'Monthly income (ETB)', max_digits=12, decimal_places=2, null=True, blank=True,
+    )
+    guarantee_document = models.FileField(
+        upload_to='guarantor_docs/%Y/%m/', blank=True,
+        help_text='Guarantor ID or signed guarantee letter.',
+    )
+    guarantee_document_name = models.CharField(max_length=255, blank=True)
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default=SOURCE_STAFF)
+    added_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.full_name} (guarantor, {self.loan_request.loan_request_id})'

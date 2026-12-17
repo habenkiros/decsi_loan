@@ -11,6 +11,7 @@ from . import views_book
 from . import views_compliance
 from . import views_legal
 from . import intake_export
+from . import guarantor_views
 from . import views_policy
 from . import views_ops
 from applicant_portal import hub_views as applicant_hub_views
@@ -134,6 +135,9 @@ urlpatterns = [
     path('delegations/<int:delegation_id>/reject/', views_delegation.reject_delegation, name='reject_delegation'),
     path('delegations/<int:delegation_id>/revoke/', views_delegation.revoke_delegation, name='revoke_delegation'),
     path('loan_request/<int:loan_request_id>/documents/', views.upload_loan_request_documents, name='upload_loan_request_documents'),
+    path('loan_request/<int:loan_request_id>/guarantors/add/', guarantor_views.loan_guarantor_add, name='loan_guarantor_add'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/remove/', guarantor_views.loan_guarantor_remove, name='loan_guarantor_remove'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/file/', guarantor_views.loan_guarantor_file, name='loan_guarantor_file'),
     path('loan_request/<int:loan_request_id>/request_document/', views.request_loan_document, name='request_loan_document'),
     path(
         'loan_request/<int:loan_request_id>/documents/<int:document_id>/view/',

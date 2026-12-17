@@ -148,13 +148,25 @@ class LoanCategoryForm(HubModelForm):
     class Meta:
         model = LoanCategory
         fields = [
-            'name', 'appraisal_mode', 'lending_model', 'processing_fee_etb',
+            'name', 'appraisal_mode', 'lending_model', 'processing_fee_etb', 'guarantors_required',
             'applicant_summary', 'applicant_eligibility', 'applicant_notes',
         ]
         widgets = {
             'applicant_eligibility': forms.Textarea(attrs={'rows': 4}),
             'applicant_notes': forms.Textarea(attrs={'rows': 4}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['guarantors_required'].required = False
+        self.fields['guarantors_required'].widget.attrs.update({'min': 0, 'max': 5})
+
+    def clean_guarantors_required(self):
+        value = self.cleaned_data.get('guarantors_required') or 0
+        if value > 5:
+            raise forms.ValidationError('Use 5 or fewer.')
+        return value
+
 
 class CollateralTypeForm(HubModelForm):
     class Meta:

@@ -3,7 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 
 from applicant_portal.forms import ApplicantPortalSettingsForm
@@ -97,8 +97,18 @@ def online_loan_intake(request):
             | Q(applicant__full_name__icontains=q)
         )
 
-    loan_page = Paginator(loans, 10).get_page(request.GET.get('page'))
+    loan_page = Paginator(loans.annotate(guarantor_count=Count('guarantors')), 10).get_page(request.GET.get('page'))
     draft_page = Paginator(drafts, 10).get_page(request.GET.get('draft_page'))
+    from applicant_portal.services import completeness
+    from loans.kyc_status import chips_for_loans
+
+    loan_page.object_list = list(loan_page.object_list)
+    draft_page.object_list = list(draft_page.object_list)
+    chip_map = chips_for_loans(loan_page.object_list)
+    for loan in loan_page.object_list:
+        loan.kyc_chip_list = chip_map.get(loan.pk, [])
+    for app in draft_page.object_list:
+        app.completeness = completeness(app)
 
     accounts_count = ApplicantAccount.objects.filter(is_active=True).count()
     return render(request, 'applicant_portal/hub_online_intake.html', {

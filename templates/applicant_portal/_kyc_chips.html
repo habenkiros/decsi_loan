@@ -1,0 +1,8 @@
+{# Status chips from existing checks. Expects `chips` (loans.kyc_status). #}
+{% if chips %}
+<ul class="ap-kyc-chips" aria-label="Identity and document checks">
+  {% for c in chips %}
+  <li class="ap-kyc-chip is-{{ c.state }}" title="{{ c.title }}"><span class="ap-kyc-label">{{ c.label }}</span> {{ c.text }}</li>
+  {% endfor %}
+</ul>
+{% endif %}

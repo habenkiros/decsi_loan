@@ -1158,8 +1158,15 @@ def loan_request_detail(request, loan_request_id):
             default_tab = 'collateral'
         else:
             default_tab = 'appraisal'
+    from .guarantor_views import can_edit_guarantors
+    from .guarantors import GuarantorForm
+
+    _can_edit_guarantors = can_edit_guarantors(user, loan_request)
     return render(request, 'loans/loan_request_detail.html', {
         'loan_request': loan_request,
+        'can_edit_guarantors': _can_edit_guarantors,
+        'guarantor_form': GuarantorForm(prefix='g', applicant_phone=loan_request.phone_number or '')
+        if _can_edit_guarantors else None,
         'collateral_estimation_mode': collateral_mode,
         'document_types': document_types,
         'application_documents': application_documents,
@@ -2721,6 +2728,16 @@ def post_approval_agreement_generate(request, loan_request_id):
     return redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agr.pk)
 
 
+def _guarantor_prefill(loan_request, agreement) -> dict:
+    """First guarantor not yet signed on this agreement, for the signing form."""
+    from .guarantors import first_unsigned_guarantor
+
+    g = first_unsigned_guarantor(loan_request, agreement)
+    if not g:
+        return {}
+    return {'name': g.full_name, 'id_number': g.id_number, 'phone': g.phone_number}
+
+
 @login_required
 def post_approval_agreement_sign(request, loan_request_id, agreement_id):
     """Signature pad page — borrower / guarantor / officer / BM draw on canvas."""
@@ -2825,6 +2842,7 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
         'can_sign': can_sign,
         'applicant_tin': (basic.tin_number if basic else '') or '',
         'officer_name': officer_name,
+        'guarantor_prefill': _guarantor_prefill(loan_request, agreement),
         'ROLE_BORROWER': LoanAgreementSignature.ROLE_BORROWER,
         'ROLE_GUARANTOR': LoanAgreementSignature.ROLE_GUARANTOR,
         'ROLE_OFFICER': LoanAgreementSignature.ROLE_OFFICER,

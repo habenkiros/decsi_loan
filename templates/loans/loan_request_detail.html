@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static kyc_tags %}
 
 {% block title %}{{ loan_request.loan_request_id }} — Loan detail{% endblock %}
 {% block extra_head %}
@@ -29,6 +29,7 @@
         </p>
         <div class="lw-chip-row">
           {% include "loans/_loan_status_chips.html" %}
+          {% kyc_chips loan_request %}
           {% if appraisal_locked %}
           <span class="lw-badge lw-warn">Appraisal locked</span>
           {% endif %}
@@ -153,6 +154,7 @@
       {% endif %}
       {% endwith %}
     </div>
+    {% include "loans/_guarantors_panel.html" %}
   </section>
 
   <section id="documents" class="lw-tab-panel" data-tab-panel="documents" role="tabpanel">
