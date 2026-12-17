@@ -184,8 +184,15 @@ def collections_set_arrears(request, loan_request_id):
     if status not in valid:
         messages.error(request, 'Invalid arrears status.')
         return redirect('collections_loan', loan_request_id=loan.id)
+    previous = loan.arrears_status or ''
     loan.arrears_status = status
     loan.save(update_fields=['arrears_status'])
+    if previous != status:
+        from loans.models import LoanArrearsEvent
+
+        LoanArrearsEvent.objects.create(
+            loan_request=loan, from_status=previous, to_status=status, changed_by=request.user,
+        )
     messages.success(request, 'Arrears status updated.')
     return redirect('collections_loan', loan_request_id=loan.id)
 

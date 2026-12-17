@@ -329,6 +329,10 @@ DECSI_DISBURSE_PATH = os.getenv(
 # When True, officer "Mark disbursed" books in CBS first (required success)
 DECSI_CBS_BOOK_ON_DISBURSE = os.getenv('DECSI_CBS_BOOK_ON_DISBURSE', 'True').lower() in ('1', 'true', 'yes')
 
+# Qualified e-signature (PKI). Empty = off: pad + SMS OTP signing only.
+# 'mock' = test provider for local/demo (blocked by the go-live check when DEBUG is off).
+ESIGN_QUALIFIED_PROVIDER = os.getenv('ESIGN_QUALIFIED_PROVIDER', '').strip().lower()
+
 # Fayda National ID (NIDP / VeriFayda eKYC). Empty FAYDA_BASE_URL = mock catalog.
 FAYDA_ENABLED = os.getenv('FAYDA_ENABLED', 'True').lower() in ('1', 'true', 'yes')
 FAYDA_BASE_URL = os.getenv('FAYDA_BASE_URL', '').rstrip('/')

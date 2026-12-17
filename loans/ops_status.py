@@ -41,6 +41,23 @@ def _last_backup_detail() -> str:
     return f'{name} · {mtime.strftime("%Y-%m-%d %H:%M")} · {root}'
 
 
+def _esign_check(debug: bool) -> Dict[str, Any]:
+    from loans.esign import qualified_status
+
+    st = qualified_status()
+    if st['unknown']:
+        return _check('esign', 'Qualified e-sign provider', False,
+                      f'ESIGN_QUALIFIED_PROVIDER={st["key"]} is not a known provider', 'high')
+    if st['is_test']:
+        return _check('esign', 'Qualified e-sign provider', debug,
+                      'Test signing service is on — not legally qualified. Unset ESIGN_QUALIFIED_PROVIDER.',
+                      'blocker')
+    if st['enabled']:
+        return _check('esign', 'Qualified e-sign provider', True, st['label'], 'medium')
+    return _check('esign', 'Signing methods', True,
+                  'Signature pad and SMS OTP (no qualified e-sign vendor chosen yet)', 'medium')
+
+
 def collect_go_live_checks() -> List[Dict[str, Any]]:
     debug = bool(getattr(settings, 'DEBUG', False))
     mfa = bool(getattr(settings, 'MFA_REQUIRED', False))
@@ -176,6 +193,7 @@ def collect_go_live_checks() -> List[Dict[str, Any]]:
             f'SANCTIONS_PROVIDER={sanctions}',
             'medium',
         ),
+        _esign_check(debug),
         _check(
             'backup',
             'Nightly backup archive present',

@@ -92,7 +92,7 @@ def config_checks(target: Optional[str] = None) -> List[Dict[str, Any]]:
              else 'DECSI_CUSTOMER_FALLBACK_MOCK=True — a CBS outage would book mock loans', 'blocker'),
         _row('book_on_disburse', 'Book in CBS on disburse', book_on_disburse,
              'DECSI_CBS_BOOK_ON_DISBURSE=True' if book_on_disburse
-             else 'DECSI_CBS_BOOK_ON_DISBURSE=False — "Mark disbursed" will not book in CBS'),
+             else 'DECSI_CBS_BOOK_ON_DISBURSE=False — "Mark disbursed" will not book in CBS', 'blocker'),
         _row('adapter', 'Ledger adapter uses CBS', adapter in ('auto', 'cbs', 'decsi', 'temenos'),
              f'DECSI_LEDGER_ADAPTER={adapter}'),
         _row('timeout', 'CBS timeout 3–30 s', 3 <= timeout <= 30, f'DECSI_CBS_TIMEOUT={timeout}', 'medium'),

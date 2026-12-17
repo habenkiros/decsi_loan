@@ -3109,7 +3109,7 @@ class LoanAgreementSignature(models.Model):
     METHOD_CHOICES = [
         (METHOD_DRAWN_HASH, 'Drawn mark + content hash (branch e-sign)'),
         (METHOD_REMOTE_OTP, 'Remote OTP acceptance (SMS link)'),
-        (METHOD_PKI_QUALIFIED, 'PKI / qualified e-sign (reserved)'),
+        (METHOD_PKI_QUALIFIED, 'PKI / qualified e-signature'),
     ]
 
     ROLE_BORROWER = 'borrower'
@@ -3182,6 +3182,11 @@ class LoanAgreementSignature(models.Model):
         blank=True,
         help_text='Reserved: RFC 3161 / TSP timestamp token for qualified e-sign.',
     )
+    pki_issuer = models.CharField(max_length=255, blank=True, help_text='Certificate issuer (CA) for qualified e-sign.')
+    pki_provider = models.CharField(max_length=40, blank=True, help_text='E-sign provider key (loans.esign).')
+    pki_provider_ref = models.CharField(max_length=128, blank=True, db_index=True,
+                                        help_text='Provider transaction / signature id.')
+    pki_signature_value = models.TextField(blank=True, help_text='Signature value returned by the provider.')
     content_hash_at_sign = models.CharField(
         max_length=64,
         help_text='Must match agreement.content_hash at time of signing.',
@@ -3521,6 +3526,28 @@ class LoanCollectionAction(models.Model):
 
     def __str__(self):
         return f'{self.kind} {self.loan_request.loan_request_id}'
+
+
+class LoanArrearsEvent(models.Model):
+    """Each change of a loan's arrears status, kept so repayment history can be studied (worst status ever)."""
+
+    loan_request = models.ForeignKey(
+        LoanRequest, on_delete=models.CASCADE, related_name='arrears_events',
+    )
+    from_status = models.CharField(max_length=20, blank=True)
+    to_status = models.CharField(max_length=20, db_index=True)
+    source = models.CharField(max_length=20, default='collections', help_text='collections / cbs_sync / import')
+    changed_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    changed_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ['-changed_at']
+        verbose_name = 'Arrears status change'
+
+    def __str__(self):
+        return f'{self.loan_request_id}: {self.from_status or "—"} → {self.to_status}'
 
 
 class CompliancePolicy(models.Model):

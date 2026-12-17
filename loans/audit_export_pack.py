@@ -152,6 +152,9 @@ def build_signatures_meta(agreement) -> Dict[str, Any]:
             'user_agent': s.user_agent or '',
             'pki_certificate_serial': getattr(s, 'pki_certificate_serial', '') or '',
             'has_pki_timestamp': bool(getattr(s, 'pki_timestamp_token', '') or ''),
+            'pki_issuer': getattr(s, 'pki_issuer', '') or '',
+            'pki_provider': getattr(s, 'pki_provider', '') or '',
+            'pki_provider_ref': getattr(s, 'pki_provider_ref', '') or '',
         })
     return {
         'agreement_id': agreement.pk,
@@ -162,9 +165,10 @@ def build_signatures_meta(agreement) -> Dict[str, Any]:
         'generated_at': agreement.generated_at,
         'generated_by': _user_ref(agreement.generated_by),
         'signature_disclaimer': (
-            'Signatures use drawn mark + SHA-256 content binding (signature_method=drawn_hash). '
-            'This is electronic signature evidence for branch operations — not a PKI / qualified '
-            'e-signature. Fields pki_* are reserved for future CA/TSP integration.'
+            'Each signature lists its method: drawn_hash (signature pad + SHA-256 content binding), '
+            'remote_otp (SMS OTP acceptance) or pki_qualified (certificate from the e-sign provider in '
+            'pki_provider). drawn_hash and remote_otp are electronic signature evidence, not PKI / qualified '
+            'e-signatures; pki_provider "mock" is a test service and is not legally qualified.'
         ),
         'signatures': sigs,
     }

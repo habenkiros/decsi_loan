@@ -48,7 +48,11 @@
         {{ slot.label }}<br>
         {% if slot.signed %}
           <strong>{{ slot.signature.signer_name }}</strong>
-          {% if slot.signature.signature_image %}
+          {% if slot.signature.signature_method == 'pki_qualified' %}
+            <br><small>Qualified e-signature · cert {{ slot.signature.pki_certificate_serial }}</small>
+          {% elif slot.signature.signature_method == 'remote_otp' %}
+            <br><small>SMS OTP</small>
+          {% elif slot.signature.signature_image %}
             <img src="{{ slot.signature.signature_image.url }}" alt="">
           {% endif %}
         {% else %}
@@ -155,6 +159,36 @@
         <button type="submit" class="btn btn-blue">Send OTP + sign link</button>
       </div>
     </form>
+  </div>
+
+  <div class="lw-panel" id="qualified-esign" style="margin-top:1.25rem;">
+    <h3 style="margin-top:0;">Qualified e-signature (PKI)</h3>
+    {% if qualified_esign.enabled %}
+    {% if qualified_esign.is_test %}<p class="lw-inline-alert warn" style="margin-top:0;"><span class="lw-badge lw-warn">Test only</span> {{ qualified_esign.label }}. Signatures made here are not legally qualified.</p>{% endif %}
+    <p class="help">The signer confirms with their certificate at {% if qualified_esign.is_test %}the signing service{% else %}{{ qualified_esign.label }}{% endif %}. The certificate serial and issuer are saved with the signature, bound to this agreement’s content hash.</p>
+    <form method="post" action="{% url 'post_approval_agreement_qualified_start' loan_request.id agreement.id %}" class="sign-grid" style="margin-top:0.5rem;">
+      {% csrf_token %}
+      <div>
+        <label>Role</label>
+        <select name="role" required>
+          {% for slot in slots %}{% if not slot.signed %}<option value="{{ slot.role }}">{{ slot.label }}</option>{% endif %}{% endfor %}
+        </select>
+      </div>
+      <div>
+        <label>Signer full name</label>
+        <input type="text" name="signer_name" class="form-control" required value="{{ loan_request.applicant_name }}">
+      </div>
+      <div>
+        <label>ID number</label>
+        <input type="text" name="signer_id_number" class="form-control" value="{{ applicant_tin }}">
+      </div>
+      <div style="grid-column:1/-1;">
+        <button type="submit" class="btn btn-blue">Sign with qualified e-signature</button>
+      </div>
+    </form>
+    {% else %}
+    <p class="help" style="margin:0;">Not set up yet. DECSI has not chosen a certificate authority or e-sign vendor, so sign on the pad above or send the SMS OTP link.{% if qualified_esign.unknown %} (The configured provider “{{ qualified_esign.key }}” is not known — check ESIGN_QUALIFIED_PROVIDER.){% endif %}</p>
+    {% endif %}
   </div>
   {% elif agreement.status == 'fully_signed' %}
   <p style="margin-top:1rem;"><span class="pa-badge pa-ok">Fully signed</span>

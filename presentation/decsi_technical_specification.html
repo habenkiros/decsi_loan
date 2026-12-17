@@ -458,7 +458,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
     <li>Schedule confirm → ready-to-disburse → Finance disbursement queue → disbursed flag</li>
     <li>Optional partial disbursement and own-contribution verification</li>
   </ul>
-  <p><strong>Fund release and account booking remain in Temenos</strong> via operational handoff — the Hub does not replace the ledger. Posting disbursements to accounts or mobile wallets through a Temenos API (DECSI proposal §9) is a later phase once DECSI provides the API.</p>
+  <p><strong>Fund release and account booking remain in Temenos</strong> via operational handoff — the Hub does not replace the ledger. Disbursement goes only to the client’s core-banking account: after Finance approves, “Mark disbursed” books the loan in Temenos through the CBS adapter. There is no mobile-wallet payout.</p>
 </section>
 
 <section class="screen pagebreak">
@@ -636,7 +636,7 @@ code,kbd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-s
   </table>
   <h3>15.3 Explicit exclusions</h3>
   <ul>
-    <li>Temenos disbursement posting to accounts or mobile wallets (handoff process only until DECSI provides the API)</li>
+    <li>Temenos disbursement booking to the client’s core-banking account after Finance approval (no mobile-wallet payout)</li>
     <li>National ID / NBE bureau live feed (flags captured on file; live bureau connector optional future work)</li>
   </ul>
 </section>

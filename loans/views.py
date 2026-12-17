@@ -2848,6 +2848,7 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
         'ROLE_OFFICER': LoanAgreementSignature.ROLE_OFFICER,
         'ROLE_BRANCH_MANAGER': LoanAgreementSignature.ROLE_BRANCH_MANAGER,
         'role_choices': LoanAgreementSignature.ROLE_CHOICES,
+        'qualified_esign': __import__('loans.esign', fromlist=['qualified_status']).qualified_status(),
     })
 
 
@@ -2888,6 +2889,63 @@ def remote_agreement_sign(request, token):
         'error': error,
         'done': done,
     })
+
+
+@login_required
+@require_POST
+def post_approval_agreement_qualified_start(request, loan_request_id, agreement_id):
+    """Send the signer to the qualified e-sign provider (PKI). Off unless ESIGN_QUALIFIED_PROVIDER is set."""
+    from .disbursement import can_manage_conditions
+    from .esign import start_qualified_signature
+    from .models import LoanAgreement
+
+    loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
+    agreement = get_object_or_404(LoanAgreement, pk=agreement_id, loan_request=loan_request)
+    back = redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agreement.pk)
+    if not can_manage_conditions(request.user, loan_request):
+        messages.warning(request, 'You cannot capture signatures on this loan.')
+        return back
+    callback = request.build_absolute_uri(reverse(
+        'post_approval_agreement_qualified_callback', args=[loan_request_id, agreement.pk]))
+    try:
+        url, _provider = start_qualified_signature(
+            agreement,
+            role=(request.POST.get('role') or '').strip(),
+            signer_name=(request.POST.get('signer_name') or '').strip(),
+            signer_id_number=(request.POST.get('signer_id_number') or '').strip(),
+            callback_url=callback,
+            user=request.user,
+        )
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return back
+    return redirect(url)
+
+
+@login_required
+def post_approval_agreement_qualified_callback(request, loan_request_id, agreement_id):
+    """Provider returns here after the signer signed with their certificate."""
+    from .disbursement import can_manage_conditions
+    from .esign import complete_qualified_signature
+    from .models import LoanAgreement
+
+    loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
+    agreement = get_object_or_404(LoanAgreement, pk=agreement_id, loan_request=loan_request)
+    back = redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agreement.pk)
+    if not can_manage_conditions(request.user, loan_request):
+        messages.warning(request, 'You cannot capture signatures on this loan.')
+        return back
+    try:
+        sig = complete_qualified_signature(
+            agreement, params=request.GET.dict(), request=request, user=request.user)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return back
+    messages.success(
+        request,
+        f'{sig.get_role_display()} signed with a qualified e-signature (certificate {sig.pki_certificate_serial}).',
+    )
+    return back
 
 
 @login_required

@@ -284,6 +284,16 @@ urlpatterns = [
         name='post_approval_agreement_sign',
     ),
     path(
+        'loan_request/<int:loan_request_id>/post_approval/agreement/<int:agreement_id>/qualified/start/',
+        views.post_approval_agreement_qualified_start,
+        name='post_approval_agreement_qualified_start',
+    ),
+    path(
+        'loan_request/<int:loan_request_id>/post_approval/agreement/<int:agreement_id>/qualified/callback/',
+        views.post_approval_agreement_qualified_callback,
+        name='post_approval_agreement_qualified_callback',
+    ),
+    path(
         'loan_request/<int:loan_request_id>/post_approval/agreement/<int:agreement_id>/print/',
         views.post_approval_agreement_print,
         name='post_approval_agreement_print',
