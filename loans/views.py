@@ -3792,16 +3792,20 @@ def edit_geo_zone(request, zone_id):
 @login_required
 def load_zones_by_region(request):
     """AJAX: return zones for a region (for Region → Zone → City cascade)."""
-    region_id = request.GET.get('region_id')
-    zones = Zone.objects.filter(region_id=region_id).order_by('name') if region_id else []
+    region_id = (request.GET.get('region_id') or '').strip()
+    if not region_id.isdigit():
+        return JsonResponse([], safe=False)
+    zones = Zone.objects.filter(region_id=region_id).order_by('name')
     return JsonResponse(list(zones.values('id', 'name')), safe=False)
 
 
 @login_required
 def load_cities_by_zone(request):
     """AJAX: return cities (woredas) for a zone (for Region → Zone → City cascade)."""
-    zone_id = request.GET.get('zone_id')
-    cities = City.objects.filter(zone_id=zone_id).order_by('name') if zone_id else []
+    zone_id = (request.GET.get('zone_id') or '').strip()
+    if not zone_id.isdigit():
+        return JsonResponse([], safe=False)
+    cities = City.objects.filter(zone_id=zone_id).order_by('name')
     return JsonResponse(list(cities.values('id', 'name')), safe=False)
 
 

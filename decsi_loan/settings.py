@@ -186,7 +186,9 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / "static", BASE_DIR / "presentation"]
+# Only static/ is published. presentation/ holds sales proposals and demo
+# recordings that must never be served from /static/.
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
@@ -459,9 +461,26 @@ AGENT_LLM_TIMEOUT = int(os.getenv('AGENT_LLM_TIMEOUT', '60') or '60')
 CI_AGING_APPRAISAL_DAYS = int(os.getenv('CI_AGING_APPRAISAL_DAYS', '7') or '7')
 CI_COMMITTEE_SLA_DAYS = int(os.getenv('CI_COMMITTEE_SLA_DAYS', '5') or '5')
 
+# --- Operations alerts ---------------------------------------------------
+# ADMINS gets an email for every server error (HTTP 500) and for the hourly
+# check_ops_health alerts (old backup, low disk). Comma-separated addresses.
+ADMINS = [
+    (addr.split('@')[0], addr)
+    for addr in (a.strip() for a in os.getenv('ADMINS', '').split(','))
+    if addr and '@' in addr
+]
+SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
+EMAIL_SUBJECT_PREFIX = os.getenv('EMAIL_SUBJECT_PREFIX', '[DECSI Loan Hub] ')
+OPS_BACKUP_DIR = os.getenv('OPS_BACKUP_DIR', '/backups')
+OPS_BACKUP_MAX_AGE_HOURS = int(os.getenv('OPS_BACKUP_MAX_AGE_HOURS', '26') or '26')
+OPS_MIN_FREE_DISK_PERCENT = int(os.getenv('OPS_MIN_FREE_DISK_PERCENT', '10') or '10')
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
+    'filters': {
+        'require_debug_false': {'()': 'django.utils.log.RequireDebugFalse'},
+    },
     'formatters': {
         'console': {
             'format': '{levelname} {asctime} {name} {message}',
@@ -472,6 +491,11 @@ LOGGING = {
         'console': {
             'class': 'logging.StreamHandler',
             'formatter': 'console',
+        },
+        'mail_admins': {
+            'level': 'ERROR',
+            'class': 'django.utils.log.AdminEmailHandler',
+            'filters': ['require_debug_false'],
         },
     },
     'root': {
@@ -485,7 +509,7 @@ LOGGING = {
             'propagate': False,
         },
         'django.request': {
-            'handlers': ['console'],
+            'handlers': ['console', 'mail_admins'],
             'level': 'WARNING',
             'propagate': False,
         },

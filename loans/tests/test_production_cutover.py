@@ -58,11 +58,15 @@ class ProtectedMediaTests(TestCase):
             ok = self.client.get('/media/loan_application_docs/x.pdf')
             self.assertEqual(ok.status_code, 200)
 
-    def test_signature_drawings_public(self):
+    def test_signature_drawings_require_login(self):
         self._write('agreement_signatures/2026/09/pad.png', b'png')
         with override_settings(MEDIA_ROOT=self.media_root):
-            resp = self.client.get('/media/agreement_signatures/2026/09/pad.png')
-            self.assertEqual(resp.status_code, 200)
+            anon = self.client.get('/media/agreement_signatures/2026/09/pad.png')
+            self.assertEqual(anon.status_code, 302)
+            self.assertIn('/hub/login', anon.url)
+            self.client.login(username='media_lo', password='pass')
+            ok = self.client.get('/media/agreement_signatures/2026/09/pad.png')
+            self.assertEqual(ok.status_code, 200)
 
     def test_path_traversal_rejected(self):
         with override_settings(MEDIA_ROOT=self.media_root):

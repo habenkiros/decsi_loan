@@ -30,3 +30,7 @@ presentation/demo/ffprobe
 *.swp
 .DS_Store
 deploy/license/private_key.pem
+
+# Production TLS certificates (docker-compose.prod.yml)
+deploy/nginx/certs/*
+!deploy/nginx/certs/.gitkeep

@@ -232,14 +232,15 @@ def dashboard(request):
         )
     is_engineer = getattr(request.user, 'role', None) == 'engineer'
     is_loan_officer = getattr(request.user, 'role', None) == 'loan_officer'
-    from .pipeline import STAGE_LABELS, annotate_loans_pipeline, pipeline_counts
+    from .pipeline import STAGE_LABELS, annotate_loans_pipeline, collateral_pipeline_stages, pipeline_counts
 
     loan_list = list(loan_requests)
-    pipeline_rows = annotate_loans_pipeline(loan_list)
+    stages = collateral_pipeline_stages(loan_list)
+    pipeline_rows = annotate_loans_pipeline(loan_list, stages)
     stage_filter = (request.GET.get('stage') or '').strip()
     if stage_filter:
         pipeline_rows = [r for r in pipeline_rows if r['pipeline_stage'] == stage_filter]
-    counts = pipeline_counts(loan_list)
+    counts = pipeline_counts(loan_list, stages)
     pipeline_filters = [
         {'stage': stage, 'label': STAGE_LABELS.get(stage, stage), 'count': counts.get(stage, 0)}
         for stage in STAGE_LABELS

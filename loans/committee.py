@@ -583,14 +583,40 @@ def committee_queue_queryset(user):
     if getattr(user, 'is_superuser', False) or user.role in ('superadmin', 'admin'):
         return LoanRequest.objects.filter(committee_status=LoanRequest.COMMITTEE_PENDING)
 
-    pending = LoanRequest.objects.filter(
-        committee_status=LoanRequest.COMMITTEE_PENDING,
-        current_approval_level__isnull=False,
-    ).select_related('branch', 'current_approval_level', 'category')
+    from loans.delegation import SCOPE_COMMITTEE, principals_for
+    from loans.models import LoanCommitteeVote
 
+    pending = list(
+        LoanRequest.objects.filter(
+            committee_status=LoanRequest.COMMITTEE_PENDING,
+            current_approval_level__isnull=False,
+        ).select_related('branch', 'current_approval_level', 'category')
+    )
+    if not pending:
+        return LoanRequest.objects.none()
+
+    # Same rule as user_can_vote_at_level (self, then committee delegations),
+    # worked out in bulk: eligible voters depend only on level, branch and
+    # district, and existing votes come from one query.
+    candidate_ids = [user.id] + [p.id for p in principals_for(user, SCOPE_COMMITTEE)]
+    voted = set(
+        LoanCommitteeVote.objects.filter(
+            member_id__in=candidate_ids,
+            loan_request_id__in=[lr.pk for lr in pending],
+        ).values_list('loan_request_id', 'member_id', 'approval_level_id')
+    )
+    eligible_cache: Dict[tuple, set] = {}
     ids = []
     for lr in pending:
-        if lr.current_approval_level and user_can_vote_at_level(user, lr, lr.current_approval_level):
+        level = lr.current_approval_level
+        key = (level.id, lr.branch_id, _loan_district_id(lr))
+        if key not in eligible_cache:
+            eligible_cache[key] = {u.id for u in get_eligible_voters(lr, level)}
+        eligible = eligible_cache[key]
+        if any(
+            cid in eligible and (lr.pk, cid, level.id) not in voted
+            for cid in candidate_ids
+        ):
             ids.append(lr.pk)
     return LoanRequest.objects.filter(pk__in=ids)
 

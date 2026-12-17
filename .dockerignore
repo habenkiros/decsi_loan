@@ -15,7 +15,13 @@ presentation/node_modules
 .idea
 .vscode
 backup
-docs
+# docs/ is mostly sales and contract material; the in-app Help reads docs/user_manual.
+docs/*
+!docs/user_manual
+presentation
+backups
+deploy/https/certs
+deploy/license/private_key.pem
 *.xls
 *.xlsx
 agent-transcripts

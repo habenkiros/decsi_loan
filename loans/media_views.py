@@ -8,8 +8,10 @@ from django.contrib.auth.views import redirect_to_login
 from django.http import FileResponse, Http404, HttpRequest
 from django.utils._os import safe_join
 
-# Signature pad drawings used on the public remote-OTP sign page.
-PUBLIC_MEDIA_PREFIXES = ('agreement_signatures/',)
+# Nothing under MEDIA_ROOT is public. Signature drawings used to be, but no
+# public page shows them (the remote OTP sign page confirms by code only) and
+# their file names are guessable, so they now need a login like KYC files.
+PUBLIC_MEDIA_PREFIXES: tuple = ()
 
 
 def _is_authenticated(request: HttpRequest) -> bool:

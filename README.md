@@ -366,6 +366,13 @@ cd decsi_loan
 
 App: **http://\<server-ip\>:8000** · Staff: **/hub/login/** · License: **/license/**
 
+### Production server
+
+For the pilot and live system use `docker-compose.prod.yml` (HTTPS, gunicorn,
+no live code folder, health alerts, checked backups). See
+[deploy/PRODUCTION.md](deploy/PRODUCTION.md). The commands below are for
+development and demos.
+
 ### Docker Compose — manual
 
 ```bash
