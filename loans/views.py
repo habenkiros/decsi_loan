@@ -4345,6 +4345,10 @@ def branch_report_dashboard(request):
     params = request.GET
     qs = filtered_reporting_queryset(request.user, params)
     stats = branch_dashboard_stats(qs)
+    from .dashboard_metrics import approval_tat_by_level, document_fulfillment_stats
+
+    approval_tat = approval_tat_by_level(qs)
+    doc_fulfillment = document_fulfillment_stats(qs)
     choices = filter_choices_for_user(request.user, district_id=params.get('district_id') or None)
     eng_stats = None
     if is_engineering_reporter(request.user) or choices.get('show_engineering_workload'):
@@ -4353,6 +4357,8 @@ def branch_report_dashboard(request):
     filters = report_filter_values(params)
     return render(request, 'loans/branch_report_dashboard.html', {
         'stats': stats,
+        'approval_tat': approval_tat,
+        'doc_fulfillment': doc_fulfillment,
         'eng_stats': eng_stats,
         'recent_loans': recent,
         'filters': filters,

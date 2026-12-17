@@ -36,6 +36,31 @@
 </table>
 </div>
 
+<h3 id="cbs-cutover" style="margin-top:1.5rem;">CBS (Temenos) cutover</h3>
+<p class="muted">
+  This environment is set up for <strong>{% if cbs_target == 'live' %}a live CBS{% if cbs_host %} at {{ cbs_host }}{% if cbs_host_is_test %} (test system){% endif %}{% endif %}{% else %}the mock ledger (local / demo){% endif %}</strong>.
+  {{ cbs.passed }} of {{ cbs.total }} checks passing{% if cbs.ok %} — settings ready{% else %} — fix the failing items{% endif %}.
+</p>
+<div class="table-container">
+<table>
+  <thead><tr><th>Check</th><th>Status</th><th>Detail</th></tr></thead>
+  <tbody>
+    {% for c in cbs.checks %}
+    <tr>
+      <td>{{ c.label }}</td>
+      <td>{% if c.ok %}<strong>OK</strong>{% else %}<strong>{{ c.severity }}</strong>{% endif %}</td>
+      <td>{{ c.detail }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">
+  To test customer lookup and booking against a test CBS, run on the server:
+  <code>docker compose exec web python manage.py cbs_cutover_check --target live --customer &lt;test customer no.&gt; --book-test</code>.
+  Booking is refused unless the CBS host looks like a test system. Local and demo sites keep the mock: <code>--target mock</code>.
+</p>
+
 <p class="muted">
   Live CBS and Ado Pay keys are DECSI IT. Year-1 license is issued by Seqela.
   After changing <code>.env</code>, restart: <code>docker compose restart web</code>.

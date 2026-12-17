@@ -211,6 +211,60 @@
       <p class="dash-kpi-label">Rejection rate</p>
       <p class="dash-kpi-value">{{ stats.rejection_rate }}%</p>
     </article>
+    <article class="dash-kpi kpi-amount" id="kpi-doc-fulfillment">
+      <p class="dash-kpi-label">Documents complete</p>
+      <p class="dash-kpi-value">{% if doc_fulfillment.complete_pct != None %}{{ doc_fulfillment.complete_pct }}%{% else %}—{% endif %}</p>
+      <p class="dash-kpi-hint">{{ doc_fulfillment.complete }} of {{ doc_fulfillment.applications }} applications · {% if doc_fulfillment.verified_pct != None %}{{ doc_fulfillment.verified_pct }}%{% else %}—{% endif %} verified</p>
+    </article>
+  </section>
+
+  <section class="dash-grid">
+    <div class="dash-panel" id="approval-tat">
+      <h2>Approval time by level</h2>
+      <p class="dash-panel-hint">From the level starting to its decision, using committee vote times. Loans in this filter.</p>
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead>
+            <tr><th>Level</th><th>Decided</th><th>Median</th><th>Average</th><th>Slowest</th><th>Waiting now</th><th>Oldest waiting</th></tr>
+          </thead>
+          <tbody>
+            {% for row in approval_tat.rows %}
+            <tr>
+              <td>{{ row.name }}</td>
+              <td>{{ row.decided }}{% if row.declined %} <small>({{ row.declined }} declined)</small>{% endif %}</td>
+              <td><strong>{{ row.median_label }}</strong></td>
+              <td>{{ row.avg_label }}</td>
+              <td>{{ row.slowest_label }}</td>
+              <td>{{ row.pending }}{% if row.pending_over_week %} <span class="lw-badge lw-warn">{{ row.pending_over_week }} over 7 days</span>{% endif %}</td>
+              <td>{{ row.oldest_pending_label }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="7"><div class="dash-empty">No approval levels set up.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if approval_tat.rows and not approval_tat.has_data %}<p class="dash-panel-hint">No committee decisions in this filter yet.</p>{% endif %}
+    </div>
+    <div class="dash-panel" id="doc-fulfillment">
+      <h2>Document fulfillment</h2>
+      <p class="dash-panel-hint">Applications with every required document uploaded (rejected uploads don’t count). Loans requested in this filter’s dates.</p>
+      <div class="dash-table-wrap">
+        <table class="dash-table">
+          <thead><tr><th>Branch</th><th>Applications</th><th>Complete</th><th>Rate</th></tr></thead>
+          <tbody>
+            {% for b in doc_fulfillment.by_branch %}
+            <tr><td>{{ b.name }}</td><td>{{ b.total }}</td><td>{{ b.complete }}</td><td>{% if b.pct != None %}{{ b.pct }}%{% else %}—{% endif %}</td></tr>
+            {% empty %}
+            <tr><td colspan="4"><div class="dash-empty">No applications with required documents in this filter.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if doc_fulfillment.top_missing %}
+      <p class="dash-panel-hint" style="margin-top:0.6rem;">Most often missing: {% for m in doc_fulfillment.top_missing %}{{ m.name }} ({{ m.count }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>
+      {% endif %}
+    </div>
   </section>
 
   <section class="dash-charts">
