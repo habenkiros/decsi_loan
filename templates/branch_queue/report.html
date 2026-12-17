@@ -52,6 +52,39 @@
     </table>
   </section>
 
+  <section class="da-panel">
+    <h2>No-show reasons</h2>
+    <table class="da-table">
+      <thead><tr><th>Reason</th><th class="num">No-shows</th></tr></thead>
+      <tbody>{% for row in stats.no_show_reasons %}<tr><td>{{ row.no_show_reason|default:"No reason recorded" }}</td><td class="num">{{ row.n }}</td></tr>{% empty %}<tr><td colspan="2">No no-shows.</td></tr>{% endfor %}</tbody>
+    </table>
+  </section>
+
+  <section class="da-panel">
+    <h2>Changes to the line</h2>
+    <p class="help" style="margin-top:0;">Moves, priority, no-shows and removals, newest first{% if events|length == 200 %} (latest 200 — export CSV for all){% endif %}.</p>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead><tr><th>When</th><th>Branch</th><th>Ticket</th><th>Change</th><th>Place</th><th>By</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for e in events %}
+          <tr>
+            <td>{{ e.created_at|date:"M j, H:i" }}</td>
+            <td>{{ e.ticket.branch.name }}</td>
+            <td>{{ e.ticket.ticket_code }}</td>
+            <td>{{ e.get_action_display }}</td>
+            <td>{% if e.from_position %}{{ e.from_position }}{% else %}—{% endif %}{% if e.to_position %} → {{ e.to_position }}{% endif %}</td>
+            <td>{% if e.user %}{{ e.user.get_full_name|default:e.user.username }}{% else %}Customer{% endif %}</td>
+            <td>{{ e.reason|default:"—" }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7">No changes in this period.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
   {% if stats.by_branch|length > 1 %}
   <section class="da-panel">
     <h2>By branch</h2>

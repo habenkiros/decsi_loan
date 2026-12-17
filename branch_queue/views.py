@@ -11,8 +11,16 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from branch_queue import services
 from branch_queue.forms import JoinQueueForm, WalkInForm
-from branch_queue.models import QueueTicket
+from branch_queue.models import QueueTicket, QueueTicketEvent
 from loans.csv_safe import safe_row
+
+
+FINISHED_FILTERS = [
+    ('', 'All'),
+    (QueueTicket.STATUS_DONE, 'Done'),
+    (QueueTicket.STATUS_NO_SHOW, 'No-shows'),
+    (QueueTicket.STATUS_CANCELLED, 'Removed / cancelled'),
+]
 
 
 # --------------------------------------------------------------------------- public
@@ -131,7 +139,8 @@ def board(request):
                 messages.error(request, error)
             else:
                 if d.get('priority'):
-                    services.set_priority(ticket, on=True, reason=d.get('priority_reason') or 'Priority customer')
+                    services.set_priority(ticket, on=True, reason=d.get('priority_reason') or 'Priority customer',
+                                          user=request.user)
                 messages.success(request, f'Ticket {ticket.ticket_code} for {ticket.customer_name}.')
                 return redirect(f"{reverse('branch_queue:board')}?branch={branch.pk}")
         elif action == 'call_next':
@@ -160,6 +169,13 @@ def board(request):
     today_qs = QueueTicket.objects.filter(branch=branch, service_date=today).select_related(
         'category', 'served_by', 'loan_request',
     )
+    finished_filter = request.GET.get('finished') or ''
+    finished_statuses = dict(FINISHED_FILTERS)
+    finished_qs = today_qs.filter(
+        status__in=[QueueTicket.STATUS_DONE, QueueTicket.STATUS_NO_SHOW, QueueTicket.STATUS_CANCELLED],
+    )
+    if finished_filter in finished_statuses and finished_filter:
+        finished_qs = finished_qs.filter(status=finished_filter)
     from loans.models import LoanCategory
 
     return render(request, 'branch_queue/board.html', {
@@ -169,9 +185,13 @@ def board(request):
         'waiting_count': len(line),
         'at_desk': today_qs.filter(status__in=[QueueTicket.STATUS_CALLED, QueueTicket.STATUS_SERVING]).order_by('called_at'),
         'booked': today_qs.filter(status=QueueTicket.STATUS_BOOKED).order_by('appointment_at'),
-        'finished': today_qs.filter(
-            status__in=[QueueTicket.STATUS_DONE, QueueTicket.STATUS_NO_SHOW, QueueTicket.STATUS_CANCELLED],
-        ).order_by('-completed_at')[:30],
+        'finished': finished_qs.order_by('-completed_at')[:30],
+        'finished_filter': finished_filter,
+        'finished_filters': FINISHED_FILTERS,
+        'no_show_reasons': services.NO_SHOW_REASONS,
+        'recent_changes': QueueTicketEvent.objects.filter(
+            ticket__branch=branch, ticket__service_date=today,
+        ).select_related('ticket', 'user')[:15],
         'stats': services.summary([branch], today, today),
         'avg_service': per,
         'desks': desks,
@@ -202,17 +222,19 @@ def ticket_action(request, pk):
     elif action == 'done':
         ok, msg = services.complete_ticket(ticket, outcome=request.POST.get('outcome') or '')
     elif action == 'no_show':
-        ok, msg = services.mark_no_show(ticket)
+        ok, msg = services.mark_no_show(ticket, reason=request.POST.get('reason') or '', user=request.user)
     elif action == 'cancel':
-        ok, msg = services.cancel_ticket(ticket)
+        ok, msg = services.cancel_ticket(ticket, user=request.user)
+    elif action in ('move_up', 'move_down'):
+        ok, msg = services.move_in_line(ticket, request.user, up=action == 'move_up')
     elif action == 'check_in':
         ok, msg = services.check_in(ticket)
     elif action == 'return':
-        ok, msg = services.return_to_line(ticket)
+        ok, msg = services.return_to_line(ticket, user=request.user)
     elif action == 'priority_on':
-        ok, msg = services.set_priority(ticket, on=True, reason=request.POST.get('reason') or '')
+        ok, msg = services.set_priority(ticket, on=True, reason=request.POST.get('reason') or '', user=request.user)
     elif action == 'priority_off':
-        ok, msg = services.set_priority(ticket, on=False)
+        ok, msg = services.set_priority(ticket, on=False, user=request.user)
     elif action == 'eligibility':
         flag = services.check_eligibility(ticket)
         ok, msg = True, f'{ticket.ticket_code}: {dict(QueueTicket.ELIGIBILITY_CHOICES).get(flag, flag)}.'
@@ -256,7 +278,7 @@ def report(request):
         w.writerow([
             'Date', 'Branch', 'Ticket', 'Channel', 'Customer', 'Phone', 'Customer no.', 'Loan type',
             'Priority', 'Eligibility', 'Status', 'Outcome', 'Joined', 'Checked in', 'Called', 'Done',
-            'Wait (min)', 'Served by', 'Loan request',
+            'Wait (min)', 'Served by', 'Loan request', 'No-show reason', 'Order changes',
         ])
         for t in services.tickets_for_export(scope, date_from, date_to):
             w.writerow(safe_row([
@@ -270,6 +292,12 @@ def report(request):
                 t.wait_minutes() if t.called_at else '',
                 (t.served_by.get_full_name() or t.served_by.username) if t.served_by else '',
                 t.loan_request.loan_request_id if t.loan_request else '',
+                t.no_show_reason,
+                '; '.join(
+                    f"{timezone.localtime(e.created_at).strftime('%H:%M')} {e.get_action_display()}"
+                    f"{' by ' + (e.user.get_full_name() or e.user.username) if e.user else ''}"
+                    for e in sorted(t.events.all(), key=lambda e: e.created_at)
+                ),
             ]))
         return resp
 
@@ -279,6 +307,7 @@ def report(request):
         'date_from': date_from,
         'date_to': date_to,
         'stats': services.summary(scope, date_from, date_to),
+        'events': services.events_for_report(scope, date_from, date_to),
         'outcome_labels': dict(QueueTicket.OUTCOME_CHOICES),
         'channel_labels': dict(QueueTicket.CHANNEL_CHOICES),
     })

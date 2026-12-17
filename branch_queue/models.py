@@ -2,7 +2,8 @@
 
 A QueueTicket is one customer waiting (or booked) at a branch on one day:
 walk-ins added by staff, customers joining online, and booked appointments.
-Order in the queue: priority first, then time of arrival (check-in).
+Order in the queue: priority first, then place in line (time of arrival,
+unless staff moved the ticket up or down), then ticket number.
 """
 
 from __future__ import annotations
@@ -117,6 +118,12 @@ class QueueTicket(models.Model):
     eligibility_detail = models.JSONField(default=dict, blank=True)
     eligibility_checked_at = models.DateTimeField(null=True, blank=True)
 
+    line_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='Place in line when staff moved the ticket up or down (otherwise check-in time).',
+    )
+    no_show_reason = models.CharField(max_length=160, blank=True)
+
     near_turn_notified = models.BooleanField(default=False)
     public_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     created_by = models.ForeignKey(
@@ -151,3 +158,40 @@ class QueueTicket(models.Model):
             return None
         end = self.called_at or timezone.now()
         return max(0, int((end - start).total_seconds() // 60))
+
+
+class QueueTicketEvent(models.Model):
+    """Who changed a ticket's place in line, or took it out of the line, and why."""
+
+    MOVED_UP = 'moved_up'
+    MOVED_DOWN = 'moved_down'
+    PRIORITY_ON = 'priority_on'
+    PRIORITY_OFF = 'priority_off'
+    NO_SHOW = 'no_show'
+    CANCELLED = 'cancelled'
+    RETURNED = 'returned'
+    ACTION_CHOICES = [
+        (MOVED_UP, 'Moved up'),
+        (MOVED_DOWN, 'Moved down'),
+        (PRIORITY_ON, 'Given priority'),
+        (PRIORITY_OFF, 'Priority removed'),
+        (NO_SHOW, 'Marked no-show'),
+        (CANCELLED, 'Removed from line'),
+        (RETURNED, 'Back to line'),
+    ]
+
+    ticket = models.ForeignKey(QueueTicket, on_delete=models.CASCADE, related_name='events')
+    action = models.CharField(max_length=20, choices=ACTION_CHOICES)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    reason = models.CharField(max_length=160, blank=True)
+    from_position = models.PositiveSmallIntegerField(null=True, blank=True)
+    to_position = models.PositiveSmallIntegerField(null=True, blank=True)
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.ticket.ticket_code} · {self.get_action_display()}'

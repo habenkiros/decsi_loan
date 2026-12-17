@@ -71,7 +71,7 @@ class BranchQueueTests(TestCase):
         a = self._join('Abebe', '0911000001')
         again = self._join('Abebe', '0911000001')
         self.assertEqual(a.pk, again.pk)
-        services.mark_no_show(a)
+        services.mark_no_show(a, reason='Left')
         fresh = self._join('Abebe', '0911000001')
         self.assertNotEqual(fresh.pk, a.pk)
         self.assertEqual(fresh.number, 2)
@@ -122,7 +122,7 @@ class BranchQueueTests(TestCase):
         services.return_to_line(b)
         b.refresh_from_db()
         self.assertEqual(services.position(b), 1)
-        ok, _ = services.mark_no_show(b)
+        ok, _ = services.mark_no_show(b, reason='Did not come when called')
         self.assertTrue(ok)
         ok, _ = services.complete_ticket(b, outcome=QueueTicket.OUTCOME_ADVISED)
         self.assertFalse(ok)
@@ -313,7 +313,7 @@ class BranchQueueTests(TestCase):
         services.call_next(self.branch, self.lo)
         a.refresh_from_db()
         services.complete_ticket(a, outcome=QueueTicket.OUTCOME_ADVISED)
-        services.mark_no_show(self._join('Gone', '0911000072'))
+        services.mark_no_show(self._join('Gone', '0911000072'), reason='Phone unreachable')
         self._join('Elsewhere', '0911000073', branch=self.other)
 
         stats = services.summary([self.branch], timezone.localdate(), timezone.localdate())
@@ -347,3 +347,103 @@ class BranchQueueTests(TestCase):
         html = self.client.get(reverse('branch_queue:report')).content.decode()
         self.assertIn('class="kpi-figure"', html)
         self.assertIn('Time with officer', html)
+
+    # ---------------------------------------------------------------- gap plan phase 2
+
+    def test_move_up_and_down_changes_place_and_wait(self):
+        from branch_queue.models import QueueTicketEvent
+
+        a = self._join('Abebe', '0911000201')
+        b = self._join('Bekele', '0911000202')
+        c = self._join('Chaltu', '0911000203')
+        ok, msg = services.move_in_line(c, self.lo, up=True)
+        self.assertTrue(ok, msg)
+        self.assertEqual([services.position(t) for t in (a, b, c)], [1, 3, 2])
+        self.assertEqual(services.estimated_wait_minutes(c), services.default_service_minutes())
+        ok, _ = services.move_in_line(c, self.lo, up=True)
+        self.assertTrue(ok)
+        self.assertEqual([t.pk for t in services.waiting_line(self.branch)], [c.pk, a.pk, b.pk])
+        ok, msg = services.move_in_line(c, self.lo, up=True)
+        self.assertFalse(ok)
+        self.assertIn('already first', msg)
+        ok, _ = services.move_in_line(a, self.lo, up=False)
+        self.assertTrue(ok)
+        self.assertEqual([t.pk for t in services.waiting_line(self.branch)], [c.pk, b.pk, a.pk])
+        events = list(QueueTicketEvent.objects.order_by('id'))
+        self.assertEqual(
+            [(e.ticket_id, e.action, e.from_position, e.to_position, e.user_id) for e in events],
+            [
+                (c.pk, 'moved_up', 3, 2, self.lo.pk),
+                (c.pk, 'moved_up', 2, 1, self.lo.pk),
+                (a.pk, 'moved_down', 2, 3, self.lo.pk),
+            ],
+        )
+
+    def test_moves_do_not_cross_the_priority_group(self):
+        a = self._join('Abebe', '0911000211')
+        b = self._join('Bekele', '0911000212')
+        services.set_priority(b, on=True, reason='Elderly', user=self.lo)
+        ok, msg = services.move_in_line(a, self.lo, up=True)
+        self.assertFalse(ok)
+        self.assertIn('Give priority', msg)
+        ok, msg = services.move_in_line(b, self.lo, up=False)
+        self.assertFalse(ok)
+        self.assertIn('Remove priority', msg)
+        self.assertEqual(b.events.get().action, 'priority_on')
+
+    def test_same_arrival_time_still_swaps(self):
+        a = self._join('Abebe', '0911000221')
+        b = self._join('Bekele', '0911000222')
+        QueueTicket.objects.filter(pk__in=[a.pk, b.pk]).update(checked_in_at=a.checked_in_at)
+        b.refresh_from_db()
+        ok, _ = services.move_in_line(b, self.lo, up=True)
+        self.assertTrue(ok)
+        self.assertEqual([t.pk for t in services.waiting_line(self.branch)], [b.pk, a.pk])
+
+    def test_no_show_needs_reason_and_is_logged(self):
+        a = self._join('Abebe', '0911000231')
+        ok, msg = services.mark_no_show(a, reason='  ')
+        self.assertFalse(ok)
+        a.refresh_from_db()
+        self.assertEqual(a.status, QueueTicket.STATUS_WAITING)
+        ok, _ = services.mark_no_show(a, reason='Left before being called', user=self.lo)
+        self.assertTrue(ok)
+        a.refresh_from_db()
+        self.assertEqual((a.status, a.no_show_reason), (QueueTicket.STATUS_NO_SHOW, 'Left before being called'))
+        self.assertFalse(services.waiting_line(self.branch).exists())
+        event = a.events.get()
+        self.assertEqual((event.action, event.user, event.from_position), ('no_show', self.lo, 1))
+
+    def test_board_reorder_no_show_filter_and_history(self):
+        a = self._join('Abebe', '0911000241')
+        b = self._join('Bekele', '0911000242')
+        self.client.force_login(self.lo)
+        url = lambda t: reverse('branch_queue:ticket_action', args=[t.pk])
+        self.client.post(url(b), {'action': 'move_up'})
+        self.assertEqual(services.position(b), 1)
+        # No reason: refused, still waiting
+        self.client.post(url(a), {'action': 'no_show'})
+        a.refresh_from_db()
+        self.assertEqual(a.status, QueueTicket.STATUS_WAITING)
+        self.client.post(url(a), {'action': 'no_show', 'reason': 'Phone unreachable'})
+        a.refresh_from_db()
+        self.assertEqual(a.status, QueueTicket.STATUS_NO_SHOW)
+
+        html = self.client.get(reverse('branch_queue:board')).content.decode()
+        self.assertIn('Changes today', html)
+        self.assertIn('Moved up', html)
+        self.assertIn('Phone unreachable', html)
+        self.assertIn('aria-label="Move', html)
+        self.assertIn('list="no-show-reasons"', html)
+        only_no_show = self.client.get(reverse('branch_queue:board'), {'finished': 'no_show'})
+        self.assertEqual([t.pk for t in only_no_show.context['finished']], [a.pk])
+        done_only = self.client.get(reverse('branch_queue:board'), {'finished': 'done'})
+        self.assertEqual(list(done_only.context['finished']), [])
+
+        report = self.client.get(reverse('branch_queue:report'))
+        self.assertContains(report, 'No-show reasons')
+        self.assertContains(report, 'Changes to the line')
+        csv_text = self.client.get(reverse('branch_queue:report'), {'export': 'csv'}).content.decode()
+        self.assertIn('No-show reason', csv_text.splitlines()[0])
+        self.assertIn('Phone unreachable', csv_text)
+        self.assertIn('Moved up by', csv_text)

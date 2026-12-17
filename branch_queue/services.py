@@ -10,10 +10,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F, Q
+from django.db.models.functions import Coalesce
 from django.urls import reverse
 from django.utils import timezone
 
-from branch_queue.models import BranchQueueCounter, QueueTicket
+from branch_queue.models import BranchQueueCounter, QueueTicket, QueueTicketEvent
 
 logger = logging.getLogger(__name__)
 
@@ -117,8 +118,60 @@ def waiting_line(branch, service_date: Optional[date] = None):
         QueueTicket.objects
         .filter(branch=branch, service_date=service_date, status=QueueTicket.STATUS_WAITING)
         .select_related('category')
-        .order_by('-priority', 'checked_in_at', 'number')
+        .order_by('-priority', Coalesce('line_at', 'checked_in_at'), 'number')
     )
+
+
+def _line_key(ticket: QueueTicket):
+    return ticket.line_at or ticket.checked_in_at or ticket.joined_at
+
+
+def log_event(ticket: QueueTicket, action: str, user=None, *, reason: str = '',
+              from_position: Optional[int] = None, to_position: Optional[int] = None) -> QueueTicketEvent:
+    return QueueTicketEvent.objects.create(
+        ticket=ticket, action=action,
+        user=user if getattr(user, 'is_authenticated', False) else None,
+        reason=(reason or '').strip()[:160],
+        from_position=from_position, to_position=to_position,
+    )
+
+
+@transaction.atomic
+def move_in_line(ticket: QueueTicket, user, *, up: bool, reason: str = '') -> Tuple[bool, str]:
+    """Swap the ticket with the one just ahead (up) or just behind (down).
+
+    Priority customers stay ahead of the normal line: moving across that
+    boundary needs Give priority / Remove priority instead.
+    """
+    if ticket.status != QueueTicket.STATUS_WAITING:
+        return False, 'Only customers waiting in the line can be moved.'
+    line = list(waiting_line(ticket.branch, ticket.service_date).select_for_update(of=('self',)))
+    ids = [t.pk for t in line]
+    if ticket.pk not in ids:
+        return False, 'This customer is not in the line.'
+    idx = ids.index(ticket.pk)
+    other_idx = idx - 1 if up else idx + 1
+    if other_idx < 0:
+        return False, f'{ticket.ticket_code} is already first in line.'
+    if other_idx >= len(line):
+        return False, f'{ticket.ticket_code} is already last in line.'
+    me, other = line[idx], line[other_idx]
+    if me.priority != other.priority:
+        if up:
+            return False, 'Only priority customers are ahead. Give priority to move further up.'
+        return False, 'Everyone behind is in the normal line. Remove priority to move further down.'
+    mine, theirs = _line_key(me), _line_key(other)
+    if mine == theirs:
+        step = timedelta(microseconds=1)
+        mine = theirs + step if up else theirs - step
+    me.line_at, other.line_at = theirs, mine
+    me.save(update_fields=['line_at'])
+    other.save(update_fields=['line_at'])
+    log_event(
+        me, QueueTicketEvent.MOVED_UP if up else QueueTicketEvent.MOVED_DOWN, user,
+        reason=reason, from_position=idx + 1, to_position=other_idx + 1,
+    )
+    return True, f'{me.ticket_code} moved {"up" if up else "down"} to place {other_idx + 1}.'
 
 
 def position(ticket: QueueTicket) -> int:
@@ -367,18 +420,36 @@ def complete_ticket(ticket: QueueTicket, *, outcome: str, loan_request=None) -> 
     return True, f'{ticket.ticket_code} done.'
 
 
-def mark_no_show(ticket: QueueTicket) -> Tuple[bool, str]:
+NO_SHOW_REASONS = [
+    'Did not come when called',
+    'Left before being called',
+    'Missed the appointment',
+    'Phone unreachable',
+]
+
+
+def mark_no_show(ticket: QueueTicket, *, reason: str = '', user=None) -> Tuple[bool, str]:
     if ticket.status not in (QueueTicket.STATUS_BOOKED, QueueTicket.STATUS_WAITING, QueueTicket.STATUS_CALLED):
         return False, 'Only waiting or called customers can be marked as no-show.'
+    reason = (reason or '').strip()
+    if not reason:
+        return False, 'Give a reason for the no-show (e.g. did not come when called).'
+    pos = position(ticket) or None
     ticket.status = QueueTicket.STATUS_NO_SHOW
     ticket.completed_at = timezone.now()
-    ticket.save(update_fields=['status', 'completed_at'])
+    ticket.no_show_reason = reason[:160]
+    ticket.save(update_fields=['status', 'completed_at', 'no_show_reason'])
+    log_event(ticket, QueueTicketEvent.NO_SHOW, user, reason=reason, from_position=pos)
     return True, f'{ticket.ticket_code} marked as no-show.'
 
 
-def cancel_ticket(ticket: QueueTicket, *, by_customer: bool = False) -> Tuple[bool, str]:
+def cancel_ticket(ticket: QueueTicket, *, by_customer: bool = False, user=None) -> Tuple[bool, str]:
     if not ticket.is_open or ticket.status == QueueTicket.STATUS_SERVING:
         return False, 'This ticket can no longer be cancelled.'
+    log_event(
+        ticket, QueueTicketEvent.CANCELLED, None if by_customer else user,
+        reason='Cancelled by the customer' if by_customer else '', from_position=position(ticket) or None,
+    )
     ticket.status = QueueTicket.STATUS_CANCELLED
     ticket.completed_at = timezone.now()
     ticket.save(update_fields=['status', 'completed_at'])
@@ -387,21 +458,27 @@ def cancel_ticket(ticket: QueueTicket, *, by_customer: bool = False) -> Tuple[bo
     return True, f'{ticket.ticket_code} cancelled.'
 
 
-def set_priority(ticket: QueueTicket, *, on: bool, reason: str = '') -> Tuple[bool, str]:
+def set_priority(ticket: QueueTicket, *, on: bool, reason: str = '', user=None) -> Tuple[bool, str]:
     if on and not (reason or '').strip():
         return False, 'Give a reason to prioritize (e.g. elderly, disability, repeat good customer).'
+    before = position(ticket) or None
     ticket.priority = on
     ticket.priority_reason = (reason or '').strip()[:160] if on else ''
     ticket.save(update_fields=['priority', 'priority_reason'])
+    log_event(
+        ticket, QueueTicketEvent.PRIORITY_ON if on else QueueTicketEvent.PRIORITY_OFF, user,
+        reason=reason if on else '', from_position=before, to_position=position(ticket) or None,
+    )
     return True, f'{ticket.ticket_code} {"moved to the front" if on else "back in normal order"}.'
 
 
-def return_to_line(ticket: QueueTicket) -> Tuple[bool, str]:
+def return_to_line(ticket: QueueTicket, user=None) -> Tuple[bool, str]:
     """Called customer stepped away: put them back where they were."""
     if ticket.status != QueueTicket.STATUS_CALLED:
         return False, 'Only a called customer can go back to the line.'
     ticket.status = QueueTicket.STATUS_WAITING
     ticket.save(update_fields=['status'])
+    log_event(ticket, QueueTicketEvent.RETURNED, user, to_position=position(ticket) or None)
     return True, f'{ticket.ticket_code} is back in the line.'
 
 
@@ -514,6 +591,10 @@ def summary(branches, date_from: date, date_to: date) -> Dict[str, Any]:
     )
     by_channel = dict(qs.values_list('channel').annotate(n=Count('id')))
     by_branch = list(qs.values('branch__name').annotate(n=Count('id')).order_by('-n'))
+    no_show_reasons = list(
+        qs.filter(status=QueueTicket.STATUS_NO_SHOW)
+        .values('no_show_reason').annotate(n=Count('id')).order_by('-n')
+    )
     total = qs.count()
     return {
         'total': total,
@@ -528,7 +609,17 @@ def summary(branches, date_from: date, date_to: date) -> Dict[str, Any]:
         'by_type': by_type,
         'by_channel': by_channel,
         'by_branch': by_branch,
+        'no_show_reasons': no_show_reasons,
     }
+
+
+def events_for_report(branches, date_from: date, date_to: date, limit: int = 200):
+    return (
+        QueueTicketEvent.objects
+        .filter(ticket__branch__in=branches, ticket__service_date__gte=date_from,
+                ticket__service_date__lte=date_to)
+        .select_related('ticket', 'ticket__branch', 'user')[:limit]
+    )
 
 
 def tickets_for_export(branches, date_from: date, date_to: date):
@@ -536,5 +627,6 @@ def tickets_for_export(branches, date_from: date, date_to: date):
         QueueTicket.objects
         .filter(branch__in=branches, service_date__gte=date_from, service_date__lte=date_to)
         .select_related('branch', 'category', 'served_by', 'loan_request')
+        .prefetch_related('events__user')
         .order_by('service_date', 'branch__name', 'number')
     )
