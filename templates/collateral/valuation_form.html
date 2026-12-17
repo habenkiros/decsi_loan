@@ -69,8 +69,20 @@
     {% if is_edit and row and not can_edit_unit_price %}
     <p>Current unit price (from catalog): <strong>{{ row.unit_price|floatformat:"2g" }}</strong> &nbsp; Total: <strong>{{ row.total|floatformat:"2g" }}</strong></p>
     {% endif %}
+    {% if is_edit and can_edit_unit_price %}
+    <p class="help">Catalog unit price for this woreda: <strong>{% if catalog_price != None %}{{ catalog_price|floatformat:"2g" }}{% else %}none{% endif %}</strong></p>
+    {% include "collateral/_valuation_suggestion.html" with suggestion=suggestion target="id_unit_price" panel_id="building-suggest" %}
+    <p><label for="id_override_reason"><strong>Reason for changing the reference price</strong></label><br>
+      <input type="text" name="override_reason" id="id_override_reason" maxlength="300" value="{{ override_reason }}" style="width:100%;max-width:32rem;">
+      {% if override_error %}<span class="error" style="color:#c62828;display:block;">{{ override_error }}</span>{% endif %}
+      <small class="help">Needed only when the unit price is far from the catalog (or market) price.</small></p>
+    {% endif %}
     {% if is_edit or work_choices %}
     <button type="submit">{% if is_edit %}Save{% else %}Add row{% endif %}</button>
     {% endif %}
 </form>
+{% if is_edit %}
+{% include "collateral/_valuation_use_suggestion_js.html" %}
+{% include "collateral/_valuation_records.html" with records=records %}
+{% endif %}
 {% endblock %}

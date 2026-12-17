@@ -4,6 +4,7 @@ from .models import (
     Building, BuildingValuation, BuildingImage, LandValuation, LandValuationImage,
     OtherCollateralItem, OtherCollateralItemImage, CollateralFieldAuditLog,
     CollateralPolicyConfig, CollateralUnlockRequest,
+    LivestockCollateral, CollateralValuationRecord,
 )
 
 
@@ -116,3 +117,24 @@ class CollateralUnlockRequestAdmin(admin.ModelAdmin):
     list_filter = ('status',)
     search_fields = ('loan_request__loan_request_id', 'requested_by__username', 'reason')
     readonly_fields = ('requested_at', 'previous_submitted_at', 'previous_submitted_by')
+
+
+@admin.register(LivestockCollateral)
+class LivestockCollateralAdmin(admin.ModelAdmin):
+    list_display = ('loan_request', 'species', 'head_count', 'condition', 'unit_price_etb', 'estimated_value')
+    list_filter = ('species', 'condition')
+    search_fields = ('loan_request__loan_request_id', 'loan_request__applicant_name', 'identification')
+    raw_id_fields = ('loan_request', 'created_by')
+
+
+@admin.register(CollateralValuationRecord)
+class CollateralValuationRecordAdmin(admin.ModelAdmin):
+    list_display = ('created_at', 'loan_request', 'asset_type', 'asset_label', 'suggestion_source',
+                    'suggested_value', 'final_value', 'recorded_by')
+    list_filter = ('asset_type', 'suggestion_source')
+    search_fields = ('loan_request__loan_request_id', 'asset_label', 'override_reason')
+    raw_id_fields = ('loan_request', 'recorded_by')
+    readonly_fields = [f.name for f in CollateralValuationRecord._meta.fields]
+
+    def has_change_permission(self, request, obj=None):
+        return False

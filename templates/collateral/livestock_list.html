@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Livestock – {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<h2>Livestock collateral</h2>
+<p>Loan: <strong>{{ loan_request.loan_request_id }}</strong> – {{ loan_request.applicant_name }}</p>
+<p class="list-actions" style="margin:0.75rem 0;">
+  {% url 'collateral:summary' loan_request.id as sum_url %}
+  {% include "includes/list_action.html" with href=sum_url icon="summary" label="Summary" tone="green" only %}
+  {% url 'collateral:dashboard' as dash_url %}
+  {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Back to list" tone="gray" only %}
+</p>
+{% if locked %}
+<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#eceff1;">Collateral submitted — livestock is read-only.</p>
+{% else %}
+<p><a class="btn btn-green" href="{% url 'collateral:livestock_add' loan_request.id %}">+ Add livestock</a>
+  <span class="help" style="margin-left:0.5rem;">One line per species and age group (e.g. 4 oxen, 10 goats).</span></p>
+{% endif %}
+<div class="table-container">
+  <table class="da-table">
+    <thead><tr><th>Animals</th><th class="num">Price / head</th><th>Age · condition</th><th class="num">Computed</th><th class="num">Accepted value</th><th></th></tr></thead>
+    <tbody>
+      {% for i in items %}
+      <tr>
+        <td><strong>{{ i.head_count }} × {{ i.get_species_display }}</strong>{% if i.identification %}<br><small>{{ i.identification }}</small>{% endif %}{% if i.owner_name %}<br><small>Owner: {{ i.owner_name }}</small>{% endif %}</td>
+        <td class="num">{{ i.unit_price_etb|floatformat:"0g" }}</td>
+        <td>{% if i.average_age_years != None %}{{ i.average_age_years }} yrs (×{{ i.age_factor }}){% else %}age not given{% endif %}<br><small>{{ i.get_condition_display }} (×{{ i.condition_factor }})</small></td>
+        <td class="num">{{ i.computed_value|floatformat:"0g" }}</td>
+        <td class="num"><strong>{{ i.estimated_value|floatformat:"0g" }}</strong>{% if i.override_reason %}<br><small title="{{ i.override_reason }}">changed</small>{% endif %}</td>
+        <td class="list-actions">
+          {% url 'collateral:livestock_edit' i.pk as edit_url %}
+          {% include "includes/list_action.html" with href=edit_url icon="edit" label=locked|yesno:"View,Edit" tone="blue" only %}
+          {% if not locked %}
+          <form method="post" action="{% url 'collateral:livestock_delete' i.pk %}" style="display:inline;" onsubmit="return confirm('Remove this livestock line?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-gray btn-sm">Remove</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">No livestock recorded yet.</td></tr>
+      {% endfor %}
+    </tbody>
+    {% if items %}
+    <tfoot><tr><th>{{ heads }} head{{ heads|pluralize }}</th><th></th><th></th><th></th><th class="num">{{ total|floatformat:"0g" }} ETB</th><th></th></tr></tfoot>
+    {% endif %}
+  </table>
+</div>
+{% endblock %}

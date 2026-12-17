@@ -219,11 +219,13 @@ class CollateralType(models.Model):
     KIND_BUILDING = 'building'
     KIND_LAND = 'land'
     KIND_MOVABLE = 'movable'
+    KIND_LIVESTOCK = 'livestock'
     KIND_MIXED = 'mixed'
     KIND_CHOICES = [
         (KIND_BUILDING, 'Building / house (BOQ)'),
         (KIND_LAND, 'Land (size × price)'),
         (KIND_MOVABLE, 'Vehicle / machinery / other movable'),
+        (KIND_LIVESTOCK, 'Livestock (head count × price, age and condition)'),
         (KIND_MIXED, 'Mixed (sum engines that apply)'),
     ]
 
@@ -255,6 +257,10 @@ class CollateralType(models.Model):
     def uses_movable(self) -> bool:
         from loans.collateral_kind import uses_movable
         return uses_movable(self)
+
+    def uses_livestock(self) -> bool:
+        from loans.collateral_kind import uses_livestock
+        return uses_livestock(self)
 
 
 class LoanApplicationDocumentType(models.Model):
@@ -2887,12 +2893,14 @@ class LoanCollateralLegalDocument(models.Model):
     KIND_TITLE_SEARCH = 'title_search'
     KIND_MORTGAGE_REG = 'mortgage_registration'
     KIND_NOTARY_STAMP = 'notary_stamp'
+    KIND_PROHIBITION_LETTER = 'prohibition_letter'
     KIND_CHOICES = [
         (KIND_RESTRICTION, 'Collateral Restriction (government)'),
         (KIND_POA, 'Loan Collateral Power of Attorney'),
         (KIND_TITLE_SEARCH, 'Title / ownership search'),
         (KIND_MORTGAGE_REG, 'Mortgage / restriction registration'),
         (KIND_NOTARY_STAMP, 'Notary / stamp-duty receipt'),
+        (KIND_PROHIBITION_LETTER, 'Prohibition request letter (issued by DECSI)'),
     ]
 
     STATUS_UPLOADED = 'uploaded'

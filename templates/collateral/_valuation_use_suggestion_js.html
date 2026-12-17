@@ -1,0 +1,24 @@
+<style>
+  .val-suggest { margin: 0.5rem 0; padding: 0.6rem 0.8rem; border: 1px solid var(--c-border, #dee2e6); border-left-width: 4px; border-radius: 8px; background: var(--c-surface, #fff); }
+  .val-suggest-good { border-left-color: var(--c-primary, #064420); }
+  .val-suggest-low { border-left-color: #c28a00; }
+  .val-suggest-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+  .val-suggest-note { margin: 0.35rem 0 0; }
+  .val-suggest-use[hidden] { display: none !important; }
+</style>
+<script>
+// "Use suggestion" fills the target price field in one step; the officer can still change it.
+document.querySelectorAll('.val-suggest').forEach(function (p) {
+  var btn = p.querySelector('.val-suggest-use');
+  if (!btn || btn.dataset.bound) return;
+  btn.dataset.bound = '1';
+  btn.addEventListener('click', function () {
+    var t = document.getElementById(p.dataset.target);
+    if (!t || !p.dataset.value) return;
+    t.value = p.dataset.value;
+    t.dispatchEvent(new Event('input', {bubbles: true}));
+    t.dispatchEvent(new Event('change', {bubbles: true}));
+    t.focus();
+  });
+});
+</script>

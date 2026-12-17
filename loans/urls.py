@@ -37,6 +37,11 @@ urlpatterns = [
     path('compliance/cases/<int:case_id>/action/', views_compliance.compliance_case_action, name='compliance_case_action'),
     path('legal/', views_legal.legal_desk, name='legal_desk'),
     path('legal/loans/<int:loan_request_id>/', views_legal.legal_loan_detail, name='legal_loan_detail'),
+    path(
+        'loan_request/<int:loan_request_id>/prohibition_letter/',
+        views_legal.prohibition_letter_generate,
+        name='prohibition_letter_generate',
+    ),
     path('legal/loans/<int:loan_request_id>/action/', views_legal.legal_loan_action, name='legal_loan_action'),
     path('monitoring/', views_book.monitoring_desk, name='monitoring_desk'),
     path(

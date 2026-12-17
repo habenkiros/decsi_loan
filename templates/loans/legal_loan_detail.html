@@ -43,6 +43,8 @@
   <p><a class="btn btn-blue" href="{% url 'post_approval_detail' loan_request.id %}">Verify / upload papers on closing pack</a></p>
 </div>
 
+{% include "loans/_prohibition_letter_panel.html" with letter_back="legal" %}
+
 {% if can_manage %}
 <div class="lw-panel">
   <h3>Legal actions</h3>

@@ -544,6 +544,18 @@ class CollateralPolicyConfig(models.Model):
         default=False,
         help_text='If enabled, large EXIF vs browser GPS mismatch blocks collateral submit.',
     )
+    group_min_coverage_ratio = models.DecimalField(
+        max_digits=6, decimal_places=4, default=Decimal('1.0'),
+        help_text='Group loans: total cover ÷ total group amount below this ratio flags the group (1.0 = 100%).',
+    )
+    group_count_savings = models.BooleanField(
+        default=True,
+        help_text='Group loans: count members’ compulsory savings as part of the group’s cover.',
+    )
+    valuation_override_tolerance_pct = models.PositiveSmallIntegerField(
+        default=15,
+        help_text='Officer must give a reason when the accepted value differs from the suggestion by more than this %.',
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -597,3 +609,168 @@ class CollateralUnlockRequest(models.Model):
 
     def __str__(self):
         return f'Unlock {self.loan_request_id} ({self.status})'
+
+
+# ---------- Livestock ----------
+
+LIVESTOCK_SPECIES = {
+    # key: (label, prime age from, prime age to, yearly decline after prime)
+    'ox': ('Ox (draught)', Decimal('3'), Decimal('8'), Decimal('0.10')),
+    'cow': ('Cow', Decimal('3'), Decimal('8'), Decimal('0.10')),
+    'bull': ('Bull', Decimal('3'), Decimal('7'), Decimal('0.10')),
+    'heifer': ('Heifer / young cattle', Decimal('1.5'), Decimal('4'), Decimal('0.10')),
+    'camel': ('Camel', Decimal('5'), Decimal('15'), Decimal('0.08')),
+    'sheep': ('Sheep', Decimal('1'), Decimal('5'), Decimal('0.15')),
+    'goat': ('Goat', Decimal('1'), Decimal('5'), Decimal('0.15')),
+    'donkey': ('Donkey', Decimal('3'), Decimal('12'), Decimal('0.08')),
+    'horse': ('Horse', Decimal('4'), Decimal('12'), Decimal('0.08')),
+    'mule': ('Mule', Decimal('3'), Decimal('15'), Decimal('0.08')),
+    'poultry': ('Poultry (birds)', Decimal('0.5'), Decimal('2'), Decimal('0.30')),
+    'beehive': ('Beehive (colony)', Decimal('0'), Decimal('99'), Decimal('0')),
+}
+LIVESTOCK_SPECIES_CHOICES = [(k, v[0]) for k, v in LIVESTOCK_SPECIES.items()]
+LIVESTOCK_CONDITION_FACTORS = {
+    'good': Decimal('1.00'),
+    'fair': Decimal('0.85'),
+    'poor': Decimal('0.65'),
+}
+LIVESTOCK_CONDITION_CHOICES = [
+    ('good', 'Good (healthy, well fed)'),
+    ('fair', 'Fair'),
+    ('poor', 'Poor (thin, sick or injured)'),
+]
+LIVESTOCK_MIN_AGE_FACTOR = Decimal('0.30')
+
+
+def livestock_age_factor(species: str, age_years) -> Decimal:
+    """1.0 in prime age; young animals ramp up from 0.6; old animals lose a share per year (floor 0.30)."""
+    spec = LIVESTOCK_SPECIES.get(species)
+    if spec is None or age_years is None:
+        return Decimal('1.00')
+    _label, prime_from, prime_to, decline = spec
+    age = Decimal(str(age_years))
+    if age < prime_from and prime_from > 0:
+        factor = Decimal('0.60') + Decimal('0.40') * (age / prime_from)
+    elif age <= prime_to:
+        factor = Decimal('1.00')
+    else:
+        factor = Decimal('1.00') - decline * (age - prime_to)
+    return max(LIVESTOCK_MIN_AGE_FACTOR, min(Decimal('1.00'), factor)).quantize(Decimal('0.01'))
+
+
+class LivestockCollateral(models.Model):
+    """Animals pledged as collateral: species × head count, priced per head and adjusted for age and condition."""
+
+    loan_request = models.ForeignKey(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='livestock_items',
+    )
+    species = models.CharField(max_length=20, choices=LIVESTOCK_SPECIES_CHOICES)
+    head_count = models.PositiveIntegerField(default=1)
+    average_age_years = models.DecimalField(
+        max_digits=4, decimal_places=1, null=True, blank=True,
+        help_text='Average age of the animals in years.',
+    )
+    condition = models.CharField(max_length=10, choices=LIVESTOCK_CONDITION_CHOICES, default='good')
+    unit_price_etb = models.DecimalField(
+        'Price per head (ETB)', max_digits=14, decimal_places=2, default=Decimal('0'),
+        help_text='Local market price for one healthy adult animal.',
+    )
+    age_factor = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal('1.00'))
+    condition_factor = models.DecimalField(max_digits=4, decimal_places=2, default=Decimal('1.00'))
+    computed_value = models.DecimalField(
+        max_digits=20, decimal_places=2, default=Decimal('0'),
+        help_text='Head count × price × age factor × condition factor.',
+    )
+    estimated_value = models.DecimalField(
+        'Accepted value (ETB)', max_digits=20, decimal_places=2, default=Decimal('0'),
+        help_text='Value used for cover. Defaults to the computed value; the officer may change it.',
+    )
+    override_reason = models.CharField(max_length=300, blank=True)
+    identification = models.CharField(
+        max_length=255, blank=True, help_text='Ear tags, brands or other marks.',
+    )
+    owner_name = models.CharField(max_length=255, blank=True)
+    kebele_or_site = models.CharField(max_length=255, blank=True, help_text='Where the animals are kept.')
+    notes = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['loan_request', 'species', 'id']
+
+    def __str__(self):
+        return f'{self.head_count} × {self.get_species_display()} ({self.loan_request.loan_request_id})'
+
+    def compute(self) -> Decimal:
+        """Refresh factors and computed_value from the inputs (does not save)."""
+        self.age_factor = livestock_age_factor(self.species, self.average_age_years)
+        self.condition_factor = LIVESTOCK_CONDITION_FACTORS.get(self.condition, Decimal('1.00'))
+        value = (
+            Decimal(self.head_count or 0) * (self.unit_price_etb or Decimal('0'))
+            * self.age_factor * self.condition_factor
+        )
+        self.computed_value = value.quantize(Decimal('0.01'))
+        return self.computed_value
+
+
+# ---------- Valuation methodology audit ----------
+
+class CollateralValuationRecord(models.Model):
+    """How an accepted collateral value was reached: inputs, suggestion sources and the final number."""
+
+    ASSET_LAND = 'land'
+    ASSET_BUILDING = 'building'
+    ASSET_LIVESTOCK = 'livestock'
+    ASSET_MOVABLE = 'movable'
+    ASSET_CHOICES = [
+        (ASSET_LAND, 'Land'),
+        (ASSET_BUILDING, 'Building (BOQ row)'),
+        (ASSET_LIVESTOCK, 'Livestock'),
+        (ASSET_MOVABLE, 'Vehicle / machinery'),
+    ]
+    SOURCE_BAND = 'band'
+    SOURCE_COMPS = 'comps'
+    SOURCE_CATALOG = 'catalog'
+    SOURCE_NONE = 'none'
+    SOURCE_CHOICES = [
+        (SOURCE_BAND, 'Market price band'),
+        (SOURCE_COMPS, 'Past valuations (comparables)'),
+        (SOURCE_CATALOG, 'Engineering unit-price catalog'),
+        (SOURCE_NONE, 'No suggestion available'),
+    ]
+
+    loan_request = models.ForeignKey(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='collateral_valuation_records',
+    )
+    asset_type = models.CharField(max_length=20, choices=ASSET_CHOICES, db_index=True)
+    asset_id = models.PositiveIntegerField(null=True, blank=True)
+    asset_label = models.CharField(max_length=255, blank=True)
+    formula_version = models.CharField(max_length=80)
+    inputs = models.JSONField(default=dict, blank=True)
+    suggestion_source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_NONE)
+    market_band_ids = models.JSONField(default=list, blank=True)
+    comparable_ids = models.JSONField(default=list, blank=True)
+    suggestion_note = models.CharField(max_length=300, blank=True)
+    suggested_value = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    final_value = models.DecimalField(max_digits=20, decimal_places=2)
+    override_reason = models.CharField(max_length=300, blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+        indexes = [models.Index(fields=['loan_request', 'asset_type', 'asset_id'])]
+
+    def __str__(self):
+        return f'{self.get_asset_type_display()} {self.asset_label} = {self.final_value}'
+
+    @property
+    def differs_from_suggestion_pct(self):
+        if not self.suggested_value:
+            return None
+        return ((self.final_value - self.suggested_value) * 100 / self.suggested_value).quantize(Decimal('0.1'))

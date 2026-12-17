@@ -1,0 +1,28 @@
+<div class="lw-panel" id="prohibition-letter">
+  <h3>Prohibition request letter</h3>
+  <p class="help" style="margin-top:0;">DECSI’s letter asking the registering office to bar sale or transfer of the pledged property. It is built from the loan and collateral records. It does not replace the government restriction paper: upload and verify that as usual.</p>
+  {% if letter_assets %}
+  <ul style="margin:0 0 0.6rem 1.1rem;">
+    {% for a in letter_assets %}<li><strong>{{ a.kind }}</strong>: {{ a.description }} — {{ a.reference }}{% if a.location != '—' %} · {{ a.location }}{% endif %}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="lw-inline-alert warn">No land parcel, building or plate/chassis is recorded on this loan yet. The letter will have an empty asset list.</p>
+  {% endif %}
+  {% for d in legal.letter_docs %}
+  <div class="doc-row" style="margin:0.25rem 0;">
+    <strong>{{ d.reference_number }}</strong> · {{ d.created_at|date:"Y-m-d H:i" }} · {{ d.uploaded_by.get_full_name|default:d.uploaded_by.username|default:"—" }}
+    {% if d.file %} · <a href="{{ d.file.url }}" target="_blank" rel="noopener" download>Download PDF</a>{% endif %}
+  </div>
+  {% endfor %}
+  {% if can_generate_letter %}
+  <form method="post" action="{% url 'prohibition_letter_generate' loan_request.id %}" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:flex-end;margin-top:0.6rem;">
+    {% csrf_token %}
+    <input type="hidden" name="back" value="{{ letter_back|default:'legal' }}">
+    <div style="flex:1;min-width:14rem;">
+      <label for="letter-recipient">Send to (office)</label>
+      <input type="text" name="recipient" id="letter-recipient" class="form-control" maxlength="200" value="{{ letter_recipient }}">
+    </div>
+    <button type="submit" class="btn btn-blue">{% if legal.letter_docs %}Generate a new letter{% else %}Generate letter (PDF){% endif %}</button>
+  </form>
+  {% endif %}
+</div>

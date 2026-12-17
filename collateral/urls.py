@@ -4,6 +4,7 @@ from . import tier1_views
 from . import tier2_views
 from . import tier3_views
 from . import offline_views
+from . import livestock_views
 
 app_name = 'collateral'
 urlpatterns = [
@@ -18,6 +19,11 @@ urlpatterns = [
     path('field-checklist/', offline_views.field_tablet_checklist, name='field_checklist'),
 
     path('', views.dashboard, name='dashboard'),
+    path('loan/<int:loan_request_id>/livestock/', livestock_views.livestock_list, name='livestock_list'),
+    path('loan/<int:loan_request_id>/livestock/add/', livestock_views.livestock_add, name='livestock_add'),
+    path('loan/<int:loan_request_id>/livestock/suggest/', livestock_views.livestock_suggest, name='livestock_suggest'),
+    path('livestock/<int:item_id>/edit/', livestock_views.livestock_edit, name='livestock_edit'),
+    path('livestock/<int:item_id>/delete/', livestock_views.livestock_delete, name='livestock_delete'),
     path('list/', views.collateral_list_superadmin, name='collateral_list_superadmin'),
     path('catalog/', views.catalog_index, name='catalog_index'),
     path('catalog/main-work/', views.main_work_list, name='main_work_list'),

@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{% if item %}Livestock{% else %}Add livestock{% endif %} – {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<h2>{% if item %}{{ item.head_count }} × {{ item.get_species_display }}{% else %}Add livestock{% endif %}</h2>
+<p>Loan: <strong>{{ loan_request.loan_request_id }}</strong> – {{ loan_request.applicant_name }}
+  · <a href="{% url 'collateral:livestock_list' loan_request.id %}">All livestock</a></p>
+
+<form method="post" class="lw-panel livestock-form" id="livestock-form">
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="livestock-grid">
+    <div class="form-group">{{ form.species.label_tag }} {{ form.species }} {{ form.species.errors }}</div>
+    <div class="form-group">{{ form.head_count.label_tag }} {{ form.head_count }} {{ form.head_count.errors }}</div>
+    <div class="form-group">{{ form.average_age_years.label_tag }} {{ form.average_age_years }}
+      <small class="help">{{ form.average_age_years.help_text }}</small>{{ form.average_age_years.errors }}</div>
+    <div class="form-group">{{ form.condition.label_tag }} {{ form.condition }} {{ form.condition.errors }}</div>
+    <div class="form-group livestock-span">{{ form.unit_price_etb.label_tag }} {{ form.unit_price_etb }}
+      <small class="help">{{ form.unit_price_etb.help_text }}</small>{{ form.unit_price_etb.errors }}
+      {% include "collateral/_valuation_suggestion.html" with suggestion=suggestion target=form.unit_price_etb.id_for_label panel_id="livestock-suggest" %}
+    </div>
+  </div>
+
+  <div class="livestock-calc" id="livestock-calc" aria-live="polite">
+    <div><span class="lbl">Age factor</span> <strong id="calc-age">—</strong></div>
+    <div><span class="lbl">Condition factor</span> <strong id="calc-cond">—</strong></div>
+    <div><span class="lbl">Computed value</span> <strong id="calc-value">—</strong> ETB</div>
+  </div>
+  <p class="help" style="margin-top:0.25rem;">Young animals count from 60% of the adult price; animals past prime age lose value each year (never below 30%). Condition: good 100%, fair 85%, poor 65%.</p>
+
+  <div class="livestock-grid">
+    <div class="form-group">{{ form.estimated_value.label_tag }} {{ form.estimated_value }}
+      <small class="help">{{ form.estimated_value.help_text }}</small>{{ form.estimated_value.errors }}</div>
+    <div class="form-group">{{ form.override_reason.label_tag }} {{ form.override_reason }}
+      <small class="help">Needed when the accepted value is far from the suggestion.</small>{{ form.override_reason.errors }}</div>
+    <div class="form-group">{{ form.identification.label_tag }} {{ form.identification }} {{ form.identification.errors }}</div>
+    <div class="form-group">{{ form.owner_name.label_tag }} {{ form.owner_name }} {{ form.owner_name.errors }}</div>
+    <div class="form-group">{{ form.kebele_or_site.label_tag }} {{ form.kebele_or_site }} {{ form.kebele_or_site.errors }}</div>
+    <div class="form-group livestock-span">{{ form.notes.label_tag }} {{ form.notes }} {{ form.notes.errors }}</div>
+  </div>
+  {% if not locked %}
+  <div class="form-actions"><button type="submit" class="btn btn-green">Save livestock</button>
+    <a class="btn btn-gray" href="{% url 'collateral:livestock_list' loan_request.id %}">Cancel</a></div>
+  {% endif %}
+</form>
+
+{% if item %}{% include "collateral/_valuation_records.html" with records=records %}{% endif %}
+
+{{ species_data|json_script:"livestock-species" }}
+{{ condition_factors|json_script:"livestock-conditions" }}
+<style>
+  .livestock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem 1rem; }
+  .livestock-span { grid-column: 1 / -1; }
+  .livestock-calc { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; margin: 0.85rem 0 0; padding: 0.65rem 0.85rem;
+    background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: 8px; }
+  .livestock-calc .lbl { color: var(--c-muted); font-size: 0.8125rem; margin-right: 0.25rem; }
+  .val-suggest { margin-top: 0.5rem; padding: 0.6rem 0.8rem; border: 1px solid var(--c-border); border-left-width: 4px; border-radius: 8px; background: var(--c-surface); }
+  .val-suggest-good { border-left-color: var(--c-primary); }
+  .val-suggest-low { border-left-color: #c28a00; }
+  .val-suggest-head { display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+  .val-suggest-note { margin: 0.35rem 0 0; }
+  .val-suggest-use[hidden] { display: none !important; }
+</style>
+<script>
+(function () {
+  var species = JSON.parse(document.getElementById('livestock-species').textContent);
+  var conds = JSON.parse(document.getElementById('livestock-conditions').textContent);
+  var f = document.getElementById('livestock-form');
+  function el(n) { return f.querySelector('[name="' + n + '"]'); }
+  function num(v) { var x = parseFloat(String(v || '').replace(/,/g, '')); return isNaN(x) ? null : x; }
+  function ageFactor(sp, age) {
+    var s = species[sp];
+    if (!s || age === null) return 1;
+    var a = parseFloat(s.prime_from), b = parseFloat(s.prime_to), d = parseFloat(s.decline), f;
+    if (age < a && a > 0) f = 0.6 + 0.4 * (age / a);
+    else if (age <= b) f = 1;
+    else f = 1 - d * (age - b);
+    return Math.max(0.3, Math.min(1, Math.round(f * 100) / 100));
+  }
+  function fmt(x) { return x.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2}); }
+  function update() {
+    var sp = el('species').value, n = num(el('head_count').value) || 0, price = num(el('unit_price_etb').value) || 0;
+    var af = ageFactor(sp, num(el('average_age_years').value)), cf = parseFloat(conds[el('condition').value] || 1);
+    document.getElementById('calc-age').textContent = af.toFixed(2);
+    document.getElementById('calc-cond').textContent = cf.toFixed(2);
+    document.getElementById('calc-value').textContent = fmt(n * price * af * cf);
+  }
+  ['species', 'head_count', 'average_age_years', 'condition', 'unit_price_etb'].forEach(function (n) {
+    var x = el(n); if (x) { x.addEventListener('input', update); x.addEventListener('change', update); }
+  });
+  update();
+
+  var panel = document.getElementById('livestock-suggest');
+  function bindUse(p) {
+    if (!p) return;
+    var btn = p.querySelector('.val-suggest-use');
+    if (btn) btn.addEventListener('click', function () {
+      var t = document.getElementById(p.dataset.target);
+      if (t && p.dataset.value) { t.value = p.dataset.value; update(); t.focus(); }
+    });
+  }
+  bindUse(panel);
+  el('species').addEventListener('change', function () {
+    if (!panel) return;
+    fetch('{% url "collateral:livestock_suggest" loan_request.id %}?species=' + encodeURIComponent(this.value), {credentials: 'same-origin'})
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        panel.dataset.value = d.value || '';
+        panel.className = 'val-suggest val-suggest-' + d.confidence;
+        panel.querySelector('.val-suggest-value').textContent = d.value ? Number(d.value).toLocaleString() : '—';
+        var badge = panel.querySelector('.lw-badge');
+        badge.className = 'lw-badge ' + (d.confidence === 'good' ? 'lw-ok' : d.confidence === 'low' ? 'lw-warn' : 'lw-muted');
+        badge.textContent = d.confidence === 'good' ? 'Enough prices' : d.confidence === 'low' ? 'Few prices' : 'No data';
+        var btn = panel.querySelector('.val-suggest-use'); if (btn) btn.hidden = !d.value;
+        panel.querySelector('.val-suggest-note').textContent = d.note +
+          (d.band_low && d.band_high ? ' Typical range ' + Number(d.band_low).toLocaleString() + '–' + Number(d.band_high).toLocaleString() + '.' : '');
+      }).catch(function () {});
+  });
+})();
+</script>
+{% endblock %}

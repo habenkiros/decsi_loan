@@ -46,6 +46,14 @@
       <p><label for="id_unit_price_per_sqm">Unit price per sqm</label><br>
         <input type="text" name="unit_price_per_sqm" id="id_unit_price_per_sqm" class="field-input-lg" inputmode="decimal"
                value="{{ land_form.unit_price_per_sqm.value|default:land.unit_price_per_sqm|default:'' }}" {% if locked %}disabled{% endif %}></p>
+      {% include "collateral/_valuation_suggestion.html" with suggestion=suggestion target="id_unit_price_per_sqm" panel_id="land-suggest" %}
+      {% if not locked %}
+      <p><label for="id_override_reason">Reason for changing the suggested price</label><br>
+        <input type="text" name="override_reason" id="id_override_reason" class="field-input-lg" maxlength="300"
+               value="{{ land_form.override_reason.value|default:'' }}">
+        {% if land_form.override_reason.errors %}<span class="field-error" style="color:#c62828;display:block;">{{ land_form.override_reason.errors|join:" " }}</span>{% endif %}
+        <span class="help">Only needed when your price is far from the suggestion.</span></p>
+      {% endif %}
       <p class="field-boq-estimate-bar" id="offline-estimate-bar">
         Land estimate: <strong id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</strong>
         <span class="help" id="offline-coverage-line"></span>
@@ -237,6 +245,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% if records %}{% include "collateral/_valuation_records.html" with records=records %}{% endif %}
     <a href="{{ summary_url }}" class="field-btn field-btn-primary field-btn-block" style="margin-top:1rem;">Collateral summary</a>
     {% if visit_kind == 'other' and not locked %}
     <form method="post" action="{% url 'collateral:other_collateral_add' loan_request.id %}" style="margin-top:0.75rem;">
@@ -286,4 +295,5 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% else %}
 {% include "collateral/_offline_scripts.html" with visit_kind="other" subject_id=item.id subject_type="OtherCollateralItem" %}
 {% endif %}
+{% if visit_kind == 'land' and step == 1 %}{% include "collateral/_valuation_use_suggestion_js.html" %}{% endif %}
 {% endblock %}

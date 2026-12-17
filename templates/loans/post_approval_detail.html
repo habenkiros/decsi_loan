@@ -255,6 +255,22 @@
         <p class="help">No restriction paper yet.</p>
         {% endif %}
         {% endfor %}
+        {% if collateral_legal.require_restriction or collateral_legal.letter_docs %}
+        <div class="doc-row" style="margin-top:0.5rem;">
+          <strong>Prohibition request letter</strong>
+          {% for d in collateral_legal.letter_docs|slice:":1" %}
+          <span class="doc-meta">{{ d.reference_number }} · <a href="{{ d.file.url }}" target="_blank" rel="noopener" download>Download PDF</a></span>
+          {% empty %}<span class="doc-meta">not generated yet</span>
+          {% endfor %}
+          {% if can_manage_conditions %}
+          <form method="post" action="{% url 'prohibition_letter_generate' loan_request.id %}" style="margin-top:0.3rem;">
+            {% csrf_token %}
+            <input type="hidden" name="back" value="closing">
+            <button type="submit" class="btn btn-blue btn-sm">{% if collateral_legal.letter_docs %}Generate again{% else %}Generate letter (PDF){% endif %}</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endif %}
       </div>
 
       <div class="legal-card" id="poa-card">

@@ -220,9 +220,12 @@ def application_detail(request, pk):
 
     from loans.document_checklist import checklist_for_category
 
+    from group_lending.coverage import group_collateral_cover
+
     checklist = checklist_for_category(app.category)
     return render(request, 'group_lending/application_detail.html', {
         'app': app,
+        'cover': group_collateral_cover(app),
         'group': app.group,
         'lines': list(app.participating()),
         'loans': app.loan_requests(),

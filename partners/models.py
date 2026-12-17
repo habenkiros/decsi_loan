@@ -157,11 +157,13 @@ class MarketObservation(models.Model):
     ASSET_VEHICLE = 'vehicle'
     ASSET_MACHINERY = 'machinery'
     ASSET_OTHER = 'other'
+    ASSET_LIVESTOCK = 'livestock'
     ASSET_CHOICES = [
         (ASSET_BUILDING, 'Building / construction item'),
         (ASSET_LAND, 'Land (ETB/m²)'),
         (ASSET_VEHICLE, 'Vehicle'),
         (ASSET_MACHINERY, 'Machinery'),
+        (ASSET_LIVESTOCK, 'Livestock (per head)'),
         (ASSET_OTHER, 'Other'),
     ]
 

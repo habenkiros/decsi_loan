@@ -23,6 +23,7 @@
   <div class="kpi-figure"><span class="kpi-figure-label">Requested</span><span class="kpi-figure-value">{{ app.total_requested|floatformat:"2g" }}</span><span class="kpi-figure-note">ETB</span></div>
   <div class="kpi-figure"><span class="kpi-figure-label">Recommended</span><span class="kpi-figure-value">{{ app.total_recommended|floatformat:"2g" }}</span><span class="kpi-figure-note">ETB</span></div>
   <div class="kpi-figure"><span class="kpi-figure-label">Savings cover</span><span class="kpi-figure-value">{% if app.guarantee_coverage_pct is not None %}{{ app.guarantee_coverage_pct|floatformat:"-1" }}%{% else %}—{% endif %}</span><span class="kpi-figure-note">Group savings ÷ recommended</span></div>
+  <div class="kpi-figure{% if cover.status == 'low' %} warn{% elif cover.status == 'ok' %} ok{% endif %}"><span class="kpi-figure-label">Group cover</span><span class="kpi-figure-value">{% if cover.ratio_pct != None %}{{ cover.ratio_pct|floatformat:"-1" }}%{% else %}—{% endif %}</span><span class="kpi-figure-note">{{ cover.min_ratio_pct|floatformat:"-1" }}% needed</span></div>
   <div class="kpi-figure{% if app.cohesion_score_pct < cohesion_pass_pct %} warn{% else %} ok{% endif %}"><span class="kpi-figure-label">Cohesion</span><span class="kpi-figure-value">{{ app.cohesion_score_pct|floatformat:"-1" }}%</span><span class="kpi-figure-note">{{ cohesion_pass_pct }}% needed</span></div>
 </div>
 
@@ -47,6 +48,38 @@
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section class="da-panel" id="group-cover">
+    <h2>Group collateral cover</h2>
+    <p class="lw-inline-alert {% if cover.status == 'low' %}bad{% elif cover.status == 'ok' %}ok{% endif %}" style="margin-top:0;">
+      {% if cover.status == 'low' %}<span class="lw-badge lw-bad">Cover too low</span>{% elif cover.status == 'ok' %}<span class="lw-badge lw-ok">Cover OK</span>{% endif %}
+      {{ cover.message }}
+    </p>
+    <div class="da-table-wrap">
+      <table class="da-table">
+        <thead><tr><th>Member</th><th class="num">Amount</th><th class="num">Collateral</th><th class="num">Savings{% if not cover.count_savings %} (not counted){% endif %}</th><th class="num">Cover</th>{% if app.is_solidarity %}<th class="num">Member cover</th>{% endif %}</tr></thead>
+        <tbody>
+          {% for r in cover.rows %}
+          <tr>
+            <td>{{ r.name }}{% if r.loan %}<br><small><a href="{% url 'loan_request_detail' r.loan.id %}">{{ r.loan.loan_request_id }}</a></small>{% endif %}</td>
+            <td class="num">{{ r.amount|floatformat:"2g" }}</td>
+            <td class="num">{{ r.collateral|floatformat:"2g" }}</td>
+            <td class="num">{{ r.savings|floatformat:"2g" }}</td>
+            <td class="num">{{ r.cover|floatformat:"2g" }}</td>
+            {% if app.is_solidarity %}<td class="num">{% if r.ratio_pct != None %}{% if r.ratio_pct < cover.min_ratio_pct %}<span class="lw-badge lw-warn">{{ r.ratio_pct|floatformat:"-1" }}%</span>{% else %}{{ r.ratio_pct|floatformat:"-1" }}%{% endif %}{% else %}—{% endif %}</td>{% endif %}
+          </tr>
+          {% endfor %}
+          {% if not app.is_solidarity %}
+          <tr><td>Group loan file collateral{% if app.loan_request %}<br><small><a href="{% url 'loan_request_detail' app.loan_request.id %}">{{ app.loan_request.loan_request_id }}</a></small>{% endif %}</td><td class="num">—</td><td class="num">{{ cover.group_file_collateral|floatformat:"2g" }}</td><td class="num">—</td><td class="num">{{ cover.group_file_collateral|floatformat:"2g" }}</td></tr>
+          {% endif %}
+        </tbody>
+        <tfoot>
+          <tr><th>Group total</th><th class="num">{{ cover.total_amount|floatformat:"2g" }}</th><th class="num">{{ cover.total_collateral|floatformat:"2g" }}</th><th class="num">{{ cover.total_savings|floatformat:"2g" }}</th><th class="num">{{ cover.total_cover|floatformat:"2g" }}</th>{% if app.is_solidarity %}<th class="num">{% if cover.ratio_pct != None %}{{ cover.ratio_pct|floatformat:"-1" }}%{% endif %}</th>{% endif %}</tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="da-note">Collateral is the accepted value recorded on each loan file (buildings, land, vehicles, livestock).{% if cover.count_savings %} Members’ savings count toward cover (collateral policy).{% endif %}{% if cover.members_below %} {{ cover.members_below }} member{{ cover.members_below|pluralize }} below the minimum on their own.{% endif %}</p>
   </section>
 
   <section class="da-panel">

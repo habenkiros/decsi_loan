@@ -62,10 +62,10 @@ def collateral_pipeline_stage(loan_request) -> str:
 
 
 def _loan_ids_with_collateral_records(loan_ids) -> set:
-    from collateral.models import Building, LandValuation, OtherCollateralItem
+    from collateral.models import Building, LandValuation, LivestockCollateral, OtherCollateralItem
 
     ids = set()
-    for model in (Building, LandValuation, OtherCollateralItem):
+    for model in (Building, LandValuation, OtherCollateralItem, LivestockCollateral):
         ids.update(
             model.objects.filter(loan_request_id__in=loan_ids).values_list('loan_request_id', flat=True)
         )

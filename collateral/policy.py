@@ -25,6 +25,9 @@ class CollateralPolicy:
     require_movable_photo_types: bool
     exif_gps_mismatch_warn_m: int
     block_submit_on_exif_gps_mismatch: bool
+    group_min_coverage_ratio: Decimal = Decimal('1.00')
+    group_count_savings: bool = True
+    valuation_override_tolerance_pct: int = 15
 
 
 _DEFAULT = CollateralPolicy(
@@ -71,6 +74,9 @@ def get_collateral_policy(*, refresh: bool = False) -> CollateralPolicy:
                 require_movable_photo_types=row.require_movable_photo_types,
                 exif_gps_mismatch_warn_m=row.exif_gps_mismatch_warn_m,
                 block_submit_on_exif_gps_mismatch=row.block_submit_on_exif_gps_mismatch,
+                group_min_coverage_ratio=row.group_min_coverage_ratio,
+                group_count_savings=row.group_count_savings,
+                valuation_override_tolerance_pct=row.valuation_override_tolerance_pct,
             )
             return _cache
     except Exception:

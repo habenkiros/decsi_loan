@@ -32,15 +32,18 @@
 {% if not locked %}
 <form method="post">
     {% csrf_token %}
+    {% include "collateral/_valuation_suggestion.html" with suggestion=suggestion target="id_unit_price_per_sqm" panel_id="land-suggest" %}
     <table>{{ form.as_table }}</table>
     <button type="submit">Save land valuation (desktop)</button>
 </form>
+{% include "collateral/_valuation_use_suggestion_js.html" %}
 {% else %}
 <p><em>Collateral submitted — desktop edit locked. View field visit for photos.</em></p>
 {% endif %}
 {% if land.total_value is not None %}
 <p><strong>Land total value: {{ land.total_value|floatformat:"2g" }}</strong></p>
 {% endif %}
+{% include "collateral/_valuation_records.html" with records=records %}
 
 {% if land_images %}
 <h3>Field photos ({{ land_images|length }})</h3>

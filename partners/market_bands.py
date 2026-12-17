@@ -232,7 +232,15 @@ def default_market_city_id(loan) -> Optional[int]:
         .order_by('name')
         .first()
     )
-    return city.pk if city else None
+    if city:
+        return city.pk
+    # "Mekelle Main Branch" → city "Mekelle"
+    first_word = branch_name.split()[0]
+    if len(first_word) >= 3:
+        city = City.objects.filter(name__iexact=first_word).first()
+        if city:
+            return city.pk
+    return None
 
 
 def movable_asset_classes_for_loan(loan) -> List[str]:

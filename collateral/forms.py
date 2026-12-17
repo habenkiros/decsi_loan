@@ -193,6 +193,31 @@ class OtherCollateralItemForm(forms.ModelForm):
 
 
 class LandValuationForm(forms.ModelForm):
+    override_reason = forms.CharField(
+        label='Reason for changing the suggested price', required=False, max_length=300,
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+        help_text='Needed when your price is far from the suggested price.',
+    )
+
+    def __init__(self, *args, suggestion=None, enforce_override=False, **kwargs):
+        self.suggestion = suggestion
+        self.enforce_override = enforce_override
+        super().__init__(*args, **kwargs)
+
+    def clean(self):
+        data = super().clean()
+        s = self.suggestion or {}
+        price = data.get('unit_price_per_sqm')
+        if self.enforce_override and s.get('value') and price:
+            from collateral.valuation_method import override_needed
+
+            if override_needed(s['value'], price) and len((data.get('override_reason') or '').strip()) < 5:
+                self.add_error(
+                    'override_reason',
+                    f'Your price differs from the suggested {s["value"]:,.2f} ETB/m² by more than policy allows. Say why.',
+                )
+        return data
+
     class Meta:
         model = LandValuation
         fields = [
@@ -266,8 +291,10 @@ class CollateralPolicyConfigForm(forms.ModelForm):
             'declared_address_max_distance_from_site_m', 'block_submit_on_declared_address_mismatch',
             'require_movable_photo_types', 'exif_gps_mismatch_warn_m',
             'block_submit_on_exif_gps_mismatch',
+            'group_min_coverage_ratio', 'group_count_savings', 'valuation_override_tolerance_pct',
         ]
         widgets = {
+            'group_min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'flag_coverage_below_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
         }

@@ -1,7 +1,8 @@
 """Collateral type kind — which estimation engines apply to a loan.
 
 Loan type (credit product) does not pick the math. CollateralType.kind does:
-building BOQ, land m², movable estimated value, or mixed (sum of those that apply).
+building BOQ, land m², movable estimated value, livestock (head × price × age ×
+condition), or mixed (sum of those that apply).
 """
 
 from __future__ import annotations
@@ -12,12 +13,15 @@ from typing import Any, Dict
 KIND_BUILDING = 'building'
 KIND_LAND = 'land'
 KIND_MOVABLE = 'movable'
+KIND_LIVESTOCK = 'livestock'
 KIND_MIXED = 'mixed'
+ALL_KINDS = ('building', 'land', 'movable', 'livestock', 'mixed')
 
 KIND_CHOICES = [
     (KIND_BUILDING, 'Building / house (BOQ)'),
     (KIND_LAND, 'Land (size × price)'),
     (KIND_MOVABLE, 'Vehicle / machinery / other movable'),
+    (KIND_LIVESTOCK, 'Livestock (head count × price, age and condition)'),
     (KIND_MIXED, 'Mixed (sum engines that apply)'),
 ]
 
@@ -28,6 +32,9 @@ def infer_kind_from_name(name: str) -> str:
     has_building = any(x in n for x in ('building', 'house', 'construction'))
     has_land = 'land' in n
     has_movable = any(x in n for x in ('vehicle', 'machinery', 'equipment', 'movable'))
+    has_livestock = any(x in n for x in ('livestock', 'cattle', 'animal', 'sheep', 'goat', 'camel'))
+    if has_livestock and not (has_building or has_land or has_movable):
+        return KIND_LIVESTOCK
     # "other" alone is movable; "other" inside mixed names is ignored if building/land already matched
     if 'other' in n and not has_building and not has_land:
         has_movable = True
@@ -47,7 +54,7 @@ def resolve_type_kind(collateral_type) -> str:
     if collateral_type is None:
         return KIND_MIXED
     kind = (getattr(collateral_type, 'kind', None) or '').strip()
-    if kind in (KIND_BUILDING, KIND_LAND, KIND_MOVABLE, KIND_MIXED):
+    if kind in ALL_KINDS:
         return kind
     return infer_kind_from_name(getattr(collateral_type, 'name', '') or '')
 
@@ -58,12 +65,14 @@ def resolve_loan_kind(loan_request) -> str:
 
 def engines_for_kind(kind: str) -> Dict[str, bool]:
     if kind == KIND_BUILDING:
-        return {'building': True, 'land': False, 'movable': False}
+        return {'building': True, 'land': False, 'movable': False, 'livestock': False}
     if kind == KIND_LAND:
-        return {'building': False, 'land': True, 'movable': False}
+        return {'building': False, 'land': True, 'movable': False, 'livestock': False}
     if kind == KIND_MOVABLE:
-        return {'building': False, 'land': False, 'movable': True}
-    return {'building': True, 'land': True, 'movable': True}
+        return {'building': False, 'land': False, 'movable': True, 'livestock': False}
+    if kind == KIND_LIVESTOCK:
+        return {'building': False, 'land': False, 'movable': False, 'livestock': True}
+    return {'building': True, 'land': True, 'movable': True, 'livestock': True}
 
 
 def engines_for_loan(loan_request) -> Dict[str, bool]:
@@ -95,9 +104,19 @@ def uses_movable(obj) -> bool:
     return engines_for_kind(resolve_type_kind(obj))['movable']
 
 
+def uses_livestock(obj) -> bool:
+    if obj is None:
+        return True
+    if hasattr(obj, 'collateral') and not hasattr(obj, 'kind'):
+        return engines_for_loan(obj)['livestock']
+    return engines_for_kind(resolve_type_kind(obj))['livestock']
+
+
 def compute_engine_totals(loan_request) -> Dict[str, Any]:
     """Raw engine totals plus grand_total using CollateralType.kind (not name parsing)."""
-    from collateral.models import Building, BuildingValuation, LandValuation, OtherCollateralItem
+    from collateral.models import (
+        Building, BuildingValuation, LandValuation, LivestockCollateral, OtherCollateralItem,
+    )
 
     buildings = Building.objects.filter(loan_request=loan_request)
     total_buildings = Decimal('0')
@@ -111,6 +130,10 @@ def compute_engine_totals(loan_request) -> Dict[str, Any]:
         land_value = Decimal('0')
     other_items = OtherCollateralItem.objects.filter(loan_request=loan_request)
     total_other = sum((item.estimated_value or Decimal('0')) for item in other_items) or Decimal('0')
+    total_livestock = sum(
+        (row.estimated_value or Decimal('0'))
+        for row in LivestockCollateral.objects.filter(loan_request=loan_request)
+    ) or Decimal('0')
 
     engines = engines_for_loan(loan_request)
     grand = Decimal('0')
@@ -125,10 +148,14 @@ def compute_engine_totals(loan_request) -> Dict[str, Any]:
     if engines['movable']:
         grand += total_other
         moveable += total_other
+    if engines['livestock']:
+        grand += total_livestock
+        moveable += total_livestock
     return {
         'total_buildings': total_buildings,
         'land_value': land_value,
         'total_other': total_other,
+        'total_livestock': total_livestock,
         'grand_total': grand,
         'collateral_immovable_value': immovable,
         'collateral_moveable_value': moveable,

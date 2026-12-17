@@ -1,0 +1,20 @@
+{# Market/comparables suggestion. Expects `suggestion` (collateral.valuation_method); optional target (input id), multiplier note. #}
+{% if suggestion %}
+<div class="val-suggest val-suggest-{{ suggestion.confidence }}" id="{{ panel_id|default:'val-suggest' }}"
+     data-target="{{ target }}" data-value="{{ suggestion.value|default_if_none:'' }}">
+  <div class="val-suggest-head">
+    <strong>Suggested {{ suggestion.unit }}:</strong>
+    <span class="val-suggest-value">{% if suggestion.value != None %}{{ suggestion.value|floatformat:"2g" }}{% else %}—{% endif %}</span>
+    {% if suggestion.confidence == 'good' %}<span class="lw-badge lw-ok">Enough prices</span>
+    {% elif suggestion.confidence == 'low' %}<span class="lw-badge lw-warn">Few prices</span>
+    {% else %}<span class="lw-badge lw-muted">No data</span>{% endif %}
+    {% if target and not locked %}
+    <button type="button" class="btn btn-blue btn-sm val-suggest-use"{% if suggestion.value == None %} hidden{% endif %}>Use suggestion</button>
+    {% endif %}
+  </div>
+  <p class="help val-suggest-note">{{ suggestion.note }}
+    {% if suggestion.band_low and suggestion.band_high %} Typical range {{ suggestion.band_low|floatformat:"0g" }}–{{ suggestion.band_high|floatformat:"0g" }}.{% endif %}
+    {% if suggestion.source == 'band' and suggestion.comparable_count %} {{ suggestion.comparable_count }} past valuation{{ suggestion.comparable_count|pluralize }} also on file (median {{ suggestion.comparable_median|floatformat:"0g" }}).{% endif %}
+  </p>
+</div>
+{% endif %}

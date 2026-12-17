@@ -373,6 +373,7 @@ def get_loan_collateral_readiness(loan_request) -> Dict[str, Any]:
         'buildings': [],
         'land': None,
         'other_items': [],
+        'livestock_items': [],
         'all_ready': True,
         'applies': False,
     }
@@ -413,6 +414,21 @@ def get_loan_collateral_readiness(loan_request) -> Dict[str, Any]:
             if not items or not all(i['readiness']['ready'] for i in result['other_items']):
                 result['all_ready'] = False
 
+    if engines.get('livestock'):
+        from collateral.models import LivestockCollateral
+
+        herd = list(LivestockCollateral.objects.filter(loan_request=loan_request))
+        for row in herd:
+            result['livestock_items'].append({
+                'item': row,
+                'readiness': {'ready': bool(row.head_count and row.estimated_value and row.estimated_value > 0)},
+            })
+        # Mixed: livestock is optional unless recorded. Pure livestock: at least one line.
+        if herd or kind != KIND_MIXED:
+            result['applies'] = True
+            if not herd or not all(i['readiness']['ready'] for i in result['livestock_items']):
+                result['all_ready'] = False
+
     if not result['applies']:
         result['all_ready'] = True
 
@@ -449,7 +465,11 @@ def collateral_submit_blockers(loan_request) -> List[str]:
                 blockers.append(
                     f'"{item.name}": {r["image_count"]}/{r["min_images"]} photos — complete field visit'
                 )
-    if readiness['applies'] and not readiness.get('buildings') and not readiness.get('land') and not readiness.get('other_items'):
+    for row in readiness.get('livestock_items', []):
+        if not row['readiness']['ready']:
+            blockers.append(f'Livestock "{row["item"].get_species_display()}": enter head count and value')
+    if (readiness['applies'] and not readiness.get('buildings') and not readiness.get('land')
+            and not readiness.get('other_items') and not readiness.get('livestock_items')):
         blockers.append('Add collateral data before submitting.')
 
     from collateral.coverage import compute_coverage_adequacy

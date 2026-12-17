@@ -49,6 +49,10 @@ from .field_utils import (
     build_offline_estimation_pack,
 )
 from .governance import block_if_collateral_locked, log_collateral_event
+from .valuation_method import (
+    override_needed, record_building_row, record_land, record_movable, records_for,
+    suggest_building_unit_price, suggest_land_price,
+)
 from .map_utils import building_map_data, haversine_m, land_map_data, other_item_map_data
 
 
@@ -684,6 +688,12 @@ def valuation_add(request, building_id):
             if request.user.is_authenticated:
                 obj.quantity_entered_by = request.user
             obj.save()
+            record_building_row(
+                obj, user=request.user,
+                catalog_price=_get_unit_price_for_building(building, sub_work=sub_work, sub_sub_work=sub_sub_work),
+                suggestion=suggest_building_unit_price(building, sub_work=sub_work, sub_sub_work=sub_sub_work),
+                override_reason=(request.POST.get('override_reason') or '').strip(),
+            )
             messages.success(request, 'Valuation row added.')
             return redirect('collateral:valuation_list', building_id=building_id)
     else:
@@ -730,11 +740,22 @@ def valuation_edit(request, valuation_id):
         return blocked
     can_edit_unit_price = _user_can_edit_unit_price(request.user)
     work_label = row.sub_sub_work.name if row.sub_sub_work_id else row.sub_work.name
+    catalog_price = _get_unit_price_for_building(building, sub_work=row.sub_work, sub_sub_work=row.sub_sub_work)
+    suggestion = suggest_building_unit_price(building, sub_work=row.sub_work, sub_sub_work=row.sub_sub_work)
+    override_reason = (request.POST.get('override_reason') or '').strip()
+    override_error = ''
     if request.method == 'POST':
         form = BuildingValuationForm(request.POST, instance=row, can_edit_unit_price=can_edit_unit_price)
         form.fields.pop('sub_work', None)
         form.fields.pop('sub_sub_work', None)
-        if form.is_valid():
+        new_price = form.cleaned_data.get('unit_price') if form.is_valid() else None
+        reference = catalog_price or suggestion.get('value')
+        if (can_edit_unit_price and new_price is not None and override_needed(reference, new_price)
+                and len(override_reason) < 5):
+            override_error = (
+                f'This unit price differs from the reference {reference:,.2f} by more than policy allows. Say why.'
+            )
+        if form.is_valid() and not override_error:
             obj = form.save(commit=False)
             if request.user.is_authenticated:
                 obj.quantity_entered_by = request.user
@@ -748,6 +769,10 @@ def valuation_edit(request, valuation_id):
                 subject_type='BuildingValuation',
                 subject_id=row.pk,
                 payload={'work': work_label, 'quantity': str(obj.quantity), 'unit_price': str(obj.unit_price)},
+            )
+            record_building_row(
+                obj, user=request.user, catalog_price=catalog_price, suggestion=suggestion,
+                override_reason=override_reason,
             )
             messages.success(request, 'Valuation row updated.')
             return redirect('collateral:valuation_list', building_id=building.pk)
@@ -766,6 +791,11 @@ def valuation_edit(request, valuation_id):
         'selected_work_item': None,
         'edit_work_label': work_label,
         'row': row,
+        'suggestion': suggestion if can_edit_unit_price else None,
+        'catalog_price': catalog_price,
+        'override_reason': override_reason,
+        'override_error': override_error,
+        'records': records_for(loan_request, 'building', row.pk),
     })
 
 
@@ -1026,14 +1056,17 @@ def land_field_visit(request, loan_request_id, step=1):
         return redirect('collateral:land_field_visit', loan_request_id=loan_request_id)
     locked = collateral_is_locked(loan_request)
     land_form = None
+    land_suggestion = suggest_land_price(loan_request)
 
     if request.method == 'POST' and not locked:
         action = (request.POST.get('action') or 'save').strip()
         if step == 1 and action in ('save', 'save_next'):
-            land_form = LandValuationForm(request.POST, instance=land)
+            land_form = LandValuationForm(request.POST, instance=land, suggestion=land_suggestion, enforce_override=True)
             if land_form.is_valid():
                 land_form.save()
                 land.refresh_from_db()
+                record_land(land, user=request.user, suggestion=land_suggestion,
+                            override_reason=land_form.cleaned_data.get('override_reason') or '')
                 if request.POST.get('site_gps_lat'):
                     gps_ok, gps_err = apply_site_gps_to_instance(land, request.POST, user=request.user)
                     if gps_err:
@@ -1052,7 +1085,7 @@ def land_field_visit(request, loan_request_id, step=1):
             return redirect('collateral:land_field_visit_step', loan_request_id=loan_request_id, step=3)
 
     if land_form is None:
-        land_form = LandValuationForm(instance=land)
+        land_form = LandValuationForm(instance=land, suggestion=land_suggestion)
     readiness = get_land_readiness(land)
     images = LandValuationImage.objects.filter(land_valuation=land).order_by('-created_at')
     map_data = land_map_data(land)
@@ -1070,6 +1103,8 @@ def land_field_visit(request, loan_request_id, step=1):
         'locked': locked,
         'readiness': readiness,
         'land_form': land_form,
+        'suggestion': land_suggestion,
+        'records': records_for(loan_request, 'land', land.pk),
         'images': images,
         'photo_types': LandValuationImage.PHOTO_TYPE_CHOICES,
         'min_images': pctx['min_images_per_land'],
@@ -1102,6 +1137,7 @@ def other_field_visit(request, item_id, step=1):
             if item_form.is_valid():
                 item_form.save()
                 item.refresh_from_db()
+                record_movable(item, user=request.user)
                 if request.POST.get('site_gps_lat'):
                     gps_ok, gps_err = apply_site_gps_to_instance(item, request.POST, user=request.user)
                     if gps_err:
@@ -1137,6 +1173,7 @@ def other_field_visit(request, item_id, step=1):
     ]
 
     return render(request, 'collateral/field_visit_asset.html', {
+        'records': records_for(loan_request, 'movable', item.pk),
         'visit_kind': 'other',
         'visit_title': f'Field visit — {item.name}',
         'visit_subject': loan_request.loan_request_id,
@@ -1284,21 +1321,26 @@ def land_valuation(request, loan_request_id):
     """View/edit land valuation for a loan request."""
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
     land, _ = LandValuation.objects.get_or_create(loan_request=loan_request)
+    land_suggestion = suggest_land_price(loan_request)
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan_request, 'collateral:land_valuation', loan_request_id)
         if blocked:
             return blocked
-        form = LandValuationForm(request.POST, instance=land)
+        form = LandValuationForm(request.POST, instance=land, suggestion=land_suggestion, enforce_override=True)
         if form.is_valid():
             form.save()
+            record_land(land, user=request.user, suggestion=land_suggestion,
+                        override_reason=form.cleaned_data.get('override_reason') or '')
             messages.success(request, 'Land valuation saved.')
             return redirect('collateral:land_valuation', loan_request_id=loan_request_id)
     else:
-        form = LandValuationForm(instance=land)
+        form = LandValuationForm(instance=land, suggestion=land_suggestion)
     return render(request, 'collateral/land_valuation.html', {
         'loan_request': loan_request,
         'form': form,
         'land': land,
+        'suggestion': land_suggestion,
+        'records': records_for(loan_request, 'land', land.pk),
         'readiness': get_land_readiness(land),
         'locked': collateral_is_locked(loan_request),
         'map_data': land_map_data(land),
@@ -1358,6 +1400,7 @@ def other_collateral_edit(request, item_id):
         form = OtherCollateralItemForm(request.POST, instance=item)
         if form.is_valid():
             form.save()
+            record_movable(item, user=request.user)
             messages.success(request, 'Collateral item updated.')
             return redirect('collateral:other_collateral_list', loan_request_id=loan_request.id)
     else:

@@ -272,6 +272,9 @@ def _sync_asset_site(kind: str, instance, fields, user) -> Tuple[bool, str]:
             return False, errs or 'Invalid land data'
         form.save()
         instance.refresh_from_db()
+        from collateral.valuation_method import record_land, suggest_land_price
+        record_land(instance, user=user, suggestion=suggest_land_price(instance.loan_request),
+                    override_reason='Saved offline (field tablet)')
         if post.get('site_gps_lat'):
             ok, err = apply_site_gps_to_instance(instance, post, user=user)
             if err:
@@ -283,6 +286,8 @@ def _sync_asset_site(kind: str, instance, fields, user) -> Tuple[bool, str]:
         return False, errs or 'Invalid asset data'
     form.save()
     instance.refresh_from_db()
+    from collateral.valuation_method import record_movable
+    record_movable(instance, user=user)
     if post.get('site_gps_lat'):
         ok, err = apply_site_gps_to_instance(instance, post, user=user)
         if err:

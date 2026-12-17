@@ -1,0 +1,33 @@
+{# How accepted values were reached. Expects `records` (CollateralValuationRecord list). #}
+<details class="lw-fold val-records"{% if open_records %} open{% endif %}>
+  <summary>How this value was reached <span class="lw-fold-hint">{{ records|length }} record{{ records|length|pluralize }}</span></summary>
+  <div class="lw-fold-body">
+    {% if records %}
+    <div class="table-container">
+      <table class="da-table">
+        <thead><tr><th>When</th><th>By</th><th>Method</th><th>Suggested</th><th>Accepted</th><th>Sources</th><th>Override reason</th></tr></thead>
+        <tbody>
+          {% for r in records %}
+          <tr>
+            <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+            <td>{{ r.recorded_by.get_full_name|default:r.recorded_by.username|default:"—" }}</td>
+            <td><small>{{ r.formula_version }}</small>
+              <details class="val-inputs"><summary>Inputs</summary>
+                <ul>{% for k, v in r.inputs.items %}<li><code>{{ k }}</code>: {{ v|default_if_none:"—" }}</li>{% endfor %}</ul>
+              </details>
+            </td>
+            <td>{% if r.suggested_value != None %}{{ r.suggested_value|floatformat:"2g" }}{% else %}—{% endif %}</td>
+            <td><strong>{{ r.final_value|floatformat:"2g" }}</strong>{% with d=r.differs_from_suggestion_pct %}{% if d != None and d != 0 %}<br><small>{{ d }}%</small>{% endif %}{% endwith %}</td>
+            <td><small>{{ r.get_suggestion_source_display }}{% if r.market_band_ids %} · band #{{ r.market_band_ids|join:", #" }}{% endif %}{% if r.comparable_ids %} · {{ r.comparable_ids|length }} past valuation{{ r.comparable_ids|length|pluralize }}{% endif %}</small>
+              {% if r.suggestion_note %}<br><small class="help" style="margin:0;">{{ r.suggestion_note }}</small>{% endif %}</td>
+            <td>{{ r.override_reason|default:"—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="help" style="margin:0;">No value accepted yet.</p>
+    {% endif %}
+  </div>
+</details>

@@ -26,6 +26,10 @@
     {% url 'collateral:other_collateral_list' loan_request.id as other_url %}
     {% include "includes/list_action.html" with href=other_url icon="vehicle" label=loan_request.collateral.name tone="blue" only %}
     {% endif %}
+    {% if loan_request.collateral.uses_livestock %}
+    {% url 'collateral:livestock_list' loan_request.id as livestock_url %}
+    {% include "includes/list_action.html" with href=livestock_url icon="list" label="Livestock" tone="blue" only %}
+    {% endif %}
     {% url 'collateral:dashboard' as dash_url %}
     {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Back to list" tone="gray" only %}
 </p>
@@ -131,6 +135,17 @@
       — <span class="list-actions">
       {% url 'collateral:other_field_visit' row.item.id as other_visit_url %}
       {% include "includes/list_action.html" with href=other_visit_url icon="open" label="Field visit" tone="green" only %}
+      </span>
+    </li>
+    {% endfor %}
+    {% for row in loan_readiness.livestock_items %}
+    <li style="padding:0.5rem 0;border-bottom:1px solid #eee;">
+      <strong>{{ row.item.head_count }} × {{ row.item.get_species_display }}</strong>
+      {% if row.readiness.ready %}<span style="color:#155724;"> — ready</span>{% else %}<span style="color:#856404;"> — incomplete</span>{% endif %}
+      <br><small>{{ row.item.estimated_value|floatformat:"0g" }} ETB</small>
+      — <span class="list-actions">
+      {% url 'collateral:livestock_edit' row.item.id as livestock_edit_url %}
+      {% include "includes/list_action.html" with href=livestock_edit_url icon="open" label="Open" tone="green" only %}
       </span>
     </li>
     {% endfor %}

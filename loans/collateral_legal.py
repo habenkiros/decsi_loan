@@ -153,6 +153,7 @@ def collateral_legal_summary(loan_request) -> dict:
     title_docs = [d for d in docs if d.kind == LoanCollateralLegalDocument.KIND_TITLE_SEARCH]
     mort_docs = [d for d in docs if d.kind == LoanCollateralLegalDocument.KIND_MORTGAGE_REG]
     notary_docs = [d for d in docs if d.kind == LoanCollateralLegalDocument.KIND_NOTARY_STAMP]
+    letter_docs = [d for d in docs if d.kind == LoanCollateralLegalDocument.KIND_PROHIBITION_LETTER]
     require_restriction = requirement_on(loan_request, 'require_collateral_restriction')
     via_poa = bool(getattr(loan_request, 'collateral_held_via_poa', False))
     require_title = requirement_on(loan_request, 'require_title_search')
@@ -179,6 +180,7 @@ def collateral_legal_summary(loan_request) -> dict:
         'title_docs': title_docs,
         'mortgage_docs': mort_docs,
         'notary_docs': notary_docs,
+        'letter_docs': letter_docs,
         'latest_restriction': restriction_docs[0] if restriction_docs else None,
         'latest_poa': poa_docs[0] if poa_docs else None,
         'all_docs': docs,

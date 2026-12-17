@@ -2937,7 +2937,7 @@ def post_approval_collateral_legal_upload(request, loan_request_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
     kind = (request.POST.get('kind') or '').strip()
-    if kind not in dict(LoanCollateralLegalDocument.KIND_CHOICES):
+    if kind not in dict(LoanCollateralLegalDocument.KIND_CHOICES) or kind == LoanCollateralLegalDocument.KIND_PROHIBITION_LETTER:
         messages.warning(request, 'Select a valid legal document type.')
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
