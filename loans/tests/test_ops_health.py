@@ -29,7 +29,8 @@ class StaticPublishingTests(SimpleTestCase):
             self.assertIsNone(finders.find(name), name)
 
     def test_logo_used_by_templates_is_still_published(self):
-        self.assertIsNotNone(finders.find('logo_green.png'))
+        for name in ('brand/creditnexa_logo.png', 'brand/creditnexa_compact.png', 'favicon.ico'):
+            self.assertIsNotNone(finders.find(name), name)
 
 
 class BackupCheckTests(SimpleTestCase):

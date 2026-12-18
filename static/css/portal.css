@@ -175,13 +175,13 @@ html[data-theme="dark"] .ap-theme-icon-sun { display: inline-flex; }
 
 .ap-brand-seqela {
   flex-shrink: 0;
-  height: 2.15rem;
+  height: 2.4rem;
   width: auto;
-  max-width: 4.75rem;
+  max-width: 7rem;
   object-fit: contain;
-  border-radius: 6px;
-  background: #000;
-  padding: 0.1rem 0.25rem;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.15rem 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -590,13 +590,13 @@ textarea { resize: vertical; min-height: 4.5rem; }
 .ap-footer a { color: #fff; text-decoration: none; font-weight: 600; }
 .ap-footer a:hover { color: #b8e6c8; }
 .ap-footer-logo {
-  height: 1.75rem;
+  height: 2.1rem;
   width: auto;
-  max-width: 5rem;
+  max-width: 6.5rem;
   object-fit: contain;
-  border-radius: 4px;
-  background: #000;
-  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0.1rem 0.35rem;
 }
 .ap-footer-copy { opacity: 0.95; }
 .ap-footer-meta {
@@ -1307,7 +1307,7 @@ textarea { resize: vertical; min-height: 4.5rem; }
     border-bottom: none;
   }
 
-  .ap-brand-seqela { display: none; }
+  .ap-brand-seqela { height: 2rem; }
   .ap-brand-product { font-size: 0.88rem; }
 
   .ap-facts { grid-template-columns: 1fr; }

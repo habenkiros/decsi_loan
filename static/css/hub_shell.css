@@ -96,11 +96,11 @@ body {
   flex-shrink: 0;
   height: 2.4rem;
   width: auto;
-  max-width: 5.5rem;
+  max-width: 7.5rem;
   object-fit: contain;
-  border-radius: 6px;
-  background: #000;
-  padding: 0.12rem 0.28rem;
+  border-radius: 8px;
+  background: #fff;
+  padding: 0.15rem 0.4rem;
   border: 1px solid rgba(255, 255, 255, 0.12);
 }
 
@@ -725,13 +725,13 @@ small.help {
 }
 
 .hub-footer-logo {
-  height: 1.65rem;
+  height: 2rem;
   width: auto;
-  max-width: 4.75rem;
+  max-width: 6.5rem;
   object-fit: contain;
-  border-radius: 4px;
-  background: #000;
-  padding: 0.08rem 0.28rem;
+  border-radius: 6px;
+  background: #fff;
+  padding: 0.1rem 0.35rem;
   vertical-align: middle;
 }
 
@@ -867,7 +867,7 @@ input[type="file"].loan-doc-file-input {
 
   .hub-brand-logo {
     height: 2rem;
-    max-width: 4.5rem;
+    max-width: 6rem;
   }
 
   .hub-user {
@@ -1090,7 +1090,7 @@ input[type="file"].loan-doc-file-input {
 
   .hub-brand-logo {
     height: 1.85rem;
-    max-width: 4rem;
+    max-width: 5.5rem;
   }
 }
 

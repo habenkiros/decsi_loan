@@ -35,11 +35,11 @@
                 <span></span><span></span><span></span>
             </button>
             <a class="hub-brand" href="{% url 'home' %}">
+                <img class="hub-brand-logo" src="{% static 'brand/creditnexa_compact.png' %}" alt="CreditNexa">
                 <span class="hub-brand-text">
                     <span class="hub-brand-product">AI-powered Credit Intelligence</span>
                     <span class="hub-brand-line">Staff hub</span>
                 </span>
-                <img class="hub-brand-logo" src="{% static 'logo_green.png' %}" alt="Seqela">
             </a>
             {% if nav_show_loan_search %}
             <form class="hub-search" role="search" method="get" action="{% url 'view_loan_requests' %}">
@@ -625,7 +625,7 @@
     <footer class="hub-footer">
         <div class="hub-footer-inner">
             <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">
-                <img class="hub-footer-logo" src="{% static 'logo_green.png' %}" alt="Seqela">
+                <img class="hub-footer-logo" src="{% static 'brand/creditnexa_compact.png' %}" alt="CreditNexa by Seqela Technologies">
             </a>
             <span>&copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">Seqela Technologies</a>. All rights reserved.</span>
         </div>
