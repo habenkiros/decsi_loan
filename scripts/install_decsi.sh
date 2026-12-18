@@ -112,7 +112,7 @@ if [[ -z "$LICENSE" ]]; then
   ask LICENSE "Paste LICENSE_KEY now (or Enter to continue without): "
 fi
 
-if [[ ! -f .env ]]; then
+if [[ ! -s .env ]]; then  # missing or empty
   ask SITE_HOST "Hostname staff will use [${HOST}]: "
   HOST="${SITE_HOST:-$HOST}"
   HOSTS="${HOST}"
