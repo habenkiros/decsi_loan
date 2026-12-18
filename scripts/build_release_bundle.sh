@@ -36,7 +36,8 @@ echo "$VERSION" > "$WORK/decsi_loan/VERSION"
 rm -f "$WORK/decsi_loan/deploy/license/private_key.pem" "$WORK/decsi_loan/.env"
 # Ship only what DECSI needs. presentation/ and most of docs/ are Seqela sales and contract
 # material (proposals to other banks, pricing, internal assessments): never in the bundle.
-rm -rf "$WORK/decsi_loan/presentation" "$WORK/decsi_loan/agent-transcripts"
+rm -rf "$WORK/decsi_loan/presentation" "$WORK/decsi_loan/agent-transcripts" \
+  "$WORK/decsi_loan/.cursor" "$WORK/decsi_loan/.claude" "$WORK/decsi_loan/.github"
 (
   cd "$WORK/decsi_loan/docs"
   for f in * .[!.]*; do
