@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Core banking (Temenos) cutover checklist — Seqela</title><style>
+@page { size: A4; margin: 18mm 16mm; @bottom-right { content: counter(page) " / " counter(pages);
+        font: 9px system-ui, sans-serif; color: #567; } }
+body{font-family:Georgia,serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.45;color:#14241c;font-size:15px}
+@media print{body{margin:0;padding:0;max-width:none;font-size:11px}}
+h1,h2,h3{color:#0b5c3b;font-family:system-ui,sans-serif;break-after:avoid}
+h2{border-bottom:2px solid #cfe0d6;padding-bottom:4px;margin-top:1.6em}
+code,pre{background:#eef5f1;border-radius:6px;font-size:.9em}
+code{padding:1px 4px} pre{padding:12px;overflow:auto;white-space:pre-wrap;break-inside:avoid}
+pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;margin:.8em 0;break-inside:auto}
+th,td{border:1px solid #cfe0d6;padding:6px 8px;text-align:left;vertical-align:top} th{background:#e7f2ec}
+tr{break-inside:avoid}
+.meta{background:#0b5c3b;color:#fff;padding:16px 20px;border-radius:12px;margin-bottom:24px}
+.meta h1{color:#fff;margin:0 0 6px;font-size:1.4rem}.meta p{margin:0;opacity:.92}
+hr{border:0;border-top:1px solid #cfe0d6;margin:1.5em 0}
+</style></head><body><div class="meta"><h1>Core banking (Temenos) cutover checklist</h1><p>Seqela Technologies · 18 December 2026 · release 7205e43</p></div><h1>DECSI CBS / Temenos cutover checklist</h1>
+<p>Use this with DECSI IT before turning off mock ledgers and mock customer data. The Loan Hub already calls these paths when <code>DECSI_BASE_URL</code> is set; IT must confirm each endpoint exists and returns the fields we expect.</p>
+<h2>Where DECSI is today: customer API only (manual mode)</h2>
+<p>DECSI has the customer details API (endpoint 1 below). It has <strong>no</strong> transactions, outstanding or
+disbursement-booking API yet. Production therefore runs in <strong>manual ledger mode</strong>:</p>
+<ol>
+<li>Customer lookup (Sheet 1, Digital Apply) calls the live DECSI customer API.</li>
+<li>After final approval and <strong>Finance approval</strong>, the CBS team books the loan in Temenos to the
+   client's core-banking account. There is no payout to any wallet.</li>
+<li>The loan officer clicks <strong>Confirm disbursement</strong> and types the Temenos loan account
+   (arrangement) number, plus the transaction reference if there is one. The Hub refuses an
+   account number already used on another loan.</li>
+<li>The Hub makes no outstanding or transaction calls and shows no demo figures. Portfolio KPIs
+   use Hub data. Banking-behaviour scoring uses uploaded bank statements.</li>
+</ol>
+<p>Check it on the server:</p>
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml exec web python manage.py cbs_cutover_check --target manual --customer &lt;real customer no.&gt;
+</code></pre>
+<p>When DECSI delivers the ledger APIs, switch to <code>DECSI_CBS_LEDGER_MODE=live</code> and follow endpoints 2–4 below.</p>
+<h2>Env switches (go-live)</h2>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Pilot / demo</th>
+<th>DECSI production now (manual)</th>
+<th>Full API (later)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DECSI_CBS_LEDGER_MODE</code></td>
+<td>empty / <code>mock</code></td>
+<td><code>manual</code></td>
+<td><code>live</code></td>
+</tr>
+<tr>
+<td><code>DECSI_BASE_URL</code></td>
+<td>empty</td>
+<td>Base URL of the customer API</td>
+<td>Base URL of Temenos APIs</td>
+</tr>
+<tr>
+<td><code>DECSI_CBS_API_KEY</code></td>
+<td>empty</td>
+<td>API key, if DECSI requires one</td>
+<td>API key from DECSI IT</td>
+</tr>
+<tr>
+<td><code>DECSI_CUSTOMER_FORCE_MOCK</code></td>
+<td><code>True</code> / unused</td>
+<td><code>False</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>DECSI_CUSTOMER_FALLBACK_MOCK</code></td>
+<td><code>True</code></td>
+<td><code>False</code> (fail closed)</td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>DECSI_CBS_USE_MOCK_LEDGER</code></td>
+<td><code>True</code></td>
+<td><code>False</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>DECSI_CBS_FORCE_MOCK</code></td>
+<td>optional</td>
+<td><code>False</code></td>
+<td><code>False</code></td>
+</tr>
+<tr>
+<td><code>DECSI_CBS_BOOK_ON_DISBURSE</code></td>
+<td><code>True</code></td>
+<td><code>True</code> (Temenos account required)</td>
+<td><code>True</code></td>
+</tr>
+</tbody>
+</table>
+<p>See <code>.env.example</code> for path defaults.</p>
+<h2>Endpoints to confirm with IT</h2>
+<h3>1. Party / customer details (<code>custdets</code>) — <strong>known</strong></h3>
+<ul>
+<li><strong>Purpose:</strong> Sheet 1 + Digital Apply customer lookup (name, phone, customer number).</li>
+<li><strong>Default path:</strong> <code>DECSI_CUSTOMER_DETAIL_PATH</code><br />
+<code>/getCusByCusNo/api/v1.0.0/party/custid/{cid}/custdets</code></li>
+<li><strong>Status:</strong> Documented against DECSI sample; confirm auth header and sample customer ID on the bank network.</li>
+<li><strong>Owner sign-off:</strong> _________________ date _______</li>
+</ul>
+<h3>2. Transactions — <strong>required for fraud / AML v1</strong></h3>
+<ul>
+<li><strong>Purpose:</strong> Banking anomaly scoring and Fraud/AML case engine (transaction monitoring).</li>
+<li><strong>Default path:</strong> <code>DECSI_TRANSACTIONS_PATH</code><br />
+<code>/getCusByCusNo/api/v1.0.0/party/custid/{cid}/transactions</code></li>
+<li><strong>Status:</strong> Assumed path — <strong>DECSI IT must confirm or provide the real URI and payload shape.</strong></li>
+<li>Without this, anomaly scoring stays on mock / incomplete data.</li>
+<li><strong>Owner sign-off:</strong> _________________ date _______</li>
+</ul>
+<h3>3. Outstanding balance</h3>
+<ul>
+<li><strong>Purpose:</strong> Credit Intelligence / portfolio outstanding snapshot; pre-disburse checks.</li>
+<li><strong>Default path:</strong> <code>DECSI_OUTSTANDING_PATH</code><br />
+<code>/getCusByCusNo/api/v1.0.0/party/custid/{cid}/outstanding</code></li>
+<li><strong>Status:</strong> Assumed path — confirm field names for outstanding principal / NPL flags.</li>
+<li><strong>Owner sign-off:</strong> _________________ date _______</li>
+</ul>
+<h3>4. Disbursement booking</h3>
+<ul>
+<li><strong>Purpose:</strong> Book approved draw to CBS when Finance marks disbursed.</li>
+<li><strong>Default path:</strong> <code>DECSI_DISBURSE_PATH</code><br />
+<code>/loanDisburse/api/v1.0.0/loans/disburse</code></li>
+<li><strong>Status:</strong> Assumed path — confirm request body (customer no., amount, loan ref, branch) and success codes.</li>
+<li>Test first with <code>DECSI_CBS_BOOK_ON_DISBURSE=True</code> on a non-production or carefully chosen pilot account.</li>
+<li><strong>Owner sign-off:</strong> _________________ date _______</li>
+</ul>
+<h2>Suggested cutover order</h2>
+<ol>
+<li>Party (<code>custdets</code>) on a known test customer → Digital Apply + Sheet 1 show <strong>Live core banking</strong>.</li>
+<li>Transactions → open Fraud/AML desk on a known account; confirm cases open from live rows.</li>
+<li>Outstanding → CI / ledger views show live figures.</li>
+<li>Disburse → one controlled Finance disbursement with IT watching CBS.</li>
+<li>Set <code>DECSI_CUSTOMER_FALLBACK_MOCK=False</code> and <code>DECSI_CBS_USE_MOCK_LEDGER=False</code>.</li>
+</ol>
+<h2>Contacts</h2>
+<ul>
+<li>DECSI IT (queue system reference): Tsige Bayray, Vice Chief of IT · +251 914 701 978  </li>
+<li>Seqela implementation: as named on the on-prem install pack</li>
+</ul>
+<h2>Related docs</h2>
+<ul>
+<li><code>docs/deployment/DEDEBIT_ON_PREM_INSTALLATION.md</code></li>
+<li><code>docs/user_manual/06_installation_it.md</code></li>
+<li><code>.env.example</code> (CBS + Chapa + SMS go-live checklist)</li>
+</ul></body></html>

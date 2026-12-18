@@ -67,7 +67,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py createsuperu
 
 ## For Seqela: build the offline bundle
 
-On a machine with internet, from a clean commit:
+On a machine with internet (the bundle is built from the last commit):
 
 ```bash
 ./scripts/build_release_bundle.sh     # → release/decsi-loan-hub-<version>.tar.gz + .sha256

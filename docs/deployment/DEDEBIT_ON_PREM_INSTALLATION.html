@@ -1,63 +1,78 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Dedebit On-Prem Installation — Seqela</title>
-<style>body{font-family:Georgia,serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.45;color:#14241c}
-h1,h2,h3{color:#0b5c3b;font-family:system-ui,sans-serif} code,pre{background:#eef5f1;border-radius:6px}
-pre{padding:12px;overflow:auto} table{border-collapse:collapse;width:100%} th,td{border:1px solid #cfe0d6;padding:8px;text-align:left}
-th{background:#e7f2ec} .meta{background:#0b5c3b;color:#fff;padding:18px 20px;border-radius:12px;margin-bottom:24px}
-.meta h1{color:#fff;margin:0 0 6px;font-size:1.4rem}.meta p{margin:0;opacity:.92}</style></head><body>
-<div class="meta"><h1>Dedebit (DECSI) — On-Premises Installation</h1>
-<p>GitHub + one-command install · Seqela Technologies</p></div>
-<h1>Dedebit (DECSI) — On-Premises Installation Guide</h1>
-<p><strong>Audience:</strong> Dedebit Credit and Savings Institution (DECSI) technical / infrastructure team  </p>
-<p><strong>Product:</strong> AI-powered Credit Intelligence (Loan Hub + Digital Apply + collateral + market)  </p>
-<p><strong>Vendor:</strong> Seqela Technologies  </p>
-<p><strong>Deploy model:</strong> On-premises (your data centre / private cloud)  </p>
-<p><strong>Licensing:</strong> Signed <strong>license key</strong> with an <strong>expiry date</strong> (renewed by Seqela)  </p>
-<p><strong>GitHub:</strong> https://github.com/habenkiros/decsi_loan  </p>
-<p>This pack is what IT needs to install, license, smoke-test, and hand over to operations.</p>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Dedebit (DECSI) — On-Premises Installation — Seqela</title><style>
+@page { size: A4; margin: 18mm 16mm; @bottom-right { content: counter(page) " / " counter(pages);
+        font: 9px system-ui, sans-serif; color: #567; } }
+body{font-family:Georgia,serif;max-width:820px;margin:40px auto;padding:0 20px;line-height:1.45;color:#14241c;font-size:15px}
+@media print{body{margin:0;padding:0;max-width:none;font-size:11px}}
+h1,h2,h3{color:#0b5c3b;font-family:system-ui,sans-serif;break-after:avoid}
+h2{border-bottom:2px solid #cfe0d6;padding-bottom:4px;margin-top:1.6em}
+code,pre{background:#eef5f1;border-radius:6px;font-size:.9em}
+code{padding:1px 4px} pre{padding:12px;overflow:auto;white-space:pre-wrap;break-inside:avoid}
+pre code{padding:0;background:none}
+table{border-collapse:collapse;width:100%;margin:.8em 0;break-inside:auto}
+th,td{border:1px solid #cfe0d6;padding:6px 8px;text-align:left;vertical-align:top} th{background:#e7f2ec}
+tr{break-inside:avoid}
+.meta{background:#0b5c3b;color:#fff;padding:16px 20px;border-radius:12px;margin-bottom:24px}
+.meta h1{color:#fff;margin:0 0 6px;font-size:1.4rem}.meta p{margin:0;opacity:.92}
+hr{border:0;border-top:1px solid #cfe0d6;margin:1.5em 0}
+</style></head><body><div class="meta"><h1>Dedebit (DECSI) — On-Premises Installation</h1><p>Seqela Technologies · 18 December 2026 · release 7205e43</p></div><h1>Dedebit (DECSI) — On-Premises Installation Guide</h1>
+<p><strong>Audience:</strong> Dedebit Credit and Savings Institution (DECSI) technical / infrastructure team<br />
+<strong>Product:</strong> AI-powered Credit Intelligence (Loan Hub + Digital Apply + collateral + market)<br />
+<strong>Vendor:</strong> Seqela Technologies<br />
+<strong>Deploy model:</strong> On-premises (your data centre / private cloud)<br />
+<strong>Licensing:</strong> Signed <strong>license key</strong> with an <strong>expiry date</strong> (renewed by Seqela)<br />
+<strong>GitHub:</strong> https://github.com/habenkiros/decsi_loan  </p>
+<p>This pack is what IT needs to install, license, smoke-test, and hand over to operations. Prepare the items in <a href="DECSI_INFRASTRUCTURE_REQUIREMENTS.html"><code>DECSI_INFRASTRUCTURE_REQUIREMENTS.md</code></a> before installation day.</p>
 <p>Related end-user manuals (admin / staff / customers) live under <code>docs/user_manual/</code> and inside the app at <code>/hub/help/</code>.</p>
-<hr>
-<h2>Quick start (simplest path)</h2>
-<p>On a Linux server with Docker 24+, Compose v2, and Git:</p>
-<pre>
-git clone https://github.com/habenkiros/decsi_loan.git
-cd decsi_loan
-./scripts/install_decsi.sh
-</pre>
-<p>That one script creates <code>.env</code>, applies the evaluation license, starts Docker, migrates the database, and can create a superuser.</p>
-<p>Short handout: [<code>INSTALL_DECSI.md</code>](../../INSTALL_DECSI.md) at the repo root.</p>
-<p>Continue below only if you need manual steps, HTTPS tablets, backups, or hardening.</p>
-<hr>
+<hr />
+<h2>Quick start</h2>
+<p>On a Linux server with Docker 24+ and Compose v2, from the unpacked release (or a git clone):</p>
+<pre><code class="language-bash">cd /opt/decsi_loan
+SITE_HOST=loanhub.decsi.local DECSI_BASE_URL=https://&lt;customer-api-host&gt; ./scripts/install_decsi.sh
+</code></pre>
+<p>The script creates a production <code>.env</code>, installs the license, and starts the HTTPS production stack (<code>docker-compose.prod.yml</code>). It then checks the license and prints the go-live checks. Section 4 explains each step.</p>
+<p>Short handout: <code>INSTALL_DECSI.md</code> at the repo root.</p>
+<p>Related: <a href="MULTI_SERVER_HA.html"><code>MULTI_SERVER_HA.md</code></a> (shared Postgres + shared media), <a href="CBS_CUTOVER_CHECKLIST.html"><code>CBS_CUTOVER_CHECKLIST.md</code></a>, <a href="SECRET_ROTATION_PLAN.html"><code>SECRET_ROTATION_PLAN.md</code></a>.</p>
+<hr />
 <h2>1. What you receive from Seqela</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Item</th>
 <th>Purpose</th>
 </tr>
+</thead>
+<tbody>
 <tr>
-<td>Application release (Git tag / zip / Docker images)</td>
-<td>The software</td>
+<td>Release bundle <code>decsi-loan-hub-&lt;version&gt;.tar.gz</code> + <code>.sha256</code></td>
+<td>The software and all Docker images (installs without internet)</td>
 </tr>
 <tr>
 <td>This installation guide</td>
 <td>Step-by-step bring-up</td>
 </tr>
 <tr>
-<td>**`LICENSE_KEY`** (string starting with `SEQLA1.`)</td>
+<td><strong><code>LICENSE_KEY</code></strong> (string starting with <code>SEQLA1.</code>)</td>
 <td>Activates the product until the embedded expiry date</td>
 </tr>
 <tr>
 <td>Optional: user manuals PDF</td>
 <td>Training / ops</td>
 </tr>
+</tbody>
 </table>
-<p><strong>Current evaluation key (this pack):</strong> <strong>7 days</strong> (expires <strong>2026-08-26</strong>). After commercial agreement, Seqela will issue the <strong>Year‑1</strong> license key for production.</p>
+<p><strong>Current key (this pack):</strong> the <strong>Year‑1</strong> production key in <code>deploy/license/license.key</code> (valid until <strong>2027-09-13</strong>). Seqela issues renewals.</p>
 <p>You do <strong>not</strong> receive Seqela’s private signing key. Only Seqela can issue or extend license keys.</p>
-<hr>
+<hr />
 <h2>2. Minimum server requirements</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Resource</th>
 <th>Minimum (pilot)</th>
 <th>Recommended</th>
 </tr>
+</thead>
+<tbody>
 <tr>
 <td>CPU</td>
 <td>2 vCPU</td>
@@ -80,274 +95,355 @@ cd decsi_loan
 </tr>
 <tr>
 <td>Software</td>
-<td>Docker Engine **24+**, Docker Compose **v2**, Git</td>
+<td>Docker Engine <strong>24+</strong>, Docker Compose <strong>v2</strong>, <code>openssl</code> (Git only for a git install)</td>
 <td>Same</td>
 </tr>
 <tr>
 <td>Network</td>
-<td>LAN to staff PCs; static IP or DNS name</td>
+<td>LAN to staff PCs; static IP or DNS name; route to the DECSI customer API</td>
 <td>NTP synchronized (required for MFA)</td>
 </tr>
+</tbody>
 </table>
 <p><strong>Ports</strong></p>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Port</th>
 <th>Use</th>
 </tr>
+</thead>
+<tbody>
 <tr>
-<td>8000/tcp</td>
-<td>Application HTTP (or map via reverse proxy)</td>
+<td>443/tcp</td>
+<td>HTTPS — staff hub and Digital Apply (nginx)</td>
+</tr>
+<tr>
+<td>80/tcp</td>
+<td>Redirects to HTTPS only</td>
+</tr>
+<tr>
+<td>Outbound to DECSI customer API</td>
+<td>From the server to the Temenos customer API host</td>
 </tr>
 <tr>
 <td>5432/tcp</td>
-<td>PostgreSQL — **localhost / Docker network only**</td>
+<td>PostgreSQL — inside Docker only, <strong>not</strong> opened on the host</td>
 </tr>
-<tr>
-<td>8443/tcp</td>
-<td>Optional HTTPS overlay for field tablets</td>
-</tr>
+</tbody>
 </table>
-<hr>
+<hr />
 <h2>3. License key model (important)</h2>
 <h3>3.1 How it works</h3>
-<p>1. Seqela issues a signed key for <strong>Dedebit / DECSI</strong> with:</p>
-<p>   - Organization name and code  </p>
-<p>   - <strong>Issue date</strong> and <strong>expiry date</strong>  </p>
-<p>   - Feature flags (hub, Digital Apply, market, collateral, …)</p>
-<p>2. Dedebit IT places the key in <code>.env</code> as <code>LICENSE_KEY=...</code> (or in <code>deploy/license/license.key</code>).</p>
-<p>3. The app verifies the signature <strong>offline</strong> (no phone-home) using Seqela’s public key baked into the product.</p>
-<p>4. While the key is valid, the product runs normally.</p>
-<p>5. Hub shows a <strong>warning banner</strong> when ≤ 30 days remain.</p>
-<p>6. After expiry, a short <strong>grace period</strong> (default <strong>7 days</strong>) still allows login so IT can install a renewal key.</p>
-<p>7. After grace, the product <strong>locks</strong> until a new key is installed (status page <code>/license/</code> stays reachable).</p>
+<ol>
+<li>Seqela issues a signed key for <strong>Dedebit / DECSI</strong> with:
+   - Organization name and code<br />
+   - <strong>Issue date</strong> and <strong>expiry date</strong><br />
+   - Feature flags (hub, Digital Apply, market, collateral, …)</li>
+<li>Dedebit IT places the key in <code>.env</code> as <code>LICENSE_KEY=...</code> (or in <code>deploy/license/license.key</code>).</li>
+<li>The app verifies the signature <strong>offline</strong> (no phone-home) using Seqela’s public key baked into the product.</li>
+<li>While the key is valid, the product runs normally.</li>
+<li>Hub shows a <strong>warning banner</strong> when ≤ 30 days remain.</li>
+<li>After expiry, a short <strong>grace period</strong> (default <strong>7 days</strong>) still allows login so IT can install a renewal key.</li>
+<li>After grace, the product <strong>locks</strong> until a new key is installed (status page <code>/license/</code> stays reachable).</li>
+</ol>
 <h3>3.2 Install the license</h3>
-<pre>
-# Option A — .env
-echo &#x27;LICENSE_KEY=SEQLA1.xxxxx.yyyyy&#x27; &gt;&gt; /opt/decsi_loan/.env
+<pre><code class="language-bash"># Option A — .env
+echo 'LICENSE_KEY=SEQLA1.xxxxx.yyyyy' &gt;&gt; /opt/decsi_loan/.env
 
 # Option B — file (one line, no quotes)
 mkdir -p /opt/decsi_loan/deploy/license
 nano /opt/decsi_loan/deploy/license/license.key
-</pre>
+</code></pre>
 <p>Recommended production settings:</p>
-<pre>
-LICENSE_ENFORCE=True
+<pre><code class="language-bash">LICENSE_ENFORCE=True
 LICENSE_GRACE_DAYS=7
-</pre>
+</code></pre>
 <p>Check status:</p>
-<pre>
-docker compose exec web python manage.py check_license
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml exec web python manage.py check_license
 # or open https://&lt;host&gt;/license/
-</pre>
+</code></pre>
 <h3>3.3 Renew before expiry</h3>
-<p>1. Contact Seqela with your <code>org_code</code> (e.g. <code>DECSI</code>) and desired new expiry date.  </p>
-<p>2. Receive a new <code>SEQLA1.…</code> string.  </p>
-<p>3. Replace <code>LICENSE_KEY</code> (or <code>license.key</code>).  </p>
-<p>4. <code>docker compose restart web</code>  </p>
-<p>5. Confirm <code>/license/</code> shows <strong>Valid</strong> and the new expiry.</p>
+<ol>
+<li>Contact Seqela with your <code>org_code</code> (e.g. <code>DECSI</code>) and desired new expiry date.  </li>
+<li>Receive a new <code>SEQLA1.…</code> string.  </li>
+<li>Replace <code>LICENSE_KEY</code> (or <code>license.key</code>).  </li>
+<li><code>docker compose -f docker-compose.prod.yml restart web ops-tick</code>  </li>
+<li>Confirm <code>/license/</code> shows <strong>Valid</strong> and the new expiry.</li>
+</ol>
 <p><strong>Do not</strong> edit the middle of the key — any change invalidates the signature.</p>
-<hr>
-<h2>4. Installation steps (Docker Compose — required path)</h2>
-<h3>Step 1 — Prepare host</h3>
-<pre>
-sudo apt update
-sudo apt install -y git ca-certificates curl
+<hr />
+<h2>4. Installation steps (production stack)</h2>
+<p>The production stack is <code>docker-compose.prod.yml</code>: nginx (HTTPS), the app under gunicorn as a non-root user, Postgres with no port open on the host, an hourly health job, and nightly backups. <code>docker-compose.yml</code> is for Seqela development only. Do not use it at DECSI.</p>
+<h3>Step 1 — Prepare the host</h3>
+<pre><code class="language-bash">sudo apt update
+sudo apt install -y ca-certificates curl openssl
 # Install Docker Engine 24+ and Compose v2 per Docker docs for your OS
 docker --version
 docker compose version
-timedatectl status   # NTP should be active
-</pre>
-<h3>Step 2 — Obtain the release</h3>
-<pre>
-sudo mkdir -p /opt
-cd /opt
-# Use the URL / media Seqela provides, for example:
-# git clone &lt;seqela-release-url&gt; decsi_loan
-# or: unzip Dedebit_Loan_Hub_Release_YYYYMMDD.zip -d decsi_loan
-cd decsi_loan
-</pre>
-<h3>Step 3 — Environment file</h3>
-<pre>
-cp .env.example .env
-nano .env
-</pre>
-<p><strong>Minimum required values:</strong></p>
-<pre>
-SECRET_KEY=&lt;long-random-string&gt;
-DEBUG=False
-ALLOWED_HOSTS=localhost,127.0.0.1,&lt;server-ip-or-hostname&gt;
-SITE_URL=http://&lt;server-ip-or-hostname&gt;:8000
-
-DB_NAME=decsiloandb
-DB_USER=decsiloandbuser
-DB_PASSWORD=&lt;strong-password&gt;
-DB_HOST=db
-DB_PORT=5432
-
-LICENSE_KEY=&lt;paste-SEQLA1-key-from-Seqela&gt;
-LICENSE_ENFORCE=True
-LICENSE_GRACE_DAYS=7
-
-LOGIN_MAX_FAILED_ATTEMPTS=5
-LOGIN_LOCKOUT_MINUTES=15
-MFA_REQUIRED=True
-MFA_TOTP_ISSUER=DECSI Loan Hub
-SESSION_IDLE_TIMEOUT=1800
-
-DECSI_CUSTOMER_FALLBACK_MOCK=True
-DECSI_CBS_USE_MOCK_LEDGER=True
-CHAPA_FORCE_MOCK=True
-</pre>
-<p>Generate <code>SECRET_KEY</code> (any machine with Python):</p>
-<pre>
-python3 -c &quot;import secrets; print(secrets.token_urlsafe(50))&quot;
-</pre>
-<h3>Step 4 — Build and start</h3>
-<pre>
+timedatectl status   # NTP must be active (MFA codes depend on the clock)
+</code></pre>
+<p>Firewall: open <strong>443</strong> (and 80, which only redirects to 443) to staff networks. Nothing else needs to be reachable from outside the server.</p>
+<h3>Step 2 — Get the release</h3>
+<p><strong>Data centre without internet (recommended):</strong> Seqela delivers <code>decsi-loan-hub-&lt;version&gt;.tar.gz</code> plus a <code>.sha256</code> file. The bundle holds all Docker images, so nothing is downloaded during install.</p>
+<pre><code class="language-bash">sha256sum -c decsi-loan-hub-&lt;version&gt;.tar.gz.sha256
+sudo mkdir -p /opt &amp;&amp; sudo tar -xzf decsi-loan-hub-&lt;version&gt;.tar.gz -C /opt
 cd /opt/decsi_loan
-docker compose up --build -d
-docker compose ps
-docker compose logs -f web
-</pre>
-<p>Wait until <code>db</code> is healthy and <code>web</code> is Up.</p>
-<h3>Step 5 — Migrate and create superuser</h3>
-<pre>
-docker compose exec web python manage.py migrate
-docker compose exec web python manage.py createsuperuser
-docker compose exec web python manage.py check_license
-</pre>
-<h3>Step 6 — Open the surfaces</h3>
-<table><tr>
+</code></pre>
+<p><strong>With internet:</strong> <code>git clone https://github.com/habenkiros/decsi_loan.git /opt/decsi_loan</code> (the images are then built on the server).</p>
+<h3>Step 3 — Run the installer</h3>
+<pre><code class="language-bash">cd /opt/decsi_loan
+SITE_HOST=loanhub.decsi.local \
+DECSI_BASE_URL=https://&lt;customer-api-host&gt; \
+ADMIN_EMAIL=it-ops@&lt;decsi-domain&gt; \
+./scripts/install_decsi.sh
+</code></pre>
+<p>The installer:</p>
+<ol>
+<li>Writes <code>.env</code> (mode 600) with a new <code>SECRET_KEY</code> and database password:
+   - <code>DEBUG=False</code>, MFA on, secure HTTPS cookies;
+   - the customer API live, with no demo fallback;
+   - core banking in manual mode (see section 5).</li>
+<li>Installs the license key from <code>deploy/license/license.key</code> or <code>LICENSE_KEY</code>.</li>
+<li>Creates a <strong>temporary self-signed certificate</strong> if <code>deploy/nginx/certs/server.crt</code> is missing.</li>
+<li>Loads <code>images.tar</code> (offline bundle) or builds the images, then starts the stack. Migrations run automatically.</li>
+<li>Waits until the app is healthy, checks the license, offers to create the first administrator, and prints the go-live checks.</li>
+</ol>
+<p>An existing <code>.env</code> is never overwritten; the installer only warns about unsafe values in it.</p>
+<h3>Step 4 — Install DECSI's certificate</h3>
+<p>Put the certificate issued by DECSI's CA (full chain) and its key in <code>deploy/nginx/certs/server.crt</code> and <code>deploy/nginx/certs/server.key</code>, then:</p>
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml restart nginx
+</code></pre>
+<h3>Step 5 — Settings to finish in <code>.env</code></h3>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>What to put</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EMAIL_BACKEND</code> + <code>EMAIL_*</code></td>
+<td>DECSI SMTP relay, so password resets and alerts are delivered</td>
+</tr>
+<tr>
+<td><code>ADMINS</code></td>
+<td>Who receives error and health alerts</td>
+</tr>
+<tr>
+<td><code>BACKUP_OFFSITE_DIR</code></td>
+<td>A second disk or NAS for a copy of every backup</td>
+</tr>
+<tr>
+<td><code>DECSI_CBS_API_KEY</code></td>
+<td>Only if DECSI's customer API requires a key</td>
+</tr>
+<tr>
+<td><code>ADOPAY_*</code>, <code>FAYDA_*</code>, <code>APPLICANT_SMS_*</code>, <code>SANCTIONS_*</code></td>
+<td>When each service is connected; until then they stay in test mode and <code>/hub/ops/</code> says so</td>
+</tr>
+<tr>
+<td><code>OPENAI_API_KEY</code></td>
+<td><strong>Leave empty.</strong> A key sends applicant text to an outside service. The assistant works in offline mode without it.</td>
+</tr>
+</tbody>
+</table>
+<p>After any change: <code>docker compose -f docker-compose.prod.yml up -d</code>.</p>
+<h3>Step 6 — Check and open</h3>
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml ps                      # all services Up, web healthy
+docker compose -f docker-compose.prod.yml exec web python manage.py go_live_check
+docker compose -f docker-compose.prod.yml exec web python manage.py cbs_cutover_check --customer &lt;real customer no.&gt;
+</code></pre>
+<table>
+<thead>
+<tr>
 <th>Surface</th>
 <th>URL</th>
 </tr>
+</thead>
+<tbody>
 <tr>
-<td>License status</td>
-<td>`http://&lt;host&gt;:8000/license/`</td>
+<td>Staff hub</td>
+<td><code>https://&lt;host&gt;/hub/login/</code></td>
+</tr>
+<tr>
+<td>Go-live status</td>
+<td><code>https://&lt;host&gt;/hub/ops/</code></td>
 </tr>
 <tr>
 <td>Digital Apply</td>
-<td>`http://&lt;host&gt;:8000/`</td>
+<td><code>https://&lt;host&gt;/</code></td>
 </tr>
 <tr>
-<td>Staff hub</td>
-<td>`http://&lt;host&gt;:8000/hub/login/`</td>
-</tr>
-<tr>
-<td>Django Admin</td>
-<td>`http://&lt;host&gt;:8000/admin/`</td>
+<td>License status</td>
+<td><code>https://&lt;host&gt;/license/</code></td>
 </tr>
 <tr>
 <td>In-app Help</td>
-<td>`http://&lt;host&gt;:8000/hub/help/`</td>
+<td><code>https://&lt;host&gt;/hub/help/</code></td>
 </tr>
+</tbody>
 </table>
 <h3>Step 7 — Post-install configuration (functional go-live)</h3>
-<p>As superuser in the hub <strong>Settings</strong> (see Admin user manual):</p>
-<p>1. Districts → Branches → geography  </p>
-<p>2. Staff users + roles + branch/district  </p>
-<p>3. Loan categories + document packs  </p>
-<p>4. Approval committees  </p>
-<p>5. Collateral / estimation mode  </p>
-<p>6. Digital Apply open/fee/security  </p>
-<p>7. MFA enrollment for privileged accounts  </p>
-<p>8. SMTP for password reset (if used)</p>
-<p>Optional CSV imports:</p>
-<pre>
-docker compose exec web python manage.py import_zones &lt;file&gt;
-docker compose exec web python manage.py import_branches &lt;file&gt;
-docker compose exec web python manage.py import_loan_categories &lt;file&gt;
-docker compose exec web python manage.py import_users &lt;file&gt;
-</pre>
-<hr>
-<h2>5. HTTPS for field tablets (optional)</h2>
-<p>Camera / GPS often require HTTPS:</p>
-<pre>
-./scripts/gen_field_https_certs.sh &lt;lan-ip&gt;
-docker compose -f docker-compose.yml -f docker-compose.https.yml up --build -d
-</pre>
-<p>Use <code>https://&lt;lan-ip&gt;:8443</code> and update <code>SITE_URL</code> / <code>CSRF_TRUSTED_ORIGINS</code> accordingly.</p>
-<hr>
+<p>As administrator in the hub <strong>Settings</strong> (see the Admin user manual):</p>
+<ol>
+<li>Districts → Branches → geography</li>
+<li>Staff users + roles + branch/district</li>
+<li>Loan categories + document packs</li>
+<li>Approval committees</li>
+<li>Collateral / estimation mode</li>
+<li>Digital Apply open/fee/security</li>
+<li>MFA enrollment for every staff account</li>
+</ol>
+<p>Optional Excel imports. The blank templates are in <code>docs/migration_templates/</code> and can also be downloaded in the hub. Put the filled files in <code>/opt/decsi_loan/import/</code>, then:</p>
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml run --rm -v &quot;$PWD/import:/import:ro&quot; web \
+  python manage.py import_migration_pack /import/DECSI_Migration_Pack.xlsx --dry-run --default-password &quot;&lt;one-time password&gt;&quot;
+# no errors? run it again without --dry-run
+</code></pre>
+<p>Imported users must change the one-time password at first login.</p>
+<hr />
+<h2>5. Core banking (Temenos) — what is connected</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Status at DECSI</th>
+<th>How the Hub behaves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Customer details (<code>getCusByCusNo … /custdets</code>)</td>
+<td><strong>API available — live</strong></td>
+<td>Sheet 1 and Digital Apply look customers up in Temenos. If the API is down or the number is unknown, the Hub says so. It never shows demo customers in production.</td>
+</tr>
+<tr>
+<td>Disbursement booking</td>
+<td><strong>No API</strong></td>
+<td>Disbursement goes <strong>only to the client's core-banking account</strong>, after <strong>Finance approval</strong>. The CBS team books the loan in Temenos. The officer then confirms disbursement in the Hub and must type the <strong>Temenos loan account</strong> (and the transaction reference, if any). The same account cannot be recorded on two loans.</td>
+</tr>
+<tr>
+<td>Outstanding balance</td>
+<td>No API</td>
+<td>Not called. Portfolio figures come from Hub data.</td>
+</tr>
+<tr>
+<td>Account transactions</td>
+<td>No API</td>
+<td>Not called. Banking behaviour uses uploaded bank statements.</td>
+</tr>
+</tbody>
+</table>
+<p>This is <code>DECSI_CBS_LEDGER_MODE=manual</code>. The booking, outstanding and transaction integrations are already built. When DECSI delivers those APIs, set <code>DECSI_CBS_LEDGER_MODE=live</code> and follow <a href="CBS_CUTOVER_CHECKLIST.html"><code>CBS_CUTOVER_CHECKLIST.md</code></a>.</p>
+<hr />
 <h2>6. Smoke test checklist (IT acceptance)</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>#</th>
 <th>Test</th>
 <th>Expected</th>
 </tr>
+</thead>
+<tbody>
 <tr>
 <td>1</td>
-<td>`docker compose ps`</td>
-<td>`web` Up, `db` healthy</td>
+<td><code>docker compose -f docker-compose.prod.yml ps</code></td>
+<td><code>web</code> healthy, <code>db</code> healthy, <code>nginx</code>, <code>ops-tick</code>, <code>backup</code> Up</td>
 </tr>
 <tr>
 <td>2</td>
-<td>`/license/`</td>
-<td>Valid · correct org · future expiry</td>
+<td><code>http://&lt;host&gt;/</code></td>
+<td>Redirects to <code>https://&lt;host&gt;/</code></td>
 </tr>
 <tr>
 <td>3</td>
-<td>`/hub/login/`</td>
-<td>Login form (not license blocked page)</td>
+<td><code>/license/</code></td>
+<td>Valid · correct org · future expiry</td>
 </tr>
 <tr>
 <td>4</td>
-<td>Superuser login</td>
-<td>Hub home</td>
+<td>Administrator login</td>
+<td>Asked to set up MFA, then hub home</td>
 </tr>
 <tr>
 <td>5</td>
-<td>`/`</td>
-<td>Digital Apply landing</td>
+<td><code>go_live_check</code></td>
+<td>0 blockers</td>
 </tr>
 <tr>
 <td>6</td>
-<td>Create staff loan</td>
-<td>Queue ID issued</td>
+<td><code>cbs_cutover_check --customer &lt;no.&gt;</code></td>
+<td>Customer lookup PASS, <code>provider=decsi_party</code></td>
 </tr>
 <tr>
 <td>7</td>
-<td>Upload document</td>
-<td>Stored under media</td>
+<td>Create staff loan, look up a real customer number</td>
+<td>Name and phone filled from Temenos</td>
 </tr>
 <tr>
 <td>8</td>
-<td>Digital Apply mock fee → submit</td>
-<td>Appears in Online loan intake</td>
+<td>Upload a document</td>
+<td>Opens only for signed-in staff</td>
 </tr>
 <tr>
 <td>9</td>
-<td>Restart</td>
-<td>`docker compose restart` — data persists</td>
+<td>Disburse a test loan after Finance approval</td>
+<td>Asks for the Temenos loan account</td>
 </tr>
+<tr>
+<td>10</td>
+<td><code>docker compose -f docker-compose.prod.yml restart</code></td>
+<td>Data persists</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Backup run (below)</td>
+<td>Archive in <code>backups/</code>, readable by root only</td>
+</tr>
+</tbody>
 </table>
-<hr>
-<h2>7. Backup and update</h2>
-<p><strong>Backup</strong></p>
-<pre>
-docker compose exec -T db pg_dump -U &quot;$DB_USER&quot; &quot;$DB_NAME&quot; &gt; backup_$(date +%F).sql
-# Also back up Docker media volume and a secure offline copy of `.env` + license.key
-</pre>
-<p><strong>Update</strong></p>
-<pre>
-cd /opt/decsi_loan
-# apply new release (git pull / unzip)
-docker compose up -d --build
-docker compose exec web python manage.py migrate
-</pre>
-<p>License keys survive updates if <code>.env</code> / <code>license.key</code> are preserved.</p>
-<hr>
+<hr />
+<h2>7. Backup, restore and update</h2>
+<p><strong>Automatic:</strong> the <code>backup</code> service runs every night at <strong>00:00 Africa/Addis_Ababa</strong>. Each archive holds the database and uploaded files, with a checksum. Archives are kept 14 days (<code>BACKUP_RETENTION_DAYS</code>) and copied to <code>BACKUP_OFFSITE_DIR</code> when set. The go-live page and the hourly health job warn when the newest backup is older than 26 hours.</p>
+<pre><code class="language-bash">docker compose -f docker-compose.prod.yml run --rm backup /scripts/run_backup.sh   # run one now
+</code></pre>
+<p>Also keep an offline copy of <code>.env</code> and <code>deploy/license/license.key</code>. Without the <code>.env</code> secrets, a backup cannot be restored into a working system. Restore steps: <code>deploy/backup/README.md</code>.</p>
+<p><strong>Update to a new release</strong></p>
+<pre><code class="language-bash">cd /opt/decsi_loan
+docker compose -f docker-compose.prod.yml run --rm backup /scripts/run_backup.sh   # backup first
+# unpack the new bundle over this folder (keeps .env, certs, backups), then:
+docker load -i images.tar
+APP_VERSION=$(cat VERSION) docker compose -f docker-compose.prod.yml up -d --no-build
+docker compose -f docker-compose.prod.yml exec web python manage.py go_live_check
+</code></pre>
+<p>Migrations run automatically when <code>web</code> starts. More detail: <code>deploy/PRODUCTION.md</code>.</p>
+<hr />
 <h2>8. Troubleshooting</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Symptom</th>
 <th>Action</th>
 </tr>
+</thead>
+<tbody>
 <tr>
 <td>Page says “Product license inactive”</td>
-<td>Check `LICENSE_KEY`, expiry, then `check_license`</td>
+<td>Check <code>LICENSE_KEY</code>, expiry, then <code>check_license</code></td>
 </tr>
 <tr>
-<td>`DisallowedHost`</td>
-<td>Add host to `ALLOWED_HOSTS`</td>
+<td><code>DisallowedHost</code> / 400</td>
+<td>Add the host name to <code>ALLOWED_HOSTS</code> and <code>CSRF_TRUSTED_ORIGINS</code> (<code>https://…</code>)</td>
+</tr>
+<tr>
+<td>Customer lookup fails</td>
+<td><code>cbs_cutover_check --customer &lt;no.&gt;</code>; check the route to the API host, <code>DECSI_BASE_URL</code>, <code>DECSI_CBS_API_KEY</code></td>
+</tr>
+<tr>
+<td>App refuses to start (<code>ImproperlyConfigured</code>)</td>
+<td><code>docker compose -f docker-compose.prod.yml logs web</code> — weak <code>SECRET_KEY</code>, <code>ALLOWED_HOSTS=*</code> or demo DB password</td>
 </tr>
 <tr>
 <td>MFA codes fail</td>
@@ -355,19 +451,24 @@ docker compose exec web python manage.py migrate
 </tr>
 <tr>
 <td>DB connection errors</td>
-<td>Confirm `DB_HOST=db`, password, `docker compose logs db`</td>
+<td>Confirm the DB password, then <code>docker compose -f docker-compose.prod.yml logs db</code></td>
 </tr>
 <tr>
 <td>Need renewal</td>
 <td>Email Seqela with org code + desired expiry</td>
 </tr>
+</tbody>
 </table>
-<hr>
+<hr />
 <h2>9. Support contacts</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Role</th>
 <th>Contact</th>
 </tr>
+</thead>
+<tbody>
 <tr>
 <td>Seqela product / license renewal</td>
 <td>Your Seqela account manager (request renewal key with desired expiry)</td>
@@ -376,13 +477,18 @@ docker compose exec web python manage.py migrate
 <td>DECSI IT operations</td>
 <td>Local Dedebit technical team</td>
 </tr>
+</tbody>
 </table>
-<hr>
+<hr />
 <h2>Document control</h2>
-<table><tr>
+<table>
+<thead>
+<tr>
 <th>Item</th>
 <th>Value</th>
 </tr>
+</thead>
+<tbody>
 <tr>
 <td>Customer</td>
 <td>Dedebit Credit and Savings Institution (DECSI)</td>
@@ -393,15 +499,15 @@ docker compose exec web python manage.py migrate
 </tr>
 <tr>
 <td>Install</td>
-<td>Docker Compose on-premises</td>
+<td>Docker Compose on-premises (<code>docker-compose.prod.yml</code>)</td>
 </tr>
 <tr>
 <td>License</td>
-<td>`SEQLA1` Ed25519-signed key with expiry + grace</td>
+<td><code>SEQLA1</code> Ed25519-signed key with expiry + grace</td>
 </tr>
 <tr>
 <td>Companion</td>
-<td>`docs/user_manual/06_installation_it.md`, user manuals PDF</td>
+<td><code>docs/user_manual/06_installation_it.md</code>, user manuals PDF</td>
 </tr>
-</table>
-</body></html>
+</tbody>
+</table></body></html>

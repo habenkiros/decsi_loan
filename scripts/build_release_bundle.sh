@@ -19,26 +19,41 @@ command -v docker >/dev/null || { echo "docker is required" >&2; exit 1; }
 command -v git >/dev/null || { echo "git is required" >&2; exit 1; }
 
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
-  echo "Commit your changes first: the bundle is built from the committed tree." >&2
-  exit 1
+  echo "Note: uncommitted changes are NOT included; the bundle is built from the last commit." >&2
 fi
 
 VERSION="${APP_VERSION:-$(git rev-parse --short HEAD)}"
 OUT="$ROOT/release"
-WORK="$(mktemp -d)"
+mkdir -p "$OUT"
+WORK="$(mktemp -d "$OUT/.build.XXXXXX")"   # on disk: the images are several GB
 trap 'rm -rf "$WORK"' EXIT
-mkdir -p "$OUT" "$WORK/decsi_loan"
+mkdir -p "$WORK/decsi_loan"
 
-echo "Building images for $VERSION …"
-APP_VERSION="$VERSION" DB_PASSWORD=build-only docker compose -f docker-compose.prod.yml build web backup
-docker pull nginx:1.27-alpine
-docker pull postgres:16
-
-echo "Exporting source …"
+echo "Exporting source of commit $VERSION …"
 git archive --format=tar HEAD | tar -x -C "$WORK/decsi_loan"
 echo "$VERSION" > "$WORK/decsi_loan/VERSION"
 # Never ship signing keys or local secrets, even if someone committed them by mistake.
 rm -f "$WORK/decsi_loan/deploy/license/private_key.pem" "$WORK/decsi_loan/.env"
+# Ship only what DECSI needs. presentation/ and most of docs/ are Seqela sales and contract
+# material (proposals to other banks, pricing, internal assessments): never in the bundle.
+rm -rf "$WORK/decsi_loan/presentation" "$WORK/decsi_loan/agent-transcripts"
+(
+  cd "$WORK/decsi_loan/docs"
+  for f in * .[!.]*; do
+    [[ -e "$f" ]] || continue
+    case "$f" in
+      user_manual|deployment|migration_templates|migration_templates.zip|INSA_SECURITY_CLEARANCE_CHECKLIST.md|"customer API.txt") ;;
+      *) rm -rf -- "$f" ;;
+    esac
+  done
+  rm -f deployment/DEDEbit_LICENSE_KEY_7DAY.txt
+)
+
+echo "Building images for $VERSION from the exported source …"
+(cd "$WORK/decsi_loan" && APP_VERSION="$VERSION" DB_PASSWORD=build-only \
+  docker compose -p decsi-release-build -f docker-compose.prod.yml build web backup)
+docker pull nginx:1.27-alpine
+docker pull postgres:16
 
 echo "Saving images (this takes a few minutes) …"
 docker save \

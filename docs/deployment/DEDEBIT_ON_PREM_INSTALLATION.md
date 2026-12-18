@@ -7,7 +7,7 @@
 **Licensing:** Signed **license key** with an **expiry date** (renewed by Seqela)  
 **GitHub:** https://github.com/habenkiros/decsi_loan  
 
-This pack is what IT needs to install, license, smoke-test, and hand over to operations.
+This pack is what IT needs to install, license, smoke-test, and hand over to operations. Prepare the items in [`DECSI_INFRASTRUCTURE_REQUIREMENTS.md`](DECSI_INFRASTRUCTURE_REQUIREMENTS.md) before installation day.
 
 Related end-user manuals (admin / staff / customers) live under `docs/user_manual/` and inside the app at `/hub/help/`.
 
@@ -53,7 +53,7 @@ You do **not** receive Seqela’s private signing key. Only Seqela can issue or 
 | RAM | 4 GB | 8 GB |
 | Disk | 40 GB SSD free | 100 GB+ (document media grows) |
 | OS | Ubuntu 22.04 LTS or RHEL 8/9 (x86_64) | Same |
-| Software | Docker Engine **24+**, Docker Compose **v2**, Git | Same |
+| Software | Docker Engine **24+**, Docker Compose **v2**, `openssl` (Git only for a git install) | Same |
 | Network | LAN to staff PCs; static IP or DNS name; route to the DECSI customer API | NTP synchronized (required for MFA) |
 
 **Ports**
@@ -220,10 +220,12 @@ As administrator in the hub **Settings** (see the Admin user manual):
 6. Digital Apply open/fee/security
 7. MFA enrollment for every staff account
 
-Optional Excel imports (templates in `docs/migration_templates/`):
+Optional Excel imports. The blank templates are in `docs/migration_templates/` and can also be downloaded in the hub. Put the filled files in `/opt/decsi_loan/import/`, then:
 
 ```bash
-docker compose -f docker-compose.prod.yml exec web python manage.py import_migration_pack docs/migration_templates/DECSI_Migration_Pack.xlsx --default-password "<one-time password>"
+docker compose -f docker-compose.prod.yml run --rm -v "$PWD/import:/import:ro" web \
+  python manage.py import_migration_pack /import/DECSI_Migration_Pack.xlsx --dry-run --default-password "<one-time password>"
+# no errors? run it again without --dry-run
 ```
 
 Imported users must change the one-time password at first login.
