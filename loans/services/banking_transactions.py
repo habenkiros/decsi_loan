@@ -162,9 +162,12 @@ def fetch_account_transactions(
     months: int = DEFAULT_WINDOW_MONTHS,
 ) -> Tuple[List[Dict[str, Any]], str]:
     """Return (rows, provider) where provider is live|mock|empty."""
-    base = (getattr(settings, 'DECSI_BASE_URL', None) or '').strip()
-    force_mock = getattr(settings, 'DECSI_CUSTOMER_FORCE_MOCK', False)
-    if base and not force_mock:
+    from loans.services.cbs_client import LEDGER_LIVE, LEDGER_MANUAL, cbs_ledger_mode
+
+    mode = cbs_ledger_mode()
+    if mode == LEDGER_MANUAL:
+        return [], 'empty'  # no transactions API yet; officers use bank statements
+    if mode == LEDGER_LIVE:
         live = live_fetch_account_transactions(customer_number, months=months)
         if live is not None:
             return live, 'live'

@@ -82,8 +82,11 @@ class DecsiCbsLedgerAdapter(PortfolioLedgerAdapter):
         return cbs_enabled()
 
     def connection_label(self) -> str:
-        from loans.services.cbs_client import cbs_base_url, cbs_force_mock
-        if cbs_base_url() and not cbs_force_mock():
+        from loans.services.cbs_client import LEDGER_LIVE, LEDGER_MANUAL, cbs_ledger_mode
+        mode = cbs_ledger_mode()
+        if mode == LEDGER_MANUAL:
+            return 'DECSI CBS (manual booking, no ledger API)'
+        if mode == LEDGER_LIVE:
             return 'DECSI CBS (live)'
         return 'DECSI CBS (mock ledger)'
 
@@ -167,7 +170,9 @@ def resolve_default_adapter() -> PortfolioLedgerAdapter:
     if mode == 'stub':
         return StubPortfolioLedgerAdapter()
     if mode in ('cbs', 'decsi', 'temenos', 'auto'):
-        from loans.services.cbs_client import cbs_enabled
+        from loans.services.cbs_client import LEDGER_MANUAL, cbs_enabled, cbs_ledger_mode
+        if cbs_ledger_mode() == LEDGER_MANUAL:
+            return StubPortfolioLedgerAdapter()
         if mode != 'auto' or cbs_enabled():
             return DecsiCbsLedgerAdapter()
     return StubPortfolioLedgerAdapter()

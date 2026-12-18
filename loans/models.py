@@ -1101,12 +1101,14 @@ class LoanRequest(models.Model):
     CBS_BOOK_BOOKED = 'booked'
     CBS_BOOK_FAILED = 'failed'
     CBS_BOOK_SKIPPED = 'skipped'
+    CBS_BOOK_MANUAL = 'manual'
     CBS_BOOKING_STATUS_CHOICES = [
         (CBS_BOOK_NONE, 'Not booked'),
         (CBS_BOOK_MOCK, 'Mock booked'),
         (CBS_BOOK_BOOKED, 'Booked in CBS'),
         (CBS_BOOK_FAILED, 'CBS booking failed'),
         (CBS_BOOK_SKIPPED, 'Skipped'),
+        (CBS_BOOK_MANUAL, 'Booked in CBS (recorded by hand)'),
     ]
     cbs_booking_status = models.CharField(
         max_length=20,

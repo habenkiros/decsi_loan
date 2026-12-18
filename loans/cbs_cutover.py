@@ -1,6 +1,8 @@
 """CBS (Temenos) cutover checks: live settings for the target environment, and probes.
 
-Two targets:
+Three targets:
+- manual: DECSI production today. Customer lookup is live; the CBS has no ledger API yet, so the
+  CBS team books loans in Temenos and officers record the Temenos loan account in the Hub.
 - live: production / UAT talking to a real CBS. Base URL (https), API key, mock ledger off,
   force-mock off, no silent mock fallback, book-on-disburse on, ledger adapter not stub.
 - mock: local, CI and demo. Mock ledger on, mock lookup and mock booking still answer.
@@ -17,7 +19,9 @@ from urllib.parse import urlparse
 from django.conf import settings
 
 TARGET_LIVE = 'live'
+TARGET_MANUAL = 'manual'
 TARGET_MOCK = 'mock'
+TARGETS = (TARGET_MANUAL, TARGET_LIVE, TARGET_MOCK)
 TEST_HOST_MARKERS = ('test', 'uat', 'sandbox', 'staging', 'dev', 'sit', 'preprod')
 
 
@@ -40,9 +44,12 @@ def host_looks_like_test(host: Optional[str] = None) -> bool:
 
 
 def detect_target() -> str:
-    """live when a CBS base URL is configured and mock is not forced; else mock."""
-    from loans.services.cbs_client import cbs_force_mock
+    """manual when DECSI_CBS_LEDGER_MODE=manual; live when a CBS base URL is configured and mock is
+    not forced; else mock."""
+    from loans.services.cbs_client import LEDGER_MANUAL, cbs_force_mock, cbs_ledger_mode
 
+    if cbs_ledger_mode() == LEDGER_MANUAL:
+        return TARGET_MANUAL
     return TARGET_LIVE if (_s('DECSI_BASE_URL', '') or '').strip() and not cbs_force_mock() else TARGET_MOCK
 
 
@@ -73,6 +80,36 @@ def config_checks(target: Optional[str] = None) -> List[Dict[str, Any]]:
         ]
 
     parsed = urlparse(base)
+    if target == TARGET_MANUAL:
+        from loans.services.cbs_client import LEDGER_MANUAL, cbs_ledger_mode
+
+        manual = cbs_ledger_mode() == LEDGER_MANUAL
+        return [
+            _row('ledger_mode', 'Ledger mode is manual (no CBS ledger API yet)', manual,
+                 'DECSI_CBS_LEDGER_MODE=manual — officers record the Temenos loan account' if manual
+                 else f'DECSI_CBS_LEDGER_MODE={_s("DECSI_CBS_LEDGER_MODE", "") or "(unset)"} — set manual', 'blocker'),
+            _row('base_url', 'Customer API base URL set', bool(base),
+                 base or 'DECSI_BASE_URL is empty — customer lookup would use demo data', 'blocker'),
+            _row('https', 'Customer API on https or the private data-centre network', parsed.scheme == 'https',
+                 f'scheme={parsed.scheme or "none"}' + ('' if parsed.scheme == 'https'
+                                                       else ' — acceptable only on an isolated internal network'),
+                 'medium'),
+            _row('api_key', 'Customer API key set', api_key,
+                 'DECSI_CBS_API_KEY is set' if api_key
+                 else 'DECSI_CBS_API_KEY is empty — fine only if DECSI restricts the API by network/IP', 'medium'),
+            _row('force_mock_off', 'Force-mock is off', not force_mock,
+                 'DECSI_CBS_FORCE_MOCK / DECSI_CUSTOMER_FORCE_MOCK off' if not force_mock
+                 else 'A force-mock flag is on — customer lookups are simulated', 'blocker'),
+            _row('fallback_off', 'No silent demo fallback', not fallback,
+                 'DECSI_CUSTOMER_FALLBACK_MOCK=False (fail closed)' if not fallback
+                 else 'DECSI_CUSTOMER_FALLBACK_MOCK=True — an API outage would show demo customers', 'blocker'),
+            _row('book_on_disburse', 'Temenos loan account required on disburse', book_on_disburse,
+                 'DECSI_CBS_BOOK_ON_DISBURSE=True' if book_on_disburse
+                 else 'DECSI_CBS_BOOK_ON_DISBURSE=False — loans could be marked disbursed with no Temenos account',
+                 'blocker'),
+            _row('timeout', 'Customer API timeout 3–30 s', 3 <= timeout <= 30, f'DECSI_CUSTOMER_TIMEOUT/CBS={timeout}',
+                 'medium'),
+        ]
     return [
         _row('base_url', 'CBS base URL set', bool(base), base or 'DECSI_BASE_URL is empty', 'blocker'),
         _row('https', 'CBS base URL uses https', parsed.scheme == 'https',
@@ -134,6 +171,13 @@ def probe_customer(customer_number: str, target: str) -> List[Dict[str, Any]]:
     )
     rows.append(_row('probe_customer', f'Customer lookup {customer_number}', ok, detail, 'blocker'))
 
+    if target == TARGET_MANUAL:
+        rows[-1]['severity'] = 'blocker'
+        if rows[-1]['ok']:
+            rows[-1]['ok'] = provider not in ('mock', 'mock_fallback')
+        rows.append(_row('probe_outstanding', f'Outstanding for {customer_number}', True,
+                         'Not used: no CBS ledger API (manual mode)', 'medium'))
+        return rows
     try:
         out = fetch_customer_outstanding(customer_number)
     except Exception as exc:  # pragma: no cover

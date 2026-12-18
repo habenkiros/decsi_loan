@@ -1,89 +1,86 @@
-# DECSI / Dedebit — quick install (from GitHub)
+# DECSI / Dedebit — quick install (production)
 
-**Repo:** https://github.com/habenkiros/decsi_loan  
-
-You need a Linux server with **Docker Engine 24+**, **Docker Compose v2**, and **Git**. Minimum: 2 vCPU · 4 GB RAM · 40 GB disk.
+You need a Linux server with **Docker Engine 24+** and **Docker Compose v2**, plus `openssl`.
+Minimum: 2 vCPU · 4 GB RAM · 40 GB disk (recommended 4 vCPU · 8 GB · 100 GB).
 
 ---
 
-## Fast path (recommended)
+## Install
+
+From the unpacked release bundle (offline: images included), or a git clone:
 
 ```bash
-git clone https://github.com/habenkiros/decsi_loan.git
-cd decsi_loan
-chmod +x scripts/install_decsi.sh
+cd /opt/decsi_loan
+SITE_HOST=loanhub.decsi.local \
+DECSI_BASE_URL=https://<customer-api-host> \
+ADMIN_EMAIL=it-ops@<decsi-domain> \
 ./scripts/install_decsi.sh
 ```
 
-The script will:
+The script:
 
-1. Create a secure `.env` (if missing)  
-2. Install the **license key** (from `LICENSE_KEY` env, or `deploy/license/license.key`, or the evaluation key in `docs/deployment/`)  
-3. `docker compose up --build -d`  
-4. Run database migrations  
-5. Optionally create a superuser  
+1. Creates a secure `.env` (never overwrites an existing one):
+   - `DEBUG=False`, MFA on, HTTPS cookies;
+   - customer API live;
+   - core banking in **manual mode**: no Temenos booking API, so officers record the Temenos loan account.
+2. Installs the license key from `deploy/license/license.key` or `LICENSE_KEY`.
+3. Makes a temporary self-signed certificate if none is in `deploy/nginx/certs/`.
+4. Starts the production stack `docker-compose.prod.yml`: nginx HTTPS, gunicorn, private Postgres, hourly health checks, nightly backups. Migrations run automatically.
+5. Offers to create the first administrator, then prints the go-live checks.
 
 Then open:
 
 | Page | URL |
 |------|-----|
-| Staff login | `http://<server-ip>:8000/hub/login/` |
-| Digital Apply | `http://<server-ip>:8000/` |
-| License | `http://<server-ip>:8000/license/` |
+| Staff login | `https://<host>/hub/login/` |
+| Go-live status | `https://<host>/hub/ops/` |
+| Digital Apply | `https://<host>/` |
+| License | `https://<host>/license/` |
 
 ---
 
-## License key
+## After install
 
-**Evaluation (this release):** 7-day key — see `docs/deployment/DEDEbit_LICENSE_KEY_7DAY.txt`  
-**After agreement:** Seqela sends a Year‑1 `SEQLA1.…` key. Put it in `.env`:
-
-```bash
-LICENSE_KEY=SEQLA1.xxxxx.yyyyy
-docker compose restart web
-```
-
-Or:
+1. Replace `deploy/nginx/certs/server.crt` and `server.key` with DECSI's certificate, then:
+   `docker compose -f docker-compose.prod.yml restart nginx`
+2. Fill SMTP (`EMAIL_*`), `ADMINS` and `BACKUP_OFFSITE_DIR` in `.env`, then:
+   `docker compose -f docker-compose.prod.yml up -d`
+3. Check:
 
 ```bash
-echo 'SEQLA1.xxxxx.yyyyy' > deploy/license/license.key
-docker compose restart web
+docker compose -f docker-compose.prod.yml exec web python manage.py go_live_check
+docker compose -f docker-compose.prod.yml exec web python manage.py cbs_cutover_check --customer <real customer no.>
 ```
 
----
-
-## Already cloned?
-
-```bash
-cd decsi_loan
-git pull
-./scripts/install_decsi.sh
-```
-
-If `.env` already exists, the script **does not overwrite** it.
+Keep an offline copy of `.env` and `deploy/license/license.key`.
 
 ---
 
 ## Non-interactive (automation)
 
 ```bash
-export LICENSE_KEY='SEQLA1.…'
-export NONINTERACTIVE=1
-export CREATE_SUPERUSER=0
-./scripts/install_decsi.sh
-docker compose exec -it web python manage.py createsuperuser
+NONINTERACTIVE=1 CREATE_SUPERUSER=0 SITE_HOST=… DECSI_BASE_URL=… ./scripts/install_decsi.sh
+docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser
+```
+
+---
+
+## For Seqela: build the offline bundle
+
+On a machine with internet, from a clean commit:
+
+```bash
+./scripts/build_release_bundle.sh     # → release/decsi-loan-hub-<version>.tar.gz + .sha256
 ```
 
 ---
 
 ## More detail
 
-- Full on-prem guide: [`docs/deployment/DEDEBIT_ON_PREM_INSTALLATION.md`](docs/deployment/DEDEBIT_ON_PREM_INSTALLATION.md)  
-- IT manual: [`docs/user_manual/06_installation_it.md`](docs/user_manual/06_installation_it.md)  
-- HTTPS for field tablets: `./scripts/gen_field_https_certs.sh` then compose HTTPS overlay  
-
----
+- Full on-prem guide: [`docs/deployment/DEDEBIT_ON_PREM_INSTALLATION.md`](docs/deployment/DEDEBIT_ON_PREM_INSTALLATION.md)
+- Production operations (updates, backups, alerts): [`deploy/PRODUCTION.md`](deploy/PRODUCTION.md)
+- Core banking cutover: [`docs/deployment/CBS_CUTOVER_CHECKLIST.md`](docs/deployment/CBS_CUTOVER_CHECKLIST.md)
 
 ## Support
 
-License / install issues → Seqela · quote your server hostname and `/license/` status.
+License / install issues → Seqela · quote the server hostname and the `/license/` status.

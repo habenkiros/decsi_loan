@@ -52,9 +52,36 @@ def cbs_force_mock() -> bool:
     )
 
 
+LEDGER_LIVE = 'live'
+LEDGER_MANUAL = 'manual'
+LEDGER_MOCK = 'mock'
+LEDGER_MODES = (LEDGER_LIVE, LEDGER_MANUAL, LEDGER_MOCK)
+
+
+def cbs_ledger_mode() -> str:
+    """How the Hub talks to the CBS ledger (outstanding, disbursement booking, account transactions).
+
+    live   - call the Temenos APIs.
+    manual - no ledger API yet (DECSI production today). The CBS team books the loan in Temenos
+             after Finance approval and the officer records the Temenos loan account in the Hub.
+             No outstanding / transaction calls and no demo data.
+    mock   - demo ledger for local, CI and training.
+    Customer lookup (party API) is separate and follows DECSI_BASE_URL in every mode.
+    Unset: live when DECSI_BASE_URL is set and mock is not forced, else mock.
+    """
+    raw = (getattr(settings, 'DECSI_CBS_LEDGER_MODE', '') or '').strip().lower()
+    if raw in LEDGER_MODES:
+        return raw
+    if cbs_force_mock():
+        return LEDGER_MOCK
+    return LEDGER_LIVE if cbs_base_url() else LEDGER_MOCK
+
+
 def cbs_enabled() -> bool:
     """True when live CBS mode is intended (base URL set and not force-mock)."""
     if getattr(settings, 'DECSI_CBS_ENABLED', None) is False:
+        return False
+    if cbs_ledger_mode() == LEDGER_MANUAL:
         return False
     if cbs_force_mock():
         # Mock adapter still "connected" for demo when DECSI_CBS_USE_MOCK_LEDGER
@@ -163,10 +190,11 @@ def live_fetch_customer_outstanding(customer_number: str) -> Optional[Outstandin
 
 
 def fetch_customer_outstanding(customer_number: str) -> Optional[OutstandingResult]:
-    """Live outstanding when DECSI_BASE_URL set; else mock (for demo/CI)."""
-    force_mock = cbs_force_mock()
-    base = cbs_base_url()
-    if base and not force_mock:
+    """Live outstanding when DECSI_BASE_URL set; else mock (for demo/CI). None in manual mode."""
+    mode = cbs_ledger_mode()
+    if mode == LEDGER_MANUAL:
+        return None
+    if mode == LEDGER_LIVE:
         result = live_fetch_customer_outstanding(customer_number)
         if result:
             return result
@@ -264,10 +292,14 @@ def live_book_disbursement(payload: Dict[str, Any]) -> BookDisbursementResult:
 
 
 def book_disbursement(payload: Dict[str, Any]) -> BookDisbursementResult:
-    """Book a loan disbursement in CBS (live or mock)."""
-    force_mock = cbs_force_mock()
-    base = cbs_base_url()
-    if base and not force_mock:
+    """Book a loan disbursement in CBS (live or mock). Manual mode never calls the CBS."""
+    mode = cbs_ledger_mode()
+    if mode == LEDGER_MANUAL:
+        return BookDisbursementResult(
+            ok=False, status='manual', provider='manual',
+            message='Core banking booking is manual: book the loan in Temenos, then record its loan account here.',
+        )
+    if mode == LEDGER_LIVE:
         result = live_book_disbursement(payload)
         if result.ok or not getattr(settings, 'DECSI_CUSTOMER_FALLBACK_MOCK', True):
             return result

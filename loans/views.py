@@ -2642,6 +2642,7 @@ def post_approval_detail(request, loan_request_id):
         'can_confirm_schedule': can_confirm_schedule(request.user, loan_request),
         'can_mark_ready': can_mark_ready(request.user, loan_request),
         'can_mark_disbursed': can_mark_disbursed(request.user, loan_request),
+        'cbs_manual_booking': __import__('loans.disbursement', fromlist=['x']).cbs_manual_booking(),
         'can_approve_finance_disbursement': can_approve_finance_disbursement(request.user, loan_request),
         'TYPE_CP': AppraisalCondition.TYPE_CP,
         'TYPE_COVENANT': AppraisalCondition.TYPE_COVENANT,
@@ -3162,7 +3163,11 @@ def post_approval_mark_disbursed(request, loan_request_id):
         messages.warning(request, 'You cannot mark this loan as disbursed.')
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     notes = request.POST.get('disbursement_notes', '').strip()
-    ok, errors = mark_disbursed(loan_request, request.user, notes=notes)
+    ok, errors = mark_disbursed(
+        loan_request, request.user, notes=notes,
+        cbs_loan_account=request.POST.get('cbs_loan_account', ''),
+        cbs_reference=request.POST.get('cbs_reference', ''),
+    )
     if not ok:
         for err in errors:
             messages.error(request, err)

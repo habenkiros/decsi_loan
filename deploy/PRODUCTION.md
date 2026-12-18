@@ -18,6 +18,10 @@ Container logs are capped at 5 × 20 MB per service, so they cannot fill the dis
 
 ## First install
 
+The quickest path is `./scripts/install_decsi.sh`. It does steps 1–5 below, makes a temporary certificate, and prints the go-live checks (see `INSTALL_DECSI.md`). The manual steps follow.
+
+Core banking: DECSI has only the customer API today, so set `DECSI_CBS_LEDGER_MODE=manual` with `DECSI_BASE_URL` pointing at it and `DECSI_CUSTOMER_FALLBACK_MOCK=False`. Officers then record the Temenos loan account at disbursement. See `docs/deployment/CBS_CUTOVER_CHECKLIST.md`.
+
 1. Copy `.env.example` to `.env` and set at least:
    - `DEBUG=False`
    - `SECRET_KEY` — a new random value (the app refuses to start with a weak one)

@@ -57,6 +57,7 @@ services:
   # Hourly jobs: SLA alerts, then backup age / disk space checks (emails ADMINS).
   ops-tick:
     image: decsi-loan-hub:${APP_VERSION:-latest}
+    pull_policy: never  # same image as web: built locally or loaded from the release bundle
     env_file:
       - ${APP_ENV_FILE:-.env}
     environment:
@@ -106,6 +107,7 @@ services:
   backup:
     build:
       context: ./deploy/backup
+    image: decsi-loan-hub-backup:${APP_VERSION:-latest}
     env_file:
       - ${APP_ENV_FILE:-.env}
     environment:

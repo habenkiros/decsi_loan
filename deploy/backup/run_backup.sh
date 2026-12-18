@@ -14,6 +14,8 @@ DB_PASSWORD="${DB_PASSWORD:-decsiloandbpassword}"
 MEDIA_PATH="${MEDIA_PATH:-/app/media}"
 
 mkdir -p "$BACKUP_DIR"
+# Archives hold the whole customer database: readable by the owner (root) only.
+umask 077
 WORK="$BACKUP_DIR/.work_$STAMP"
 mkdir -p "$WORK"
 trap 'rm -rf "$WORK"' EXIT

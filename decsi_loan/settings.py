@@ -326,6 +326,10 @@ DECSI_DISBURSE_PATH = os.getenv(
     'DECSI_DISBURSE_PATH',
     '/loanDisburse/api/v1.0.0/loans/disburse',
 )
+# Ledger mode: live (Temenos APIs) | manual (no ledger API: CBS team books in Temenos, officer
+# records the Temenos loan account) | mock (demo). Empty = live when DECSI_BASE_URL is set, else mock.
+# DECSI production today: manual. Customer lookup still uses DECSI_BASE_URL in every mode.
+DECSI_CBS_LEDGER_MODE = os.getenv('DECSI_CBS_LEDGER_MODE', '').strip().lower()
 # When True, officer "Mark disbursed" books in CBS first (required success)
 DECSI_CBS_BOOK_ON_DISBURSE = os.getenv('DECSI_CBS_BOOK_ON_DISBURSE', 'True').lower() in ('1', 'true', 'yes')
 

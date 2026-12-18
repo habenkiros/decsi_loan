@@ -34,3 +34,6 @@ deploy/license/private_key.pem
 # Production TLS certificates (docker-compose.prod.yml)
 deploy/nginx/certs/*
 !deploy/nginx/certs/.gitkeep
+
+# Offline release bundles (scripts/build_release_bundle.sh)
+release/

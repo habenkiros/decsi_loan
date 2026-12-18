@@ -429,10 +429,21 @@ def add_disbursement_tranche(loan_request, amount, *, note='', sequence=None):
     )
 
 
-def mark_disbursed(loan_request, user, *, notes: str = '') -> Tuple[bool, List[str]]:
+def cbs_manual_booking() -> bool:
+    """True when the CBS has no booking API: the officer records the Temenos loan account by hand."""
+    from loans.services.cbs_client import LEDGER_MANUAL, cbs_ledger_mode
+
+    return cbs_ledger_mode() == LEDGER_MANUAL
+
+
+def mark_disbursed(
+    loan_request, user, *, notes: str = '', cbs_loan_account: str = '', cbs_reference: str = '',
+) -> Tuple[bool, List[str]]:
     """
-    Confirm disbursement. When DECSI_CBS_BOOK_ON_DISBURSE is on, books in CBS first
-    (live or mock ledger) and stores the booking reference.
+    Confirm disbursement. Disbursement goes only to the client's core-banking account, after
+    Finance approval. When DECSI_CBS_BOOK_ON_DISBURSE is on, books in CBS first (live or mock
+    ledger) and stores the booking reference. In manual ledger mode the CBS team books the loan
+    in Temenos and the officer records the Temenos loan account (required) here.
     """
     from django.conf import settings
 
@@ -449,7 +460,34 @@ def mark_disbursed(loan_request, user, *, notes: str = '') -> Tuple[bool, List[s
         getattr(settings, 'DECSI_CBS_BOOK_ON_DISBURSE', True)
         and loan_request.disbursement_status == loan_request.DISBURSE_READY
     )
-    if book_cbs:
+    if book_cbs and cbs_manual_booking():
+        account = (cbs_loan_account or '').strip()[:120]
+        reference = (cbs_reference or '').strip()[:120]
+        if not (loan_request.customer_number or '').strip():
+            return False, ['Set the CBS customer number on Sheet 1 before recording the Temenos booking.']
+        if len(account) < 4:
+            return False, ['Enter the Temenos loan account (arrangement) number the CBS team created.']
+        from loans.models import CbsBookingAttempt, LoanRequest as _LR
+
+        if _LR.objects.filter(cbs_loan_account__iexact=account).exclude(pk=loan_request.pk).exists():
+            return False, [f'Temenos loan account {account} is already recorded on another loan.']
+        CbsBookingAttempt.objects.create(
+            loan_request=loan_request,
+            attempted_by=user if getattr(user, 'is_authenticated', False) else None,
+            provider='manual',
+            status=CbsBookingAttempt.STATUS_BOOKED,
+            booking_ref=reference,
+            loan_account=account,
+            message='Booked in Temenos by the CBS team; recorded by the officer.',
+            idempotency_key=str(loan_request.loan_request_id or loan_request.pk),
+            request_payload={}, response_raw={},
+        )
+        loan_request.cbs_booking_status = loan_request.CBS_BOOK_MANUAL
+        loan_request.cbs_booking_ref = reference
+        loan_request.cbs_loan_account = account
+        loan_request.cbs_booked_at = timezone.now()
+        booking_note = f'Booked in Temenos (manual): account={account} ref={reference or "—"}'
+    elif book_cbs:
         from loans.portfolio_ledger import get_ledger_adapter
         from loans.services.cbs_client import fetch_customer_outstanding
 

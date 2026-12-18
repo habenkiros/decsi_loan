@@ -70,7 +70,8 @@ def collect_go_live_checks() -> List[Dict[str, Any]]:
     hosts = list(getattr(settings, 'ALLOWED_HOSTS', []) or [])
     from loans.services.adopay import adopay_live_enabled
     adopay_live = adopay_live_enabled()
-    cbs_mock = bool(getattr(settings, 'DECSI_CBS_USE_MOCK_LEDGER', True))
+    from loans.services.cbs_client import LEDGER_LIVE, LEDGER_MANUAL, cbs_ledger_mode
+    ledger_mode = cbs_ledger_mode()
     cbs_url = bool((getattr(settings, 'DECSI_BASE_URL', '') or '').strip())
     customer_fallback = bool(getattr(settings, 'DECSI_CUSTOMER_FALLBACK_MOCK', True))
     sms = bool((getattr(settings, 'APPLICANT_SMS_URL', '') or '').strip())
@@ -144,16 +145,19 @@ def collect_go_live_checks() -> List[Dict[str, Any]]:
         ),
         _check(
             'cbs_url',
-            'DECSI_BASE_URL set (party / CBS)',
+            'Customer API set (DECSI_BASE_URL)',
             cbs_url,
-            getattr(settings, 'DECSI_BASE_URL', '') or 'Empty — party lookup uses mock catalog',
+            getattr(settings, 'DECSI_BASE_URL', '') or 'Empty — customer lookup uses demo customers',
             'high',
         ),
         _check(
             'cbs_ledger',
-            'CBS ledger is live (not mock)',
-            not cbs_mock,
-            'DECSI_CBS_USE_MOCK_LEDGER=False' if not cbs_mock else 'Mock ledger is on — books will not hit Temenos',
+            'CBS ledger: manual booking or live API (not demo)',
+            ledger_mode in (LEDGER_MANUAL, LEDGER_LIVE),
+            {
+                LEDGER_MANUAL: 'Manual — CBS team books in Temenos; officer records the loan account',
+                LEDGER_LIVE: 'Live Temenos booking API',
+            }.get(ledger_mode, 'Demo ledger — set DECSI_CBS_LEDGER_MODE=manual for DECSI production'),
             'high',
         ),
         _check(

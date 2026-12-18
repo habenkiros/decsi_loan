@@ -4,6 +4,7 @@
     python manage.py cbs_cutover_check --target live --customer 1001234
     python manage.py cbs_cutover_check --target live --customer 1001234 --book-test
     python manage.py cbs_cutover_check --target mock --customer 1001234   # non-prod: mock still works
+    python manage.py cbs_cutover_check --target manual --customer 2000050041  # DECSI today: customer API only
 
 --book-test books a 1 ETB test disbursement. It refuses unless the CBS host name looks like a
 test system (test, uat, sandbox, staging, ...) or --i-know-this-is-a-test-cbs is given.
@@ -21,8 +22,9 @@ class Command(BaseCommand):
     help = 'Check CBS cutover settings, and optionally probe customer lookup and a test booking.'
 
     def add_arguments(self, parser):
-        parser.add_argument('--target', choices=[cc.TARGET_LIVE, cc.TARGET_MOCK],
-                            help='live (real CBS) or mock (local/demo). Default: detect from settings.')
+        parser.add_argument('--target', choices=list(cc.TARGETS),
+                            help='manual (customer API only; DECSI today), live (full CBS APIs) or mock '
+                                 '(local/demo). Default: detect from settings.')
         parser.add_argument('--customer', help='CBS customer number to look up (a test customer).')
         parser.add_argument('--book-test', action='store_true', help='Book a 1 ETB test disbursement.')
         parser.add_argument('--i-know-this-is-a-test-cbs', action='store_true', dest='force_test',
@@ -40,6 +42,8 @@ class Command(BaseCommand):
         if customer:
             rows += cc.probe_customer(customer, target)
         if opts.get('book_test'):
+            if target == cc.TARGET_MANUAL:
+                raise CommandError('--book-test is not available in manual mode: there is no CBS booking API.')
             if target == cc.TARGET_LIVE and not settings_ok:
                 rows.append(cc._row('probe_booking', 'Test disbursement booking', False,
                                     'Skipped: fix the settings checks first.', 'blocker'))

@@ -557,9 +557,16 @@
     {% endif %}
     <form method="post" action="{% url 'post_approval_mark_disbursed' loan_request.id %}">
       {% csrf_token %}
+      {% if cbs_manual_booking and loan_request.disbursement_status == 'ready_for_disbursement' %}
+      <p class="help">Core banking has no booking link yet. Once the CBS team has booked the loan in Temenos to the client's account, record it here.</p>
+      <label for="cbs-loan-account">Temenos loan account (arrangement) no.</label>
+      <input id="cbs-loan-account" name="cbs_loan_account" class="form-control" required minlength="4" maxlength="120" autocomplete="off">
+      <label for="cbs-reference">Temenos transaction reference (optional)</label>
+      <input id="cbs-reference" name="cbs_reference" class="form-control" maxlength="120" autocomplete="off">
+      {% endif %}
       <label>CBS note (optional)</label>
       <textarea name="disbursement_notes" rows="2" class="form-control"></textarea>
-      <p><button type="submit" class="btn btn-green" onclick="return confirm('Book in CBS (or mock) and mark this loan as disbursed?');"{% if not loan_request.customer_number %} disabled{% endif %}>Confirm disbursement (CBS)</button></p>
+      <p><button type="submit" class="btn btn-green" onclick="return confirm('{% if cbs_manual_booking %}Record the Temenos booking and mark this loan as disbursed?{% else %}Book in CBS (or mock) and mark this loan as disbursed?{% endif %}');"{% if not loan_request.customer_number %} disabled{% endif %}>Confirm disbursement (CBS)</button></p>
     </form>
     {% elif loan_request.finance_disbursement_approval %}
     <p class="help">Assigned officer confirms once funds are released.</p>

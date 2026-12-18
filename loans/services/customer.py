@@ -313,6 +313,11 @@ def mock_fetch_customer_by_number(customer_number: str) -> Optional[Dict[str, An
     return profile
 
 
+def _valid_customer_number(cid: str) -> bool:
+    """Customer numbers are letters/digits only, so user input can't alter the API path."""
+    return 0 < len(cid) <= 30 and cid.isascii() and cid.isalnum()
+
+
 def live_fetch_customer_by_number(customer_number: str) -> Optional[Dict[str, Any]]:
     """
     Live GET:
@@ -323,7 +328,7 @@ def live_fetch_customer_by_number(customer_number: str) -> Optional[Dict[str, An
     if not base:
         return None
     cid = (customer_number or '').strip()
-    if not cid:
+    if not cid or not _valid_customer_number(cid):
         return None
     path = getattr(
         settings,

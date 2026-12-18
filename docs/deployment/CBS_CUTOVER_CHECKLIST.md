@@ -2,17 +2,40 @@
 
 Use this with DECSI IT before turning off mock ledgers and mock customer data. The Loan Hub already calls these paths when `DECSI_BASE_URL` is set; IT must confirm each endpoint exists and returns the fields we expect.
 
+## Where DECSI is today: customer API only (manual mode)
+
+DECSI has the customer details API (endpoint 1 below). It has **no** transactions, outstanding or
+disbursement-booking API yet. Production therefore runs in **manual ledger mode**:
+
+1. Customer lookup (Sheet 1, Digital Apply) calls the live DECSI customer API.
+2. After final approval and **Finance approval**, the CBS team books the loan in Temenos to the
+   client's core-banking account. There is no payout to any wallet.
+3. The loan officer clicks **Confirm disbursement** and types the Temenos loan account
+   (arrangement) number, plus the transaction reference if there is one. The Hub refuses an
+   account number already used on another loan.
+4. The Hub makes no outstanding or transaction calls and shows no demo figures. Portfolio KPIs
+   use Hub data. Banking-behaviour scoring uses uploaded bank statements.
+
+Check it on the server:
+
+```bash
+docker compose -f docker-compose.prod.yml exec web python manage.py cbs_cutover_check --target manual --customer <real customer no.>
+```
+
+When DECSI delivers the ledger APIs, switch to `DECSI_CBS_LEDGER_MODE=live` and follow endpoints 2–4 below.
+
 ## Env switches (go-live)
 
-| Setting | Pilot / demo | Live |
-|---------|--------------|------|
-| `DECSI_BASE_URL` | empty | Base URL of Temenos / party API |
-| `DECSI_CBS_API_KEY` | empty | API key from DECSI IT |
-| `DECSI_CUSTOMER_FORCE_MOCK` | `True` / unused | `False` |
-| `DECSI_CUSTOMER_FALLBACK_MOCK` | `True` | `False` (fail closed if party is down) |
-| `DECSI_CBS_USE_MOCK_LEDGER` | `True` | `False` |
-| `DECSI_CBS_FORCE_MOCK` | optional | `False` |
-| `DECSI_CBS_BOOK_ON_DISBURSE` | `True` | `True` once disburse path is proven |
+| Setting | Pilot / demo | DECSI production now (manual) | Full API (later) |
+|---------|--------------|-------------------------------|------------------|
+| `DECSI_CBS_LEDGER_MODE` | empty / `mock` | `manual` | `live` |
+| `DECSI_BASE_URL` | empty | Base URL of the customer API | Base URL of Temenos APIs |
+| `DECSI_CBS_API_KEY` | empty | API key, if DECSI requires one | API key from DECSI IT |
+| `DECSI_CUSTOMER_FORCE_MOCK` | `True` / unused | `False` | `False` |
+| `DECSI_CUSTOMER_FALLBACK_MOCK` | `True` | `False` (fail closed) | `False` |
+| `DECSI_CBS_USE_MOCK_LEDGER` | `True` | `False` | `False` |
+| `DECSI_CBS_FORCE_MOCK` | optional | `False` | `False` |
+| `DECSI_CBS_BOOK_ON_DISBURSE` | `True` | `True` (Temenos account required) | `True` |
 
 See `.env.example` for path defaults.
 
