@@ -13,6 +13,7 @@ import logging
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import timedelta
 from decimal import Decimal
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -145,8 +146,8 @@ def geocode_address_nominatim(address: str, *, country: str = 'Ethiopia') -> Opt
         lat = float(data[0]['lat'])
         lon = float(data[0]['lon'])
         return lat, lon
-    except Exception:
-        logger.exception('Nominatim geocoding failed for address: %s', address[:80])
+    except Exception as exc:
+        logger.warning('Nominatim geocoding failed (%s) for address: %s', exc, address[:80])
         return None
 
 
@@ -185,6 +186,9 @@ def geocode_address_google(address: str, *, country: str = 'Ethiopia') -> Option
     except Exception:
         logger.exception('Google geocoding failed for address: %s', address[:80])
         return None
+
+
+GEOCODE_FAILURE_RETRY = timedelta(hours=6)
 
 
 def geocode_address(address: str, *, country: str = 'Ethiopia') -> Optional[Tuple[float, float]]:
@@ -228,8 +232,28 @@ def resolve_declared_address_coords(loan_request, *, force: bool = False) -> Opt
     ):
         return loan_request.declared_address_lat, loan_request.declared_address_lon
 
+    # A failed lookup for the same text is remembered for a while, so pages that
+    # show the map do not call the geocoder (up to 8 s each) on every view.
+    if (
+        not force
+        and loan_request.declared_address_text == text
+        and loan_request.declared_address_lat is None
+        and loan_request.declared_address_geocoded_at is not None
+        and timezone.now() - loan_request.declared_address_geocoded_at < GEOCODE_FAILURE_RETRY
+    ):
+        return None
+
     coords = geocode_address(text)
     if not coords:
+        if loan_request.pk:
+            loan_request.declared_address_text = text
+            loan_request.declared_address_lat = None
+            loan_request.declared_address_lon = None
+            loan_request.declared_address_geocoded_at = timezone.now()
+            loan_request.save(update_fields=[
+                'declared_address_text', 'declared_address_lat', 'declared_address_lon',
+                'declared_address_geocoded_at',
+            ])
         return None
 
     lat, lon = coords

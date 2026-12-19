@@ -10,7 +10,7 @@
   {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Back to list" tone="gray" only %}
 </p>
 {% if locked %}
-<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#eceff1;">Collateral submitted — livestock is read-only.</p>
+<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#eceff1;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — livestock is read-only.{% endif %}</p>
 {% else %}
 <p><a class="btn btn-green" href="{% url 'collateral:livestock_add' loan_request.id %}">+ Add livestock</a>
   <span class="help" style="margin-left:0.5rem;">One line per species and age group (e.g. 4 oxen, 10 goats).</span></p>
@@ -27,8 +27,10 @@
         <td class="num">{{ i.computed_value|floatformat:"0g" }}</td>
         <td class="num"><strong>{{ i.estimated_value|floatformat:"0g" }}</strong>{% if i.override_reason %}<br><small title="{{ i.override_reason }}">changed</small>{% endif %}</td>
         <td class="list-actions">
+          {% if not collateral_view_only %}
           {% url 'collateral:livestock_edit' i.pk as edit_url %}
           {% include "includes/list_action.html" with href=edit_url icon="edit" label=locked|yesno:"View,Edit" tone="blue" only %}
+          {% endif %}
           {% if not locked %}
           <form method="post" action="{% url 'collateral:livestock_delete' i.pk %}" style="display:inline;" onsubmit="return confirm('Remove this livestock line?');">
             {% csrf_token %}

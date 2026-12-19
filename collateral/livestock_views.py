@@ -25,7 +25,7 @@ from collateral.valuation_method import (
     records_for,
     suggest_livestock_price,
 )
-from collateral.views import _can_access_collateral, _collateral_eligible_loans
+from collateral.views import _can_access_collateral, _collateral_eligible_loans, _require_collateral_edit, _view_locked
 
 
 class LivestockForm(forms.ModelForm):
@@ -164,7 +164,7 @@ def livestock_list(request, loan_request_id):
         'items': items,
         'total': sum((i.estimated_value or Decimal('0')) for i in items),
         'heads': sum(i.head_count for i in items),
-        'locked': collateral_is_locked(loan),
+        'locked': _view_locked(request, loan),
     })
 
 
@@ -172,6 +172,7 @@ def livestock_list(request, loan_request_id):
 @user_passes_test(_can_access_collateral)
 def livestock_add(request, loan_request_id):
     loan = _loan_or_404(request.user, loan_request_id)
+    _require_collateral_edit(request.user, loan)
     lookup = lambda sp: suggest_livestock_price(loan, sp)  # noqa: E731
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan, 'collateral:livestock_list', loan.pk)
@@ -192,6 +193,7 @@ def livestock_add(request, loan_request_id):
 def livestock_edit(request, item_id):
     item = get_object_or_404(LivestockCollateral.objects.select_related('loan_request'), pk=item_id)
     loan = _loan_or_404(request.user, item.loan_request_id)
+    _require_collateral_edit(request.user, loan)
     lookup = lambda sp: suggest_livestock_price(loan, sp)  # noqa: E731
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan, 'collateral:livestock_list', loan.pk)
@@ -213,6 +215,7 @@ def livestock_edit(request, item_id):
 def livestock_delete(request, item_id):
     item = get_object_or_404(LivestockCollateral, pk=item_id)
     loan = _loan_or_404(request.user, item.loan_request_id)
+    _require_collateral_edit(request.user, loan)
     blocked = block_if_collateral_locked(request, loan, 'collateral:livestock_list', loan.pk)
     if blocked:
         return blocked

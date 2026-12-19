@@ -16,7 +16,7 @@
   {% include "collateral/_field_capture_helpers.html" %}
 
   {% if locked %}
-  <div class="field-locked-banner">Collateral submitted — this visit is read-only.</div>
+  <div class="field-locked-banner">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — this visit is read-only.{% endif %}</div>
   {% endif %}
 
   <nav class="field-stepper" aria-label="Field visit steps">

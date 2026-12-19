@@ -19,7 +19,7 @@
     {% include "includes/list_action.html" with href=buildings_url icon="building" label="Buildings" tone="gray" only %}
 </p>
 {% if locked %}
-<p style="padding:0.65rem 0.85rem;background:#fff3cd;border-radius:6px;">Collateral submitted — BOQ is read-only.</p>
+<p style="padding:0.65rem 0.85rem;background:#fff3cd;border-radius:6px;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — BOQ is read-only.{% endif %}</p>
 {% endif %}
 
 <div class="table-container">

@@ -1,6 +1,7 @@
 # collateral/views.py
 from collections import OrderedDict
 from decimal import Decimal
+from django.core.exceptions import PermissionDenied
 from django.http import Http404, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
@@ -156,6 +157,21 @@ def _collateral_eligible_loans(user=None):
                 qs = qs.filter(assigned_loan_officer=user)
             else:
                 qs = qs.none()
+        elif role == 'credit_loan_officer':
+            qs = qs.filter(assigned_loan_officer=user)
+        elif role in ('accountant', 'branch_manager'):
+            # Same scope as reports: own branch, else own district, else nothing.
+            if getattr(user, 'branch_id', None):
+                qs = qs.filter(branch_id=user.branch_id)
+            elif getattr(user, 'district_id', None):
+                qs = qs.filter(branch__district_id=user.district_id)
+            else:
+                qs = qs.none()
+        elif role == 'district_manager':
+            if getattr(user, 'district_id', None):
+                qs = qs.filter(branch__district_id=user.district_id)
+            else:
+                qs = qs.none()
         elif role == 'engineer':
             if mode in ('engineering_team', 'both'):
                 qs = qs.filter(assigned_engineer=user)
@@ -216,6 +232,52 @@ def _require_loan_collateral_access(user, loan_request):
     if not _user_can_access_loan_collateral(user, loan_request):
         raise Http404('No LoanRequest matches the given query.')
     return loan_request
+
+
+def _user_can_edit_loan_collateral(user, loan_request) -> bool:
+    """
+    Whether the user may add, change or delete this loan's collateral.
+    Only the field team for the loan: its branch manager, the assigned loan
+    officer or engineer (when the estimation mode lets them), the engineering
+    head (engineering mode), and admins. Committee, management and finance
+    roles can read collateral but never change it.
+    """
+    if not user or not getattr(user, 'is_authenticated', False) or loan_request is None:
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    role = getattr(user, 'role', None)
+    if role in ('admin', 'superadmin'):
+        return True
+    mode = get_collateral_estimation_mode()
+    if role == 'branch_manager':
+        return bool(user.branch_id) and user.branch_id == loan_request.branch_id
+    if role in ('loan_officer', 'credit_loan_officer'):
+        return mode in ('loan_officer', 'both') and loan_request.assigned_loan_officer_id == user.id
+    if role == 'engineer':
+        return mode in ('engineering_team', 'both') and loan_request.assigned_engineer_id == user.id
+    if role == 'engineering_head':
+        return mode in ('engineering_team', 'both')
+    return False
+
+
+def _require_collateral_edit(user, loan_request):
+    """404 when the user cannot see this loan's collateral; 403 when they can only read it."""
+    _require_loan_collateral_access(user, loan_request)
+    if not _user_can_edit_loan_collateral(user, loan_request):
+        raise PermissionDenied('You can view this collateral but not change it.')
+    return loan_request
+
+
+def _view_locked(request, loan_request) -> bool:
+    """
+    True when the page must be read-only: the collateral is submitted, or this
+    user may only read it. Marks the request so templates can say which.
+    """
+    if not _user_can_edit_loan_collateral(request.user, loan_request):
+        request.collateral_view_only = True
+        return True
+    return collateral_is_locked(loan_request)
 
 
 @login_required
@@ -311,7 +373,7 @@ def building_list(request, loan_request_id):
         'building_rows': building_rows,
         'engines': engines,
         'collateral_type_lower': (loan_request.collateral.name or '').lower(),
-        'locked': collateral_is_locked(loan_request),
+        'locked': _view_locked(request, loan_request),
     })
 
 
@@ -322,8 +384,11 @@ def collateral_register(request, loan_request_id):
     from collateral.registration import apply_registered_gps, identity_from_post, parse_lat_lon
 
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    _require_loan_collateral_access(request.user, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
     engines = engines_for_loan(loan_request)
-    locked = collateral_is_locked(loan_request)
+    locked = _view_locked(request, loan_request)
 
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan_request, 'collateral:register', loan_request_id)
@@ -450,6 +515,7 @@ def collateral_register(request, loan_request_id):
 def building_add(request, loan_request_id):
     """Add a building to a loan request. City/woreda chosen via Region → Zone → City cascade."""
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    _require_collateral_edit(request.user, loan_request)
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan_request, 'collateral:building_list', loan_request_id)
         if blocked:
@@ -480,6 +546,7 @@ def building_edit(request, building_id):
     """Edit a building. City/woreda chosen via Region → Zone → City cascade."""
     building = get_object_or_404(Building, pk=building_id)
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan_request, 'collateral:building_list', loan_request.id)
         if blocked:
@@ -509,6 +576,7 @@ def building_delete(request, building_id):
     """Remove a building (and cascaded BOQ/photos) until collateral is submitted."""
     building = get_object_or_404(Building, pk=building_id)
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     loan_request_id = loan_request.pk
     if request.method != 'POST':
         return redirect('collateral:building_list', loan_request_id=loan_request_id)
@@ -526,6 +594,7 @@ def building_delete(request, building_id):
 def valuation_list(request, building_id):
     """List valuation rows for a building; show total; add row."""
     building = get_object_or_404(Building, pk=building_id)
+    _require_loan_collateral_access(request.user, building.loan_request)
     rows = BuildingValuation.objects.filter(building=building).select_related(
         'sub_work', 'sub_work__main_work',
         'sub_sub_work', 'sub_sub_work__sub_work', 'sub_sub_work__sub_work__main_work'
@@ -535,7 +604,7 @@ def valuation_list(request, building_id):
         'building': building,
         'rows': rows,
         'building_total': total,
-        'locked': collateral_is_locked(building.loan_request),
+        'locked': _view_locked(request, building.loan_request),
     })
 
 
@@ -617,6 +686,7 @@ def valuation_add(request, building_id):
     """Add a valuation row. Loan officers enter only quantity; unit price comes from catalog. Engineers can override."""
     building = get_object_or_404(Building, pk=building_id)
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     can_edit_unit_price = _user_can_edit_unit_price(request.user)
     existing_sub_work_ids = set(
         BuildingValuation.objects.filter(building=building).exclude(sub_work__isnull=True).values_list('sub_work_id', flat=True)
@@ -735,6 +805,7 @@ def valuation_edit(request, valuation_id):
     )
     building = row.building
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:valuation_list', building.pk)
     if blocked:
         return blocked
@@ -809,6 +880,7 @@ def valuation_delete(request, valuation_id):
     )
     building = row.building
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method != 'POST':
         return redirect('collateral:valuation_list', building_id=building.pk)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:valuation_list', building.pk)
@@ -835,6 +907,7 @@ def valuation_add_multiple(request, building_id):
     """Add multiple valuation rows at once: one quantity per available work item."""
     building = get_object_or_404(Building, pk=building_id)
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     can_edit_unit_price = _user_can_edit_unit_price(request.user)
     existing_sub_work_ids = set(
         BuildingValuation.objects.filter(building=building).exclude(sub_work__isnull=True).values_list('sub_work_id', flat=True)
@@ -937,12 +1010,15 @@ def field_visit(request, building_id, step=1):
         pk=building_id,
     )
     loan_request = _require_loan_collateral_access(request.user, building.loan_request)
+    _require_loan_collateral_access(request.user, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
 
     step = int(step)
     if step < 1 or step > 4:
         return redirect('collateral:field_visit', building_id=building_id)
 
-    locked = collateral_is_locked(loan_request)
+    locked = _view_locked(request, loan_request)
     if locked and request.method == 'POST':
         messages.warning(request, 'Collateral already submitted — field visit is read-only.')
         return redirect('collateral:field_visit', building_id=building_id, step=step)
@@ -1050,11 +1126,14 @@ def land_field_visit(request, loan_request_id, step=1):
         pk=loan_request_id,
     )
     _require_loan_collateral_access(request.user, loan_request)
+    _require_loan_collateral_access(request.user, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
     land, _ = LandValuation.objects.get_or_create(loan_request=loan_request)
     step = int(step)
     if step < 1 or step > 3:
         return redirect('collateral:land_field_visit', loan_request_id=loan_request_id)
-    locked = collateral_is_locked(loan_request)
+    locked = _view_locked(request, loan_request)
     land_form = None
     land_suggestion = suggest_land_price(loan_request)
 
@@ -1124,10 +1203,13 @@ def other_field_visit(request, item_id, step=1):
     """Field visit for vehicle / machinery / equipment: details + GPS → photos → review."""
     item = get_object_or_404(OtherCollateralItem.objects.select_related('loan_request'), pk=item_id)
     loan_request = _require_loan_collateral_access(request.user, item.loan_request)
+    _require_loan_collateral_access(request.user, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
     step = int(step)
     if step < 1 or step > 3:
         return redirect('collateral:other_field_visit', item_id=item_id)
-    locked = collateral_is_locked(loan_request)
+    locked = _view_locked(request, loan_request)
     item_form = None
 
     if request.method == 'POST' and not locked:
@@ -1205,6 +1287,7 @@ def building_image_delete(request, image_id):
     img = get_object_or_404(BuildingImage.objects.select_related('building', 'building__loan_request'), pk=image_id)
     building = img.building
     loan_request = building.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method != 'POST':
         return redirect('collateral:field_visit_step', building_id=building.pk, step=3)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:field_visit_step', building.pk, step=3)
@@ -1230,6 +1313,7 @@ def land_image_delete(request, image_id):
     img = get_object_or_404(LandValuationImage.objects.select_related('land_valuation', 'land_valuation__loan_request'), pk=image_id)
     land = img.land_valuation
     loan_request = land.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method != 'POST':
         return redirect('collateral:land_field_visit_step', loan_request_id=loan_request.pk, step=2)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:land_field_visit_step', loan_request.pk, step=2)
@@ -1254,6 +1338,7 @@ def other_image_delete(request, image_id):
     img = get_object_or_404(OtherCollateralItemImage.objects.select_related('item', 'item__loan_request'), pk=image_id)
     item = img.item
     loan_request = item.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method != 'POST':
         return redirect('collateral:other_field_visit_step', item_id=item.pk, step=2)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:other_field_visit_step', item.pk, step=2)
@@ -1277,8 +1362,11 @@ def other_image_delete(request, image_id):
 def building_images(request, building_id):
     """List and upload images for a building (desktop path; field visit preferred on tablet)."""
     building = get_object_or_404(Building, pk=building_id)
+    _require_loan_collateral_access(request.user, building.loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, building.loan_request)
     images = BuildingImage.objects.filter(building=building).order_by('-created_at')
-    locked = collateral_is_locked(building.loan_request)
+    locked = _view_locked(request, building.loan_request)
     if request.method == 'POST' and not locked:
         if request.FILES.get('image'):
             ok, msg = save_field_visit_photo(building, request.POST, request.FILES, request.user)
@@ -1320,6 +1408,9 @@ def building_images(request, building_id):
 def land_valuation(request, loan_request_id):
     """View/edit land valuation for a loan request."""
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    _require_loan_collateral_access(request.user, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
     land, _ = LandValuation.objects.get_or_create(loan_request=loan_request)
     land_suggestion = suggest_land_price(loan_request)
     if request.method == 'POST':
@@ -1342,7 +1433,7 @@ def land_valuation(request, loan_request_id):
         'suggestion': land_suggestion,
         'records': records_for(loan_request, 'land', land.pk),
         'readiness': get_land_readiness(land),
-        'locked': collateral_is_locked(loan_request),
+        'locked': _view_locked(request, loan_request),
         'map_data': land_map_data(land),
         'land_images': list(land.images.select_related('uploaded_by').order_by('-created_at')),
     })
@@ -1357,6 +1448,7 @@ def other_collateral_add(request, loan_request_id):
     if request.method != 'POST':
         return redirect('collateral:other_collateral_list', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    _require_collateral_edit(request.user, loan_request)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:other_collateral_list', loan_request_id)
     if blocked:
         return blocked
@@ -1383,7 +1475,7 @@ def other_collateral_list(request, loan_request_id):
         'items': items,
         'item_rows': item_rows,
         'total_other': total_other,
-        'locked': collateral_is_locked(loan_request),
+        'locked': _view_locked(request, loan_request),
         'collateral_label': collateral_label,
     })
 
@@ -1393,6 +1485,7 @@ def other_collateral_list(request, loan_request_id):
 def other_collateral_edit(request, item_id):
     item = get_object_or_404(OtherCollateralItem, pk=item_id)
     loan_request = item.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method == 'POST':
         blocked = block_if_collateral_locked(request, loan_request, 'collateral:other_collateral_list', loan_request.id)
         if blocked:
@@ -1419,6 +1512,7 @@ def other_collateral_delete(request, item_id):
     item = get_object_or_404(OtherCollateralItem, pk=item_id)
     loan_request_id = item.loan_request_id
     loan_request = item.loan_request
+    _require_collateral_edit(request.user, loan_request)
     if request.method != 'POST':
         return redirect('collateral:other_collateral_list', loan_request_id=loan_request_id)
     blocked = block_if_collateral_locked(request, loan_request, 'collateral:other_collateral_list', loan_request_id)
@@ -1482,6 +1576,9 @@ def summary(request, loan_request_id):
         can_submit_collateral = True
     if loan_readiness.get('locked'):
         can_submit_collateral = False
+    can_edit_collateral = _user_can_edit_loan_collateral(request.user, loan_request)
+    if not can_edit_collateral:
+        can_submit_collateral = False
     pending_unlock = CollateralUnlockRequest.objects.filter(
         loan_request=loan_request, status=CollateralUnlockRequest.STATUS_PENDING,
     ).first()
@@ -1522,6 +1619,7 @@ def summary(request, loan_request_id):
         'buildings_below_image_min': buildings_below_image_min,
         'min_images_per_building': min_bldg,
         'can_submit_collateral': can_submit_collateral,
+        'can_edit_collateral': can_edit_collateral,
         'loan_readiness': loan_readiness,
         'submit_blockers': submit_blockers,
         'coverage': coverage,
@@ -1542,6 +1640,7 @@ def collateral_submit(request, loan_request_id):
     if request.method != 'POST':
         return redirect('collateral:summary', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
+    _require_collateral_edit(request.user, loan_request)
     blockers = collateral_submit_blockers(loan_request)
     if blockers:
         for msg in blockers:
@@ -1597,6 +1696,7 @@ def collateral_submit(request, loan_request_id):
 def building_estimation_summary(request, building_id):
     """Building collateral estimation summary: መጠቃለሊ with LOCATION, work items by MainWork, subtotals ሀ/ለ, grand total."""
     building = get_object_or_404(Building, pk=building_id)
+    _require_loan_collateral_access(request.user, building.loan_request)
     rows = (
         BuildingValuation.objects.filter(building=building)
         .select_related('sub_work', 'sub_work__main_work', 'sub_sub_work', 'sub_sub_work__sub_work', 'sub_sub_work__sub_work__main_work')

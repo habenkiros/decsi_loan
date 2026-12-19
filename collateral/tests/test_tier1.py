@@ -76,6 +76,8 @@ class CollateralTier1Tests(TestCase):
         config, _ = CollateralPolicyConfig.objects.get_or_create()
         config.min_images_per_building = 7
         config.save()
+        # The policy is cached per process; drop it so later tests read their own.
+        self.addCleanup(clear_policy_cache)
         policy = get_collateral_policy(refresh=True)
         self.assertEqual(policy.min_images_per_building, 7)
 

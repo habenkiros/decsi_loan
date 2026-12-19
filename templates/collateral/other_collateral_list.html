@@ -23,7 +23,7 @@
 </p>
 
 {% if locked %}
-<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#eceff1;">Collateral submitted — items are read-only.</p>
+<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#eceff1;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — items are read-only.{% endif %}</p>
 {% elif not item_rows %}
 <p class="help">Add each asset separately (e.g. a pickup and a trailer). Details and photos are captured in the field visit.</p>
 {% endif %}
@@ -67,9 +67,9 @@
                     <div class="list-actions">
                     {% url 'collateral:other_field_visit' row.item.id as visit_url %}
                     {% include "includes/list_action.html" with href=visit_url icon="open" label="Field visit" tone="green" only %}
+                    {% if not locked %}
                     {% url 'collateral:other_collateral_edit' row.item.id as edit_url %}
                     {% include "includes/list_action.html" with href=edit_url icon="edit" label="Edit item" tone="blue" only %}
-                    {% if not locked %}
                     <form method="post" action="{% url 'collateral:other_collateral_delete' row.item.id %}" style="display:inline;" onsubmit="return confirm('Remove this collateral item?');">
                         {% csrf_token %}
                         {% include "includes/list_action_submit.html" with icon="delete" label="Remove item" tone="red" only %}

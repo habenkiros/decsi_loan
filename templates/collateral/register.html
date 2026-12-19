@@ -13,7 +13,7 @@
   </div>
 
   {% if locked %}
-  <div class="field-locked-banner">Collateral submitted — registration is read-only.</div>
+  <div class="field-locked-banner">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — registration is read-only.{% endif %}</div>
   {% endif %}
 
   <p class="help">

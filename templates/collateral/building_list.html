@@ -8,8 +8,10 @@
 <h2>Buildings – {{ loan_request.loan_request_id }}</h2>
 <p>Applicant: <strong>{{ loan_request.applicant_name }}</strong></p>
 <p class="list-actions" style="margin:0.75rem 0;">
+    {% if not locked %}
     {% url 'collateral:building_add' loan_request.id as add_url %}
     {% include "includes/list_action.html" with href=add_url icon="add" label="Add building" tone="green" only %}
+    {% endif %}
     {% if loan_request.collateral.uses_land %}
     {% url 'collateral:land_valuation' loan_request.id as land_url %}
     {% include "includes/list_action.html" with href=land_url icon="land" label="Land" tone="blue" only %}
@@ -25,7 +27,7 @@
 </p>
 
 {% if locked %}
-<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#fff3cd;">Collateral submitted — buildings are read-only.</p>
+<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#fff3cd;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — buildings are read-only.{% endif %}</p>
 {% endif %}
 
 <div class="table-container">
@@ -56,9 +58,9 @@
                     {% include "includes/list_action.html" with href=boq_url icon="list" label="Desktop BOQ" tone="blue" only %}
                     {% url 'collateral:building_images' b.id as img_url %}
                     {% include "includes/list_action.html" with href=img_url icon="summary" label="Images" tone="gray" only %}
+                    {% if not locked %}
                     {% url 'collateral:building_edit' b.id as edit_url %}
                     {% include "includes/list_action.html" with href=edit_url icon="edit" label="Edit building" tone="blue" only %}
-                    {% if not locked %}
                     <form method="post" action="{% url 'collateral:building_delete' b.id %}" style="display:inline;" onsubmit="return confirm('Remove this building and its BOQ/photos?');">
                         {% csrf_token %}
                         {% include "includes/list_action_submit.html" with icon="delete" label="Remove building" tone="red" only %}
@@ -70,7 +72,7 @@
             {% endwith %}
             {% empty %}
             <tr>
-                <td colspan="4">No buildings yet. <a href="{% url 'collateral:building_add' loan_request.id %}">Add one</a> — you will go straight to the field visit.</td>
+                <td colspan="4">No buildings yet.{% if not locked %} <a href="{% url 'collateral:building_add' loan_request.id %}">Add one</a> — you will go straight to the field visit.{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>

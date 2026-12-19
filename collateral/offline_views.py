@@ -39,6 +39,7 @@ from .views import (
     _get_unit_price_for_building,
     _get_work_item_ids_with_unit_price,
     _user_can_edit_unit_price,
+    _user_can_edit_loan_collateral,
 )
 
 
@@ -379,6 +380,8 @@ def offline_sync_item(request):
     if not loan_id:
         return JsonResponse({'ok': False, 'error': 'loan_request_id required'}, status=400)
     loan = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_id)
+    if not _user_can_edit_loan_collateral(request.user, loan):
+        return JsonResponse({'ok': False, 'error': 'You can view this collateral but not change it.'}, status=403)
     if collateral_is_locked(loan):
         return JsonResponse({'ok': False, 'error': 'Collateral is locked (already submitted)'}, status=403)
 

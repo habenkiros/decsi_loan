@@ -91,6 +91,24 @@ class CollateralTier2Tests(TestCase):
         self.assertEqual(coords, (8.98, 38.79))
         nominatim.assert_called_once()
 
+    def test_failed_address_lookup_is_not_retried_on_every_page_view(self):
+        from datetime import timedelta
+        from unittest.mock import patch
+        from collateral import geocoding as geo
+
+        with patch.object(geo, 'geocode_address', return_value=None) as lookup:
+            self.assertIsNone(geo.resolve_declared_address_coords(self.loan))
+            self.assertIsNone(geo.resolve_declared_address_coords(self.loan))
+        lookup.assert_called_once()
+
+        # After the retry window it tries again.
+        self.loan.declared_address_geocoded_at = timezone.now() - geo.GEOCODE_FAILURE_RETRY - timedelta(minutes=1)
+        self.loan.save(update_fields=['declared_address_geocoded_at'])
+        with patch.object(geo, 'geocode_address', return_value=(9.0, 38.7)) as lookup:
+            coords = geo.resolve_declared_address_coords(self.loan)
+        lookup.assert_called_once()
+        self.assertIsNotNone(coords)
+
     def test_map_tiles_provider_auto_uses_gebeta_when_keyed(self):
         from django.test import override_settings
         from collateral.geocoding import map_provider_context, resolve_map_tiles_provider

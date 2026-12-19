@@ -18,7 +18,7 @@
 {% include "collateral/_collateral_location_map.html" with map_id="building-images-map" map_config_id="building-images-map-data" map_data=map_data map_title="Registered site vs photo captures" %}
 
 {% if locked %}
-<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#fff3cd;">Collateral submitted — uploads disabled.</p>
+<p class="field-locked-banner" style="padding:0.75rem;border-radius:8px;background:#fff3cd;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — uploads disabled.{% endif %}</p>
 {% else %}
 {% include "collateral/_field_capture_helpers.html" %}
 <h3>Take photo</h3>

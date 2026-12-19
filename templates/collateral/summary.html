@@ -76,7 +76,7 @@
       {% endif %}
     </div>
     <div class="list-actions">
-      {% if not loan_request.collateral_submitted_at %}
+      {% if not loan_request.collateral_submitted_at and can_edit_collateral %}
       <form method="post" action="{% url 'collateral:collateral_submit' loan_request.id %}" style="display:inline;">
         {% csrf_token %}
         {% if can_submit_collateral %}

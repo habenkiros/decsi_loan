@@ -112,6 +112,7 @@ TEMPLATES = [
                 'loans.context_processors.staff_nav',
                 'loans.context_processors.product_license',
                 'collateral.context_processors.gebeta_maps',
+                'collateral.context_processors.collateral_access',
                 'applicant_portal.context_processors.portal_notices',
             ],
         },

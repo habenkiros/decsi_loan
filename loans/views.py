@@ -200,7 +200,7 @@ def manage_users(request):
         users = users.filter(role=role)
 
     # Pagination
-    paginator = Paginator(users, 10)
+    paginator = Paginator(users.order_by('username'), 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
@@ -3772,7 +3772,7 @@ def view_loan_requests_manager(request):
         loan_requests = loan_requests.filter(status__iexact=status)
     if committee_status:
         loan_requests = loan_requests.filter(committee_status=committee_status)
-    paginator = Paginator(loan_requests, 10)
+    paginator = Paginator(loan_requests.order_by('-date_requested', '-pk'), 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     districts = committee_filter_districts(request.user)
@@ -4076,7 +4076,7 @@ def edit_loan_category(request, category_id):
 def manage_collateral_types(request):
     collateral_types = CollateralType.objects.all()
     
-    paginator = Paginator(collateral_types, 10)  # Show 10 branches per page
+    paginator = Paginator(collateral_types.order_by('name'), 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
     

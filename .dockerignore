@@ -25,3 +25,5 @@ deploy/license/private_key.pem
 *.xls
 *.xlsx
 agent-transcripts
+# Offline install bundles (GBs of saved images) — never build context.
+release
