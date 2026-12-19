@@ -135,7 +135,4 @@ Submit honest, current local prices. Wrong quotes can distort collateral referen
 
 ## 10. Related manuals
 
-- [Customer (Digital Apply)](03_customers.md) — loan applications (different portal)  
-- [Staff](02_staff.md) — internal processing (staff hub)  
-- [Admin](01_admin.md) — platform configuration  
-- [Manual index](README.md)
+- [Customers — Digital Apply](14_customers.md) — loan applications (a different portal)

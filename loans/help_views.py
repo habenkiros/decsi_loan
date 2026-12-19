@@ -13,6 +13,7 @@ from loans.manual_html import (
     COMBINED_HTML,
     COMBINED_PDF,
     MANUAL_DIR,
+    chapters_for_role,
     list_chapters,
     render_chapter,
     slug_for,
@@ -27,6 +28,9 @@ def help_index(request):
         'help/hub_index.html',
         {
             'chapters': list_chapters(),
+            'my_chapters': list_chapters(chapters_for_role(
+                getattr(request.user, 'role', None), getattr(request.user, 'is_superuser', False),
+            )),
             'combined_name': COMBINED_HTML,
             'pdf_ready': pdf_ready,
         },

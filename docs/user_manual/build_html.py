@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import html
+import re
 import sys
 from pathlib import Path
 
@@ -264,6 +265,12 @@ CSS = """
     margin-top: 1.05em;
     page-break-after: avoid;
   }
+  h4 {
+    font-size: 10pt;
+    color: var(--ink);
+    margin-top: 0.9em;
+    page-break-after: avoid;
+  }
   p { margin: 0.45em 0; }
   strong { color: var(--brand); }
 
@@ -386,8 +393,15 @@ def main() -> None:
     sources = [(fn, label) for fn, label in CHAPTERS if (MANUAL_DIR / fn).exists()]
     sections = []
     toc_items = []
+    anchors = {name: f'ch-{i}' for i, (name, _) in enumerate(sources)}
     for idx, (name, label) in enumerate(sources):
         body = convert((MANUAL_DIR / name).read_text(encoding='utf-8'))
+        # Links to other chapter files jump to that chapter inside the single document
+        body = re.sub(
+            r'<a href="([0-9A-Za-z_]+\.md)(#[^"]*)?">(.*?)</a>',
+            lambda m: f'<a href="#{anchors[m.group(1)]}">{m.group(3)}</a>' if m.group(1) in anchors else m.group(3),
+            body,
+        )
         anchor = f'ch-{idx}'
         toc_items.append(
             f'<a href="#{anchor}"><span class="num">{idx + 1:02d}</span> {html.escape(label)}</a>'

@@ -3173,6 +3173,10 @@ def post_approval_mark_disbursed(request, loan_request_id):
             messages.error(request, err)
     else:
         messages.success(request, 'Loan marked as disbursed.')
+        loan_request.refresh_from_db()
+        if not _can_view_post_approval(request.user, loan_request):
+            # The post-approval workspace closes for some roles once funds are out.
+            return redirect('loan_request_detail', loan_request_id=loan_request_id)
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 

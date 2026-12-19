@@ -188,7 +188,7 @@ def request_fee_payment(target, *, phone: str, user=None) -> Tuple[bool, str, Op
     if result.status == adopay.STATUS_PAID:
         _mark_paid(payment, result)
         return True, 'Ado Pay confirmed the payment.', payment
-    return True, 'Payment request sent. Ask the customer to approve it in the Ado Pay app.', payment
+    return True, 'Payment request sent. Approve it in the Ado Pay app to pay the fee.', payment
 
 
 def refresh_payment(payment: ProcessingFeePayment) -> ProcessingFeePayment:

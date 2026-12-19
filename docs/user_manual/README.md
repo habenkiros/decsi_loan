@@ -1,80 +1,82 @@
-# DECSI Loan Hub — User Manuals
+# DECSI Loan Hub — User Manual
 
-Practical guides for **DECSI Loan Hub** (*AI-powered Credit Intelligence*), **Digital Apply**, and **Seqela Market**.
+This manual explains how to use **DECSI Loan Hub** (CreditNexa · *AI-powered Credit Intelligence*). It is organised **by job role**: find your role in the table below and read **Getting started** plus your own chapter. You do not need to read the chapters for other roles.
 
-| Manual | Who it is for | In-app Help |
-|--------|---------------|-------------|
-| [Admin](01_admin.md) | System administrators | Hub → **Help** (`/hub/help/`) |
-| [Staff](02_staff.md) | Branch / HO / eng / finance / committee | Hub → **Help** |
-| [Customers](03_customers.md) | Borrowers applying online | Digital Apply → **Help** (`/help/`) |
-| [Market partners](04_market_partners.md) | Dealers & price reporters | Market → **Help** (`/market-portal/help/`) |
-| [IT installation](06_installation_it.md) | DECSI IT — install & minimum requirements | Hub → **Help** |
-
-Screenshots sit **inside** each manual next to the relevant step. Capture/refresh notes: [05_screenshots.md](05_screenshots.md) (not a separate Help chapter).
-
-**Printable pack:**
-- [HTML](DECSI_Loan_Hub_User_Manuals.html)  
-- [PDF](DECSI_Loan_Hub_User_Manuals.pdf)  
-
-```bash
-python3 docs/user_manual/build_html.py
-docker compose exec web python docs/user_manual/build_pdf.py
-```
+In the system, open **Help** (the book icon at the top right of every staff page) to read the same chapters on screen.
 
 ---
 
-## Which portal am I on?
+## Which chapter is mine?
 
-| Audience | URL | Sign-in |
-|----------|-----|---------|
-| Staff & admin | `/hub/login/` | Staff username & password (+ MFA) |
-| Customers | `/` | Mobile or customer number & password |
-| Market reporters | `/market-portal/` | Portal account or guest quote |
+| Your role in the system | Read |
+|-------------------------|------|
+| Everyone on the staff hub | [Getting started](01_getting_started.md) |
+| Branch Manager | [Branch Manager](02_branch_manager.md) |
+| Loan Officer | [Loan Officer](03_loan_officer.md) |
+| Branch Cooperative Manager | [Branch Cooperative Manager](04_cooperative_manager.md) |
+| Engineering Head | [Engineering Head](05_engineering_head.md) |
+| Engineer / Valuer | [Engineer / Valuer](06_engineer.md) |
+| Accountant, District Manager, Credit Department Head, Credit Loan Officer, Finance Manager, CEO, Vice Presidents, Board Member (anyone who votes on loans) | [Approval committee members](07_committee_members.md) |
+| Credit Department Head, Credit Loan Officer (Head Office) | [Head Office Credit](08_head_office_credit.md) |
+| Finance Manager | [Finance Manager](09_finance_manager.md) |
+| Legal Officer | [Legal Officer](10_legal_officer.md) |
+| Risk & Compliance Officer | [Risk & Compliance](11_risk_compliance.md) |
+| CEO, Vice Presidents, Board Member, District Manager, Auditor | [Management & Auditors](12_management_auditor.md) |
+| System Administrator / Super Administrator | [Administrator](13_administrator.md) |
+| Customers applying online | [Customers — Digital Apply](14_customers.md) |
+| Dealers and price reporters | [Market partners](15_market_partners.md) |
+| DECSI IT staff | [IT installation](16_installation_it.md) |
 
-Legacy: `/staff/` → hub; `/applicant-portal/` → Digital Apply.
-
----
-
-## Product at a glance
-
-```text
-Customer (Digital Apply)          Staff hub                     Admin
-Register → Apply → Fee            Intake → Docs → Appraisal     Users & geography
-→ Submit → Notices / status       → Collateral → Committee      Document packs
-→ Schedule (when approved)        → Post-approval closing pack  Digital Apply settings
-→ Branch visit to sign (if asked)   (restriction / POA / e-sign) Approve delegations
-                                  → Disburse                    Delegations
-
-Market (Seqela Market): Area → Product & price → price bands
-```
+Some people hold more than one job. For example, a Finance Manager also votes on loans, so they read both **Finance Manager** and **Approval committee members**.
 
 ---
 
-## Glossary (shared)
+## The life of a loan
 
-| Term | Meaning |
+Every loan passes through the same stages. Each stage is done by a different role; the system moves the loan to the next person and notifies them.
+
+| # | Stage | Who | Where in the system |
+|---|-------|-----|---------------------|
+| 1 | Customer comes in: walk-in ticket, appointment or online application | Loan Officer / customer | Consultation queue, Digital Apply |
+| 2 | Loan request created | Branch Manager (branch loans) or Credit Loan Officer (Head Office loans) | Loan requests → **New loan request** |
+| 3 | Intake approval | Branch Cooperative Manager | Loan intake (cooperative) |
+| 4 | Loan officer assigned | Branch Manager | Loan detail → **Assign loan officer** |
+| 5 | Documents collected, processing fee paid | Loan Officer | Loan detail → **Documents** tab |
+| 6 | Sent for collateral valuation | Branch Manager | Loan detail → **Send to engineering head** |
+| 7 | Engineer assigned | Engineering Head | Loans sent for collateral |
+| 8 | Field visit and valuation, then submitted | Engineer / Valuer | Collateral |
+| 9 | Valuation checked | Engineering Head | Engineering QA |
+| 10 | Appraisal (7 sheets) and recommendation | Loan Officer | Loan detail → **Appraisal** tab |
+| 11 | Submitted to the approval committee | Loan Officer | Loan detail → **Committee** tab |
+| 12 | Committee votes, level by level | Committee members | My votes |
+| 13 | Conditions, closing papers, agreement signatures, schedule | Loan Officer | Post-approval |
+| 14 | Legal clearance | Legal Officer | Legal desk |
+| 15 | Finance disbursement approval | Finance Manager | Disbursement queue |
+| 16 | Booked in Temenos by the CBS team, then recorded in Loan Hub | Loan Officer | Post-approval → **Confirm disbursement** |
+| 17 | Follow-up after disbursement | Loan Officer, managers, collections staff | Monitoring, Collections |
+
+> **Core banking.** Loan Hub reads customer details from DECSI's core banking system, but it does not yet book loans in Temenos automatically. The CBS team books each loan in Temenos, and the loan officer records the Temenos loan account number in Loan Hub when confirming the disbursement (stage 16). The money always goes to the **client's own DECSI account**.
+
+---
+
+## Words used in this manual
+
+| Word | Meaning |
 |------|---------|
-| **Queue ID** | Unique loan reference (`HK-…`) |
-| **Loan category / product** | Loan type (docs + appraisal mode) |
-| **Document pack** | Required/optional docs for a product |
-| **Digital Apply** | Public online application |
-| **Processing fee** | Application fee (ETB) |
-| **Cooperative queue** | Branch intake gate |
-| **Approval queue** | Committee voting |
-| **Post-approval** | Conditions → schedule → closing pack → ready |
-| **Closing pack** | Restriction, POA (if used), optional title/mortgage/notary, digital agreement |
-| **Collateral restriction** | Government paper on pledged collateral (verified before disburse) |
-| **Power of Attorney (POA)** | When collateral is held via POA — deed verified before disburse |
-| **Digital agreement** | Tablet/pad e-signature of loan agreement (audit trail) |
-| **Agentic Assist** | Staff AI helper (cannot approve/disburse) |
-| **Delegation** | Temporary cover of staff powers (admin-approved) |
-| **Source channel** | Online (Digital Apply) vs staff/branch entry |
-| **Repayment schedule** | Customer installment table after credit approval |
-| **Seqela Market** | External price quotes |
-| **Price band** | Aggregated market price range for an area/product |
+| **Loan ID / Queue ID** | The number given to every loan request, for example `DCSI-S0012` or `HK-000001007`. Quote it when asking a colleague about a loan |
+| **Customer number** | The customer's DECSI core-banking number. Loan Hub uses it to fill in name, phone and history |
+| **Fayda FIN** | The 12-digit Fayda national ID number |
+| **Appraisal** | The loan officer's analysis of the customer, business, cash flow and risk, in 7 sheets |
+| **Collateral estimation / valuation** | The engineer's measurement and value of the pledged property |
+| **Committee** | The approval committee levels that vote on a loan after appraisal |
+| **Post-approval** | Everything between committee approval and disbursement |
+| **Closing pack** | The legal papers and signatures needed before disbursement |
+| **Delegation** | A time-limited arrangement where a colleague covers part of your work while you are away |
 
 ---
 
-## Support
+## Getting help
 
-Lockouts / MFA / outages → DECSI IT. Customers → branch with Queue ID. Market actors → DECSI liaison if suspended.
+- **Help** (book icon, top right) — this manual on screen. **Download PDF** prints the whole manual.
+- **Assist** (green button, bottom right) — an assistant that answers questions about a loan or the system. It cannot approve, value or disburse anything.
+- Ask your system administrator about accounts, roles, branches and passwords.

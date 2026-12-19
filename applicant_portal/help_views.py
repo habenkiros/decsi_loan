@@ -55,6 +55,7 @@ def help_chapter(request, slug: str):
             'body_html': render_chapter(
                 filename,
                 web_image_prefix='/help/screenshots/',
+                allowed=PUBLIC_CHAPTERS,
             ),
             'chapters': list_chapters(PUBLIC_CHAPTERS),
         },

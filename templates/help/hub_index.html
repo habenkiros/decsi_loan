@@ -5,13 +5,24 @@
   <header class="page-header">
     <div class="page-header-main">
       <h1>Help and user manuals</h1>
-      <p class="page-header-sub">Guides for configuring and operating AI-powered Credit Intelligence. Open a chapter below, or the printable pack.</p>
+      <p class="page-header-sub">Step-by-step guides for each role. Start with your chapters below, or download the whole manual.</p>
     </div>
     <div class="page-header-actions">
       {% if pdf_ready %}<a class="btn btn-primary" href="{% url 'help_manual_pdf' %}">Download PDF</a>{% endif %}
       <a class="btn btn-secondary" href="{% url 'help_manual_html' %}">Printable HTML</a>
     </div>
   </header>
+  {% if my_chapters %}
+  <h2 style="font-size:1.05rem;margin:0.5rem 0 0.6rem;">Your chapters</h2>
+  <ul style="list-style:none;padding:0;margin:0 0 1.4rem;">
+    {% for filename, label, label_am, slug in my_chapters %}
+    <li style="border:2px solid #0a6b2e;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.55rem;background:#fff;">
+      <a href="{% url 'help_chapter' slug=slug %}" style="font-weight:700;text-decoration:none;">{{ label }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+  <h2 style="font-size:1.05rem;margin:0 0 0.6rem;">All chapters</h2>
+  {% endif %}
   <ul style="list-style:none;padding:0;margin:0;">
     {% for filename, label, label_am, slug in chapters %}
     <li style="border:1px solid #c9dbd1;border-radius:10px;padding:0.85rem 1rem;margin-bottom:0.55rem;background:#fff;">

@@ -41,7 +41,7 @@ def help_chapter(request, slug: str):
         {
             'title': label,
             'slug': slug,
-            'body_html': render_chapter(filename),
+            'body_html': render_chapter(filename, allowed=MARKET_CHAPTERS),
             'chapters': list_chapters(MARKET_CHAPTERS),
         },
     )

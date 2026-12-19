@@ -12,20 +12,69 @@ MANUAL_DIR = Path(__file__).resolve().parents[1] / 'docs' / 'user_manual'
 
 # (filename, label)
 CHAPTERS: List[Tuple[str, str]] = [
-    ('README.md', 'Overview'),
-    ('01_admin.md', 'Admin'),
-    ('02_staff.md', 'Staff'),
-    ('03_customers.md', 'Customers'),
-    ('04_market_partners.md', 'Market partners'),
-    ('06_installation_it.md', 'IT installation'),
+    ('README.md', 'Overview — which chapter is mine?'),
+    ('01_getting_started.md', 'Getting started (all staff)'),
+    ('02_branch_manager.md', 'Branch Manager'),
+    ('03_loan_officer.md', 'Loan Officer'),
+    ('04_cooperative_manager.md', 'Branch Cooperative Manager'),
+    ('05_engineering_head.md', 'Engineering Head'),
+    ('06_engineer.md', 'Engineer / Valuer'),
+    ('07_committee_members.md', 'Approval committee members'),
+    ('08_head_office_credit.md', 'Head Office Credit'),
+    ('09_finance_manager.md', 'Finance Manager'),
+    ('10_legal_officer.md', 'Legal Officer'),
+    ('11_risk_compliance.md', 'Risk & Compliance'),
+    ('12_management_auditor.md', 'Management & Auditors'),
+    ('13_administrator.md', 'Administrator'),
+    ('14_customers.md', 'Customers — Digital Apply'),
+    ('15_market_partners.md', 'Market partners'),
+    ('16_installation_it.md', 'IT installation'),
 ]
 
 PUBLIC_CHAPTERS = {
-    '03_customers.md',
+    '14_customers.md',
 }
 MARKET_CHAPTERS = {
-    '04_market_partners.md',
+    '15_market_partners.md',
 }
+
+# Staff role -> the chapters that describe that role's work (Help shows them first).
+_COMMITTEE = '07_committee_members.md'
+ROLE_CHAPTERS = {
+    'branch_manager': ['02_branch_manager.md', _COMMITTEE],
+    'loan_officer': ['03_loan_officer.md'],
+    'cooperative_manager': ['04_cooperative_manager.md'],
+    'operation_manager': ['04_cooperative_manager.md'],
+    'engineering_head': ['05_engineering_head.md'],
+    'engineer': ['06_engineer.md'],
+    'accountant': [_COMMITTEE],
+    'district_manager': ['12_management_auditor.md', _COMMITTEE],
+    'credit_head': ['08_head_office_credit.md', _COMMITTEE],
+    'credit_loan_officer': ['08_head_office_credit.md', '03_loan_officer.md', _COMMITTEE],
+    'credit_committee': [_COMMITTEE],
+    'finance_manager': ['09_finance_manager.md', _COMMITTEE],
+    'legal_officer': ['10_legal_officer.md'],
+    'risk_compliance': ['11_risk_compliance.md'],
+    'ceo': ['12_management_auditor.md', _COMMITTEE],
+    'vp': ['12_management_auditor.md', _COMMITTEE],
+    'vp_operations': ['12_management_auditor.md', _COMMITTEE],
+    'vp_it': ['12_management_auditor.md', _COMMITTEE, '16_installation_it.md'],
+    'vp_customer_service': ['12_management_auditor.md', _COMMITTEE],
+    'board_member': ['12_management_auditor.md', _COMMITTEE],
+    'auditor': ['12_management_auditor.md'],
+    'admin': ['13_administrator.md', '16_installation_it.md'],
+    'superadmin': ['13_administrator.md', '16_installation_it.md'],
+}
+
+
+def chapters_for_role(role: Optional[str], is_superuser: bool = False) -> List[str]:
+    """Chapter files for a staff member: Getting started, then their role chapters."""
+    names = ['01_getting_started.md'] + list(ROLE_CHAPTERS.get(role or '', []))
+    if is_superuser and '13_administrator.md' not in names:
+        names.append('13_administrator.md')
+    return [n for n in dict.fromkeys(names) if chapter_path(n).exists()]
+
+
 COMBINED_HTML = 'DECSI_Loan_Hub_User_Manuals.html'
 COMBINED_PDF = 'DECSI_Loan_Hub_User_Manuals.pdf'
 
@@ -208,7 +257,7 @@ def convert(md: str) -> str:
                 out.append('</table>')
             continue
 
-        m = re.match(r'^(#{1,3})\s+(.*)$', line)
+        m = re.match(r'^(#{1,4})\s+(.*)$', line)
         if m:
             close_list()
             level = len(m.group(1))
@@ -244,9 +293,24 @@ def convert(md: str) -> str:
     return '\n'.join(out)
 
 
-def render_chapter(filename: str, *, web_image_prefix: str = '') -> str:
+def _rewrite_chapter_links(html_body: str, link_target, allowed: Optional[Iterable[str]]) -> str:
+    """Turn links to other chapter files (XX.md) into working links, or plain text if not allowed."""
+    allowed_set = set(allowed) if allowed is not None else None
+
+    def sub(m):
+        name, text = m.group(1) + '.md', m.group(3)
+        if allowed_set is not None and name not in allowed_set:
+            return text
+        return f'<a href="{link_target(name)}">{text}</a>'
+
+    return re.sub(r'<a href="([0-9A-Za-z_]+)\.md(#[^"]*)?">(.*?)</a>', sub, html_body)
+
+
+def render_chapter(filename: str, *, web_image_prefix: str = '', allowed: Optional[Iterable[str]] = None) -> str:
     path = chapter_path(filename)
     html_body = convert(path.read_text(encoding='utf-8'))
+    # Chapter pages live at <help>/<slug>/, so a sibling chapter is ../<slug>/
+    html_body = _rewrite_chapter_links(html_body, lambda n: f'../{slug_for(n)}/', allowed)
     if web_image_prefix:
         # Point relative screenshot paths at the Help screenshot URL
         html_body = html_body.replace(
