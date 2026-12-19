@@ -127,11 +127,11 @@
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
-                        {% url 'view_loan_requests' as loan_list_url %}
-                        {% include "includes/dropdown_link.html" with href=loan_list_url icon="list" label="View loan requests" only %}
+                        {% url 'view_loan_requests' as nav_loan_list_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_loan_list_url icon="list" label="View loan requests" only %}
                         {% if not user.is_superuser %}
-                        {% url 'create_loan_request' as create_loan_url %}
-                        {% include "includes/dropdown_link.html" with href=create_loan_url icon="add" label="Add loan request" only %}
+                        {% url 'create_loan_request' as nav_create_loan_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_create_loan_url icon="add" label="Add loan request" only %}
                         {% endif %}
                     </div>
                 </div>
@@ -533,12 +533,12 @@
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
-                        {% url 'manage_regions' as regions_url %}
-                        {% include "includes/dropdown_link.html" with href=regions_url icon="globe" label="Regions" only %}
-                        {% url 'manage_geo_zones' as zones_url %}
-                        {% include "includes/dropdown_link.html" with href=zones_url icon="zone" label="Zones" only %}
-                        {% url 'manage_cities' as cities_url %}
-                        {% include "includes/dropdown_link.html" with href=cities_url icon="city" label="Cities (Woredas)" only %}
+                        {% url 'manage_regions' as nav_regions_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_regions_url icon="globe" label="Regions" only %}
+                        {% url 'manage_geo_zones' as nav_zones_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_zones_url icon="zone" label="Zones" only %}
+                        {% url 'manage_cities' as nav_cities_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_cities_url icon="city" label="Cities (Woredas)" only %}
                     </div>
                 </div>
                 <div class="dropdown">
@@ -548,33 +548,33 @@
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
-                        {% url 'manage_loan_categories' as categories_url %}
-                        {% include "includes/dropdown_link.html" with href=categories_url icon="catalog" label="Loan categories" only %}
-                        {% url 'manage_collateral_types' as collateral_types_url %}
-                        {% include "includes/dropdown_link.html" with href=collateral_types_url icon="book" label="Collateral types" only %}
-                        {% url 'manage_loan_application_document_types' as doc_types_url %}
-                        {% include "includes/dropdown_link.html" with href=doc_types_url icon="loan" label="Document types" only %}
-                        {% url 'manage_applicant_portal_settings' as apply_settings_url %}
-                        {% include "includes/dropdown_link.html" with href=apply_settings_url icon="settings" label="Digital apply" only %}
-                        {% url 'manage_process_policy' as process_policy_url %}
-                        {% include "includes/dropdown_link.html" with href=process_policy_url icon="shield" label="Process policy" only %}
-                        {% url 'ops_go_live' as ops_url %}
-                        {% include "includes/dropdown_link.html" with href=ops_url icon="shield" label="Go-live status" only %}
-                        {% url 'security_audit_list' as audit_url %}
-                        {% include "includes/dropdown_link.html" with href=audit_url icon="report" label="Security audit" only %}
-                        {% url 'online_loan_intake' as online_intake_url %}
-                        {% include "includes/dropdown_link.html" with href=online_intake_url icon="loan" label="Loan intake (online)" only %}
-                        {% url 'manage_approval_committees' as committees_url %}
-                        {% include "includes/dropdown_link.html" with href=committees_url icon="users" label="Approval committees" only %}
-                        {% url 'collateral:collateral_policy_config' as policy_url %}
-                        {% include "includes/dropdown_link.html" with href=policy_url icon="shield" label="Collateral policy" only %}
+                        {% url 'manage_loan_categories' as nav_categories_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_categories_url icon="catalog" label="Loan categories" only %}
+                        {% url 'manage_collateral_types' as nav_collateral_types_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_collateral_types_url icon="book" label="Collateral types" only %}
+                        {% url 'manage_loan_application_document_types' as nav_doc_types_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_doc_types_url icon="loan" label="Document types" only %}
+                        {% url 'manage_applicant_portal_settings' as nav_apply_settings_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_apply_settings_url icon="settings" label="Digital apply" only %}
+                        {% url 'manage_process_policy' as nav_process_policy_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label="Process policy" only %}
+                        {% url 'ops_go_live' as nav_ops_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label="Go-live status" only %}
+                        {% url 'security_audit_list' as nav_audit_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_audit_url icon="report" label="Security audit" only %}
+                        {% url 'online_loan_intake' as nav_online_intake_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_online_intake_url icon="loan" label="Loan intake (online)" only %}
+                        {% url 'manage_approval_committees' as nav_committees_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_committees_url icon="users" label="Approval committees" only %}
+                        {% url 'collateral:collateral_policy_config' as nav_policy_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_policy_url icon="shield" label="Collateral policy" only %}
                         {% if user.role == 'superadmin' %}
-                        {% url 'collateral_estimation_config' as estimation_url %}
-                        {% include "includes/dropdown_link.html" with href=estimation_url icon="settings" label="Estimation config" only %}
+                        {% url 'collateral_estimation_config' as nav_estimation_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_estimation_url icon="settings" label="Estimation config" only %}
                         {% endif %}
                         {% if user.role == 'superadmin' or user.role == 'admin' or user.role == 'credit_head' %}
-                        {% url 'collateral:unlock_queue' as unlock_url %}
-                        {% include "includes/dropdown_link.html" with href=unlock_url icon="unlock" label="Unlock queue" only %}
+                        {% url 'collateral:unlock_queue' as nav_unlock_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_unlock_url icon="unlock" label="Unlock queue" only %}
                         {% endif %}
                     </div>
                 </div>
