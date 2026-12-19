@@ -229,7 +229,14 @@ class BuildingImage(models.Model):
     photo_type = models.CharField(
         max_length=20, choices=PHOTO_TYPE_CHOICES, default=PHOTO_OTHER, blank=True,
     )
-    captured_at = models.DateTimeField(null=True, blank=True)
+    captured_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the photo was taken (phone time; offline photos upload later).',
+    )
+    uploaded_at = models.DateTimeField(
+        auto_now_add=True, null=True, blank=True,
+        help_text='When the server received the photo.',
+    )
     gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_accuracy_m = models.DecimalField(
@@ -312,7 +319,14 @@ class LandValuationImage(models.Model):
     image = models.ImageField(upload_to='collateral/land/%Y/%m/')
     caption = models.CharField(max_length=255, blank=True)
     photo_type = models.CharField(max_length=20, choices=PHOTO_TYPE_CHOICES, default=PHOTO_OTHER, blank=True)
-    captured_at = models.DateTimeField(null=True, blank=True)
+    captured_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the photo was taken (phone time; offline photos upload later).',
+    )
+    uploaded_at = models.DateTimeField(
+        auto_now_add=True, null=True, blank=True,
+        help_text='When the server received the photo.',
+    )
     gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
@@ -414,7 +428,14 @@ class OtherCollateralItemImage(models.Model):
     image = models.ImageField(upload_to='collateral/other/%Y/%m/')
     caption = models.CharField(max_length=255, blank=True)
     photo_type = models.CharField(max_length=20, choices=PHOTO_TYPE_CHOICES, default=PHOTO_OTHER, blank=True)
-    captured_at = models.DateTimeField(null=True, blank=True)
+    captured_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the photo was taken (phone time; offline photos upload later).',
+    )
+    uploaded_at = models.DateTimeField(
+        auto_now_add=True, null=True, blank=True,
+        help_text='When the server received the photo.',
+    )
     gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

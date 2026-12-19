@@ -7,6 +7,13 @@
   var lastActivity = Date.now();
   var warned = false;
   var banner;
+  var guardRunning = false;
+
+  function goToLogin() {
+    var login = document.body.getAttribute('data-idle-login') || '/hub/login/';
+    var here = window.location.pathname + window.location.search;
+    window.location.href = login + (login.indexOf('?') === -1 ? '?' : '&') + 'next=' + encodeURIComponent(here);
+  }
 
   function ping() {
     var csrf = (document.cookie.match(/(?:^|; )csrftoken=([^;]+)/) || [])[1] || '';
@@ -54,7 +61,27 @@
     var idle = (Date.now() - lastActivity) / 1000;
     var left = Math.max(0, Math.floor(timeout - idle));
     if (left <= 0) {
-      window.location.href = document.body.getAttribute('data-idle-login') || '/hub/login/';
+      // Offline field pages: the sign-in page cannot load and the form would be lost.
+      // The page's guard (collateral_offline.js) says whether to stay; the server
+      // still ends the session, and uploads ask for sign-in when back online.
+      if (typeof window.HubIdleGuard === 'function') {
+        if (guardRunning) return;
+        guardRunning = true;
+        Promise.resolve(window.HubIdleGuard()).then(function (stay) {
+          guardRunning = false;
+          if (stay) {
+            lastActivity = Date.now();
+            hideWarning();
+          } else {
+            goToLogin();
+          }
+        }, function () {
+          guardRunning = false;
+          goToLogin();
+        });
+        return;
+      }
+      goToLogin();
       return;
     }
     if (left <= warning) {

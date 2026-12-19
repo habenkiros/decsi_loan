@@ -356,8 +356,12 @@ def _sync_boq(building, fields, user) -> Tuple[bool, str]:
 @user_passes_test(_can_access_collateral)
 @require_GET
 def offline_ping(request):
-    """Cheap reachability probe (not cached by the service worker)."""
-    return JsonResponse({'ok': True, 'ts': timezone_now_iso()})
+    """
+    Cheap reachability probe (not cached by the service worker). Also says who is
+    signed in: cached pages on a shared tablet may belong to another officer, so the
+    phone uploads only the captures of the user named here.
+    """
+    return JsonResponse({'ok': True, 'ts': timezone_now_iso(), 'username': request.user.get_username()})
 
 
 def timezone_now_iso():

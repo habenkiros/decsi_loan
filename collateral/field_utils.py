@@ -18,6 +18,7 @@ def _collateral_type_lower(loan_request) -> str:
 
 
 from collateral.governance import (
+    client_capture_time,
     apply_photo_gps_attestation,
     apply_site_gps_with_attestation,
     collateral_is_locked,
@@ -89,7 +90,7 @@ def _save_field_image(
     img = image_model(
         **kwargs,
         caption=(post.get('caption') or '').strip()[:255],
-        captured_at=timezone.now(),
+        captured_at=client_capture_time(post) or timezone.now(),
         uploaded_by=user if user.is_authenticated else None,
     )
     err = apply_photo_gps_attestation(img, post, gps_optional=gps_optional)
@@ -106,6 +107,8 @@ def _save_field_image(
         subject_id=img.pk,
         payload={
             'photo_type': photo_type,
+            'captured_at': img.captured_at.isoformat() if img.captured_at else None,
+            'captured_offline': (post.get('offline_capture') or '') == '1',
             'gps_lat': str(img.gps_lat) if img.gps_lat is not None else None,
             'gps_weak_acknowledged': img.gps_weak_acknowledged,
             'exif_gps_lat': str(img.exif_gps_lat) if img.exif_gps_lat is not None else None,

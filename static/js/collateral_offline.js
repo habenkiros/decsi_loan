@@ -19,6 +19,36 @@
   var autoRetryTimer = null;
   var lastReachableAt = 0;
   var lastReachable = false;
+  // Server reachable but nobody signed in (session ended while in the field).
+  var lastAuthOk = true;
+  var LAST_USER_KEY = 'collateral_offline_last_user';
+  var loginUrl = cfg.loginUrl || '/hub/login/';
+
+  function rememberedUser() {
+    try { return window.localStorage.getItem(LAST_USER_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function rememberUser(username) {
+    if (!username) return;
+    try { window.localStorage.setItem(LAST_USER_KEY, username); } catch (e) { /* private mode */ }
+  }
+
+  function isLoginResponse(res) {
+    if (!res) return false;
+    if (res.redirected && /\/login\//.test(res.url || '')) return true;
+    var type = (res.headers && res.headers.get('content-type')) || '';
+    // Django answers a stale/missing CSRF token with an HTML 403 page.
+    return res.status === 403 && type.indexOf('application/json') === -1;
+  }
+
+  function showSignIn(show) {
+    var link = $('offline-signin-link');
+    if (!link) return;
+    link.hidden = !show;
+    if (show) {
+      link.href = loginUrl + '?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+    }
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -68,25 +98,38 @@
       }
       CollateralOfflineDB.queueStats().then(function (stats) {
         var active = (stats.pending || 0) + (stats.failed || 0);
-        if (!reachable) {
+        showSignIn(reachable && !lastAuthOk);
+        var othersNote = stats.others
+          ? ' ' + stats.others + ' capture(s) from another officer wait for them to sign in on this phone.'
+          : '';
+        function say(text, kind) { setStatus(text + othersNote, kind); }
+        if (reachable && !lastAuthOk) {
           setStatus(
+            'Signed out — sign in again to upload ' + active + ' capture(s). They are safe on this phone.' + othersNote,
+            'offline-warn'
+          );
+          updatePendingBadge();
+          return;
+        }
+        if (!reachable) {
+          say(
             active
               ? ('Offline — ' + active + ' capture(s) saved on this device.')
               : 'Offline — captures are saved on this device until you sync.',
             'offline-offline'
           );
         } else if (stats.abandoned) {
-          setStatus(
+          say(
             'Online — ' + stats.abandoned + ' item(s) need manual retry after max attempts.',
             'offline-warn'
           );
         } else if (active) {
-          setStatus(
+          say(
             'Online — ' + active + ' item(s) waiting to sync (auto-retry on).',
             'offline-online'
           );
         } else {
-          setStatus('Online — field data syncs to the server.', 'offline-online');
+          say('Online — field data syncs to the server.', 'offline-online');
         }
         updatePendingBadge();
       });
@@ -99,9 +142,11 @@
   }
 
   function getCsrf() {
-    if (csrfToken) return csrfToken;
-    var m = document.cookie.match(/csrftoken=([^;]+)/);
-    return m ? decodeURIComponent(m[1]) : '';
+    // Prefer the cookie: Django rotates the token at sign-in, and pages served from
+    // the offline cache still carry the token from when they were downloaded.
+    var m = document.cookie.match(/(?:^|; )csrftoken=([^;]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    return csrfToken || '';
   }
 
   function formToObject(form) {
@@ -171,7 +216,22 @@
     }).then(function (res) {
       lastReachable = !!(res && res.ok);
       lastReachableAt = Date.now();
-      return lastReachable;
+      if (!lastReachable) return false;
+      if (isLoginResponse(res)) {
+        lastAuthOk = false;
+        return true;
+      }
+      return res.json().then(function (data) {
+        lastAuthOk = !!(data && data.ok);
+        if (data && data.username && window.CollateralOfflineDB) {
+          CollateralOfflineDB.setOwner(data.username);
+          rememberUser(data.username);
+        }
+        return true;
+      }, function () {
+        lastAuthOk = false;
+        return true;
+      });
     }).catch(function () {
       lastReachable = false;
       lastReachableAt = Date.now();
@@ -219,6 +279,8 @@
       return Promise.reject(new Error('no context'));
     }
     var payload = formToObject(form);
+    payload.offline_capture = '1';
+    if (!payload.client_captured_at) payload.client_captured_at = new Date().toISOString();
     var item = {
       kind: kind,
       loan_request_id: ctx.loan_request_id,
@@ -228,10 +290,14 @@
       fields: payload,
       client_uid: newClientUid(),
       client_url: window.location.pathname,
+      owner: CollateralOfflineDB.getOwner() || rememberedUser() || cfg.username || null,
     };
 
     var fileInput = form.querySelector('input[type="file"][name="image"]');
     var file = fileInput && fileInput.files && fileInput.files[0];
+    if (fileInput && fileInput.dataset && fileInput.dataset.capturedAt) {
+      item.fields.client_captured_at = fileInput.dataset.capturedAt;
+    }
     var chain = Promise.resolve();
     if (file) {
       chain = fileToBase64(file).then(function (blobMeta) {
@@ -316,6 +382,12 @@
     }).then(function (res) {
       lastReachable = true;
       lastReachableAt = Date.now();
+      if (isLoginResponse(res)) {
+        lastAuthOk = false;
+        var authErr = SyncError('Sign in again to upload', false, res.status);
+        authErr.auth = true;
+        throw authErr;
+      }
       return res.json().then(function (data) {
         if (!res.ok || !data.ok) {
           var permanent = !!(data && data.permanent) || res.status === 400 || res.status === 403;
@@ -333,7 +405,7 @@
       if (err && err.name === 'AbortError') {
         throw SyncError('Sync timed out after ' + Math.round(SYNC_TIMEOUT_MS / 1000) + 's', false, 0);
       }
-      if (err && err.permanent != null) throw err;
+      if (err && (err.auth || err.permanent != null)) throw err;
       if (err && err.message) throw SyncError(err.message, false, 0);
       throw SyncError('Network error during sync', false, 0);
     }).finally(function () {
@@ -391,17 +463,30 @@
         }
         return;
       }
+      if (!lastAuthOk) {
+        refreshOnlineUi();
+        if (!opts.silent) alert('You are signed out. Tap Sign in, then Sync now. Your captures are safe on this phone.');
+        return;
+      }
       return runSyncBody(opts);
     });
   }
 
+  var authBlocked = false;
+
   function processRow(row, doneCount, total) {
+    if (authBlocked) return Promise.resolve({ ok: 0, fail: 0, abandoned: 0, auth: 1 });
     setStatus('Syncing ' + doneCount + '/' + total + '…', 'offline-syncing');
     return syncOne(row).then(function () {
       return CollateralOfflineDB.markDone(row.id).then(function () {
         return { ok: 1, fail: 0, abandoned: 0 };
       });
     }).catch(function (err) {
+      if (err && err.auth) {
+        // Session ended: leave the capture queued untouched until the officer signs in.
+        authBlocked = true;
+        return { ok: 0, fail: 0, abandoned: 0, auth: 1 };
+      }
       return CollateralOfflineDB.markFailed(row.id, err.message || err, {
         permanent: !!(err && err.permanent),
       }).then(function (outcome) {
@@ -420,6 +505,7 @@
   function runSyncBody(opts) {
     opts = opts || {};
     syncInFlight = true;
+    authBlocked = false;
 
     setStatus('Syncing pending field captures…', 'offline-syncing');
     var syncBtn = $('offline-sync-btn');
@@ -474,9 +560,10 @@
       });
       var total = rows.length;
       var doneCount = 0;
-      var summary = { ok: 0, fail: 0, abandoned: 0, empty: false };
+      var summary = { ok: 0, fail: 0, abandoned: 0, auth: 0, empty: false };
 
       function accumulate(part) {
+        summary.auth += part.auth || 0;
         summary.ok += part.ok || 0;
         summary.fail += part.fail || 0;
         summary.abandoned += part.abandoned || 0;
@@ -503,6 +590,11 @@
     }).then(function (summary) {
       updatePendingBadge();
       if (!summary || summary.empty) return;
+      if (summary.auth) {
+        // refreshOnlineUi (finally) shows the Sign in link and the waiting count.
+        if (!opts.silent) alert('You are signed out. Tap Sign in, then Sync now. Your captures are safe on this phone.');
+        return;
+      }
 
       if (summary.fail === 0 && summary.abandoned === 0) {
         setStatus('Synced ' + summary.ok + ' item(s). Online.', 'offline-online');
@@ -604,8 +696,11 @@
 
   function precacheUrls(urls) {
     if (!urls || !urls.length) return Promise.resolve({ ok: 0, failed: [], total: 0 });
-    var cacheName = 'collateral-field-v13';
-    return caches.open(cacheName).then(function (cache) {
+    return caches.keys().then(function (keys) {
+      // The version lives in collateral_sw.js only; use the cache it created.
+      var name = keys.filter(function (k) { return k.indexOf('collateral-field-') === 0; }).sort().pop();
+      return caches.open(name || 'collateral-field-pending');
+    }).then(function (cache) {
       var ok = 0;
       var failed = [];
       var chain = Promise.resolve();
@@ -667,6 +762,35 @@
         });
       })
       .catch(function () { return { ok: false, reason: 'network' }; });
+  }
+
+  function formatMb(bytes) {
+    return (bytes / (1024 * 1024)).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0) + ' MB';
+  }
+
+  /** Ask the browser not to clear offline captures when the phone is low on space. */
+  function protectStorage() {
+    var el = $('offline-storage');
+    if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve();
+    var persisted = navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false);
+    return persisted.then(function (already) {
+      if (already || !navigator.storage.persist) return already;
+      return navigator.storage.persist().catch(function () { return false; });
+    }).then(function (kept) {
+      return navigator.storage.estimate().then(function (est) {
+        if (!el) return;
+        var used = est.usage || 0;
+        var quota = est.quota || 0;
+        var low = quota && (quota - used) < 200 * 1024 * 1024;
+        el.hidden = false;
+        el.innerHTML = 'Phone storage for offline work: ' + formatMb(used) +
+          (quota ? ' used of ' + formatMb(quota) : ' used') + '. ' +
+          (kept
+            ? '<span style="color:#155724;font-weight:600;">Protected</span> — the browser will not clear unsent captures.'
+            : '<span style="color:#b71c1c;font-weight:600;">Not protected</span> — if the phone runs low on space the browser may clear unsent captures. Install the app to the Home Screen and sync often.') +
+          (low ? ' <strong>Space is low: sync and free up space.</strong>' : '');
+      });
+    }).catch(function () { /* storage API unavailable */ });
   }
 
   function registerServiceWorker() {
@@ -740,8 +864,25 @@
     }
   }
 
+  // session_idle.js asks this before sending an idle user to the sign-in page.
+  // Offline, that page cannot load and the visit form would be lost, so stay.
+  window.HubIdleGuard = function () {
+    return shouldQueueLocally().then(function (offline) {
+      if (offline) {
+        setStatus('Your sign-in timed out while offline. Keep working — sign in again when you reconnect to upload.', 'offline-warn');
+      }
+      return offline;
+    });
+  };
+
   document.addEventListener('DOMContentLoaded', function () {
     if (!document.getElementById('offline-status-banner')) return;
+    if (window.CollateralOfflineDB) {
+      // Until the server ping answers, assume the last officer who signed in here.
+      CollateralOfflineDB.setOwner(rememberedUser() || cfg.username || null);
+      CollateralOfflineDB.pruneSynced().catch(function () { /* ignore */ });
+    }
+    protectStorage();
     registerServiceWorker();
     bindUi();
     bindOfflineForms();

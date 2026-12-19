@@ -5,7 +5,7 @@
  * network-first in that case or Chrome shows "site can't be reached".
  * Strategy: cache-first for navigations / field pages; update in background.
  */
-const CACHE_NAME = 'collateral-field-v13';
+const CACHE_NAME = 'collateral-field-v14';
 const OFFLINE_SHELL = '/collateral/offline/shell/';
 const PRECACHE = [
   OFFLINE_SHELL,

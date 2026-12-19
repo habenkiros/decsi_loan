@@ -1381,7 +1381,8 @@ def building_images(request, building_id):
                 img.building = building
                 img.uploaded_by = request.user
                 if not img.captured_at:
-                    img.captured_at = timezone.now()
+                    from collateral.governance import client_capture_time
+                    img.captured_at = client_capture_time(request.POST) or timezone.now()
                 img.save()
                 messages.success(request, 'Image uploaded.')
         return redirect('collateral:building_images', building_id=building_id)

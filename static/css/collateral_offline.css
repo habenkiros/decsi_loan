@@ -77,3 +77,8 @@
     line-height: 1.4;
   }
 }
+
+/* Buttons in the offline bar set display; keep the hidden attribute working. */
+.offline-status-banner [hidden] {
+  display: none !important;
+}

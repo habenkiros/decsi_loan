@@ -7,11 +7,13 @@ is attributable and preserved for committee review and future AI provenance pipe
 
 from __future__ import annotations
 
+from datetime import timedelta, timezone as dt_timezone
 from functools import wraps
 from typing import Any, Dict, Optional
 
 from django.contrib import messages
 from django.shortcuts import redirect
+from django.utils import timezone
 
 from collateral.policy import get_collateral_policy
 
@@ -119,7 +121,7 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
     instance.site_gps_lat = lat
     instance.site_gps_lon = lon
     instance.site_gps_accuracy_m = acc
-    instance.site_captured_at = timezone.now()
+    instance.site_captured_at = client_capture_time(post) or timezone.now()
     instance.site_gps_source = source
     instance.site_gps_weak_acknowledged = weak and ack
     instance.site_gps_attestation_note = note if weak else ''
@@ -128,6 +130,35 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
         'site_gps_source', 'site_gps_weak_acknowledged', 'site_gps_attestation_note', 'updated_at',
     ])
     return True, None
+
+
+CLIENT_CAPTURE_MAX_AGE = timedelta(days=30)
+CLIENT_CAPTURE_MAX_SKEW = timedelta(minutes=10)
+
+
+def client_capture_time(post):
+    """
+    When the phone says the photo or GPS was taken (``client_captured_at``, ISO 8601).
+    Offline captures upload hours later, so the upload time is not the capture time.
+    Returns an aware datetime, or None when missing or implausible (future, or older
+    than 30 days), in which case callers use the upload time.
+    """
+    raw = (post.get('client_captured_at') or '').strip() if post else ''
+    if not raw:
+        return None
+    from django.utils.dateparse import parse_datetime
+    try:
+        when = parse_datetime(raw.replace('Z', '+00:00'))
+    except (TypeError, ValueError):
+        return None
+    if when is None:
+        return None
+    if timezone.is_naive(when):
+        when = timezone.make_aware(when, dt_timezone.utc)
+    now = timezone.now()
+    if when > now + CLIENT_CAPTURE_MAX_SKEW or when < now - CLIENT_CAPTURE_MAX_AGE:
+        return None
+    return min(when, now)
 
 
 def apply_photo_gps_attestation(image_instance, post, *, gps_optional: bool = False) -> Optional[str]:

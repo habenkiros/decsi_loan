@@ -14,6 +14,7 @@
     <button type="button" class="field-btn field-btn-secondary" id="offline-prep-btn" style="padding:0.35rem 0.7rem;font-size:0.85rem;">Download for offline</button>
     <button type="button" class="field-btn field-btn-primary" id="offline-sync-btn" style="padding:0.35rem 0.7rem;font-size:0.85rem;" disabled>Sync now</button>
     <button type="button" class="field-btn field-btn-secondary" id="offline-retry-abandoned-btn" style="padding:0.35rem 0.7rem;font-size:0.85rem;" hidden disabled>Retry abandoned</button>
+    <a class="field-btn field-btn-primary" id="offline-signin-link" href="{% url 'login' %}" style="padding:0.35rem 0.7rem;font-size:0.85rem;" hidden>Sign in</a>
   </div>
   <p class="offline-help">
     <strong>Phone first:</strong> <a href="{% url 'collateral:offline_setup' %}">Install CA + check service worker</a>
@@ -24,4 +25,5 @@
     <a href="{% url 'collateral:field_checklist' %}">Checklist</a>.
   </p>
   <p id="offline-sw-health" class="offline-help" hidden></p>
+  <p id="offline-storage" class="offline-help" hidden></p>
 </div>

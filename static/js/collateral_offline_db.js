@@ -14,6 +14,25 @@
   var MAX_ATTEMPTS = 8;
   var BASE_BACKOFF_MS = 5000;       // 5s
   var MAX_BACKOFF_MS = 10 * 60 * 1000; // 10 min
+  // Synced rows are kept briefly as a receipt (photo data removed at once), then deleted.
+  var SYNCED_KEEP_DAYS = 14;
+
+  // Officer whose captures this page may upload (set from the server ping).
+  // Shared tablets: another officer's queued captures are left for them.
+  var currentOwner = null;
+
+  function setOwner(username) {
+    currentOwner = username || null;
+  }
+
+  function getOwner() {
+    return currentOwner;
+  }
+
+  function isMine(row) {
+    // Rows queued before owners were recorded belong to whoever signs in.
+    return !currentOwner || !row.owner || row.owner === currentOwner;
+  }
 
   function openDb() {
     return new Promise(function (resolve, reject) {
@@ -71,6 +90,7 @@
     item.attempts = item.attempts || 0;
     item.next_retry_at = item.next_retry_at || null;
     item.last_error = item.last_error || null;
+    item.owner = item.owner || currentOwner || null;
     return withStore(STORE_QUEUE, 'readwrite', function (store) {
       return store.add(item);
     });
@@ -91,7 +111,7 @@
     // Active queue for badge / manual Sync now (not abandoned/synced)
     return _allRows().then(function (rows) {
       var out = rows.filter(function (r) {
-        return r.status === 'pending' || r.status === 'failed';
+        return (r.status === 'pending' || r.status === 'failed') && isMine(r);
       });
       out.sort(function (a, b) {
         return (a.created_at || '').localeCompare(b.created_at || '');
@@ -114,7 +134,7 @@
 
   function listAbandoned() {
     return _allRows().then(function (rows) {
-      return rows.filter(function (r) { return r.status === 'abandoned'; });
+      return rows.filter(function (r) { return r.status === 'abandoned' && isMine(r); });
     });
   }
 
@@ -132,6 +152,10 @@
           }
           row.status = 'synced';
           row.synced_at = new Date().toISOString();
+          // The server has the photo now: free the phone's copy (about 0.5 MB each).
+          if (row.image && row.image.data_base64) {
+            row.image = { name: row.image.name, type: row.image.type, size: row.image.size, removed: true };
+          }
           row.next_retry_at = null;
           row.last_error = null;
           store.put(row);
@@ -226,6 +250,36 @@
     });
   }
 
+  /** Strip leftover photo data from synced rows and delete old synced receipts. */
+  function pruneSynced(keepDays) {
+    var cutoff = Date.now() - (keepDays || SYNCED_KEEP_DAYS) * 24 * 3600 * 1000;
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_QUEUE, 'readwrite');
+        var req = tx.objectStore(STORE_QUEUE).openCursor();
+        var removed = 0;
+        req.onsuccess = function () {
+          var cursor = req.result;
+          if (!cursor) return;
+          var row = cursor.value;
+          if (row.status === 'synced') {
+            var when = Date.parse(row.synced_at || row.created_at || '');
+            if (!isNaN(when) && when < cutoff) {
+              cursor.delete();
+              removed += 1;
+            } else if (row.image && row.image.data_base64) {
+              row.image = { name: row.image.name, type: row.image.type, size: row.image.size, removed: true };
+              cursor.update(row);
+            }
+          }
+          cursor.continue();
+        };
+        tx.oncomplete = function () { resolve(removed); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
   function saveBundle(bundle) {
     bundle.cached_at = new Date().toISOString();
     return withStore(STORE_BUNDLES, 'readwrite', function (store) {
@@ -284,9 +338,13 @@
 
   function queueStats() {
     return _allRows().then(function (rows) {
-      var stats = { pending: 0, failed: 0, abandoned: 0, synced: 0, ready: 0 };
+      var stats = { pending: 0, failed: 0, abandoned: 0, synced: 0, ready: 0, others: 0 };
       var now = Date.now();
       rows.forEach(function (r) {
+        if (!isMine(r)) {
+          if (r.status !== 'synced') stats.others += 1;
+          return;
+        }
         if (r.status === 'pending') stats.pending += 1;
         else if (r.status === 'failed') stats.failed += 1;
         else if (r.status === 'abandoned') stats.abandoned += 1;
@@ -319,5 +377,9 @@
     getDraft: getDraft,
     pendingCount: pendingCount,
     queueStats: queueStats,
+    pruneSynced: pruneSynced,
+    setOwner: setOwner,
+    getOwner: getOwner,
+    SYNCED_KEEP_DAYS: SYNCED_KEEP_DAYS,
   };
 })(window);

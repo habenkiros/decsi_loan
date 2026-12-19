@@ -64,7 +64,7 @@ class BuildingValuationAdmin(admin.ModelAdmin):
 
 @admin.register(BuildingImage)
 class BuildingImageAdmin(admin.ModelAdmin):
-    list_display = ('building', 'photo_type', 'caption', 'captured_at', 'gps_lat', 'gps_lon', 'gps_accuracy_m')
+    list_display = ('building', 'photo_type', 'caption', 'captured_at', 'uploaded_at', 'gps_lat', 'gps_lon', 'gps_accuracy_m')
 
 
 @admin.register(LandValuation)

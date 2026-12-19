@@ -83,7 +83,7 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('application/javascript', res['Content-Type'])
         self.assertEqual(res['Service-Worker-Allowed'], '/collateral/')
-        self.assertIn(b'collateral-field-v13', res.content)
+        self.assertIn(b'collateral-field-v14', res.content)
 
     def test_offline_manifest(self):
         res = self.client.get(reverse('collateral:offline_manifest'))
@@ -224,6 +224,58 @@ class CollateralOfflineTests(TestCase):
         res = self.client.get(reverse('collateral:offline_ping'))
         self.assertEqual(res.status_code, 200)
         self.assertTrue(res.json()['ok'])
+        # The phone uploads only this officer's captures (shared tablets).
+        self.assertEqual(res.json()['username'], self.officer.get_username())
+
+    def test_offline_photo_keeps_phone_capture_time(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        taken = timezone.now() - timedelta(hours=6)
+        payload = {
+            'kind': 'photo', 'loan_request_id': self.loan.pk, 'visit_kind': 'building',
+            'subject_id': self.building.pk, 'client_uid': 'off-time-1',
+            'fields': {
+                'photo_type': 'front', 'gps_lat': '13.4969', 'gps_lon': '39.4769', 'gps_accuracy_m': '8',
+                'client_captured_at': taken.isoformat(), 'offline_capture': '1',
+            },
+            'image': {'name': 'offline.jpg', 'type': 'image/jpeg', 'data_base64': _tiny_jpeg_b64()},
+        }
+        res = self.client.post(reverse('collateral:offline_sync'), data=json.dumps(payload),
+                               content_type='application/json')
+        self.assertEqual(res.status_code, 200, res.content)
+        img = BuildingImage.objects.get(building=self.building)
+        self.assertLess(abs((img.captured_at - taken).total_seconds()), 1)
+        self.assertIsNotNone(img.uploaded_at)
+        self.assertGreater(img.uploaded_at, img.captured_at)
+
+    def test_implausible_phone_time_falls_back_to_upload_time(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from collateral.governance import client_capture_time
+        now = timezone.now()
+        self.assertIsNone(client_capture_time({'client_captured_at': (now + timedelta(days=1)).isoformat()}))
+        self.assertIsNone(client_capture_time({'client_captured_at': (now - timedelta(days=90)).isoformat()}))
+        self.assertIsNone(client_capture_time({'client_captured_at': 'not a date'}))
+        self.assertIsNone(client_capture_time({}))
+
+    def test_offline_site_gps_keeps_phone_capture_time(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        taken = timezone.now() - timedelta(hours=3)
+        payload = {
+            'kind': 'building_site', 'loan_request_id': self.loan.pk, 'visit_kind': 'building',
+            'subject_id': self.building.pk,
+            'fields': {
+                'name': 'Site House', 'construction_type': 'RC', 'floors': '1', 'city': str(self.city.pk),
+                'site_gps_lat': '13.496900', 'site_gps_lon': '39.476900', 'site_gps_accuracy_m': '12',
+                'client_captured_at': taken.isoformat(),
+            },
+        }
+        res = self.client.post(reverse('collateral:offline_sync'), data=json.dumps(payload),
+                               content_type='application/json')
+        self.assertEqual(res.status_code, 200, res.content)
+        self.building.refresh_from_db()
+        self.assertLess(abs((self.building.site_captured_at - taken).total_seconds()), 1)
 
     def test_sync_photo_idempotent_by_client_uid(self):
         url = reverse('collateral:offline_sync')

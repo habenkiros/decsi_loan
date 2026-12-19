@@ -116,6 +116,13 @@ On sites with poor coverage:
 2. Work on site as usual; your entries and photos are kept on the device.
 3. Back in coverage, click **Sync now**. **Retry abandoned** resends anything that failed.
 
+Good to know:
+
+- If your sign-in timed out while you were away, the bar says **Signed out** and shows **Sign in**. Sign in, come back to the page, and click **Sync now**. Nothing is lost while you wait.
+- Photos keep the time they were taken, not the time they were uploaded.
+- On a shared tablet, each officer uploads only their own captures. Captures left by a colleague wait until that colleague signs in on the tablet.
+- The bar shows how much storage offline work uses. **Not protected** means the browser could clear unsent captures if the phone runs out of space: install the app to the Home Screen and sync often.
+
 **Phone offline setup** and the **Tablet field checklist** (links on the Collateral page) explain how to prepare a phone or tablet, including installing the security certificate needed for GPS on the bank's network.
 
 ![Phone offline setup](screenshots/ENG-07_offline_setup.png)

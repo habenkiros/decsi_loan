@@ -313,7 +313,30 @@
     reader.readAsDataURL(file);
   }
 
+  /**
+   * Remember when the photo was taken (the file's time from the camera), before
+   * resizing drops it. Sent as client_captured_at, so offline photos keep their
+   * real time instead of the upload time.
+   */
+  function stampCaptureTime(input, file) {
+    var when = (file && file.lastModified) ? new Date(file.lastModified) : new Date();
+    if (isNaN(when.getTime()) || when.getTime() > Date.now() + 60000) when = new Date();
+    var iso = when.toISOString();
+    if (input.dataset) input.dataset.capturedAt = iso;
+    var form = input.form;
+    if (!form) return;
+    var hidden = form.querySelector('input[name="client_captured_at"]');
+    if (!hidden) {
+      hidden = document.createElement('input');
+      hidden.type = 'hidden';
+      hidden.name = 'client_captured_at';
+      form.appendChild(hidden);
+    }
+    hidden.value = iso;
+  }
+
   function setFileOnInput(input, file, callback) {
+    stampCaptureTime(input, file);
     compressImage(file, 1600, 0.82, function (compressed) {
       try {
         var dt = new DataTransfer();

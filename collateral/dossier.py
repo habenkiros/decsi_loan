@@ -49,6 +49,7 @@ def _image_meta(img, *, relative_path: str = '') -> Dict[str, Any]:
         'photo_type_display': img.get_photo_type_display(),
         'caption': img.caption or '',
         'captured_at': img.captured_at,
+        'uploaded_at': getattr(img, 'uploaded_at', None),
         'browser_gps': {
             'lat': img.gps_lat,
             'lon': img.gps_lon,
