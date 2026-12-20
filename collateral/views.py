@@ -1739,8 +1739,18 @@ def _can_manage_unit_prices(user):
 @login_required
 @user_passes_test(_can_manage_unit_prices)
 def catalog_index(request):
-    """Catalog home: links to Main Work, Sub Work, Sub-Sub Work, Unit prices."""
-    return render(request, 'collateral/catalog_index.html', {})
+    """Catalog home: one card per section with counts and Open / Add links."""
+    prices = SubWorkUnitPrice.objects.all()
+    priced_items = prices.filter(sub_sub_work__isnull=False).values('sub_sub_work').distinct().count()
+    return render(request, 'collateral/catalog_index.html', {
+        'main_work_count': MainWork.objects.count(),
+        'sub_work_count': SubWork.objects.count(),
+        'sub_sub_work_count': SubSubWork.objects.count(),
+        'unit_price_count': prices.count(),
+        'priced_woreda_count': prices.values('city').distinct().count(),
+        'unpriced_sub_sub_count': max(SubSubWork.objects.count() - priced_items, 0),
+        'recent_main_works': MainWork.objects.order_by('order', 'name')[:6],
+    })
 
 
 @login_required

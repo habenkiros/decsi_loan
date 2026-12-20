@@ -94,3 +94,20 @@ class CsrfFailurePageTests(TestCase):
     def test_base_pages_load_token_refresh_script(self):
         res = self.client.get(reverse('login'))
         self.assertContains(res, 'js/csrf_refresh.js')
+
+
+@override_settings(MFA_REQUIRED=False)
+class CatalogIndexPageTests(TestCase):
+    def test_catalog_page_shows_labelled_sections_with_counts(self):
+        user = get_user_model().objects.create_superuser('cat.admin', 'cat@example.com', 'x-Test-pw-123')
+        self.client.force_login(user)
+        mw = MainWork.objects.create(name='Foundation', order=1)
+        sw = SubWork.objects.create(main_work=mw, name='Footing', order=Decimal('1.1'))
+        SubSubWork.objects.create(sub_work=sw, name='Excavation', order='1.1.1')
+        res = self.client.get(reverse('collateral:catalog_index'))
+        self.assertEqual(res.status_code, 200)
+        for text in ('Main work', 'Sub work', 'Sub-sub work', 'Unit prices', 'Open list', '+ Add',
+                     '1. Foundation', 'without any price yet'):
+            self.assertContains(res, text)
+        self.assertEqual(res.context['sub_sub_work_count'], 1)
+        self.assertEqual(res.context['unpriced_sub_sub_count'], 1)

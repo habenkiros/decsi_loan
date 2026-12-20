@@ -1,18 +1,100 @@
 {% extends "base.html" %}
 {% block title %}Collateral catalog{% endblock %}
 {% block content %}
-<h2>Collateral catalog (ዝርዝር ስራሕ)</h2>
-<p>Manage the construction work breakdown and unit prices. Engineering team only.</p>
-<p class="list-actions" style="margin:1rem 0;">
-    {% url 'collateral:main_work_list' as main_url %}
-    {% include "includes/list_action.html" with href=main_url icon="list" label="Main work" tone="blue" only %}
-    {% url 'collateral:sub_work_list' as sub_url %}
-    {% include "includes/list_action.html" with href=sub_url icon="list" label="Sub work" tone="blue" only %}
-    {% url 'collateral:sub_sub_work_list' as ssw_url %}
-    {% include "includes/list_action.html" with href=ssw_url icon="list" label="Sub-sub work" tone="blue" only %}
-    {% url 'collateral:unit_price_list' as up_url %}
-    {% include "includes/list_action.html" with href=up_url icon="money" label="Unit prices" tone="green" only %}
-    {% url 'collateral:dashboard' as dash_url %}
-    {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Collateral loans" tone="gray" only %}
+<style>
+  .cat-intro { color: var(--c-muted); max-width: 60rem; margin: 0.25rem 0 1.25rem; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .cat-card { background: var(--c-surface); border: 1px solid var(--c-border); border-radius: 10px;
+              padding: 1.1rem 1.15rem 1rem; display: flex; flex-direction: column; gap: 0.45rem; }
+  .cat-card-head { display: flex; align-items: center; gap: 0.55rem; }
+  .cat-step { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: inline-flex; align-items: center;
+              justify-content: center; font-weight: 700; font-size: 0.85rem;
+              background: var(--c-surface-2); color: var(--c-primary); border: 1px solid var(--c-border); }
+  .cat-card h3 { margin: 0; font-size: 1.05rem; color: var(--c-ink); }
+  .cat-am { color: var(--c-muted); font-size: 0.85rem; font-weight: 400; }
+  .cat-count { font-size: 2rem; font-weight: 700; line-height: 1.1; color: var(--c-ink); }
+  .cat-count small { font-size: 0.85rem; font-weight: 400; color: var(--c-muted); margin-left: 0.25rem; }
+  .cat-card p { margin: 0; color: var(--c-muted); font-size: 0.9rem; flex: 1; }
+  .cat-actions { display: flex; gap: 0.5rem; margin-top: 0.4rem; flex-wrap: wrap; }
+  .cat-actions a { text-decoration: none; }
+  .cat-flow { background: var(--c-surface-2); border: 1px solid var(--c-border); border-radius: 10px; padding: 1rem 1.15rem; }
+  .cat-flow h3 { margin: 0 0 0.5rem; font-size: 1rem; }
+  .cat-flow ol { margin: 0; padding-left: 1.2rem; color: var(--c-muted); }
+  .cat-flow li { margin: 0.2rem 0; }
+  .cat-warn { color: var(--c-warning, #9a6700); font-size: 0.85rem; }
+  .cat-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.2rem; }
+  .cat-chip { font-size: 0.78rem; padding: 0.1rem 0.5rem; border-radius: 999px; background: var(--c-surface-2);
+              border: 1px solid var(--c-border); color: var(--c-ink); }
+</style>
+
+<header class="page-header">
+  <div class="page-header-main">
+    <h1>Collateral catalog (ዝርዝር ስራሕ)</h1>
+  </div>
+</header>
+<p class="cat-intro">
+  The construction work list engineers use to value buildings, and the price of each item per woreda.
+  Build it top-down: main work, then sub work, then sub-sub work, then unit prices.
 </p>
+
+<div class="cat-grid">
+  <section class="cat-card">
+    <div class="cat-card-head"><span class="cat-step">1</span><h3>Main work <span class="cat-am">ጠቅላላ ስራሕ</span></h3></div>
+    <div class="cat-count">{{ main_work_count }}<small>item{{ main_work_count|pluralize }}</small></div>
+    <p>Top-level stages such as Foundation, Concrete, Walls, Roofing.</p>
+    {% if recent_main_works %}
+    <div class="cat-chips">
+      {% for mw in recent_main_works %}<span class="cat-chip">{{ mw.order }}. {{ mw.name }}</span>{% endfor %}
+      {% if main_work_count > 6 %}<span class="cat-chip">+{{ main_work_count|add:"-6" }} more</span>{% endif %}
+    </div>
+    {% endif %}
+    <div class="cat-actions">
+      <a class="btn" href="{% url 'collateral:main_work_list' %}">Open list</a>
+      <a class="btn btn-secondary" href="{% url 'collateral:main_work_add' %}">+ Add</a>
+    </div>
+  </section>
+
+  <section class="cat-card">
+    <div class="cat-card-head"><span class="cat-step">2</span><h3>Sub work</h3></div>
+    <div class="cat-count">{{ sub_work_count }}<small>item{{ sub_work_count|pluralize }}</small></div>
+    <p>Parts of a main work, e.g. Columns, Beams and Slabs under Concrete.</p>
+    <div class="cat-actions">
+      <a class="btn" href="{% url 'collateral:sub_work_list' %}">Open list</a>
+      <a class="btn btn-secondary" href="{% url 'collateral:sub_work_add' %}">+ Add</a>
+    </div>
+  </section>
+
+  <section class="cat-card">
+    <div class="cat-card-head"><span class="cat-step">3</span><h3>Sub-sub work</h3></div>
+    <div class="cat-count">{{ sub_sub_work_count }}<small>item{{ sub_sub_work_count|pluralize }}</small></div>
+    <p>The measurable items with a unit (m², m³), e.g. Reinforced concrete column C25.</p>
+    <div class="cat-actions">
+      <a class="btn" href="{% url 'collateral:sub_sub_work_list' %}">Open list</a>
+      <a class="btn btn-secondary" href="{% url 'collateral:sub_sub_work_add' %}">+ Add</a>
+    </div>
+  </section>
+
+  <section class="cat-card">
+    <div class="cat-card-head"><span class="cat-step">4</span><h3>Unit prices</h3></div>
+    <div class="cat-count">{{ unit_price_count }}<small>price{{ unit_price_count|pluralize }}</small></div>
+    <p>Price per unit for each item in each woreda. Covers {{ priced_woreda_count }} woreda{{ priced_woreda_count|pluralize }}.</p>
+    {% if unpriced_sub_sub_count %}
+    <div class="cat-warn">{{ unpriced_sub_sub_count }} sub-sub work item{{ unpriced_sub_sub_count|pluralize }} without any price yet.</div>
+    {% endif %}
+    <div class="cat-actions">
+      <a class="btn" href="{% url 'collateral:unit_price_list' %}">Open list</a>
+      <a class="btn btn-secondary" href="{% url 'collateral:unit_price_add' %}">+ Add</a>
+    </div>
+  </section>
+</div>
+
+<div class="cat-flow">
+  <h3>How it is used</h3>
+  <ol>
+    <li>Engineers pick catalog items when valuing a building and enter the quantities.</li>
+    <li>The unit price for the building's woreda is applied automatically to work out the value.</li>
+    <li>Order numbers (1, 1.1, 1.1.1 …) are set automatically when you add an item; change them from Edit to reorder.</li>
+  </ol>
+  <p style="margin:0.75rem 0 0;"><a href="{% url 'collateral:dashboard' %}">Go to collateral loans →</a></p>
+</div>
 {% endblock %}
