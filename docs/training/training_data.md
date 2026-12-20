@@ -80,7 +80,7 @@ Data outside the training branches (other branches, users, configuration) is nev
 All training accounts share one password, handed out by the trainer on the day and never written in training materials.
 
 - Give it in `TRAINING_PASSWORD` (recommended: a new one for each group), or
-- leave it out on the first run or with `--reset`: a new password is generated and **shown once** at the end of the output.
+- leave it out on the first run or with `--reset`: a new password is generated and **shown once**, right after the "Accounts ready" line. Note it then: if a later step fails, the accounts keep that password and a re-run will not show it again (run again with `--reset` to set a new one).
 
 At first sign-in each trainee enrols two-factor authentication on their own phone (M0). `--reset` clears these enrolments for the next group.
 

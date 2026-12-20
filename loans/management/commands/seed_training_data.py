@@ -24,7 +24,7 @@ Without --reset a run only adds what is missing and leaves passwords alone.
 Trainer guide: docs/training/training_data.md
 
 The password is never printed in training materials. It comes from
-TRAINING_PASSWORD, or a new one is generated and shown once at the end.
+TRAINING_PASSWORD, or a new one is generated and shown once, right after the accounts are created.
 
 Needs the bank's configuration (products, collateral types, document types,
 catalog with unit prices, committee levels) to be loaded first — from the
@@ -292,6 +292,12 @@ class Command(BaseCommand):
             for n in range(1, seats + 1):
                 seat_users[n] = self._seat_accounts(n, district, password)
         self.stdout.write(self.style.SUCCESS(f'Accounts ready: {seats} seat(s) × {len(SEAT_ROLES)} roles'))
+        if generated:
+            # Shown now, not at the end: if a later step fails, the accounts
+            # already carry this password and a re-run will not change it.
+            self.stdout.write(self.style.WARNING(
+                f'  Password for every training account (shown once): {password}'
+            ))
 
         if not opts['only_accounts']:
             host = _allowed_host()
@@ -327,9 +333,7 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Training data ready.'))
         self.stdout.write('  Accounts: trn-<role>-NN, for example trn-lo-01, trn-bm-01, trn-eng-01, trn-fin-01')
         if generated:
-            self.stdout.write(self.style.WARNING(
-                f'  Password for every training account (shown once): {password}'
-            ))
+            self.stdout.write('  Password: the one shown above, after "Accounts ready".')
         elif password:
             self.stdout.write('  Password: the value of TRAINING_PASSWORD')
         else:
@@ -365,6 +369,12 @@ class Command(BaseCommand):
             raise CommandError(
                 'Load the bank configuration first (missing: ' + ', '.join(missing) + '). '
                 'Use the configuration workbook / import_migration_pack, or --sample-config on an empty system.'
+            )
+        from loans.collateral_config import allows_engineering_team
+        if not allows_engineering_team():
+            raise CommandError(
+                'The engineer exercises need collateral valuation by the engineering team. '
+                'Set Admin → Collateral estimation config → mode to "Engineering Team" or "Both", then run again.'
             )
         return {'category': cat, 'building': building, 'city': price.city,
                 'sub_sub_works': list(SubSubWork.objects.filter(subworkunitprice__city=price.city).distinct()[:6])}
@@ -550,7 +560,8 @@ class Command(BaseCommand):
         driver.post(u['bm'], f'/hub/assign_loan_officer/{loan.pk}/',
                     {'assigned_loan_officer': u['lo'].pk}, label='assign officer',
                     expect_change=lambda: self._reload(ctx).assigned_loan_officer_id == u['lo'].pk)
-        driver.post(u['bm'], f'/hub/send_to_engineering_head/{loan.pk}/', {}, label='send to engineering')
+        driver.post(u['bm'], f'/hub/send_to_engineering_head/{loan.pk}/', {}, label='send to engineering',
+                    expect_change=lambda: self._reload(ctx).sent_to_engineering_at is not None)
 
     def _do_eng_assign(self, driver, ctx):
         loan, u = ctx['loan'], ctx['users']
