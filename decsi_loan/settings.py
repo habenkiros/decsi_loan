@@ -167,6 +167,8 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 # JS clients must read csrftoken for AJAX
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = 'Lax'
+# Plain-language page when a form carries an expired token.
+CSRF_FAILURE_VIEW = 'decsi_loan.csrf_views.csrf_failure'
 
 
 

@@ -1,11 +1,16 @@
 /* Collateral offline PWA — service worker (scope: /collateral/)
  *
  * Important: when the phone leaves the PC hotspot but still has mobile data,
- * navigator.onLine is true and the LAN IP is unreachable. We must NOT
- * network-first in that case or Chrome shows "site can't be reached".
- * Strategy: cache-first for navigations / field pages; update in background.
+ * navigator.onLine is true and the LAN IP is unreachable, so a plain
+ * network request can hang until Chrome shows "site can't be reached".
+ * Strategy for pages: network first, but give up after NETWORK_TIMEOUT_MS and
+ * serve the cached copy. Pages must come fresh when the server answers: a
+ * cached form carries the CSRF token of an earlier sign-in and its first
+ * submit fails ("CSRF verification failed"), and cached pages show old data.
+ * Static files stay cache-first.
  */
-const CACHE_NAME = 'collateral-field-v14';
+const CACHE_NAME = 'collateral-field-v15';
+const NETWORK_TIMEOUT_MS = 4000;
 const OFFLINE_SHELL = '/collateral/offline/shell/';
 const PRECACHE = [
   OFFLINE_SHELL,
@@ -75,20 +80,41 @@ function offlineFallback() {
   );
 }
 
-/** Cache first; if missing, try network; if network fails, offline shell. */
-function cacheFirst(request) {
-  return caches.match(request).then((cached) => {
-    if (cached) {
-      // Soft refresh when possible (ignore failures — LAN may be gone)
-      fetch(request).then((response) => putInCache(request, response)).catch(() => undefined);
-      return cached;
-    }
-    return fetch(request)
+/** Network first with a time limit; cached copy when the server is slow or gone. */
+function networkFirst(request) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const useCache = () =>
+      caches.match(request).then((cached) => cached || null);
+
+    const timer = setTimeout(() => {
+      useCache().then((cached) => {
+        if (cached && !settled) {
+          settled = true;
+          resolve(cached);
+        }
+        // No cached copy: keep waiting for the network.
+      });
+    }, NETWORK_TIMEOUT_MS);
+
+    fetch(request)
       .then((response) => {
+        clearTimeout(timer);
         putInCache(request, response);
-        return response;
+        if (!settled) {
+          settled = true;
+          resolve(response);
+        }
       })
-      .catch(() => offlineFallback());
+      .catch(() => {
+        clearTimeout(timer);
+        if (settled) return;
+        useCache().then((cached) => {
+          if (settled) return;
+          settled = true;
+          resolve(cached || offlineFallback());
+        });
+      });
   });
 }
 
@@ -114,7 +140,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.indexOf('/media/') === 0) return;
 
   if (isNavigational(event.request) || url.pathname.indexOf('/collateral/') === 0) {
-    event.respondWith(cacheFirst(event.request));
+    event.respondWith(networkFirst(event.request));
     return;
   }
 

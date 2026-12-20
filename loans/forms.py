@@ -3,6 +3,7 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.db.models import Q
+from .auto_order import AutoOrderFormMixin, next_number
 from .models import (
     CustomUser, LoanRequest, District, Branch, Department, Region, Zone, City,
     LoanCategory, CollateralType, LoanApplicationDocumentType, LoanAppraisal, CollateralEstimationConfig,
@@ -62,7 +63,12 @@ ACTIVE_USER_ROLE_CHOICES = [
 ]
 
 
-class DepartmentForm(HubModelForm):
+class DepartmentForm(AutoOrderFormMixin, HubModelForm):
+    auto_order_field = 'sort_order'
+
+    def next_order(self, instance):
+        return next_number(Department.objects.all(), 'sort_order')
+
     class Meta:
         model = Department
         fields = ['key', 'name', 'is_active', 'sort_order']
@@ -241,8 +247,11 @@ class ProcessPolicyForm(HubForm):
     )
 
 
-class LoanApplicationDocumentTypeForm(HubModelForm):
+class LoanApplicationDocumentTypeForm(AutoOrderFormMixin, HubModelForm):
     """Superadmin: document type + per-type authentication rules."""
+
+    def next_order(self, instance):
+        return next_number(LoanApplicationDocumentType.objects.all(), 'order')
     class Meta:
         model = LoanApplicationDocumentType
         fields = [
@@ -1265,8 +1274,13 @@ class ApprovalCommitteeLevelForm(HubModelForm):
         )
 
 
-class ApprovalCommitteeLevelCreateForm(HubModelForm):
-    """Settings UI: add a new custom approval level."""
+class ApprovalCommitteeLevelCreateForm(AutoOrderFormMixin, HubModelForm):
+    """Settings UI: add a new custom approval level (placed last in the chain)."""
+
+    auto_order_field = 'sequence_order'
+
+    def next_order(self, instance):
+        return next_number(ApprovalCommitteeLevel.objects.all(), 'sequence_order')
 
     class Meta:
         model = ApprovalCommitteeLevel

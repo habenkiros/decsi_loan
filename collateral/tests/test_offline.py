@@ -83,7 +83,7 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('application/javascript', res['Content-Type'])
         self.assertEqual(res['Service-Worker-Allowed'], '/collateral/')
-        self.assertIn(b'collateral-field-v14', res.content)
+        self.assertIn(b'collateral-field-v15', res.content)
 
     def test_offline_manifest(self):
         res = self.client.get(reverse('collateral:offline_manifest'))

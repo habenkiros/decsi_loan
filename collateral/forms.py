@@ -2,15 +2,22 @@
 from decimal import Decimal
 
 from django import forms
+from django.db.models import Max
 from .models import (
     Building, BuildingValuation, BuildingImage, LandValuation,
     MainWork, SubWork, SubSubWork, SubWorkUnitPrice,
     OtherCollateralItem,
 )
 from loans.models import City
+from loans.auto_order import (
+    AutoOrderFormMixin, format_decimal_order, next_child_decimal, next_child_label, next_number,
+)
 
 
-class MainWorkForm(forms.ModelForm):
+class MainWorkForm(AutoOrderFormMixin, forms.ModelForm):
+    def next_order(self, instance):
+        return next_number(MainWork.objects.all(), 'order')
+
     class Meta:
         model = MainWork
         fields = ['name', 'order']
@@ -20,7 +27,13 @@ class MainWorkForm(forms.ModelForm):
         }
 
 
-class SubWorkForm(forms.ModelForm):
+class SubWorkForm(AutoOrderFormMixin, forms.ModelForm):
+    def next_order(self, instance):
+        siblings = SubWork.objects.filter(main_work=instance.main_work)
+        return next_child_decimal(
+            instance.main_work.order, siblings.aggregate(m=Max('order'))['m'],
+        )
+
     class Meta:
         model = SubWork
         fields = ['main_work', 'name', 'order']
@@ -35,7 +48,14 @@ class SubWorkForm(forms.ModelForm):
         self.fields['main_work'].queryset = MainWork.objects.all().order_by('order', 'name')
 
 
-class SubSubWorkForm(forms.ModelForm):
+class SubSubWorkForm(AutoOrderFormMixin, forms.ModelForm):
+    def next_order(self, instance):
+        siblings = SubSubWork.objects.filter(sub_work=instance.sub_work)
+        return next_child_label(
+            format_decimal_order(instance.sub_work.order),
+            siblings.values_list('order', flat=True),
+        )
+
     class Meta:
         model = SubSubWork
         fields = ['sub_work', 'name', 'unit_measure', 'order']

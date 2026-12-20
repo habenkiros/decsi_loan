@@ -334,7 +334,8 @@ class WeakNetworkRetryScenarioTests(FieldScenarioBase):
         offline_cache = re.search(r"var cacheName = '([^']+)'", offline_js)
         if offline_cache:
             self.assertEqual(sw_cache.group(1), offline_cache.group(1))
-        self.assertIn('cacheFirst', sw_js)
+        self.assertIn('networkFirst', sw_js)
+        self.assertIn('NETWORK_TIMEOUT_MS', sw_js)
         self.assertIn('offline/shell', sw_js)
         # Final submit is online-only; the bar is the retry/sync control surface
         offline_bar = (

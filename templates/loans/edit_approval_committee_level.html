@@ -38,8 +38,8 @@
       <p>{{ form.name.label_tag }} {{ form.name }}</p>
       {% endif %}
       <p>{{ form.voter_scope.label_tag }} {{ form.voter_scope }}</p>
-      <p>{{ form.sequence_order.label_tag }} {{ form.sequence_order }}
-         &nbsp; <label>{{ form.is_active }} Active</label></p>
+      <p>{% if form.sequence_order %}{{ form.sequence_order.label_tag }} {{ form.sequence_order }}
+         &nbsp; {% else %}<strong>Order:</strong> set automatically (last in the chain; change it later from Edit). &nbsp; {% endif %}<label>{{ form.is_active }} Active</label></p>
       <p>{{ form.min_approvals_required.label_tag }} {{ form.min_approvals_required }}
          &nbsp; {{ form.min_declines_required.label_tag }} {{ form.min_declines_required }}</p>
       <p>{{ form.tiebreaker_role.label_tag }} {{ form.tiebreaker_role }}</p>

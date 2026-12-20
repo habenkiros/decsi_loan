@@ -4133,10 +4133,6 @@ def add_approval_committee_level(request):
     from django.db import transaction
 
     RuleFormSet = get_approval_committee_member_rule_formset(extra=2)
-    next_order = 1
-    last = ApprovalCommitteeLevel.objects.order_by('-sequence_order').first()
-    if last:
-        next_order = last.sequence_order + 1
 
     if request.method == 'POST':
         form = ApprovalCommitteeLevelCreateForm(request.POST)
@@ -4154,7 +4150,6 @@ def add_approval_committee_level(request):
         )
     else:
         form = ApprovalCommitteeLevelCreateForm(initial={
-            'sequence_order': next_order,
             'is_active': True,
             'min_approvals_required': 2,
             'min_declines_required': 2,
