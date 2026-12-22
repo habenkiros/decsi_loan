@@ -350,11 +350,12 @@ def check_in(ticket: QueueTicket) -> Tuple[bool, str]:
     if ticket.service_date != timezone.localdate():
         return False, 'This appointment is for another day.'
     ticket.status = QueueTicket.STATUS_WAITING
+    # The real arrival time: waiting time counts from here, never from before they came.
     ticket.checked_in_at = timezone.now()
-    # Customers who arrive for their appointment keep their booked place.
-    if ticket.appointment_at and ticket.checked_in_at > ticket.appointment_at:
-        ticket.checked_in_at = ticket.appointment_at
-    ticket.save(update_fields=['status', 'checked_in_at'])
+    # Customers who arrive late for their appointment keep their booked place in line.
+    if ticket.appointment_at and ticket.checked_in_at > ticket.appointment_at and not ticket.line_at:
+        ticket.line_at = ticket.appointment_at
+    ticket.save(update_fields=['status', 'checked_in_at', 'line_at'])
     return True, f'{ticket.ticket_code} checked in.'
 
 

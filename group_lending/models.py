@@ -187,7 +187,7 @@ class GroupLoanApplication(models.Model):
         A cycle's members are fixed when it is opened (a member in an open application
         cannot be removed), so past cycles keep their members, amounts and loans.
         """
-        return self.member_lines.select_related('member', 'loan_request')
+        return self.member_lines.select_related('member', 'loan_request', 'application')
 
     def total_requested(self) -> Decimal:
         return _q(sum((m.requested_amount or 0) for m in self.participating()))
@@ -196,7 +196,7 @@ class GroupLoanApplication(models.Model):
         return _q(sum((m.recommended_amount or 0) for m in self.participating()))
 
     def total_savings(self) -> Decimal:
-        return _q(sum((m.member.savings_balance or 0) for m in self.participating()))
+        return _q(sum(m.savings() for m in self.participating()))
 
     def cohesion_score_pct(self) -> Decimal:
         data = self.cohesion or {}
@@ -231,6 +231,10 @@ class GroupApplicationMember(models.Model):
         'loans.LoanRequest', on_delete=models.SET_NULL, null=True, blank=True,
         related_name='group_member_line',
     )
+    savings_balance = models.DecimalField(
+        max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text="Member's savings for this cycle, fixed when the appraisal is finished (ETB).",
+    )
     guarantee_confirmed_at = models.DateTimeField(null=True, blank=True)
     guarantee_confirmed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
@@ -244,6 +248,12 @@ class GroupApplicationMember(models.Model):
 
     def __str__(self):
         return f'{self.member.full_name} · {self.requested_amount}'
+
+    def savings(self) -> Decimal:
+        """Savings counted for this cycle: live while preparing, then the figure fixed at appraisal."""
+        if self.application.status == GroupLoanApplication.STATUS_DRAFT or self.savings_balance is None:
+            return _q(self.member.savings_balance)
+        return _q(self.savings_balance)
 
     def monthly_surplus(self):
         if self.monthly_income is None:

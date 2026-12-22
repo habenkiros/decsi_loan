@@ -11,7 +11,7 @@ from django.utils import timezone
 
 from group_lending import services as group_services
 from group_lending.models import GroupLoanApplication
-from group_lending.tests.test_group_lending import GroupLendingFlowTests
+from group_lending.tests import test_group_lending as gl  # module import: its tests are not re-run here
 from loans import processing_fee
 from loans.forms import LoanRequestBasicInfoForm
 from loans.models import (
@@ -22,7 +22,7 @@ from loans.models import (
     LoanRequest,
     ProcessingFeePayment,
 )
-from loans.repayment_schedule import add_months, build_schedule, term_problem
+from loans.repayment_schedule import ScheduleTermError, add_months, build_schedule, term_problem
 
 User = get_user_model()
 LIVE = dict(ADOPAY_BASE_URL='https://ado.example', ADOPAY_API_KEY='k', ADOPAY_FORCE_MOCK=False,
@@ -142,9 +142,9 @@ class FeePaymentChecksTests(TestCase):
 
 
 class GroupCycleTests(TestCase):
-    setUp = GroupLendingFlowTests.setUp
-    _open = GroupLendingFlowTests._open
-    _complete = GroupLendingFlowTests._complete
+    setUp = gl.GroupLendingFlowTests.setUp
+    _open = gl.GroupLendingFlowTests._open
+    _complete = gl.GroupLendingFlowTests._complete
 
     def _appraised(self):
         app = self._open(self.solidarity)
@@ -214,6 +214,35 @@ class RepaymentTermTests(TestCase):
             rows = build_schedule(10000, term, 18, start_date=start, payments_per_year=ppy, grace_months=grace)
             self.assertEqual(rows[-1].payment_date, add_months(start, term), (term, ppy, grace))
             self.assertEqual(sum(r.principal for r in rows), Decimal('10000.00'))
+
+    def test_generator_refuses_terms_that_move_maturity(self):
+        # 5 months quarterly from 1 January must end 1 June; rounding would give 1 July.
+        with self.assertRaisesMessage(ScheduleTermError, 'multiples of 3'):
+            build_schedule(10000, 5, 18, start_date=datetime.date(2027, 1, 1), payments_per_year=4)
+        jan1 = datetime.date(2027, 1, 1)
+        for term, kwargs in ((7, {'payments_per_year': 2}),
+                             (12, {'payments_per_year': 4, 'grace_months': 1}),
+                             (12, {'payments_per_year': 4, 'interest_only_months': 2})):
+            with self.assertRaises(ScheduleTermError, msg=(term, kwargs)):
+                build_schedule(10000, term, 18, start_date=jan1, **kwargs)
+        # Whole periods still build, ending on the maturity date (1 June for 5 monthly payments).
+        rows = build_schedule(10000, 5, 18, start_date=jan1, payments_per_year=12)
+        self.assertEqual(rows[-1].payment_date, datetime.date(2027, 6, 1))
+
+    def test_refused_terms_keep_the_existing_schedule(self):
+        from loans.repayment_schedule import generate_schedule
+
+        appraisal = MagicMock()
+        with patch('loans.disbursement.final_loan_amount', return_value=Decimal('10000')), \
+                patch('loans.disbursement.final_term_months', return_value=5), \
+                patch('loans.disbursement.final_annual_rate_pct', return_value=Decimal('18')), \
+                patch('loans.repayment_schedule.schedule_start_date', return_value=datetime.date(2027, 1, 1)), \
+                patch('loans.models.AppraisalAmortizationEntry.objects') as entries:
+            basic_info = MagicMock(repayment_frequency='Quarterly', grace_period_months=0,
+                                   interest_only_months=0, interest_basis='declining')
+            with self.assertRaises(ScheduleTermError):
+                generate_schedule(appraisal, basic_info, MagicMock())
+        entries.filter.assert_not_called()  # nothing deleted
 
     def test_sheet1_refuses_a_term_that_moves_maturity(self):
         form = LoanRequestBasicInfoForm(data={

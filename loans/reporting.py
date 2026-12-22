@@ -299,8 +299,7 @@ def build_pipeline_workbook(qs: QuerySet) -> BytesIO:
     ]
     _write_header(ws, headers)
 
-    loans = list(qs[:5000])
-    for lr in loans:
+    for lr in qs.iterator(chunk_size=2000):
         appraisal = getattr(lr, 'appraisal', None)
         eng = getattr(lr, 'assigned_engineer', None)
         ws.append([

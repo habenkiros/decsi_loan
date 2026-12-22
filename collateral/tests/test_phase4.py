@@ -157,6 +157,11 @@ class SuggestionTests(Phase4Base):
             other = self._loan(f'LR-P4-C{i}', self.livestock_type)
             LandValuation.objects.create(loan_request=other, land_size_sqm=Decimal('200'),
                                          unit_price_per_sqm=Decimal(2000 + i * 100))
+        # Only accepted valuations count: none yet, then Engineering approves them.
+        self.assertEqual(suggest_land_price(self.loan)['comparable_count'], 0)
+        LoanRequest.objects.filter(loan_request_id__startswith='LR-P4-C').update(
+            collateral_engineering_status=LoanRequest.ENG_COLLATERAL_APPROVED,
+        )
         s = suggest_land_price(self.loan)
         self.assertEqual((s['source'], s['confidence']), ('comps', 'good'))
         self.assertEqual(s['value'], Decimal('2200.00'))

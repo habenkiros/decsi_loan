@@ -18,7 +18,7 @@
             </td>
             <td>{% if r.suggested_value != None %}{{ r.suggested_value|floatformat:"2g" }}{% else %}—{% endif %}</td>
             <td><strong>{{ r.final_value|floatformat:"2g" }}</strong>{% with d=r.differs_from_suggestion_pct %}{% if d != None and d != 0 %}<br><small>{{ d }}%</small>{% endif %}{% endwith %}</td>
-            <td><small>{{ r.get_suggestion_source_display }}{% if r.market_band_ids %} · band #{{ r.market_band_ids|join:", #" }}{% endif %}{% if r.comparable_ids %} · {{ r.comparable_ids|length }} past valuation{{ r.comparable_ids|length|pluralize }}{% endif %}</small>
+            <td><small>{{ r.get_suggestion_source_display }}{% with b=r.price_references.band %}{% if b %} · market median {{ b.median }}{% if b.p25 and b.p75 %} ({{ b.p25 }}–{{ b.p75 }}){% endif %} from {{ b.samples }} quote{{ b.samples|pluralize }}{% if b.place %} in {{ b.place }}{% endif %}{% if b.last_observed %}, to {{ b.last_observed|slice:":10" }}{% endif %}{% elif r.market_band_ids %} · band #{{ r.market_band_ids|join:", #" }}{% endif %}{% endwith %}{% if r.comparable_ids %} · {{ r.comparable_ids|length }} past valuation{{ r.comparable_ids|length|pluralize }}{% endif %}</small>
               {% if r.suggestion_note %}<br><small class="help" style="margin:0;">{{ r.suggestion_note }}</small>{% endif %}</td>
             <td>{{ r.override_reason|default:"—" }}</td>
           </tr>

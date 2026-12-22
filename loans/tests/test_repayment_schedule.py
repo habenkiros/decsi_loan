@@ -96,9 +96,13 @@ class BuildScheduleTests(SimpleTestCase):
         self.assertPrincipalRepaid(rows, 1000)
 
     def test_grace_cannot_swallow_the_term(self):
-        rows = build(amount=1200, term_months=12, annual_rate_pct=12, payments_per_year=4, grace_months=24)
+        from loans.repayment_schedule import ScheduleTermError
+
+        # Refused, not silently shortened: the maturity date would no longer match the term.
+        with self.assertRaisesMessage(ScheduleTermError, 'shorter than the term'):
+            build(amount=1200, term_months=12, annual_rate_pct=12, payments_per_year=4, grace_months=24)
+        rows = build(amount=1200, term_months=12, annual_rate_pct=12, payments_per_year=4, grace_months=9)
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows[0].payment_date, datetime.date(2028, 1, 31))
         self.assertPrincipalRepaid(rows, 1200)
 
     def test_invalid_terms_give_no_rows(self):

@@ -14,7 +14,8 @@ from typing import Any, Dict, List, Optional
 from django.db.models import Max, Min, QuerySet
 from django.utils import timezone
 
-MAX_LOANS = 5000
+# Loans are read in batches of this size, so every loan in the filter is counted.
+CHUNK = 2000
 
 
 def _fmt_hours(hours: Optional[float]) -> str:
@@ -46,13 +47,16 @@ def approval_tat_by_level(qs: QuerySet) -> Dict[str, Any]:
     """
     from loans.models import ApprovalCommitteeLevel, LoanApprovalLevelProgress, LoanCommitteeVote
 
-    loan_ids = list(qs.order_by().values_list('id', flat=True)[:MAX_LOANS])
+    # Every loan in the filter: the ids stay in the database as a subquery.
+    loan_ids = qs.order_by().values('id')
+    loan_count = qs.count()
     levels = {lvl.id: lvl for lvl in ApprovalCommitteeLevel.objects.all()}
-    if not loan_ids:
+    if not loan_count:
         return {'rows': [], 'has_data': False, 'loans': 0}
 
     submitted = dict(
         qs.model.objects.filter(id__in=loan_ids).values_list('id', 'submitted_to_committee_at')
+        .iterator(chunk_size=CHUNK)
     )
     vote_bounds = {
         (r['loan_request_id'], r['approval_level_id']): (r['first'], r['last'])
@@ -65,6 +69,7 @@ def approval_tat_by_level(qs: QuerySet) -> Dict[str, Any]:
         LoanApprovalLevelProgress.objects.filter(loan_request_id__in=loan_ids)
         .exclude(status=LoanApprovalLevelProgress.STATUS_SKIPPED)
         .values('loan_request_id', 'level_id', 'status', 'started_at', 'completed_at')
+        .iterator(chunk_size=CHUNK)
     ):
         progress[p['loan_request_id']].append(p)
 
@@ -127,7 +132,7 @@ def approval_tat_by_level(qs: QuerySet) -> Dict[str, Any]:
     return {
         'rows': rows_out,
         'has_data': any(r['decided'] or r['pending'] for r in rows_out),
-        'loans': len(loan_ids),
+        'loans': loan_count,
     }
 
 
@@ -146,12 +151,12 @@ def document_fulfillment_stats(qs: QuerySet) -> Dict[str, Any]:
     from loans.document_checklist import checklist_for_category, required_items
     from loans.models import LoanRequestDocument
 
-    loans = list(
+    loans = (
         qs.order_by().select_related('category', 'branch', 'appraisal')
         .prefetch_related(Prefetch(
             'application_documents',
             queryset=LoanRequestDocument.objects.only('id', 'loan_request_id', 'document_type_id', 'auth_status'),
-        ))[:MAX_LOANS]
+        )).iterator(chunk_size=CHUNK)
     )
     cache: Dict[tuple, list] = {}
     complete = verified = with_requirements = 0
@@ -214,5 +219,5 @@ def document_fulfillment_stats(qs: QuerySet) -> Dict[str, Any]:
         'verified_pct': pct(verified, with_requirements),
         'by_branch': branches,
         'top_missing': [{'name': n, 'count': c} for n, c in top_missing],
-        'truncated': len(loans) >= MAX_LOANS,
+        'truncated': False,
     }

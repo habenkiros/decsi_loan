@@ -11,9 +11,11 @@ Rules (pending DECSI's written repayment policy):
 * Interest-only: the first ``interest_only_months`` after grace pay interest and no principal.
 * Declining basis (default): equal principal per period, interest on the outstanding balance.
 * Flat basis: interest = amount x annual rate x tenor in years, spread evenly over all payments.
-* Rounding goes to the last instalment, so principal always sums exactly to the amount.
+* Principal (and flat interest) are split with cumulative rounding: no share is negative and
+  they sum exactly to the amount. The last instalment is due on the maturity date.
 * Terms must be whole repayment periods (``term_problem``), so the last due date is the
-  maturity date; forms and the disbursement checks refuse terms that do not fit.
+  maturity date. ``build_schedule`` raises ``ScheduleTermError`` for terms that do not fit,
+  so no flow can produce such a schedule; forms and disbursement checks refuse them earlier.
 """
 
 from __future__ import annotations
@@ -28,6 +30,10 @@ from loans.cashflow_utils import payments_per_year_from_repayment_frequency
 
 CENT = Decimal('0.01')
 SUPPORTED_PAYMENTS_PER_YEAR = (1, 2, 4, 12, 26)
+
+
+class ScheduleTermError(ValueError):
+    """The terms cannot produce a schedule that ends on the maturity date."""
 
 
 @dataclass
@@ -108,6 +114,11 @@ def term_problem_for(term_months, basic_info) -> str:
     )
 
 
+def _share(total: Decimal, k: int, n: int) -> Decimal:
+    """k-th of n shares of total, rounded cumulatively: never negative, sums exactly to total."""
+    return _q(total * k / n) - _q(total * (k - 1) / n)
+
+
 def due_date(start: datetime.date, grace_months: int, period: int, payments_per_year: int) -> datetime.date:
     if payments_per_year == 26:
         return add_months(start, grace_months) + datetime.timedelta(days=14 * period)
@@ -131,6 +142,11 @@ def build_schedule(
     if amount <= 0 or term_months <= 0:
         return []
     ppy = payments_per_year if payments_per_year in SUPPORTED_PAYMENTS_PER_YEAR else 12
+    # Refuse terms that are not whole repayment periods before counting periods:
+    # rounding them (5 months quarterly -> 2 payments) would move the maturity date.
+    problem = term_problem(term_months, ppy, grace_months, interest_only_months)
+    if problem:
+        raise ScheduleTermError(problem)
     months_per_period = Decimal(12) / Decimal(ppy)
     rate = Decimal(str(annual_rate_pct or 0)) / Decimal(100)
     flat = str(interest_basis or '').strip().lower() == 'flat'
@@ -143,32 +159,32 @@ def build_schedule(
 
     period_rate = rate / Decimal(ppy)
     grace_rate = rate * Decimal(grace) / Decimal(12)
-    flat_interest_each = _q(amount * rate * Decimal(term_months) / Decimal(12) / Decimal(total)) if flat else None
     flat_interest_total = _q(amount * rate * Decimal(term_months) / Decimal(12)) if flat else None
-    principal_each = _q(amount / Decimal(amortizing))
+    maturity = add_months(start_date, term_months)
 
     rows: List[ScheduleRow] = []
     balance = amount
-    interest_so_far = Decimal('0')
     for period in range(1, total + 1):
         last = period == total
         if flat:
-            interest = (flat_interest_total - interest_so_far) if last else flat_interest_each
+            # Cumulative rounding: each share is never negative and the shares sum exactly.
+            interest = _share(flat_interest_total, period, total)
         else:
             interest = _q(balance * period_rate)
             if period == 1 and grace:
                 interest += _q(amount * grace_rate)
-        interest_so_far += interest
         if period <= io_periods:
             principal = Decimal('0.00')
         elif last:
             principal = balance
         else:
-            principal = min(principal_each, balance)
+            principal = _share(amount, period - io_periods, amortizing)
         balance = _q(balance - principal)
         rows.append(ScheduleRow(
             period_number=period,
-            payment_date=due_date(start_date, grace, period, ppy),
+            # The last payment is due on the maturity date (bi-weekly 14-day steps do not
+            # land on it exactly; for other frequencies it is the same date).
+            payment_date=maturity if last else due_date(start_date, grace, period, ppy),
             payment_amount=_q(principal + interest),
             principal=_q(principal),
             interest=_q(interest),
@@ -199,7 +215,7 @@ def generate_schedule(appraisal, basic_info, loan_request) -> List:
     from loans.disbursement import final_annual_rate_pct, final_loan_amount, final_term_months
     from loans.models import AppraisalAmortizationEntry
 
-    AppraisalAmortizationEntry.objects.filter(appraisal=appraisal).delete()
+    # Built first: if the terms are refused (ScheduleTermError), the old schedule stays.
     rows = build_schedule(
         final_loan_amount(loan_request, appraisal),
         final_term_months(loan_request, appraisal, basic_info),
@@ -210,6 +226,7 @@ def generate_schedule(appraisal, basic_info, loan_request) -> List:
         grace_months=getattr(basic_info, 'grace_period_months', None) or 0 if basic_info else 0,
         interest_only_months=getattr(basic_info, 'interest_only_months', None) or 0 if basic_info else 0,
     )
+    AppraisalAmortizationEntry.objects.filter(appraisal=appraisal).delete()
     return AppraisalAmortizationEntry.objects.bulk_create([
         AppraisalAmortizationEntry(appraisal=appraisal, **row.__dict__) for row in rows
     ])
@@ -237,7 +254,9 @@ def redate_schedule_from_disbursement(loan_request) -> int:
         getattr(basic_info, 'grace_period_months', None), ppy,
     )
     start = schedule_start_date(loan_request)
+    maturity = add_months(start, final_term_months(loan_request, appraisal, basic_info))
     for entry in entries:
         entry.payment_date = due_date(start, grace, entry.period_number, ppy)
+    entries[-1].payment_date = maturity
     AppraisalAmortizationEntry.objects.bulk_update(entries, ['payment_date'])
     return len(entries)

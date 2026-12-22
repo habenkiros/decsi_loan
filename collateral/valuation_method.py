@@ -43,6 +43,7 @@ def _empty(unit: str = '') -> Dict[str, Any]:
         'value': None, 'source': 'none', 'confidence': 'none', 'unit': unit,
         'band_id': None, 'band_samples': 0, 'band_low': None, 'band_high': None,
         'comparable_ids': [], 'comparable_count': 0, 'comparable_median': None,
+        'band_snapshot': None, 'comparables': [],
         'note': 'No market prices or past valuations for this yet. Enter the price from the site.',
     }
 
@@ -50,7 +51,7 @@ def _empty(unit: str = '') -> Dict[str, Any]:
 def _choose(unit: str, band, comps: List[tuple], place: str = '') -> Dict[str, Any]:
     """Pick band or comparables; explain how much data stands behind the number.
 
-    comps: list of (id, value) from past accepted valuations.
+    comps: list of (id, value) from past accepted valuations (see accepted_q).
     """
     from partners.models import MarketPriceBand
 
@@ -59,12 +60,14 @@ def _choose(unit: str, band, comps: List[tuple], place: str = '') -> Dict[str, A
     out['comparable_ids'] = [i for i, _v in comps]
     out['comparable_count'] = len(comps)
     out['comparable_median'] = _median(comp_values)
+    out['comparables'] = [{'id': i, 'value': str(_q(v))} for i, v in comps]
     min_samples = MarketPriceBand.MIN_SAMPLES_SUGGEST
     where = f' in {place}' if place else ''
     if band is not None and band.median_price:
         out.update({
             'band_id': band.pk, 'band_samples': band.sample_count,
             'band_low': band.p25_price, 'band_high': band.p75_price,
+            'band_snapshot': band_snapshot(band, place),
         })
     if band is not None and band.median_price and band.sample_count >= min_samples:
         out.update({
@@ -91,6 +94,40 @@ def _choose(unit: str, band, comps: List[tuple], place: str = '') -> Dict[str, A
     return out
 
 
+def band_snapshot(band, place: str = '') -> Dict[str, Any]:
+    """The band's figures as they were when used: bands are rebuilt when market prices refresh."""
+    def money(v):
+        return str(_q(v)) if v is not None else None
+
+    return {
+        'id': band.pk,
+        'place': place,
+        'asset_class': band.asset_class,
+        'item': band.item_key or '',
+        'unit': band.unit or '',
+        'median': money(band.median_price),
+        'p25': money(band.p25_price),
+        'p75': money(band.p75_price),
+        'samples': band.sample_count,
+        'window_days': band.window_days,
+        'last_observed': band.last_observed_at.isoformat() if band.last_observed_at else None,
+    }
+
+
+def accepted_q(prefix: str = 'loan_request__'):
+    """Past valuations that count as accepted: collateral approved by Engineering, or (without
+    engineering review) on a loan the committee approved; never on a rejected or declined loan."""
+    from django.db.models import Q
+    from loans.models import LoanRequest
+
+    p = prefix
+    reviewed = Q(**{f'{p}collateral_engineering_status': LoanRequest.ENG_COLLATERAL_APPROVED})
+    unreviewed = Q(**{f'{p}collateral_engineering_status': LoanRequest.ENG_COLLATERAL_NA,
+                      f'{p}committee_status': LoanRequest.COMMITTEE_APPROVED})
+    declined = Q(**{f'{p}status__iexact': 'rejected'}) | Q(**{f'{p}committee_status': LoanRequest.COMMITTEE_DECLINED})
+    return (reviewed | unreviewed) & ~declined
+
+
 def _recent(qs, date_field='updated_at'):
     since = timezone.now() - timedelta(days=COMPS_LOOKBACK_DAYS)
     return qs.filter(**{f'{date_field}__gte': since}).order_by(f'-{date_field}')[:COMPS_LIMIT]
@@ -115,7 +152,7 @@ def suggest_land_price(loan) -> Dict[str, Any]:
     comps = list(
         _recent(
             LandValuation.objects.filter(
-                loan_request__branch_id=loan.branch_id, unit_price_per_sqm__gt=0,
+                accepted_q(), loan_request__branch_id=loan.branch_id, unit_price_per_sqm__gt=0,
             ).exclude(loan_request=loan)
         ).values_list('id', 'unit_price_per_sqm')
     )
@@ -141,7 +178,7 @@ def suggest_livestock_price(loan, species: str) -> Dict[str, Any]:
     comps = list(
         _recent(
             LivestockCollateral.objects.filter(
-                loan_request__branch_id=loan.branch_id, species=species, unit_price_etb__gt=0,
+                accepted_q(), loan_request__branch_id=loan.branch_id, species=species, unit_price_etb__gt=0,
             ).exclude(loan_request=loan)
         ).values_list('id', 'unit_price_etb')
     )
@@ -160,7 +197,9 @@ def suggest_building_unit_price(building, *, sub_work=None, sub_sub_work=None) -
     band = find_band_for_unit_price(
         city_id=building.city_id, sub_work_id=sw_id, sub_sub_work_id=sub_sub_work.pk if sub_sub_work else None,
     )
-    rows = BuildingValuation.objects.filter(building__city_id=building.city_id, unit_price__gt=0).exclude(
+    rows = BuildingValuation.objects.filter(
+        accepted_q('building__loan_request__'), building__city_id=building.city_id, unit_price__gt=0,
+    ).exclude(
         building=building,
     )
     rows = rows.filter(sub_sub_work=sub_sub_work) if sub_sub_work else rows.filter(sub_work=sub_work)
@@ -214,6 +253,10 @@ def record_valuation(
         suggestion_source=s.get('source') or CollateralValuationRecord.SOURCE_NONE,
         market_band_ids=[s['band_id']] if s.get('band_id') else [],
         comparable_ids=list(s.get('comparable_ids') or []),
+        price_references={
+            'band': s.get('band_snapshot'),
+            'comparables': list(s.get('comparables') or []),
+        },
         suggestion_note=(s.get('note') or '')[:300],
         suggested_value=_q(suggested_value),
         final_value=_q(final_value) or Decimal('0'),

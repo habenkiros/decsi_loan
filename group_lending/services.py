@@ -150,7 +150,9 @@ def create_application(
         created_by=user,
     )
     lines = [
-        GroupApplicationMember.objects.create(application=app, member=member, requested_amount=amount)
+        GroupApplicationMember.objects.create(
+            application=app, member=member, requested_amount=amount, savings_balance=member.savings_balance,
+        )
         for member, amount in chosen
     ]
     if app.is_solidarity:
@@ -305,6 +307,10 @@ def finish_appraisal(app: GroupLoanApplication, user) -> List[str]:
         f'Savings cover {app.guarantee_coverage_pct() or 0}% of the group total. '
         f'{app.appraisal_comment}'
     ).strip()
+    # Fix each member's savings for this cycle: later changes to the member do not alter it.
+    for line in app.participating():
+        line.savings_balance = line.member.savings_balance
+        line.save(update_fields=['savings_balance'])
     if app.is_solidarity:
         targets = [(line.loan_request, line.recommended_amount) for line in app.participating()]
     else:

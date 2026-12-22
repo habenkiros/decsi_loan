@@ -774,6 +774,9 @@ class CollateralValuationRecord(models.Model):
     suggestion_source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_NONE)
     market_band_ids = models.JSONField(default=list, blank=True)
     comparable_ids = models.JSONField(default=list, blank=True)
+    # Copies of the band figures and past values used, kept because bands are rebuilt
+    # (new ids) whenever market prices refresh and past valuations can be edited.
+    price_references = models.JSONField(default=dict, blank=True)
     suggestion_note = models.CharField(max_length=300, blank=True)
     suggested_value = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     final_value = models.DecimalField(max_digits=20, decimal_places=2)

@@ -1451,7 +1451,12 @@ def _try_finish_appraisal(request, loan_request, appraisal, basic_info, policy):
     if blocks:
         return False, 'Cannot finish while hard blocks remain: ' + '; '.join(blocks[:3])
     if not appraisal.amortization_entries.exists():
-        _generate_amortization_schedule(appraisal, basic_info, loan_request)
+        from loans.repayment_schedule import ScheduleTermError
+
+        try:
+            _generate_amortization_schedule(appraisal, basic_info, loan_request)
+        except ScheduleTermError as exc:
+            return False, f'Cannot finish: {exc}'
     persist_credit_scorecard(appraisal)
     persist_feature_snapshot(loan_request, appraisal=appraisal, basic_info=basic_info)
     loan_request.appraisal_completed_at = timezone.now()
@@ -1973,8 +1978,14 @@ def loan_appraisal_step(request, loan_request_id, step):
 
         if step == 7:
             if request.POST.get('generate_schedule'):
-                _generate_amortization_schedule(appraisal, basic_info, loan_request)
-                messages.success(request, 'Repayment schedule generated.')
+                from loans.repayment_schedule import ScheduleTermError
+
+                try:
+                    _generate_amortization_schedule(appraisal, basic_info, loan_request)
+                except ScheduleTermError as exc:
+                    messages.error(request, f'Schedule not generated. {exc}')
+                else:
+                    messages.success(request, 'Repayment schedule generated.')
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=7)
             if request.POST.get('finish') or request.POST.get('finish_and_submit'):
                 ok, err = _try_finish_appraisal(
@@ -3095,7 +3106,14 @@ def post_approval_regen_schedule(request, loan_request_id):
         messages.error(request, 'No appraisal found.')
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     basic_info = LoanRequestBasicInfo.objects.filter(loan_request=loan_request).first()
-    _generate_amortization_schedule(appraisal, basic_info, loan_request)
+    from loans.repayment_schedule import ScheduleTermError
+
+    try:
+        _generate_amortization_schedule(appraisal, basic_info, loan_request)
+    except ScheduleTermError as exc:
+        # The current schedule and its confirmation stay as they were.
+        messages.error(request, f'Schedule not regenerated. {exc} Correct the term first.')
+        return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request.schedule_confirmed_at = None
     loan_request.schedule_confirmed_by = None
     if loan_request.disbursement_status in (
@@ -4365,7 +4383,7 @@ def generate_report(request):
             'ID', 'Applicant', 'Branch', 'Amount', 'Status', 'Committee',
             'Disbursement', 'Date requested', 'Date reviewed',
         ])
-        for lr in qs[:5000]:
+        for lr in qs.iterator(chunk_size=2000):
             writer.writerow([
                 lr.loan_request_id,
                 lr.applicant_name,

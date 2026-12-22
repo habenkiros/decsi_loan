@@ -33,7 +33,7 @@ def group_collateral_cover(app) -> Dict[str, Any]:
         collateral = ZERO
         if line.loan_request_id:
             collateral = _q(compute_engine_totals(line.loan_request)['grand_total'])
-        savings = _q(line.member.savings_balance)
+        savings = _q(line.savings())
         cover = collateral + (savings if count_savings else ZERO)
         rows.append({
             'name': line.member.full_name,

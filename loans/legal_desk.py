@@ -71,9 +71,9 @@ def legal_queue_queryset(user, queue: str) -> Tuple[QuerySet, str]:
         # Papers verified (no paper blockers) but not yet stamped by Legal
         from loans.collateral_legal import collateral_legal_blockers
 
-        candidates = list(qs.filter(legal_cleared_at__isnull=True)[:200])
+        # Every candidate is checked (no cap): a loan must never drop off the desk.
         ready_ids = [
-            lr.pk for lr in candidates
+            lr.pk for lr in qs.filter(legal_cleared_at__isnull=True).iterator(chunk_size=500)
             if legal_papers_required(lr) and not collateral_legal_blockers(lr)
         ]
         qs = LoanRequest.objects.filter(pk__in=ready_ids).select_related(
@@ -85,9 +85,8 @@ def legal_queue_queryset(user, queue: str) -> Tuple[QuerySet, str]:
             _pending=Exists(uploaded),
             _any=Exists(any_doc),
         ).filter(_pending=False)
-        # Prefer loans that require legal papers
-        candidates = list(qs[:300])
-        need_ids = [lr.pk for lr in candidates if legal_papers_required(lr)]
+        # Only loans that require legal papers; every candidate is checked (no cap).
+        need_ids = [lr.pk for lr in qs.iterator(chunk_size=500) if legal_papers_required(lr)]
         qs = LoanRequest.objects.filter(pk__in=need_ids).select_related(
             'branch', 'assigned_loan_officer', 'legal_cleared_by',
         )
