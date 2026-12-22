@@ -45,6 +45,9 @@ class AdoPayResult:
     amount: Optional[Decimal] = None
     raw: Dict[str, Any] = field(default_factory=dict)
     mock: bool = False
+    # As reported by Ado Pay; blank when the reply does not say.
+    currency: str = ''
+    merchant: str = ''
 
 
 def _setting(name: str, default: Any = '') -> Any:
@@ -59,6 +62,15 @@ def adopay_live_enabled() -> bool:
 
 def merchant_code() -> str:
     return (_setting('ADOPAY_MERCHANT_CODE', '') or '').strip()
+
+
+def merchant_ids() -> set:
+    """DECSI's own merchant identifiers, as configured (code and/or id)."""
+    return {
+        str(v).strip().lower()
+        for v in (_setting('ADOPAY_MERCHANT_CODE', ''), _setting('ADOPAY_MERCHANT_ID', ''))
+        if str(v or '').strip()
+    }
 
 
 def currency() -> str:
@@ -143,6 +155,10 @@ def _result_from_response(resp, *, default_status: str) -> AdoPayResult:
         provider_reference=ref,
         amount=_amount(body.get('amount')),
         raw=data if isinstance(data, dict) else {},
+        currency=str(body.get('currency') or '').strip()[:3],
+        merchant=str(
+            body.get('merchant_code') or body.get('merchant_id') or body.get('merchant') or ''
+        ).strip()[:64],
     )
 
 

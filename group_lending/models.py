@@ -182,7 +182,12 @@ class GroupLoanApplication(models.Model):
         return self.category.lending_model == LoanCategory.LENDING_SOLIDARITY
 
     def participating(self):
-        return self.member_lines.select_related('member', 'loan_request').filter(member__is_active=True)
+        """Every member of this cycle, whether or not they are still in the group today.
+
+        A cycle's members are fixed when it is opened (a member in an open application
+        cannot be removed), so past cycles keep their members, amounts and loans.
+        """
+        return self.member_lines.select_related('member', 'loan_request')
 
     def total_requested(self) -> Decimal:
         return _q(sum((m.requested_amount or 0) for m in self.participating()))

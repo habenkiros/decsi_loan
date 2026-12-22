@@ -12,6 +12,8 @@ Rules (pending DECSI's written repayment policy):
 * Declining basis (default): equal principal per period, interest on the outstanding balance.
 * Flat basis: interest = amount x annual rate x tenor in years, spread evenly over all payments.
 * Rounding goes to the last instalment, so principal always sums exactly to the amount.
+* Terms must be whole repayment periods (``term_problem``), so the last due date is the
+  maturity date; forms and the disbursement checks refuse terms that do not fit.
 """
 
 from __future__ import annotations
@@ -66,6 +68,44 @@ def effective_grace_months(term_months: int, grace_months, payments_per_year: in
     """Grace cannot swallow the whole tenor: leave at least one repayment period."""
     period_months = 1 if payments_per_year == 26 else 12 // payments_per_year
     return min(max(0, int(grace_months or 0)), max(0, int(term_months) - period_months))
+
+
+FREQUENCY_LABELS = {1: 'Annual', 2: 'Semi-annual', 4: 'Quarterly', 12: 'Monthly', 26: 'Bi-weekly'}
+
+
+def term_problem(term_months, payments_per_year: int, grace_months=0, interest_only_months=0) -> str:
+    """Why these terms would move the maturity date; '' when they fit.
+
+    The tenor after grace, and any interest-only stretch, must be a whole number of
+    repayment periods: 10 months repaid quarterly cannot end on its maturity date.
+    Bi-weekly loans count 14-day periods and are not limited this way.
+    """
+    term = int(term_months or 0)
+    if term <= 0 or payments_per_year not in SUPPORTED_PAYMENTS_PER_YEAR or payments_per_year == 26:
+        return ''
+    step = 12 // payments_per_year
+    if step == 1:
+        return ''
+    label = FREQUENCY_LABELS[payments_per_year]
+    grace = max(0, int(grace_months or 0))
+    if grace >= term:
+        return f'The grace period ({grace} months) must be shorter than the term ({term} months).'
+    if (term - grace) % step:
+        what = f'term less grace ({term} − {grace} = {term - grace} months)' if grace else f'term ({term} months)'
+        return (f'{label} repayment needs a {what} in multiples of {step} months, '
+                'so the last payment falls on the maturity date.')
+    io = max(0, int(interest_only_months or 0))
+    if io % step:
+        return f'{label} repayment needs interest-only months in multiples of {step} months.'
+    return ''
+
+
+def term_problem_for(term_months, basic_info) -> str:
+    return term_problem(
+        term_months, payments_per_year_for(basic_info),
+        getattr(basic_info, 'grace_period_months', None) if basic_info else 0,
+        getattr(basic_info, 'interest_only_months', None) if basic_info else 0,
+    )
 
 
 def due_date(start: datetime.date, grace_months: int, period: int, payments_per_year: int) -> datetime.date:

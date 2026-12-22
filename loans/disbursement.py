@@ -124,6 +124,15 @@ def disbursement_readiness(loan_request) -> Dict[str, Any]:
     if open_cps:
         blockers.append(f'{len(open_cps)} condition(s) precedent still open.')
     sched = schedule_summary(loan_request)
+    from loans.models import LoanRequestBasicInfo
+    from loans.repayment_schedule import term_problem_for
+
+    term_issue = term_problem_for(
+        final_term_months(loan_request),
+        LoanRequestBasicInfo.objects.filter(loan_request=loan_request).first(),
+    )
+    if term_issue:
+        blockers.append(f'Repayment terms: {term_issue} Correct the term, then regenerate the schedule.')
     if not sched['has_full_schedule']:
         blockers.append('Repayment schedule is empty — regenerate from final terms.')
     elif not sched['amount_matches']:

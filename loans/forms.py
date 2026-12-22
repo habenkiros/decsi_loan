@@ -584,6 +584,22 @@ class LoanRequestBasicInfoForm(HubModelForm):
             if self.fields[name].widget.attrs.get('class') != 'form-control':
                 self.fields[name].widget.attrs.setdefault('class', 'form-control')
 
+    def clean(self):
+        from types import SimpleNamespace
+
+        from loans.repayment_schedule import term_problem_for
+
+        data = super().clean()
+        terms = SimpleNamespace(**{
+            k: data.get(k) for k in (
+                'repayment_frequency', 'instalments_per_year', 'grace_period_months', 'interest_only_months',
+            )
+        })
+        problem = term_problem_for(data.get('term_months'), terms)
+        if problem:
+            self.add_error('term_months', problem)
+        return data
+
     def changed_data_for_sources(self):
         """Fields the officer changed (or newly filled) for provenance badges."""
         return list(self.changed_data)
@@ -1216,6 +1232,20 @@ class AppraisalSummaryForm(HubModelForm):
         self.fields['term_approved_months'].label = 'Recommended term (months)'
         self.fields['rate_approved'].label = 'Recommended rate (%)'
         self.fields['committee_comments'].label = 'Notes for committee (optional)'
+
+    def clean(self):
+        from loans.models import LoanRequestBasicInfo
+        from loans.repayment_schedule import term_problem_for
+
+        data = super().clean()
+        term = data.get('term_approved_months')
+        loan_id = getattr(self.instance, 'loan_request_id', None)
+        if term and loan_id:
+            basic_info = LoanRequestBasicInfo.objects.filter(loan_request_id=loan_id).first()
+            problem = term_problem_for(term, basic_info)
+            if problem:
+                self.add_error('term_approved_months', problem)
+        return data
 
 
 class CommitteeVoteForm(HubForm):

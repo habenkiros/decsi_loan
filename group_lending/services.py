@@ -216,7 +216,9 @@ def upload_group_document(app: GroupLoanApplication, *, document_type, uploaded_
     return doc
 
 
+@transaction.atomic
 def cancel_application(app: GroupLoanApplication) -> Tuple[bool, str]:
+    app = _lock_application(app)
     if app.status == GroupLoanApplication.STATUS_SUBMITTED:
         return False, 'Already submitted to committee; it cannot be cancelled here.'
     app.status = GroupLoanApplication.STATUS_CANCELLED
@@ -289,6 +291,10 @@ def finish_appraisal(app: GroupLoanApplication, user) -> List[str]:
     """Write each loan's appraisal result so the normal committee workflow can take it."""
     from loans.models import LoanAppraisal
 
+    app = _lock_application(app)
+    if app.status != GroupLoanApplication.STATUS_DRAFT:
+        return ['This appraisal is already finished.']
+
     errors = appraisal_blockers(app)
     if errors:
         return errors
@@ -323,10 +329,32 @@ def finish_appraisal(app: GroupLoanApplication, user) -> List[str]:
     return []
 
 
+def _lock_application(app: GroupLoanApplication) -> GroupLoanApplication:
+    """Lock the application row (two clicks wait for each other) and reload it."""
+    GroupLoanApplication.objects.select_for_update().filter(pk=app.pk).first()
+    app.refresh_from_db()
+    return app
+
+
+@transaction.atomic
+def reopen_appraisal(app: GroupLoanApplication) -> bool:
+    app = _lock_application(app)
+    if app.status != GroupLoanApplication.STATUS_APPRAISED:
+        return False
+    app.status = GroupLoanApplication.STATUS_DRAFT
+    app.save(update_fields=['status', 'updated_at'])
+    for loan in app.loan_requests():
+        loan.appraisal_completed_at = None
+        loan.save(update_fields=['appraisal_completed_at'])
+    return True
+
+
+@transaction.atomic
 def submit_to_committee(app: GroupLoanApplication, user, *, notes: str = '') -> List[str]:
-    """Send every loan of the cycle to the approval committee together."""
+    """Send every loan of the cycle to the approval committee together: all of them or none."""
     from loans.committee import officer_can_submit_to_committee, start_approval_workflow
 
+    app = _lock_application(app)
     if app.status != GroupLoanApplication.STATUS_APPRAISED:
         return ['Finish the group appraisal first.']
     loans = app.loan_requests()

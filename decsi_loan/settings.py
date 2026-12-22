@@ -256,6 +256,9 @@ ADOPAY_WEBHOOK_SECRET = os.getenv('ADOPAY_WEBHOOK_SECRET', '').strip()
 ADOPAY_SIGNATURE_HEADER = os.getenv('ADOPAY_SIGNATURE_HEADER', 'X-AdoPay-Signature').strip()
 # Public URL Ado Pay calls back (full URL); blank = status is polled instead
 ADOPAY_CALLBACK_URL = os.getenv('ADOPAY_CALLBACK_URL', '').strip()
+# A payment request still waiting on the customer's phone is reused, not sent again,
+# until this many minutes have passed (stops repeated clicks charging twice).
+ADOPAY_RESEND_AFTER_MINUTES = int(os.getenv('ADOPAY_RESEND_AFTER_MINUTES', '5'))
 
 # Optional SMS gateway for applicant OTP / status (POST JSON: to, message)
 APPLICANT_SMS_URL = os.getenv('APPLICANT_SMS_URL', '').strip()

@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import logging
 import uuid
+from datetime import timedelta
 from decimal import Decimal
 from typing import Optional, Tuple
 
@@ -62,6 +63,48 @@ def latest_pending_push(target) -> Optional[ProcessingFeePayment]:
         .order_by('-created_at')
         .first()
     )
+
+
+def pending_pushes(target):
+    return payments_for(target).filter(
+        status=ProcessingFeePayment.STATUS_PENDING, method=ProcessingFeePayment.METHOD_PUSH,
+    ).order_by('created_at')
+
+
+def resend_after_minutes() -> int:
+    return int(getattr(settings, 'ADOPAY_RESEND_AFTER_MINUTES', 5) or 0)
+
+
+def payment_problem(result: adopay.AdoPayResult, due: Decimal) -> str:
+    """Why a reply that says "paid" still cannot settle a fee of `due`; '' when it can.
+
+    Ado Pay's status alone is not enough: the amount must be reported and cover
+    the fee, in our currency, paid to DECSI's merchant account.
+    """
+    due = Decimal(due or 0)
+    if result.amount is None:
+        if result.mock:
+            return ''  # the mock does not report amounts
+        return ('Ado Pay did not report the amount paid, so the payment cannot be accepted. '
+                'Check the transaction in Ado Pay.')
+    if result.amount < due:
+        return f'Ado Pay shows {result.amount} {adopay.currency()} paid; the fee is {due}.'
+    if result.currency and result.currency.upper() != adopay.currency().upper():
+        return f'Ado Pay shows the payment in {result.currency}; the fee is in {adopay.currency()}.'
+    ours = adopay.merchant_ids()
+    if result.merchant and ours and result.merchant.lower() not in ours:
+        return 'This Ado Pay payment went to a different merchant, not DECSI.'
+    return ''
+
+
+def _lock(target):
+    """Lock the loan / application row so two clicks cannot both create payments.
+
+    Refreshes the caller's own object, so later saves do not overwrite newer values.
+    """
+    type(target).objects.select_for_update().filter(pk=target.pk).first()
+    target.refresh_from_db()
+    return target
 
 
 def make_tx_ref(target) -> str:
@@ -144,6 +187,30 @@ def _apply_paid_to_target(target, payment: ProcessingFeePayment) -> None:
             logger.exception('Auto-queue after Ado Pay payment failed for %s', target.public_id)
 
 
+def _fail(payment: ProcessingFeePayment, message: str, result: Optional[adopay.AdoPayResult] = None) -> None:
+    payment.status = ProcessingFeePayment.STATUS_FAILED
+    payment.message = message[:255]
+    if result is not None and result.raw:
+        payment.raw_response = result.raw
+    payment.save(update_fields=['status', 'message', 'raw_response', 'updated_at'])
+
+
+def _settle(payment: ProcessingFeePayment, result: adopay.AdoPayResult) -> bool:
+    """Accept a "paid" reply for a pushed request, after checking it. Call inside a transaction."""
+    target = _lock(payment.online_application or payment.loan_request)
+    problem = payment_problem(result, payment.amount)
+    if not problem and fee_satisfied(target):
+        problem = ('Duplicate: the fee was already settled by another payment. '
+                   'Refund this one to the customer.')
+    if problem:
+        _fail(payment, problem, result)
+        logger.warning('Ado Pay payment %s not accepted: %s', payment.tx_ref, problem)
+        _reset_target_if_nothing_pending(target)
+        return False
+    _mark_paid(payment, result)
+    return True
+
+
 def _mark_paid(payment: ProcessingFeePayment, result: adopay.AdoPayResult) -> None:
     payment.status = ProcessingFeePayment.STATUS_PAID
     if result.provider_reference:
@@ -164,6 +231,25 @@ def request_fee_payment(target, *, phone: str, user=None) -> Tuple[bool, str, Op
     if amount <= 0:
         return True, 'No processing fee is due.', None
 
+    with transaction.atomic():
+        target = _lock(target)
+        # A request already on the customer's phone: check it before sending another,
+        # so repeated clicks do not create (and the customer approve) several payments.
+        for waiting in pending_pushes(target):
+            refresh_payment(waiting)
+        if fee_satisfied(target):
+            return True, 'Ado Pay confirmed the payment.', None
+        waiting = latest_pending_push(target)
+        if waiting and waiting.created_at > timezone.now() - timedelta(minutes=resend_after_minutes()):
+            sent = timezone.localtime(waiting.created_at).strftime('%H:%M')
+            return True, (
+                f'A payment request sent at {sent} is still waiting on the customer\'s phone. '
+                f'Ask them to approve it; you can send a new one after {resend_after_minutes()} minutes.'
+            ), waiting
+        return _send_request(target, phone=phone, amount=amount, user=user)
+
+
+def _send_request(target, *, phone: str, amount: Decimal, user=None):
     tx_ref = make_tx_ref(target)
     result = adopay.request_payment(
         phone=phone, amount=amount, tx_ref=tx_ref, description=_description(target),
@@ -186,8 +272,9 @@ def request_fee_payment(target, *, phone: str, user=None) -> Tuple[bool, str, Op
         return False, result.message or 'Ado Pay did not accept the payment request.', payment
     _set_target_pending(target, tx_ref)
     if result.status == adopay.STATUS_PAID:
-        _mark_paid(payment, result)
-        return True, 'Ado Pay confirmed the payment.', payment
+        if _settle(payment, result):
+            return True, 'Ado Pay confirmed the payment.', payment
+        return False, payment.message, payment
     return True, 'Payment request sent. Approve it in the Ado Pay app to pay the fee.', payment
 
 
@@ -199,7 +286,10 @@ def refresh_payment(payment: ProcessingFeePayment) -> ProcessingFeePayment:
     if result.status == adopay.STATUS_PAID:
         try:
             with transaction.atomic():
-                _mark_paid(payment, result)
+                payment = ProcessingFeePayment.objects.select_for_update().get(pk=payment.pk)
+                if payment.status != ProcessingFeePayment.STATUS_PENDING:
+                    return payment  # a webhook and a status check arrived together
+                _settle(payment, result)
         except IntegrityError:
             payment.refresh_from_db()
             payment.status = ProcessingFeePayment.STATUS_FAILED
@@ -218,10 +308,14 @@ def check_fee(target) -> Tuple[bool, str]:
     """Re-check the latest pending push request. Returns (paid, message)."""
     if fee_satisfied(target):
         return True, 'The processing fee is paid.'
-    payment = latest_pending_push(target)
-    if not payment:
+    waiting = list(pending_pushes(target))
+    if not waiting:
         return False, 'No pending Ado Pay request. Send a new one.'
-    payment = refresh_payment(payment)
+    # Check every request still open (oldest first): the customer may approve an earlier one.
+    for payment in waiting:
+        payment = refresh_payment(payment)
+        if payment.status == ProcessingFeePayment.STATUS_PAID:
+            return True, 'Ado Pay confirmed the payment.'
     if payment.status == ProcessingFeePayment.STATUS_PAID:
         return True, 'Ado Pay confirmed the payment.'
     if payment.status == ProcessingFeePayment.STATUS_FAILED:
@@ -248,8 +342,8 @@ def verify_reference(target, *, reference: str, user=None) -> Tuple[bool, str]:
     fail_msg = ''
     if not result.ok or result.status != adopay.STATUS_PAID:
         fail_msg = result.message or 'Ado Pay did not confirm this transaction.'
-    elif result.amount is not None and result.amount < amount:
-        fail_msg = f'Ado Pay shows {result.amount} {adopay.currency()} paid; the fee is {amount}.'
+    else:
+        fail_msg = payment_problem(result, amount)
 
     payment_kwargs = dict(
         method=ProcessingFeePayment.METHOD_REFERENCE,
@@ -272,6 +366,9 @@ def verify_reference(target, *, reference: str, user=None) -> Tuple[bool, str]:
 
     try:
         with transaction.atomic():
+            target = _lock(target)
+            if fee_satisfied(target):
+                return True, 'The processing fee is already settled.'
             payment = ProcessingFeePayment.objects.create(
                 status=ProcessingFeePayment.STATUS_PAID,
                 provider_reference=(result.provider_reference or reference)[:64],

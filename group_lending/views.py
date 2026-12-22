@@ -204,12 +204,8 @@ def application_detail(request, pk):
                 messages.success(request, 'All loans of this group were submitted to the approval committee.')
             return back
         if action == 'reopen' and app.status == GroupLoanApplication.STATUS_APPRAISED:
-            app.status = GroupLoanApplication.STATUS_DRAFT
-            app.save(update_fields=['status', 'updated_at'])
-            for loan in app.loan_requests():
-                loan.appraisal_completed_at = None
-                loan.save(update_fields=['appraisal_completed_at'])
-            messages.info(request, 'Appraisal reopened for changes.')
+            if services.reopen_appraisal(app):
+                messages.info(request, 'Appraisal reopened for changes.')
             return back
         if action == 'cancel':
             ok, msg = services.cancel_application(app)
