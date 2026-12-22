@@ -28,6 +28,8 @@
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
     <script src="{% static 'js/csrf_refresh.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'css/password_toggle.css' %}?v=1">
+  <script defer src="{% static 'js/password_toggle.js' %}?v=1"></script>
 </head>
 <body{% if user.is_authenticated %} class="hub-shell"{% endif %}{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
     <header class="hub-top">
