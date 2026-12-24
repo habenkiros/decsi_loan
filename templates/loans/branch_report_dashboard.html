@@ -179,7 +179,7 @@
     <article class="dash-kpi kpi-rate">
       <p class="dash-kpi-label">Disbursed</p>
       <p class="dash-kpi-value">{{ stats.disbursed }}</p>
-      <p class="dash-kpi-hint">{{ stats.disbursement_conversion }}% of committee · {{ stats.amount_disbursed|floatformat:"0g" }}</p>
+      <p class="dash-kpi-hint">{{ stats.disbursement_conversion }}% of committee · {{ stats.amount_disbursed|floatformat:"0g" }}{% if stats.disbursed_amount_estimated %} · {{ stats.disbursed_amount_estimated }} at appraisal/requested amount (no final amount set){% endif %}</p>
     </article>
     <article class="dash-kpi kpi-amount">
       <p class="dash-kpi-label">Avg credit score</p>

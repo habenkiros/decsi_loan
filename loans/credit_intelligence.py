@@ -272,6 +272,13 @@ def build_overview(user) -> Dict[str, Any]:
         cbs_out = ledger.total_outstanding(user)
         cbs_npl = ledger.npl_ratio(user)
         cbs_borrowers = ledger.active_borrowers(user)
+        snap = ledger.portfolio_snapshot(user) if hasattr(ledger, 'portfolio_snapshot') else {}
+        ledger_meta['customers'] = snap.get('customers')
+        ledger_meta['unanswered'] = snap.get('unanswered') or 0
+        coverage = (
+            f' · CBS had no figure for {snap["unanswered"]} of {snap["customers"]} customers'
+            if snap.get('unanswered') else ''
+        )
         kpis.insert(1, _kpi(
             'cbs_outstanding',
             'CBS outstanding (ETB)',
@@ -281,6 +288,7 @@ def build_overview(user) -> Dict[str, Any]:
             (
                 f'{cbs_borrowers or 0} active borrowers in scope · '
                 + (f'NPL {(cbs_npl * 100):.1f}%' if cbs_npl is not None else 'No NPL data')
+                + coverage
             ),
             'medium' if (cbs_npl or 0) >= 0.05 else 'low',
             ledger.connection_label(),

@@ -108,6 +108,7 @@ class DecsiCbsLedgerAdapter(PortfolioLedgerAdapter):
         return book_disbursement(payload)
 
     def _scoped_customer_numbers(self, user) -> List[str]:
+        """Every customer number in the user's scope (no cap: totals must be complete)."""
         from loans.credit_intelligence import scoped_loans
 
         qs, _ = scoped_loans(user)
@@ -117,48 +118,88 @@ class DecsiCbsLedgerAdapter(PortfolioLedgerAdapter):
             .values_list('customer_number', flat=True)
             .distinct()
         )
-        return [str(n).strip() for n in nums if str(n).strip()][:200]
+        seen = []
+        unique = set()
+        for n in nums.iterator(chunk_size=2000):
+            n = str(n).strip()
+            if n and n not in unique:
+                unique.add(n)
+                seen.append(n)
+        return seen
 
-    def total_outstanding(self, user) -> Optional[Decimal]:
-        numbers = self._scoped_customer_numbers(user)
-        if not numbers:
-            return Decimal('0')
-        total = Decimal('0')
-        any_ok = False
-        for cid in numbers:
-            row = self.customer_outstanding(cid)
-            if row:
-                total += row.total_outstanding
-                any_ok = True
-        return total if any_ok else None
+    def portfolio_snapshot(self, user) -> Dict[str, Any]:
+        """Outstanding, NPL and active borrowers over every scoped customer, in one pass.
 
-    def npl_ratio(self, user) -> Optional[float]:
+        Customers are looked up in parallel (``DECSI_PORTFOLIO_WORKERS``, default 8) and the
+        result is cached for ``DECSI_PORTFOLIO_CACHE_SECONDS`` (default 300) so the three
+        totals on one page do not call the CBS three times. ``unanswered`` counts customers
+        the CBS gave no figure for, so a partial total can be shown as partial.
+        """
+        from concurrent.futures import ThreadPoolExecutor
+
+        from django.core.cache import cache
+
+        import hashlib
+
         numbers = self._scoped_customer_numbers(user)
-        if not numbers:
-            return 0.0
+        # The customer list is part of the key, so a new customer in scope is never missed.
+        digest = hashlib.sha256('\n'.join(sorted(numbers)).encode('utf-8')).hexdigest()[:24]
+        key = f'portfolio_snapshot:{type(self).__name__}:{getattr(user, "pk", None)}:{digest}'
+        ttl = int(getattr(settings, 'DECSI_PORTFOLIO_CACHE_SECONDS', 300) or 0)
+        if ttl:
+            cached = cache.get(key)
+            if cached is not None:
+                return cached
+        workers = max(1, int(getattr(settings, 'DECSI_PORTFOLIO_WORKERS', 8) or 1))
+
+        def lookup(cid):
+            try:
+                return self.customer_outstanding(cid)
+            except Exception:  # one bad answer must not drop the whole portfolio
+                logger.exception('CBS outstanding lookup failed for %s', cid)
+                return None
+
+        if workers > 1 and len(numbers) > 1:
+            with ThreadPoolExecutor(max_workers=min(workers, len(numbers))) as pool:
+                rows = list(pool.map(lookup, numbers))
+        else:
+            rows = [lookup(cid) for cid in numbers]
         outstanding = Decimal('0')
         npl = Decimal('0')
-        any_ok = False
-        for cid in numbers:
-            row = self.customer_outstanding(cid)
-            if row:
-                outstanding += row.total_outstanding
-                npl += row.npl_amount
-                any_ok = True
-        if not any_ok or outstanding <= 0:
-            return 0.0 if any_ok else None
-        return float((npl / outstanding).quantize(Decimal('0.0001')))
+        borrowers = 0
+        answered = 0
+        for row in rows:
+            if not row:
+                continue
+            answered += 1
+            outstanding += row.total_outstanding or Decimal('0')
+            npl += row.npl_amount or Decimal('0')
+            if (row.active_loans or 0) > 0:
+                borrowers += 1
+        snap = {
+            'customers': len(numbers),
+            'answered': answered,
+            'unanswered': len(numbers) - answered,
+            'total_outstanding': outstanding if answered or not numbers else None,
+            'npl_amount': npl,
+            'npl_ratio': (
+                float((npl / outstanding).quantize(Decimal('0.0001'))) if outstanding > 0
+                else (0.0 if answered or not numbers else None)
+            ),
+            'active_borrowers': borrowers,
+        }
+        if ttl:
+            cache.set(key, snap, ttl)
+        return snap
+
+    def total_outstanding(self, user) -> Optional[Decimal]:
+        return self.portfolio_snapshot(user)['total_outstanding']
+
+    def npl_ratio(self, user) -> Optional[float]:
+        return self.portfolio_snapshot(user)['npl_ratio']
 
     def active_borrowers(self, user) -> Optional[int]:
-        numbers = self._scoped_customer_numbers(user)
-        if not numbers:
-            return 0
-        count = 0
-        for cid in numbers:
-            row = self.customer_outstanding(cid)
-            if row and row.active_loans > 0:
-                count += 1
-        return count
+        return self.portfolio_snapshot(user)['active_borrowers']
 
 
 _ADAPTER: Optional[PortfolioLedgerAdapter] = None

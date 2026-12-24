@@ -8,8 +8,10 @@ from io import BytesIO
 import json
 from typing import Any, Dict, List, Optional
 
-from django.db.models import Avg, Count, Q, QuerySet, Sum
-from django.db.models.functions import TruncMonth
+from django.db.models import (
+    Avg, Count, DecimalField, DurationField, ExpressionWrapper, F, Q, QuerySet, Sum, Value,
+)
+from django.db.models.functions import Coalesce, TruncMonth
 from django.http import HttpResponse
 from django.utils import timezone
 
@@ -553,14 +555,31 @@ def _person_name(first, last, username) -> str:
     return name or (username or '—')
 
 
-def _avg_days(pairs) -> Optional[float]:
-    days = []
-    for start, end in pairs:
-        if start and end and end >= start:
-            days.append((end - start).total_seconds() / 86400.0)
-    if not days:
+def _avg_days_db(qs: QuerySet, start: str, end: str) -> Optional[float]:
+    """Average days from ``start`` to ``end`` over every loan in ``qs`` (in the database, no cap).
+
+    Loans missing either date, or whose end is before the start, are left out.
+    """
+    span = ExpressionWrapper(F(end) - F(start), output_field=DurationField())
+    avg = (
+        qs.filter(**{f'{start}__isnull': False, f'{end}__isnull': False, f'{end}__gte': F(start)})
+        .aggregate(v=Avg(span))['v']
+    )
+    if avg is None:
         return None
-    return round(sum(days) / len(days), 1)
+    return round(avg.total_seconds() / 86400.0, 1)
+
+
+def book_amount():
+    """Each loan's approved amount: committee final, else appraisal approved, else requested.
+
+    Summing ``committee_final_amount`` alone leaves out every loan whose final amount was
+    never typed in (older or imported loans), so totals came out too low.
+    """
+    return Coalesce(
+        'committee_final_amount', 'appraisal__amount_approved', 'amount_requested',
+        Value(Decimal('0')), output_field=DecimalField(max_digits=20, decimal_places=2),
+    )
 
 
 def branch_dashboard_stats(qs: QuerySet) -> Dict[str, Any]:
@@ -580,16 +599,13 @@ def branch_dashboard_stats(qs: QuerySet) -> Dict[str, Any]:
     ).exclude(disbursement_status='disbursed').count()
     disbursed = qs.filter(disbursement_status='disbursed').count()
     amount = qs.aggregate(total=Sum('amount_requested'))['total'] or Decimal('0')
-    final_amt = qs.filter(committee_final_amount__isnull=False).aggregate(
-        total=Sum('committee_final_amount')
-    )['total'] or Decimal('0')
-    disbursed_amt = qs.filter(disbursement_status='disbursed').aggregate(
-        total=Sum('committee_final_amount')
-    )['total'] or Decimal('0')
-    if not disbursed_amt:
-        disbursed_amt = qs.filter(disbursement_status='disbursed').aggregate(
-            total=Sum('amount_requested')
-        )['total'] or Decimal('0')
+    approved_loans = qs.filter(committee_status='committee_approved')
+    disbursed_loans = qs.filter(disbursement_status='disbursed')
+    final_amt = approved_loans.aggregate(total=Sum(book_amount()))['total'] or Decimal('0')
+    disbursed_amt = disbursed_loans.aggregate(total=Sum(book_amount()))['total'] or Decimal('0')
+    # Loans counted at their appraisal or requested amount because no final amount was set.
+    approved_amount_estimated = approved_loans.filter(committee_final_amount__isnull=True).count()
+    disbursed_amount_estimated = disbursed_loans.filter(committee_final_amount__isnull=True).count()
 
     scored = qs.filter(appraisal__credit_score_total__isnull=False)
     scored_n = scored.count()
@@ -628,13 +644,11 @@ def branch_dashboard_stats(qs: QuerySet) -> Dict[str, Any]:
         submitted_to_committee_at__lt=now - timedelta(days=14),
     ).count()
 
-    tat_rows = list(qs.values_list(
-        'date_requested', 'appraisal_completed_at', 'committee_decided_at', 'disbursed_at',
-    )[:4000])
-    tat_appraisal = _avg_days([(a, b) for a, b, _c, _d in tat_rows])
-    tat_committee = _avg_days([(a, c) for a, _b, c, _d in tat_rows])
-    tat_disburse = _avg_days([(c, d) for _a, _b, c, d in tat_rows])
-    tat_end_to_end = _avg_days([(a, d) for a, _b, _c, d in tat_rows])
+    # Averages over every loan in scope, computed in the database (no row cap).
+    tat_appraisal = _avg_days_db(qs, 'date_requested', 'appraisal_completed_at')
+    tat_committee = _avg_days_db(qs, 'date_requested', 'committee_decided_at')
+    tat_disburse = _avg_days_db(qs, 'committee_decided_at', 'disbursed_at')
+    tat_end_to_end = _avg_days_db(qs, 'date_requested', 'disbursed_at')
 
     origin_labels = dict(LoanRequest.ORIGIN_CHOICES)
     by_origin = []
@@ -742,10 +756,7 @@ def branch_dashboard_stats(qs: QuerySet) -> Dict[str, Any]:
             approved=Count('id', filter=Q(status__iexact='Approved')),
             committee_ok=Count('id', filter=Q(committee_status='committee_approved')),
             disbursed=Count('id', filter=Q(disbursement_status='disbursed')),
-            disbursed_amt=Sum(
-                'committee_final_amount',
-                filter=Q(disbursement_status='disbursed'),
-            ),
+            disbursed_amt=Sum(book_amount(), filter=Q(disbursement_status='disbursed')),
         )
         .order_by('month')
     ):
@@ -809,6 +820,8 @@ def branch_dashboard_stats(qs: QuerySet) -> Dict[str, Any]:
         'amount_requested': amount,
         'final_approved_amount': final_amt,
         'amount_disbursed': disbursed_amt,
+        'approved_amount_estimated': approved_amount_estimated,
+        'disbursed_amount_estimated': disbursed_amount_estimated,
         'approval_rate': round((approved / total) * 100, 1) if total else 0,
         'rejection_rate': round((rejected / total) * 100, 1) if total else 0,
         'committee_pass_rate': committee_pass_rate,

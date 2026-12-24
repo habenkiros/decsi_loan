@@ -9,6 +9,8 @@ Rules (pending DECSI's written repayment policy):
 * Grace: no payment for ``grace_months`` after disbursement. Interest still accrues and is
   collected with the first instalment (it is not added to the principal).
 * Interest-only: the first ``interest_only_months`` after grace pay interest and no principal.
+  Grace must be shorter than the term, and interest-only must leave at least two principal
+  instalments; terms that break either rule are refused, never shortened.
 * Declining basis (default): equal principal per period, interest on the outstanding balance.
 * Flat basis: interest = amount x annual rate x tenor in years, spread evenly over all payments.
 * Principal (and flat interest) are split with cumulative rounding: no share is negative and
@@ -79,31 +81,89 @@ def effective_grace_months(term_months: int, grace_months, payments_per_year: in
 FREQUENCY_LABELS = {1: 'Annual', 2: 'Semi-annual', 4: 'Quarterly', 12: 'Monthly', 26: 'Bi-weekly'}
 
 
-def term_problem(term_months, payments_per_year: int, grace_months=0, interest_only_months=0) -> str:
-    """Why these terms would move the maturity date; '' when they fit.
+# Interest-only must leave at least this many instalments that repay principal, so the
+# whole principal is never left for one final payment.
+MIN_PRINCIPAL_PAYMENTS = 2
 
-    The tenor after grace, and any interest-only stretch, must be a whole number of
-    repayment periods: 10 months repaid quarterly cannot end on its maturity date.
-    Bi-weekly loans count 14-day periods and are not limited this way.
+TERM_FIELD = 'term'
+GRACE_FIELD = 'grace'
+INTEREST_ONLY_FIELD = 'interest_only'
+
+
+def _period_count(months: int, payments_per_year: int) -> int:
+    """Repayment periods in ``months`` (bi-weekly counts 14-day periods)."""
+    if months <= 0:
+        return 0
+    per = Decimal(12) / Decimal(payments_per_year)
+    return int((Decimal(months) / per).to_integral_value(ROUND_HALF_UP))
+
+
+def term_problems(term_months, payments_per_year: int, grace_months=0, interest_only_months=0):
+    """``(field, message)`` for the first rule these terms break, or ``None`` when they fit.
+
+    ``field`` is ``'term'``, ``'grace'`` or ``'interest_only'`` so forms can show the message
+    on the field the officer has to change.
+
+    * Grace must be shorter than the term (every frequency). It is never shortened silently.
+    * For quarterly, semi-annual and annual repayment the tenor after grace, and any
+      interest-only stretch, must be whole repayment periods: 10 months repaid quarterly
+      cannot end on its maturity date. Monthly and bi-weekly have no such limit.
+    * Interest-only must leave at least ``MIN_PRINCIPAL_PAYMENTS`` principal instalments
+      (none are needed when the loan has only one or two instalments and no interest-only).
     """
     term = int(term_months or 0)
-    if term <= 0 or payments_per_year not in SUPPORTED_PAYMENTS_PER_YEAR or payments_per_year == 26:
-        return ''
-    step = 12 // payments_per_year
-    if step == 1:
-        return ''
-    label = FREQUENCY_LABELS[payments_per_year]
+    if term <= 0:
+        return None
+    ppy = payments_per_year if payments_per_year in SUPPORTED_PAYMENTS_PER_YEAR else 12
     grace = max(0, int(grace_months or 0))
-    if grace >= term:
-        return f'The grace period ({grace} months) must be shorter than the term ({term} months).'
-    if (term - grace) % step:
-        what = f'term less grace ({term} − {grace} = {term - grace} months)' if grace else f'term ({term} months)'
-        return (f'{label} repayment needs a {what} in multiples of {step} months, '
-                'so the last payment falls on the maturity date.')
     io = max(0, int(interest_only_months or 0))
-    if io % step:
-        return f'{label} repayment needs interest-only months in multiples of {step} months.'
-    return ''
+    if grace >= term:
+        return GRACE_FIELD, (
+            f'Grace period must be shorter than the loan term '
+            f'(grace {grace} months, term {term} months).'
+        )
+    label = FREQUENCY_LABELS[ppy]
+    step = 12 // ppy if ppy != 26 else 1
+    if step > 1 and (term - grace) % step:
+        what = f'term less grace ({term} − {grace} = {term - grace} months)' if grace else f'term ({term} months)'
+        field = GRACE_FIELD if grace else TERM_FIELD
+        return field, (f'{label} repayment needs a {what} in multiples of {step} months, '
+                       'so the last payment falls on the maturity date.')
+    if not io:
+        return None
+    if step > 1 and io % step:
+        return INTEREST_ONLY_FIELD, f'{label} repayment needs interest-only months in multiples of {step} months.'
+    repay_months = term - grace
+    if io >= repay_months:
+        return INTEREST_ONLY_FIELD, (
+            f'Interest-only months must be shorter than the repayment period '
+            f'(interest-only {io} months, term less grace {repay_months} months).'
+        )
+    periods = _period_count(repay_months, ppy)
+    io_periods = _period_count(io, ppy)
+    if periods - io_periods < MIN_PRINCIPAL_PAYMENTS:
+        most = max(0, periods - MIN_PRINCIPAL_PAYMENTS)
+        most_months = most * step if ppy != 26 else int(Decimal(most) * Decimal(12) / Decimal(26))
+        return INTEREST_ONLY_FIELD, (
+            f'Interest-only months ({io}) leave the principal to fewer than '
+            f'{MIN_PRINCIPAL_PAYMENTS} instalments. With this term and frequency allow at most '
+            f'{most_months} interest-only months.'
+        )
+    return None
+
+
+def term_problem(term_months, payments_per_year: int, grace_months=0, interest_only_months=0) -> str:
+    """Why these terms cannot be scheduled as entered; '' when they fit (see ``term_problems``)."""
+    found = term_problems(term_months, payments_per_year, grace_months, interest_only_months)
+    return found[1] if found else ''
+
+
+def term_problems_for(term_months, basic_info):
+    return term_problems(
+        term_months, payments_per_year_for(basic_info),
+        getattr(basic_info, 'grace_period_months', None) if basic_info else 0,
+        getattr(basic_info, 'interest_only_months', None) if basic_info else 0,
+    )
 
 
 def term_problem_for(term_months, basic_info) -> str:
@@ -147,14 +207,14 @@ def build_schedule(
     problem = term_problem(term_months, ppy, grace_months, interest_only_months)
     if problem:
         raise ScheduleTermError(problem)
-    months_per_period = Decimal(12) / Decimal(ppy)
     rate = Decimal(str(annual_rate_pct or 0)) / Decimal(100)
     flat = str(interest_basis or '').strip().lower() == 'flat'
 
-    grace = effective_grace_months(term_months, grace_months, ppy)
-    total = max(1, int((Decimal(term_months - grace) / months_per_period).to_integral_value(ROUND_HALF_UP)))
-    io_periods = int((Decimal(max(0, int(interest_only_months or 0))) / months_per_period).to_integral_value(ROUND_HALF_UP))
-    io_periods = min(io_periods, total - 1)
+    # term_problem has refused grace >= term and interest-only that leaves too few
+    # principal instalments, so nothing is shortened here.
+    grace = max(0, int(grace_months or 0))
+    total = max(1, _period_count(term_months - grace, ppy))
+    io_periods = _period_count(max(0, int(interest_only_months or 0)), ppy)
     amortizing = total - io_periods
 
     period_rate = rate / Decimal(ppy)

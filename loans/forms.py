@@ -587,7 +587,7 @@ class LoanRequestBasicInfoForm(HubModelForm):
     def clean(self):
         from types import SimpleNamespace
 
-        from loans.repayment_schedule import term_problem_for
+        from loans.repayment_schedule import GRACE_FIELD, INTEREST_ONLY_FIELD, term_problems_for
 
         data = super().clean()
         terms = SimpleNamespace(**{
@@ -595,9 +595,13 @@ class LoanRequestBasicInfoForm(HubModelForm):
                 'repayment_frequency', 'instalments_per_year', 'grace_period_months', 'interest_only_months',
             )
         })
-        problem = term_problem_for(data.get('term_months'), terms)
-        if problem:
-            self.add_error('term_months', problem)
+        found = term_problems_for(data.get('term_months'), terms)
+        if found:
+            field = {
+                GRACE_FIELD: 'grace_period_months',
+                INTEREST_ONLY_FIELD: 'interest_only_months',
+            }.get(found[0], 'term_months')
+            self.add_error(field, found[1])
         return data
 
     def changed_data_for_sources(self):

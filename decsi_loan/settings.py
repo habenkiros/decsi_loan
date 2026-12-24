@@ -338,6 +338,10 @@ DECSI_DISBURSE_PATH = os.getenv(
 DECSI_CBS_LEDGER_MODE = os.getenv('DECSI_CBS_LEDGER_MODE', '').strip().lower()
 # When True, officer "Mark disbursed" books in CBS first (required success)
 DECSI_CBS_BOOK_ON_DISBURSE = os.getenv('DECSI_CBS_BOOK_ON_DISBURSE', 'True').lower() in ('1', 'true', 'yes')
+# Credit Intelligence CBS totals: every scoped customer is looked up (no cap), this many
+# at a time, and the totals are cached this many seconds (0 = no cache).
+DECSI_PORTFOLIO_WORKERS = int(os.getenv('DECSI_PORTFOLIO_WORKERS', '8'))
+DECSI_PORTFOLIO_CACHE_SECONDS = int(os.getenv('DECSI_PORTFOLIO_CACHE_SECONDS', '300'))
 
 # Qualified e-signature (PKI). Empty = off: pad + SMS OTP signing only.
 # 'mock' = test provider for local/demo (blocked by the go-live check when DEBUG is off).

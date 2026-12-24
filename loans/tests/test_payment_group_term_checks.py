@@ -204,7 +204,7 @@ class RepaymentTermTests(TestCase):
         self.assertIn('multiples of 12', term_problem(18, 1))
         self.assertIn('12 − 2 = 10', term_problem(12, 4, grace_months=2))
         self.assertIn('interest-only', term_problem(12, 4, interest_only_months=2))
-        self.assertIn('shorter than the term', term_problem(6, 4, grace_months=6))
+        self.assertIn('Grace period must be shorter than the loan term', term_problem(6, 4, grace_months=6))
         for ok in ((12, 4), (12, 2), (24, 1), (11, 12), (5, 26), (12, 4, 3, 3)):
             self.assertEqual(term_problem(*ok), '', ok)
 

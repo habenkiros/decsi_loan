@@ -99,7 +99,7 @@ class BuildScheduleTests(SimpleTestCase):
         from loans.repayment_schedule import ScheduleTermError
 
         # Refused, not silently shortened: the maturity date would no longer match the term.
-        with self.assertRaisesMessage(ScheduleTermError, 'shorter than the term'):
+        with self.assertRaisesMessage(ScheduleTermError, 'Grace period must be shorter than the loan term'):
             build(amount=1200, term_months=12, annual_rate_pct=12, payments_per_year=4, grace_months=24)
         rows = build(amount=1200, term_months=12, annual_rate_pct=12, payments_per_year=4, grace_months=9)
         self.assertEqual(len(rows), 1)
