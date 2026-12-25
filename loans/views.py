@@ -217,12 +217,12 @@ def manage_users(request):
 def edit_user(request, user_id):
     user = get_object_or_404(CustomUser, pk=user_id)
     if request.method == 'POST':
-        form = CustomUserChangeForm(request.POST, instance=user)
+        form = CustomUserChangeForm(request.POST, instance=user, editor=request.user)
         if form.is_valid():
             form.save()
             return redirect('manage_users')
     else:
-        form = CustomUserChangeForm(instance=user)
+        form = CustomUserChangeForm(instance=user, editor=request.user)
     return render(request, 'loans/edit_user.html', {'form': form, 'edited_user': user})
 
 def _queue_ticket_for(request):

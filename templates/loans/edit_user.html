@@ -25,6 +25,14 @@
     <div><dt>Two-step sign-in (MFA)</dt><dd>{% if edited_user.mfa_enabled %}<span class="status-badge ok">Enabled</span>{% else %}<span class="status-badge warn">Not enrolled</span>{% endif %}</dd></div>
     <div><dt>Sign-in lock</dt><dd>{% if edited_user.lockout_until %}<span class="status-badge bad">Locked until {{ edited_user.lockout_until|date:"d M Y H:i" }}</span>{% else %}Not locked{% endif %}</dd></div>
   </dl>
+  {% if edited_user.mfa_enabled and edited_user.pk != request.user.pk %}
+  <form method="post" action="{% url 'reset_user_mfa' edited_user.id %}" class="form-inline-plain"
+        onsubmit="return confirm('Reset two-factor sign-in for {{ edited_user.username|escapejs }}? Their current authenticator code will stop working.');">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-secondary">Reset two-factor sign-in</button>
+    <p class="form-hint">Use this when the user lost their phone or removed the authenticator app.</p>
+  </form>
+  {% endif %}
   {% if edited_user.lockout_until %}
   <form method="post" action="{% url 'unlock_user' edited_user.id %}" class="form-inline-plain">
     {% csrf_token %}

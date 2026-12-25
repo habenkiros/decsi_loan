@@ -63,6 +63,11 @@ _staff_auth_urlpatterns = [
         name='security_audit_export',
     ),
     path(
+        'security/users/<int:user_id>/reset-mfa/',
+        staff_auth.reset_user_mfa,
+        name='reset_user_mfa',
+    ),
+    path(
         'security/users/<int:user_id>/unlock/',
         staff_auth.unlock_user,
         name='unlock_user',

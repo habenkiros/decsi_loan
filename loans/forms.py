@@ -101,8 +101,11 @@ class CustomUserChangeForm(UserChangeForm):
         model = CustomUser
         fields = ['username', 'email', 'role', 'phone_number', 'department', 'district', 'branch']
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, editor=None, **kwargs):
+        self.editor = editor
+        self._was_superadmin = False
         super().__init__(*args, **kwargs)
+        self._was_superadmin = bool(self.instance.pk and self.instance.role == 'superadmin')
         self.fields['role'].choices = ACTIVE_USER_ROLE_CHOICES
         self.fields['department'].queryset = Department.objects.filter(is_active=True).order_by('sort_order', 'name')
         self.fields['department'].required = False
@@ -118,7 +121,29 @@ class CustomUserChangeForm(UserChangeForm):
                 district_id=self.instance.district_id,
             ).order_by('name')
         apply_form_control(self)
-        apply_form_control(self)
+
+    def clean_role(self):
+        role = self.cleaned_data.get('role')
+        if self._was_superadmin and role != 'superadmin':
+            if self.editor is not None and self.editor.pk == self.instance.pk:
+                raise forms.ValidationError(
+                    'You cannot remove your own Super Administrator role. Ask another Super Administrator.'
+                )
+            others = CustomUser.objects.filter(role='superadmin', is_active=True).exclude(pk=self.instance.pk)
+            if not others.exists():
+                raise forms.ValidationError('This is the last active Super Administrator; add another one first.')
+        return role
+
+    def save(self, commit=True):
+        user = super().save(commit=False)
+        if self._was_superadmin and user.role != 'superadmin':
+            # Moving off Super Administrator takes the full rights away too.
+            user.is_superuser = False
+            user.is_staff = False
+        if commit:
+            user.save()
+            self.save_m2m()
+        return user
 
 
 class DistrictForm(HubModelForm):

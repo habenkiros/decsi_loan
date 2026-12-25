@@ -575,6 +575,17 @@ class CustomUser(AbstractUser):
     def is_management_vp(self) -> bool:
         return self.role in self.MANAGEMENT_VP_ROLES
 
+    def save(self, *args, **kwargs):
+        # A Super Administrator needs Django's superuser and staff flags: most admin
+        # screens (users, settings, policy) check is_superuser, not the role.
+        if self.role == 'superadmin' and not (self.is_superuser and self.is_staff):
+            self.is_superuser = True
+            self.is_staff = True
+            fields = kwargs.get('update_fields')
+            if fields is not None:
+                kwargs['update_fields'] = set(fields) | {'is_superuser', 'is_staff'}
+        super().save(*args, **kwargs)
+
 
 class IpLoginThrottle(models.Model):
     """Per-IP login failure throttle used by staff auth hardening."""

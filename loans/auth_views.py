@@ -207,6 +207,14 @@ def mfa_verify(request):
         messages.error(request, 'Your login session expired. Please sign in again.')
         return redirect('login')
 
+    if not user.mfa_enabled:
+        # The authenticator was turned off (or reset by an administrator) after the
+        # password step: do not ask for a code that no longer exists.
+        request.session.pop(SESSION_MFA_USER_ID, None)
+        request.session.pop(SESSION_MFA_BACKEND, None)
+        messages.info(request, 'Two-factor sign-in is off for this account. Please sign in again.')
+        return redirect('login')
+
     error = ''
     if request.method == 'POST':
         code = request.POST.get('otp_code') or ''
@@ -337,9 +345,7 @@ def mfa_disable(request):
     if not (secret and verify_totp(secret, code)):
         messages.error(request, 'Enter a valid authenticator code to disable MFA.')
         return redirect('mfa_setup')
-    request.user.mfa_enabled = False
-    request.user.mfa_secret_encrypted = ''
-    request.user.save(update_fields=['mfa_enabled', 'mfa_secret_encrypted'])
+    reset_mfa(request.user)
     log_security_event(
         SecurityAuditLog.EVT_MFA_DISABLED,
         request=request,
@@ -489,6 +495,38 @@ def security_audit_export(request):
     if fmt in ('xlsx', 'excel', 'xls'):
         return audit_xlsx_response(qs)
     return audit_csv_response(qs)
+
+
+def reset_mfa(user) -> None:
+    """Turn two-factor sign-in off and forget the authenticator secret."""
+    user.mfa_enabled = False
+    user.mfa_secret_encrypted = ''
+    user.save(update_fields=['mfa_enabled', 'mfa_secret_encrypted'])
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+@require_http_methods(['POST'])
+def reset_user_mfa(request, user_id):
+    """Super Administrator: reset another user's authenticator (lost or removed phone app)."""
+    target = get_object_or_404(CustomUser, pk=user_id)
+    if target.pk == request.user.pk:
+        messages.error(request, 'Use “Disable MFA” on your own two-factor page to turn yours off.')
+        return redirect('edit_user', user_id=target.pk)
+    reset_mfa(target)
+    log_security_event(
+        SecurityAuditLog.EVT_MFA_DISABLED,
+        request=request,
+        user=target,
+        username=target.username,
+        detail={'reset_by': request.user.username, 'reset_by_id': request.user.pk},
+    )
+    if mfa_required():
+        note = 'They will be asked to set up a new authenticator at their next sign-in.'
+    else:
+        note = 'They can sign in with their password and set up a new authenticator if they want one.'
+    messages.success(request, f'Two-factor sign-in reset for “{target.username}”. {note}')
+    return redirect('edit_user', user_id=target.pk)
 
 
 @login_required
