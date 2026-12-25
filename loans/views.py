@@ -27,6 +27,7 @@ from .forms import (
     ACTIVE_USER_ROLE_CHOICES,
 )
 from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
+from .excel_decision import build_excel_decision, persist_excel_decision
 from .appraisal_pack import build_committee_appraisal_pack
 from .appraisal_policy import get_loan_analysis_policy
 from .analysis_assist import build_analysis_assist, officer_checklist_for_mode
@@ -1650,6 +1651,11 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             'analysis_warnings': warnings,
             'analysis_assist': assist,
             'decision_card': build_application_decision(loan_request, appraisal, basic_info),
+            # The Excel decision sheet is the MSME workbook; corporate has none.
+            'excel_decision': (
+                None if appraisal.appraisal_mode == 'corporate'
+                else build_excel_decision(appraisal, basic_info)
+            ),
         }
 
     if request.method == 'POST':
@@ -1994,6 +2000,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 risk_formset.save()
                 cond_formset.save()
                 persist_credit_scorecard(appraisal)
+                persist_excel_decision(appraisal, basic_info)
                 appraisal.refresh_from_db()
 
                 finishing = bool(

@@ -1,0 +1,57 @@
+{% comment %}Sheet 6 Excel "Proposed Credit Decision" (loans/excel_decision.py). Expects excel_decision and form.{% endcomment %}
+<div class="lw-panel excel-decision {% if excel_decision.decision == 'ACCEPT' %}excel-accept{% else %}excel-reject{% endif %}" id="sheet6-excel-decision">
+  <div class="excel-decision-head">
+    <h3>Proposed credit decision (Excel Sheet 6)</h3>
+    <span class="excel-verdict">{{ excel_decision.decision }}</span>
+  </div>
+  <p class="help" style="margin:0 0 0.5rem;">
+    All four factors must pass for ACCEPT. Scores use the Excel's 95% confidence level. Advisory: your recommendation below still decides.
+  </p>
+  <table class="sheet6-table excel-factors">
+    <thead>
+      <tr><th>Decision factor</th><th>Actual</th><th>Norm</th><th>Rating</th><th>Remark</th></tr>
+    </thead>
+    <tbody>
+      {% for f in excel_decision.factors %}
+      <tr>
+        <td>{{ f.label }}</td>
+        <td>{% if f.actual is None %}{% if f.required %}—{% else %}Not required{% endif %}{% else %}{{ f.actual|floatformat:2 }}{% endif %}</td>
+        <td>{% if f.required %}{{ f.norm|floatformat:2 }}{% else %}—{% endif %}</td>
+        <td class="excel-mark {% if f.ok %}is-ok{% else %}is-bad{% endif %}" aria-label="{% if f.ok %}Pass{% else %}Fail{% endif %}">{% if f.ok %}✓{% else %}✗{% endif %}</td>
+        <td>{{ f.remark }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="excel-collateral-choice">
+    <label for="{{ form.excel_collateral_consideration.id_for_label }}">{{ form.excel_collateral_consideration.label }}</label>
+    {{ form.excel_collateral_consideration }}
+    <small class="help">{{ form.excel_collateral_consideration.help_text }} Save draft to apply.</small>
+  </div>
+
+  <details class="lw-fold" style="margin-top:0.75rem;">
+    <summary>Key financial indicators <span class="lw-fold-hint">{{ excel_decision.financial.earned|floatformat:"1g" }} / 100</span></summary>
+    <div class="lw-fold-body">
+      <table class="sheet6-table">
+        <thead>
+          <tr><th>Indicator</th><th>Sheet 3 value</th><th>× 0.95</th><th>Weight</th><th>Earned</th><th>Rating</th><th>Risk bands</th></tr>
+        </thead>
+        <tbody>
+          {% for r in excel_decision.financial.rows %}
+          <tr>
+            <td>{{ r.label }}</td>
+            <td>{% if r.missing %}<em>missing</em>{% elif r.key == 'net_margin' %}{% widthratio r.value 1 100 %}%{% elif r.key == 'negative_months' %}{{ r.value|floatformat:0 }}{% else %}{{ r.value|floatformat:2 }}{% endif %}</td>
+            <td>{% if r.missing %}—{% elif r.key == 'negative_months' %}n/a{% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
+            <td>{{ r.weight|floatformat:0 }}</td>
+            <td>{{ r.earned|floatformat:"1g" }}</td>
+            <td class="excel-mark {% if r.ok %}is-ok{% else %}is-bad{% endif %}">{% if r.ok %}✓{% else %}✗{% endif %}</td>
+            <td class="meta">{{ r.norm }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="meta" style="margin:0.5rem 0 0;">The Excel averages a before-loan and an after-loan value; the app has one set of Sheet 3 figures, which stands for both.</p>
+    </div>
+  </details>
+</div>

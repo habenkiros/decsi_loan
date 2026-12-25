@@ -5,6 +5,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 25 Dec 2026:** Sheet 2 scoring (headline gaps 1–6) is now built: Excel points per option, credit history auto-scored into the 100 (capped at 10), justification required, Defaulted / negative history stops, pass above 75, duplicate record-keeping factor merged. Corporate mode keeps its equal 10-point factors.
 
+> **Update 25 Dec 2026 (2):** Sheet 6 Excel decision (headline gaps 11–12, and the E&S answer share from 13) is built: four factors with the 95% confidence level, six weighted financial indicators, E&S only above 200,000, collateral against loan plus interest at 80% with a with/without choice → ACCEPT / REJECT, shown on Sheet 6, saved with the appraisal and raised as a warning. Advisory; the 5-pillar scorecard stays alongside.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

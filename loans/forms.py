@@ -1245,6 +1245,7 @@ class AppraisalSummaryForm(HubModelForm):
             'recommendation', 'recommendation_comment',
             'strengths', 'weaknesses', 'committee_comments',
             'amount_approved', 'term_approved_months', 'rate_approved',
+            'excel_collateral_consideration',
         ]
         widgets = {
             'recommendation': forms.Select(attrs={'class': 'form-control'}),
@@ -1261,6 +1262,12 @@ class AppraisalSummaryForm(HubModelForm):
         super().__init__(*args, **kwargs)
         for name in self.fields:
             self.fields[name].widget.attrs.setdefault('class', 'form-control')
+        # Rendered only for MSME (the Excel sheet); a POST without it keeps the saved value.
+        self.fields['excel_collateral_consideration'].required = False
+        self.fields['excel_collateral_consideration'].label = 'Collateral consideration'
+        self.fields['excel_collateral_consideration'].help_text = (
+            'As in the Excel: with collateral, coverage of loan plus interest must be 80% or more.'
+        )
         self.fields['amount_approved'].label = 'Recommended amount (ETB)'
         self.fields['amount_approved'].help_text = (
             'Amount the loan officer recommends; sent to the approval committee after appraisal.'
@@ -1283,6 +1290,10 @@ class AppraisalSummaryForm(HubModelForm):
                 self.add_error('term_approved_months', problem)
         return data
 
+
+    def clean_excel_collateral_consideration(self):
+        value = self.cleaned_data.get('excel_collateral_consideration')
+        return value or getattr(self.instance, 'excel_collateral_consideration', None) or 'with'
 
 class CommitteeVoteForm(HubForm):
     vote = forms.ChoiceField(

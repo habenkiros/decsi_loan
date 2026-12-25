@@ -13,6 +13,22 @@
 .sheet6-table th { background: #064420; color: white; font-weight: 600; }
 .sheet6-table tbody tr:nth-child(even) { background: #f9fbf9; }
 .sheet6-table textarea { width: 100%; min-width: 140px; }
+.excel-decision-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.excel-decision-head h3 { margin: 0; }
+.excel-verdict { font-weight: 800; font-size: 1.05rem; letter-spacing: 0.04em; padding: 0.25rem 0.9rem; border-radius: 999px; }
+.excel-accept { border-left: 5px solid #28a745; }
+.excel-reject { border-left: 5px solid #c0392b; }
+.excel-accept .excel-verdict { background: #e8f5e9; color: #155724; }
+.excel-reject .excel-verdict { background: #fdecea; color: #7b1e14; }
+.excel-mark { font-weight: 800; text-align: center !important; }
+.excel-mark.is-ok { color: #1e7e34; }
+.excel-mark.is-bad { color: #c0392b; }
+.excel-collateral-choice { margin-top: 0.75rem; display: grid; gap: 0.25rem; max-width: 26rem; }
+.excel-collateral-choice label { font-weight: 600; }
+html[data-theme="dark"] .excel-accept .excel-verdict { background: #13261a; color: #cfe9d7; }
+html[data-theme="dark"] .excel-reject .excel-verdict { background: #2e1513; color: #f3c6c0; }
+html[data-theme="dark"] .excel-mark.is-ok { color: #6fd18a; }
+html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
 .sheet6-table select, .sheet6-table input[type="text"], .sheet6-table input[type="date"] { width: 100%; }
 .sheet6-dec-grid { display: grid; grid-template-columns: 150px 1fr; gap: 0.55rem 1rem; max-width: 640px; align-items: start; }
 .sheet6-dec-grid label { font-weight: 600; padding-top: 0.35rem; }
@@ -86,6 +102,8 @@
       </ul>
     </div>
     {% endif %}
+
+    {% if excel_decision %}{% include "loans/_excel_decision.html" %}{% endif %}
 
     {% if scorecard %}
     <details class="lw-fold">

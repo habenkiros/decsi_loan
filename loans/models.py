@@ -1840,6 +1840,18 @@ class LoanAppraisal(models.Model):
         null=True, blank=True, default=dict,
         help_text='Pillars + contributions for explainability / training.',
     )
+    EXCEL_COLLATERAL_CHOICES = [
+        ('with', 'With collateral'),
+        ('without', 'Without collateral'),
+    ]
+    excel_collateral_consideration = models.CharField(
+        max_length=10, choices=EXCEL_COLLATERAL_CHOICES, default='with',
+        help_text='Sheet 6 collateral consideration (Excel F51): coverage is checked only "with collateral".',
+    )
+    excel_decision = models.JSONField(
+        null=True, blank=True,
+        help_text='Sheet 6 Excel four-factor decision (ACCEPT / REJECT) as last saved.',
+    )
     feature_snapshot = models.JSONField(
         null=True, blank=True,
         help_text='Versioned appraisal_features_v1 JSON for future ML.',

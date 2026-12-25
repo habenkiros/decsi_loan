@@ -521,6 +521,16 @@ def evaluate_analysis_gates(appraisal, basic_info=None) -> Tuple[List[str], List
     if cov is not None and cov < warn_c:
         warnings.append(f'Collateral coverage {cov} below warning minimum {warn_c}.')
 
+    if not is_corporate(loan, appraisal):
+        from .excel_decision import REJECT, build_excel_decision
+
+        excel = build_excel_decision(appraisal, basic_info)
+        if excel['decision'] == REJECT:
+            warnings.append(
+                'Excel decision (Sheet 6) is REJECT — not met: '
+                + '; '.join(label.split('. ', 1)[-1] for label in excel['failed']) + '.'
+            )
+
     if policy.hard_block_incomplete_sheets:
         try:
             from .sheet_requirements import get_appraisal_sheet_status, sheets_blocking_completion
