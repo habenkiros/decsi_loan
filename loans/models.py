@@ -1599,6 +1599,26 @@ class AppraisalPurposeLine(models.Model):
         return self.value
 
 
+class AppraisalTradeItem(models.Model):
+    """Sheet 3 sales or purchase item (Excel rows 8-14 and 18-25): units per period x unit price."""
+    KIND_SALE = 'sale'
+    KIND_PURCHASE = 'purchase'
+    KIND_CHOICES = [(KIND_SALE, 'Sale'), (KIND_PURCHASE, 'Purchase')]
+    appraisal = models.ForeignKey('LoanAppraisal', on_delete=models.CASCADE, related_name='trade_items')
+    kind = models.CharField(max_length=10, choices=KIND_CHOICES)
+    description = models.CharField(max_length=255, blank=True)
+    quantity = models.DecimalField('Units per period', max_digits=14, decimal_places=2, null=True, blank=True)
+    unit_price = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    stock_units = models.DecimalField('Stock (units)', max_digits=14, decimal_places=2, null=True, blank=True)
+    display_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['kind', 'display_order', 'id']
+
+    def __str__(self):
+        return self.description or f'{self.get_kind_display()} item {self.pk}'
+
+
 class LoanAppraisal(models.Model):
     """
     Cashflow-based loan appraisal linked to a loan request.
@@ -1671,6 +1691,61 @@ class LoanAppraisal(models.Model):
     cf_monthly_transport = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     cf_monthly_other_operating = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     cf_monthly_taxes = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    cf_monthly_repairs = models.DecimalField(
+        'Monthly repairs and maintenance', max_digits=18, decimal_places=2, null=True, blank=True,
+    )
+    cf_monthly_interest = models.DecimalField(
+        'Monthly interest on existing loans', max_digits=18, decimal_places=2, null=True, blank=True,
+    )
+    cf_monthly_lease = models.DecimalField(
+        'Monthly lease (rent expense)', max_digits=18, decimal_places=2, null=True, blank=True,
+    )
+
+    # Sheet (3) build-up, as in the Excel: sales and purchase items (AppraisalTradeItem),
+    # period basis, cash share, inventory, taxes and growth rates.
+    PERIOD_DAY = 'day'
+    PERIOD_WEEK = 'week'
+    PERIOD_MONTH = 'month'
+    PERIOD_CHOICES = [(PERIOD_DAY, 'Per day'), (PERIOD_WEEK, 'Per week'), (PERIOD_MONTH, 'Per month')]
+    cf_sales_period = models.CharField(
+        'Sales entered', max_length=10, choices=PERIOD_CHOICES, default=PERIOD_DAY,
+    )
+    cf_purchase_period = models.CharField(
+        'Purchases entered', max_length=10, choices=PERIOD_CHOICES, default=PERIOD_WEEK,
+    )
+    cf_sales_cash_pct = models.DecimalField(
+        'Cash sales %', max_digits=5, decimal_places=2, default=100,
+    )
+    cf_purchase_cash_pct = models.DecimalField(
+        'Cash purchases %', max_digits=5, decimal_places=2, default=100,
+    )
+    cf_opening_inventory = models.DecimalField(
+        'Opening inventory (value)', max_digits=20, decimal_places=2, null=True, blank=True,
+    )
+    cf_wip_stock_value = models.DecimalField(
+        'Work in progress and other stock (value)', max_digits=20, decimal_places=2, null=True, blank=True,
+    )
+    TAX_AUTO = 'auto'
+    TAX_VAT = 'vat'
+    TAX_TOT = 'tot'
+    TAX_NONE = 'none'
+    TAX_REGIME_CHOICES = [
+        (TAX_AUTO, 'As the Excel: VAT from 500,000 sales a year, else TOT'),
+        (TAX_VAT, 'VAT 15%'),
+        (TAX_TOT, 'TOT'),
+        (TAX_NONE, 'No VAT / TOT'),
+    ]
+    cf_tax_regime = models.CharField(
+        'VAT / TOT', max_length=10, choices=TAX_REGIME_CHOICES, default=TAX_AUTO,
+    )
+    cf_tot_rate_pct = models.DecimalField(
+        'TOT rate %', max_digits=5, decimal_places=2, default=10,
+        help_text='The Excel uses 10%.',
+    )
+    cf_growth = models.JSONField(
+        default=dict, blank=True,
+        help_text='Excel Sheet 3 growth rates: {line: {"pct": "10", "why": "..."}}.',
+    )
     cf_annual_net_cashflow = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     cf_annual_debt_service = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     dscr_annual = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)

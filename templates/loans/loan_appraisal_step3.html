@@ -8,6 +8,16 @@
 .sheet3-grid .field { display: flex; flex-direction: column; gap: 0.2rem; }
 .sheet3-grid .field label, .sheet3-grid .field .label { font-weight: 600; font-size: 0.9rem; }
 .sheet3-hint { font-size: 0.85rem; color: var(--c-muted, #555); margin: 0 0 0.5rem 0; }
+.s3-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.s3-table th, .s3-table td { padding: 0.3rem 0.4rem; text-align: left; border-bottom: 1px solid rgba(127,127,127,0.25); vertical-align: middle; }
+.s3-table thead th { border-bottom: 2px solid #064420; }
+.s3-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.s3-table tfoot th, .s3-table tr.s3-total th, .s3-table tr.s3-total td { font-weight: 700; }
+.s3-table .form-control { min-width: 6rem; }
+.s3-sub { margin: 1rem 0 0.4rem; font-size: 0.95rem; }
+.s3-calc { background: rgba(127,127,127,0.08) !important; }
+.s3-note { font-size: 0.82rem; color: var(--c-muted, #555); }
+html[data-theme="dark"] .s3-note { color: #c9d1cb; }
 .sheet3-ref { background: var(--c-info-bg, #f0f4ff); color: var(--c-text, inherit); border: 1px solid color-mix(in srgb, var(--c-info, #1d5fa8) 25%, transparent); border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; font-size: 0.9rem; }
 </style>
 
@@ -28,19 +38,102 @@
       <span class="sheet3-hint" style="margin-top:0.35rem;display:inline-block;">Annual debt service uses <strong>{{ payments_per_year }}</strong> payment(s) per year from repayment frequency (installment × payments/year).</span>
     </div>
 
-    <details class="lw-fold">
+    {% if not is_corporate %}
+    <details class="lw-fold" id="s3-buildup"{% if buildup.active %} open{% endif %}>
+      <summary>Sales &amp; purchases build-up (Excel Sheet 3) <span class="lw-fold-hint">{% if buildup.active %}sales {{ buildup.sales|floatformat:"0g" }} a year{% else %}items × price{% endif %}</span></summary>
+      <div class="lw-fold-body">
+      <p class="sheet3-hint">List the main items. Annual value = units per period × unit price × periods a year (day 360, week 52, month 12). When sales items are filled, monthly sales, cost of goods sold and taxes below come from here (cash basis, ÷ 12).</p>
+
+      <h4 class="s3-sub">Sales</h4>
+      <div class="sheet3-grid">
+        <div class="field">{{ form.cf_sales_period.label_tag }}{{ form.cf_sales_period }}</div>
+        <div class="field">{{ form.cf_sales_cash_pct.label_tag }}{{ form.cf_sales_cash_pct }}{{ form.cf_sales_cash_pct.errors }}</div>
+      </div>
+      {{ sale_formset.management_form }}
+      <div style="overflow-x:auto;">
+      <table class="s3-table">
+        <thead><tr><th>Item</th><th>Units per period</th><th>Unit price</th><th>Stock (units)</th><th class="num">Annual value</th><th>Delete</th></tr></thead>
+        <tbody>
+          {% for f in sale_formset %}
+          <tr><td>{{ f.id }}{{ f.display_order }}{{ f.description }}{% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}</td><td>{{ f.quantity }}</td><td>{{ f.unit_price }}</td><td>{{ f.stock_units }}</td><td class="num">{% if f.annual_value is not None %}{{ f.annual_value|floatformat:"2g" }}{% endif %}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="4">Total sales · cash {{ buildup.cash_sales|floatformat:"2g" }} · credit {{ buildup.credit_sales|floatformat:"2g" }}</th><th class="num">{{ buildup.sales|floatformat:"2g" }}</th><th></th></tr></tfoot>
+      </table>
+      </div>
+
+      <h4 class="s3-sub">Purchases</h4>
+      <div class="sheet3-grid">
+        <div class="field">{{ form.cf_purchase_period.label_tag }}{{ form.cf_purchase_period }}</div>
+        <div class="field">{{ form.cf_purchase_cash_pct.label_tag }}{{ form.cf_purchase_cash_pct }}{{ form.cf_purchase_cash_pct.errors }}</div>
+        <div class="field">{{ form.cf_opening_inventory.label_tag }}{{ form.cf_opening_inventory }}</div>
+        <div class="field">{{ form.cf_wip_stock_value.label_tag }}{{ form.cf_wip_stock_value }}</div>
+      </div>
+      {{ purchase_formset.management_form }}
+      <div style="overflow-x:auto;">
+      <table class="s3-table">
+        <thead><tr><th>Item</th><th>Units per period</th><th>Unit price</th><th>Stock (units)</th><th class="num">Annual value</th><th>Delete</th></tr></thead>
+        <tbody>
+          {% for f in purchase_formset %}
+          <tr><td>{{ f.id }}{{ f.display_order }}{{ f.description }}{% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}</td><td>{{ f.quantity }}</td><td>{{ f.unit_price }}</td><td>{{ f.stock_units }}</td><td class="num">{% if f.annual_value is not None %}{{ f.annual_value|floatformat:"2g" }}{% endif %}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
+          {% endfor %}
+        </tbody>
+        <tfoot><tr><th colspan="4">Total purchases · cash {{ buildup.cash_purchases|floatformat:"2g" }} · credit {{ buildup.credit_purchases|floatformat:"2g" }}</th><th class="num">{{ buildup.purchases|floatformat:"2g" }}</th><th></th></tr></tfoot>
+      </table>
+      </div>
+      <p class="s3-note">Closing stock {{ buildup.closing_stock|floatformat:"2g" }} = sales stock {{ buildup.sales_stock|floatformat:"2g" }} + purchase stock {{ buildup.purchase_stock|floatformat:"2g" }} + WIP {{ buildup.wip|floatformat:"2g" }}. COGS = opening inventory + purchases − closing stock. Stock is units × unit price (sales stock at the selling price, as in the Excel). Fills the balance sheet inventory when that is empty.</p>
+
+      <h4 class="s3-sub">Taxes</h4>
+      <div class="sheet3-grid">
+        <div class="field">{{ form.cf_tax_regime.label_tag }}{{ form.cf_tax_regime }}</div>
+        <div class="field">{{ form.cf_tot_rate_pct.label_tag }}{{ form.cf_tot_rate_pct }}{{ form.cf_tot_rate_pct.errors }}<small class="sheet3-hint">{{ form.cf_tot_rate_pct.help_text }}</small></div>
+      </div>
+      <p class="s3-note">VAT = sales ÷ 1.15 × 15% − purchases ÷ 1.15 × 15% (not below zero). TOT = sales ÷ (1 + rate) × rate. Profit tax 30% of profit before tax, only when there is a profit.</p>
+
+      <h4 class="s3-sub">Income statement <span class="s3-note">(from the last save; per year)</span></h4>
+      <div style="overflow-x:auto;">
+      <table class="s3-table">
+        <thead><tr><th></th><th class="num">Accrual — historical</th><th class="num">Accrual — projected</th><th class="num">Cash — historical</th><th class="num">Cash — projected</th></tr></thead>
+        <tbody>
+          {% for label, cells, total in buildup.statement_rows %}
+          <tr{% if total %} class="s3-total"{% endif %}><td>{{ label }}</td>{% for v in cells %}<td class="num">{{ v|floatformat:"2g" }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      <p class="s3-note">Expense lines are the monthly figures below × 12. The cash-basis historical year feeds the monthly figures and the DSCR, as the Excel's debt service ratio does.</p>
+
+      <h4 class="s3-sub">Growth rates after the loan</h4>
+      <div style="overflow-x:auto;">
+      <table class="s3-table">
+        <thead><tr><th>Line</th><th>Expected growth %</th><th>Basis / justification</th></tr></thead>
+        <tbody>
+          {% for label, pct, why in form.growth_rows %}
+          <tr><td>{{ label }}</td><td>{{ pct }}{{ pct.errors }}</td><td>{{ why }}{{ why.errors }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      </div>
+    </details>
+    {% endif %}
+
+    <details class="lw-fold"{% if buildup.active %} open{% endif %}>
       <summary>Phase 1 – Monthly P&amp;L breakdown <span class="lw-fold-hint">optional</span></summary>
       <div class="lw-fold-body">
       <p class="sheet3-hint">If any expense line below is filled, their <strong>sum</strong> becomes <em>Monthly business expenses</em>. If <em>Monthly business income</em> is empty, <strong>Monthly sales</strong> is used as business income.</p>
       <div class="sheet3-grid">
-        <div class="field">{{ form.cf_monthly_sales.label_tag }}{{ form.cf_monthly_sales }}</div>
-        <div class="field">{{ form.cf_monthly_cogs.label_tag }}{{ form.cf_monthly_cogs }}</div>
+        <div class="field">{{ form.cf_monthly_sales.label_tag }}{{ form.cf_monthly_sales }}{% if buildup.active %}<small class="sheet3-hint">From the build-up</small>{% endif %}</div>
+        <div class="field">{{ form.cf_monthly_cogs.label_tag }}{{ form.cf_monthly_cogs }}{% if buildup.active %}<small class="sheet3-hint">From the build-up</small>{% endif %}</div>
         <div class="field">{{ form.cf_monthly_salaries.label_tag }}{{ form.cf_monthly_salaries }}</div>
         <div class="field">{{ form.cf_monthly_rent.label_tag }}{{ form.cf_monthly_rent }}</div>
         <div class="field">{{ form.cf_monthly_utilities.label_tag }}{{ form.cf_monthly_utilities }}</div>
         <div class="field">{{ form.cf_monthly_transport.label_tag }}{{ form.cf_monthly_transport }}</div>
+        <div class="field">{{ form.cf_monthly_repairs.label_tag }}{{ form.cf_monthly_repairs }}</div>
+        <div class="field">{{ form.cf_monthly_interest.label_tag }}{{ form.cf_monthly_interest }}</div>
+        <div class="field">{{ form.cf_monthly_lease.label_tag }}{{ form.cf_monthly_lease }}</div>
         <div class="field">{{ form.cf_monthly_other_operating.label_tag }}{{ form.cf_monthly_other_operating }}</div>
-        <div class="field">{{ form.cf_monthly_taxes.label_tag }}{{ form.cf_monthly_taxes }}</div>
+        <div class="field">{{ form.cf_monthly_taxes.label_tag }}{{ form.cf_monthly_taxes }}{% if buildup.active %}<small class="sheet3-hint">VAT / TOT + profit tax, from the build-up</small>{% endif %}</div>
       </div>
       </div>
     </details>

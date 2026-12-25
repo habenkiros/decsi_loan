@@ -13,6 +13,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 26 Dec 2026 (2):** Sheet 1 checks are built: women owners and %, women and planned staff per row, dependants, part-time hours → FT equivalent (hours ÷ 56 × 52 / 12 — DECSI to confirm), cash contribution %, working-capital / investment purpose split with its OK / ERROR check, purpose lines typed WC or investment with sub-totals reconciled, and residual cash flagged as EXCESS (> 20%) or NEGATIVE. Warnings show on Sheet 1 and in the analysis gates.
 
+> **Update 26 Dec 2026 (3):** Sheet 3 build-up (headline gaps 7–9) is built: sales and purchase item tables (per day 360 / week 52 / month 12, cash %, stock), opening inventory and WIP, COGS as in the Excel, VAT 15% / TOT (rate per appraisal, 10% default) and 30% profit tax (neither below zero, unlike the Excel), repairs / interest / lease lines, growth rates with justification → projected year, accrual and cash income statements. The cash-basis year fills monthly sales, COGS and taxes. Matches the workbook's sample to the cent. Still open: balance sheet line items, seasonality %, other cash sources by type (gap 10).
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

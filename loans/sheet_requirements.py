@@ -131,6 +131,7 @@ SHEET_3 = SheetRequirementSpec(
                     'cf_monthly_cogs', 'cf_monthly_salaries', 'cf_monthly_rent',
                     'cf_monthly_utilities', 'cf_monthly_transport',
                     'cf_monthly_other_operating', 'cf_monthly_taxes',
+                    'cf_monthly_repairs', 'cf_monthly_interest', 'cf_monthly_lease',
                 )
             ),
         ),
@@ -144,7 +145,8 @@ SHEET_3 = SheetRequirementSpec(
         ),
     ),
     excel_only_notes=(
-        'Sales/purchases cash vs credit % (optional deeper P&L detail)',
+        'Balance sheet line items (cash, receivables, payables …) and seasonality %',
+        'Other cash sources by type (asset sale, other loans, iqqub, household)',
     ),
 )
 
@@ -189,7 +191,7 @@ SHEET_5 = SheetRequirementSpec(
         ),
     ),
     excel_only_notes=(
-        'Breakdown: immovable, moveable, intangible, guarantors (fields on Sheet 5 form)',
+        'Per-item declared vs market value (Sheet 5 uses category totals)',
         'Collateral BOQ / building valuation in Collateral module should support Sheet 5 totals',
     ),
 )

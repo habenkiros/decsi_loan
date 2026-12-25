@@ -9,7 +9,7 @@ from .models import (
     LoanCategory, CollateralType, LoanApplicationDocumentType, LoanAppraisal, CollateralEstimationConfig,
     LoanRequestBasicInfo, AppraisalPurposeLine, AppraisalCreditHistoryEntry, AppraisalQualitativeFactor,
     AppraisalRiskMitigation, AppraisalCondition,
-    AppraisalESChecklistItem,
+    AppraisalESChecklistItem, AppraisalTradeItem,
     ApprovalCommitteeLevel, ApprovalCommitteeMemberRule,
     QUALITATIVE_FACTOR_KEYS, qualitative_rating_field_choices,
     es_checklist_item_count,
@@ -868,6 +868,37 @@ class AppraisalESChecklistItemForm(HubModelForm):
         self.fields['response_yes_no'].widget.attrs.setdefault('class', 'form-control')
 
 
+class AppraisalTradeItemForm(HubModelForm):
+    class Meta:
+        model = AppraisalTradeItem
+        fields = ['description', 'quantity', 'unit_price', 'stock_units', 'display_order']
+        widgets = {
+            'description': forms.TextInput(attrs={'class': 'form-control'}),
+            'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'stock_units': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0'}),
+            'display_order': forms.HiddenInput(),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['display_order'].required = False
+
+    def clean(self):
+        data = super().clean()
+        if data.get('display_order') in (None, ''):
+            data['display_order'] = self.instance.display_order or 0
+        return data
+
+
+def get_trade_item_formset():
+    from django.forms import inlineformset_factory
+    return inlineformset_factory(
+        LoanAppraisal, AppraisalTradeItem, form=AppraisalTradeItemForm,
+        extra=3, can_delete=True,
+    )
+
+
 def get_es_checklist_formset():
     from django.forms import inlineformset_factory
     n = es_checklist_item_count()
@@ -1005,6 +1036,10 @@ class AppraisalSheet3Form(HubModelForm):
             # Phase 1 – structured monthly P&L
             'cf_monthly_sales', 'cf_monthly_cogs', 'cf_monthly_salaries', 'cf_monthly_rent',
             'cf_monthly_utilities', 'cf_monthly_transport', 'cf_monthly_other_operating', 'cf_monthly_taxes',
+            'cf_monthly_repairs', 'cf_monthly_interest', 'cf_monthly_lease',
+            # Excel build-up settings (items come from the trade item formsets)
+            'cf_sales_period', 'cf_purchase_period', 'cf_sales_cash_pct', 'cf_purchase_cash_pct',
+            'cf_opening_inventory', 'cf_wip_stock_value', 'cf_tax_regime', 'cf_tot_rate_pct',
             # Phase 0 – aggregates (optional if Phase 1 breakdown used)
             'monthly_business_income', 'monthly_business_expenses', 'other_monthly_income', 'other_monthly_expenses',
             'proposed_monthly_installment',
@@ -1024,6 +1059,14 @@ class AppraisalSheet3Form(HubModelForm):
             'cf_monthly_transport': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'cf_monthly_other_operating': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'cf_monthly_taxes': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_monthly_repairs': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_monthly_interest': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_monthly_lease': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_sales_cash_pct': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0', 'max': '100'}),
+            'cf_purchase_cash_pct': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0', 'max': '100'}),
+            'cf_opening_inventory': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_wip_stock_value': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            'cf_tot_rate_pct': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': '0', 'max': '100'}),
             'monthly_business_income': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'monthly_business_expenses': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'other_monthly_income': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
@@ -1041,11 +1084,34 @@ class AppraisalSheet3Form(HubModelForm):
             'corp_operating_profit': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
         }
 
-    def __init__(self, *args, basic_info=None, **kwargs):
+    def __init__(self, *args, basic_info=None, trade_items=None, **kwargs):
+        from .cashflow_buildup import GROWTH_LINES
+
         self.basic_info = basic_info
+        # (sales_items, purchase_items) from the Sheet 3 item tables; None = use the saved items.
+        self.trade_items = trade_items
+        self.buildup = None
         super().__init__(*args, **kwargs)
         for name in self.fields:
             self.fields[name].widget.attrs.setdefault('class', 'form-control')
+        # Defaults have values; old forms and tests that post none keep the saved ones.
+        for name in ('cf_sales_period', 'cf_purchase_period', 'cf_sales_cash_pct', 'cf_purchase_cash_pct',
+                     'cf_tax_regime', 'cf_tot_rate_pct'):
+            self.fields[name].required = False
+        growth = dict(getattr(self.instance, 'cf_growth', None) or {})
+        self.growth_rows = []
+        for key, label in GROWTH_LINES:
+            saved = growth.get(key) or {}
+            self.fields[f'growth_{key}_pct'] = forms.DecimalField(
+                label=f'{label} growth %', required=False, max_digits=7, decimal_places=2,
+                initial=saved.get('pct'),
+                widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            )
+            self.fields[f'growth_{key}_why'] = forms.CharField(
+                label=f'{label} justification', required=False, max_length=500, initial=saved.get('why', ''),
+                widget=forms.TextInput(attrs={'class': 'form-control'}),
+            )
+            self.growth_rows.append((label, self[f'growth_{key}_pct'], self[f'growth_{key}_why']))
         self.fields['monthly_business_income'].help_text = (
             'Leave blank to use Monthly sales (Phase 1) as business income when sales is filled.'
         )
@@ -1068,6 +1134,40 @@ class AppraisalSheet3Form(HubModelForm):
         )
 
         data = super().clean()
+        for name in ('cf_sales_period', 'cf_purchase_period', 'cf_sales_cash_pct', 'cf_purchase_cash_pct',
+                     'cf_tax_regime', 'cf_tot_rate_pct'):
+            if data.get(name) in (None, ''):
+                data[name] = getattr(self.instance, name)
+        for name in ('cf_sales_cash_pct', 'cf_purchase_cash_pct', 'cf_tot_rate_pct'):
+            value = data.get(name)
+            if value is not None and not (0 <= value <= 100):
+                self.add_error(name, 'Use a percentage from 0 to 100.')
+
+        from .cashflow_buildup import GROWTH_LINES, build_cashflow_buildup
+
+        growth = {}
+        for key, _label in GROWTH_LINES:
+            pct = data.get(f'growth_{key}_pct')
+            why = (data.get(f'growth_{key}_why') or '').strip()
+            if pct is not None or why:
+                growth[key] = {'pct': str(pct) if pct is not None else '', 'why': why}
+            if pct not in (None, Decimal('0')) and not why:
+                self.add_error(f'growth_{key}_why', 'Give the basis for this growth rate.')
+        data['cf_growth'] = growth
+
+        if self.trade_items is not None:
+            sales_items, purchase_items = self.trade_items
+        elif self.instance.pk:
+            saved = list(self.instance.trade_items.all())
+            sales_items = [i for i in saved if i.kind == 'sale']
+            purchase_items = [i for i in saved if i.kind == 'purchase']
+        else:
+            sales_items, purchase_items = [], []
+        self.buildup = build_cashflow_buildup(data, sales_items, purchase_items)
+        if self.buildup['active']:
+            # Excel Sheet 3: sales, COGS and taxes come from the build-up (cash basis, per month).
+            data.update(self.buildup['monthly'])
+            data['monthly_business_income'] = data['cf_monthly_sales']
 
         def d(v):
             return v if v is not None else Decimal('0')
@@ -1080,6 +1180,9 @@ class AppraisalSheet3Form(HubModelForm):
             + d(data.get('cf_monthly_transport'))
             + d(data.get('cf_monthly_other_operating'))
             + d(data.get('cf_monthly_taxes'))
+            + d(data.get('cf_monthly_repairs'))
+            + d(data.get('cf_monthly_interest'))
+            + d(data.get('cf_monthly_lease'))
         )
         if pl_exp > 0:
             data['monthly_business_expenses'] = pl_exp
@@ -1150,6 +1253,10 @@ class AppraisalSheet3Form(HubModelForm):
         from .appraisal_policy import get_loan_analysis_policy
 
         obj = super().save(commit=False)
+        obj.cf_growth = self.cleaned_data.get('cf_growth', obj.cf_growth or {})
+        if self.buildup and self.buildup['active'] and not obj.bs_inventory:
+            # Excel C79: inventory = stock of sales items + purchase items + WIP.
+            obj.bs_inventory = self.buildup['closing_stock'] or None
         obj.net_monthly_cashflow = self._computed_net_monthly
         obj.dscr = self._computed_dscr_monthly
         obj.cf_annual_net_cashflow = self._computed_annual_net

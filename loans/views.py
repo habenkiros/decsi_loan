@@ -17,7 +17,7 @@ from .forms import (
     DocumentAuthenticationDefaultsForm, LoanApplicationDocumentTypeEditForm, LoanAppraisalForm,
     LoanRequestBasicInfoForm, get_credit_history_formset, get_qualitative_factors_formset,
     get_purpose_line_formset,
-    get_es_checklist_formset, get_risk_mitigation_formset, get_conditions_formset,
+    get_es_checklist_formset, get_trade_item_formset, get_risk_mitigation_formset, get_conditions_formset,
     CollateralEstimationConfigForm,
     AppraisalSheet2Form, AppraisalSheet3Form,
     AppraisalESForm, AppraisalCollateralForm, AppraisalSummaryForm,
@@ -29,6 +29,7 @@ from .forms import (
 from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
 from .collateral_worksheet import apply_collateral_worksheet, build_collateral_worksheet
 from .sheet1_checks import build_sheet1_checks
+from .cashflow_buildup import annotate_item_forms, buildup_for_appraisal
 from .excel_decision import (
     ES_ELIGIBILITY_FOR,
     build_excel_decision,
@@ -65,7 +66,7 @@ from .models import (
     LoanRequest, CustomUser, CollateralEstimationConfig,
     LoanRequestBasicInfo, AppraisalCreditHistoryEntry, AppraisalQualitativeFactor, QUALITATIVE_FACTOR_KEYS,
     QUALITATIVE_RATING_CHOICES_BY_FACTOR,
-    AppraisalAmortizationEntry, AppraisalESChecklistItem, ES_CHECKLIST_STRUCTURE,
+    AppraisalAmortizationEntry, AppraisalESChecklistItem, AppraisalTradeItem, ES_CHECKLIST_STRUCTURE,
     ApprovalCommitteeLevel,
 )
 from .committee import (
@@ -1584,6 +1585,31 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
     QualitativeFormSet = get_qualitative_factors_formset()
     PurposeLineFormSet = get_purpose_line_formset()
     ESFormSet = get_es_checklist_formset()
+    TradeItemFormSet = get_trade_item_formset()
+
+    def _trade_formsets(data=None):
+        """Sheet 3 sales and purchase item tables (one model, split by kind)."""
+        return tuple(
+            TradeItemFormSet(
+                data, instance=appraisal, prefix=kind,
+                queryset=AppraisalTradeItem.objects.filter(appraisal=appraisal, kind=kind)
+                if appraisal.pk else AppraisalTradeItem.objects.none(),
+            )
+            for kind in (AppraisalTradeItem.KIND_SALE, AppraisalTradeItem.KIND_PURCHASE)
+        )
+
+    def _kept_items(formset):
+        return [
+            f.cleaned_data for f in formset.forms
+            if f.cleaned_data and not f.cleaned_data.get('DELETE')
+        ]
+
+    def _save_trade_items(formset, kind):
+        for item in formset.save(commit=False):
+            item.kind = kind
+            item.save()
+        for item in formset.deleted_objects:
+            item.delete()
     RiskFormSet = get_risk_mitigation_formset()
     CondFormSet = get_conditions_formset()
     policy = get_loan_analysis_policy()
@@ -1937,8 +1963,18 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             })
 
         if step == 3:
-            form = AppraisalSheet3Form(request.POST, instance=appraisal, basic_info=basic_info)
-            if form.is_valid():
+            # Corporate Sheet 3 has no item tables; leave the saved items as they are.
+            posted_items = 'sale-TOTAL_FORMS' in request.POST and 'purchase-TOTAL_FORMS' in request.POST
+            sale_fs, purchase_fs = _trade_formsets(request.POST if posted_items else None)
+            items_ok = (sale_fs.is_valid() and purchase_fs.is_valid()) if posted_items else True
+            form = AppraisalSheet3Form(
+                request.POST, instance=appraisal, basic_info=basic_info,
+                trade_items=(_kept_items(sale_fs), _kept_items(purchase_fs)) if posted_items and items_ok else None,
+            )
+            if form.is_valid() and items_ok:
+                if posted_items:
+                    _save_trade_items(sale_fs, AppraisalTradeItem.KIND_SALE)
+                    _save_trade_items(purchase_fs, AppraisalTradeItem.KIND_PURCHASE)
                 obj = form.save(commit=False)
                 if request.POST.get('seed_monthly_grid'):
                     sales = obj.cf_monthly_sales or obj.monthly_business_income
@@ -1951,9 +1987,13 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 obj.save()
                 messages.success(request, 'Sheet 3 saved (cashflow, DSCR, capacity, BS ratios, 12-month grid).')
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=4)
+            annotate_item_forms(sale_fs, appraisal, AppraisalTradeItem.KIND_SALE)
+            annotate_item_forms(purchase_fs, appraisal, AppraisalTradeItem.KIND_PURCHASE)
             return render(request, 'loans/loan_appraisal_step3.html', {
                 **common_ctx, 'form': form,
                 'monthly_grid': parse_monthly_cashflow_grid_from_post(request.POST),
+                'sale_formset': sale_fs, 'purchase_formset': purchase_fs,
+                'buildup': form.buildup or buildup_for_appraisal(appraisal),
             })
 
         if step == 4:
@@ -2191,8 +2231,13 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
         grid = appraisal.monthly_cashflow_grid or []
         if not grid:
             grid = [{'month': m, 'sales': None, 'expenses': None, 'net': None} for m in range(1, 13)]
+        sale_fs, purchase_fs = _trade_formsets()
+        annotate_item_forms(sale_fs, appraisal, AppraisalTradeItem.KIND_SALE)
+        annotate_item_forms(purchase_fs, appraisal, AppraisalTradeItem.KIND_PURCHASE)
         return render(request, 'loans/loan_appraisal_step3.html', {
             **common_ctx, 'form': form, 'monthly_grid': grid,
+            'sale_formset': sale_fs, 'purchase_formset': purchase_fs,
+            'buildup': buildup_for_appraisal(appraisal),
         })
     if step == 4:
         form = AppraisalESForm(instance=appraisal, officer=request.user)
