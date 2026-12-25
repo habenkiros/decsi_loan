@@ -1,0 +1,319 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>DECSI Loan Hub — Appraisal questions for DECSI</title><style>
+@page { size: A4; margin: 16mm 14mm 18mm;
+  @bottom-center { content: "DECSI Loan Hub · Appraisal questions for DECSI · " counter(page);
+    font-size: 8pt; color: #5a6f68; } }
+body { font-family: "DejaVu Sans", sans-serif; font-size: 9.6pt; line-height: 1.45; color: #0e2418; }
+h1 { color: #064420; font-size: 18pt; border-bottom: 3px solid #28b446; padding-bottom: 4px; margin-top: 0; }
+h2 { color: #064420; font-size: 13pt; margin-top: 18px; border-bottom: 1px solid #c9dbd1; padding-bottom: 2px; }
+h3 { color: #0a6b2e; font-size: 11pt; margin: 14px 0 6px; page-break-after: avoid; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 8px; page-break-inside: avoid; }
+th, td { border: 1px solid #c9dbd1; padding: 4px 6px; vertical-align: top; text-align: left; }
+th { background: #eef8f2; color: #064420; }
+tr:nth-child(even) td { background: #f7fbf8; }
+ul { margin: 4px 0 6px; padding-left: 0; list-style: none; }
+li { margin: 2px 0; }
+hr { border: 0; border-top: 1px dashed #c9dbd1; margin: 12px 0; }
+code { background: #e8f4ec; padding: 0 3px; border-radius: 3px; }
+p { margin: 5px 0; }
+</style></head><body><h1>DECSI Loan Hub — appraisal questions for DECSI</h1>
+<p><strong>Purpose.</strong> The Loan Hub appraisal now follows DECSI's workbook <em>Cashflow based MSME loan appraisal.xlsx</em>, sheet by sheet. Some points need a DECSI decision before the system is final. Others are places where the workbook gives a wrong or doubtful result and the system does something different; we ask DECSI to confirm those.</p>
+<p><strong>How to answer.</strong> Each question has the options and our recommendation. Tick an option or write a short answer in the <strong>DECSI answer</strong> line. Section A is the most urgent: question A1 holds up a change.</p>
+<p><strong>Prepared by:</strong> Seqela Technologies · <strong>Date:</strong> 26 December 2026</p>
+<hr />
+<h2>A. Decisions needed</h2>
+<h3>A1. Repayment method on a declining-balance loan <em>(blocks a change)</em></h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Equal instalments (Excel <code>PMT</code>): the same amount every period, interest on the falling balance.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>The <strong>repayment schedule</strong> uses equal principal: the principal part is the same each period, so the instalment starts high and falls. The <strong>repayment-capacity checks</strong> (DSCR, maximum loan) assume equal instalments, like the workbook.</td>
+</tr>
+<tr>
+<td><strong>Why it matters</strong></td>
+<td>The instalment the officer checks the customer can pay is not the one the schedule will charge. "Loan plus interest" (used for collateral coverage and the debt service ratios) also differs.</td>
+</tr>
+</tbody>
+</table>
+<p>Example: 100,000 at 18% a year for 12 months, monthly.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>First instalment</th>
+<th>Last instalment</th>
+<th>Total interest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Equal instalments</td>
+<td>9,168.00</td>
+<td>9,168.00</td>
+<td>10,016</td>
+</tr>
+<tr>
+<td>Equal principal</td>
+<td>9,833.33</td>
+<td>8,458.33</td>
+<td>9,750</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ <strong>Equal instalments</strong>, as in the workbook — the schedule changes to match the capacity checks. <em>(Recommended, unless DECSI's core banking system charges equal principal.)</em></li>
+<li>☐ <strong>Equal principal</strong> — the capacity checks change to test the first (largest) instalment.</li>
+<li>☐ Depends on the product — please list which products use which.</li>
+</ul>
+<p><strong>Also:</strong> which method does the core banking system (CBS) use to collect repayments? The schedule should match it.</p>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>A2. Which result decides: the workbook decision or the 5-pillar scorecard?</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Sheet 6 gives <strong>ACCEPT</strong> only if all four factors pass: character ≥ 0.75, financial ≥ 0.75, E&amp;S ≥ 0.6 (loans above 200,000 only), collateral coverage ≥ 0.80 (when the loan is decided "with collateral").</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Shows the workbook decision on Sheet 6 and raises a warning when it is REJECT, but does <strong>not</strong> stop the loan. Next to it, a 5-pillar score out of 100 (character 20, financial 30, live banking conduct 20, E&amp;S 15, collateral 15) plus DECSI policy checks. The officer chooses the recommendation.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ <strong>Workbook decision governs.</strong> A REJECT stops the appraisal unless a manager overrides it with a reason. The 5-pillar score is shown for information. <em>(Recommended — it is DECSI's own method.)</em></li>
+<li>☐ <strong>Both shown, officer decides</strong> (as now).</li>
+<li>☐ <strong>5-pillar score governs</strong>; the workbook decision is for information.</li>
+</ul>
+<p><strong>Also:</strong> should the live banking conduct (account turnover and bureau) and the stress test count in the decision, or be shown for information only?</p>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>A3. Character pass mark: above 75, or 75 and above?</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Sheet 2 passes when the total is <strong>more than 75</strong> (75 fails). Sheet 6 then needs score × 0.95 ≥ 0.75, which means <strong>79 or more</strong> in practice.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Same as the workbook for MSME loans (above 75 on Sheet 2; 79 or more for Sheet 6 to pass). Corporate loans pass at 75 or more.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Keep the workbook rule: above 75, and 79+ for the Sheet 6 decision. <em>(Recommended.)</em></li>
+<li>☐ 75 or more on both.</li>
+<li>☐ Other: ________</li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>A4. Turnover tax (TOT) rate</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Sales of 500,000 or more a year: VAT 15% (less VAT on purchases). Below that: TOT at <strong>10%</strong> for every business.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>The same, with the TOT rate set per loan (default 10%). The officer can also choose VAT, TOT or no tax.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ 10% for all, as the workbook.</li>
+<li>☐ Different rates by type of business — please give them: ________</li>
+<li>☐ Other: ________</li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h2>B. Workbook formulas to confirm</h2>
+<h3>B1. Full-time equivalent of part-time staff</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>FT equivalent = part-time and seasonal hours <strong>per month</strong> ÷ (56 × 52). 56 × 52 = 2,912 is a year of 56-hour weeks, so the result is about 12 times too small.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Hours per month ÷ (56 × 52 ÷ 12) = ÷ 242.67. 485 hours a month = 2.0 full-time staff.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Correct as the system does it. <em>(Recommended.)</em></li>
+<li>☐ A full-time week is not 56 hours — use ____ hours.</li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>B2. Valuing unsold finished goods</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Closing stock of goods for sale is valued at the <strong>selling price</strong>. This makes cost of goods sold lower and profit higher than valuing it at cost.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Same as the workbook.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Keep selling price.</li>
+<li>☐ Value at cost (purchase or production cost). <em>(Recommended — usual accounting practice, and more conservative.)</em></li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>B3. Receivables and payables on the balance sheet</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Accounts receivable = the year's <strong>credit sales</strong>; accounts payable = the year's <strong>credit purchases</strong>. A year's credit is usually much more than what is owed on one day.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Fills these from the year's credit sales and purchases only when the officer leaves them blank; the officer can type the actual amounts.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Keep as the workbook (yearly credit amounts).</li>
+<li>☐ Ask for the amounts owed on the application date; use the yearly amounts only as a hint. <em>(Recommended.)</em></li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>B4. The "after-loan acid test" on Sheet 6</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Before the loan: (cash + bank) ÷ current liabilities. After the loan: <strong>a year's operating cash flow</strong> ÷ (current liabilities × inventory growth + a year's loan principal). The two are on very different scales (in a test case 1.83 before, 9.39 after), and Sheet 6 averages them.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Same as the workbook.</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Keep the workbook formula.</li>
+<li>☐ After the loan, use the same ratio as before: projected cash ÷ projected current liabilities. <em>(Recommended.)</em></li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>B5. The new loan in the 12-month cash projection</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Puts the loan amount in as cash in month 1, and does not take out the new loan's instalments. The after-loan debt service ratio is then worked out from the year-end cash, which includes the loan itself.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Leaves the loan amount out, so the loan does not count as its own repayment capacity. Instalments are still not taken out (as the workbook).</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Correct as the system does it. <em>(Recommended.)</em></li>
+<li>☐ Put the loan in month 1, as the workbook.</li>
+<li>☐ Also take the new instalments out of each month and count negative months after repayment.</li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h3>B6. Collateral lending percentage and guarantors</h3>
+<table>
+
+<tbody>
+<tr>
+<td><strong>Workbook</strong></td>
+<td>Collateral counts at 100% of its value for WEDP loans and 50% for other products. A guarantor counts as monthly salary × 33% × loan term in months.</td>
+</tr>
+<tr>
+<td><strong>System now</strong></td>
+<td>Same. The percentage is set on each loan product (default 50%; products named WEDP start at 100%).</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>☐ Correct.</li>
+<li>☐ Other products or percentages: ________</li>
+</ul>
+<p><strong>DECSI answer:</strong> ______________________________________________</p>
+<hr />
+<h2>C. Corrections the system makes — please confirm</h2>
+<p>These are places where the workbook gives a clearly wrong result. The system corrects them. Tick each one you agree with.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Workbook</th>
+<th>System</th>
+<th>Agree?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C1</td>
+<td>E&amp;S result compares the <strong>number</strong> of desired answers with 80% (a count, not a percentage), so it almost always shows PASS.</td>
+<td>Uses the <strong>percentage</strong> of desired answers: PASS at 80%, action points at 60%.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>C2</td>
+<td>A Yes to question 1.1 (excluded activities) does not change the E&amp;S result.</td>
+<td>A Yes to 1.1 means REJECT, as the question says the investment cannot proceed.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>C3</td>
+<td>VAT can come out negative when purchases are more than sales.</td>
+<td>No VAT is charged; the credit is carried forward.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>C4</td>
+<td>Profit tax on a loss comes out as a negative tax (a gain).</td>
+<td>No profit tax when there is a loss.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>C5</td>
+<td>Annual repayment counts as 2 instalments a year, and bi-weekly as 24.</td>
+<td>Annual = 1, bi-weekly = 26.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>C6</td>
+<td>Grace months are subtracted from the number of instalments, which is only right for monthly loans.</td>
+<td>Grace is handled in months for every frequency.</td>
+<td>☐</td>
+</tr>
+</tbody>
+</table>
+<p><strong>DECSI comments:</strong> ______________________________________________</p>
+<hr />
+<h2>D. After DECSI answers</h2>
+<ul>
+<li><strong>A1 (repayment method):</strong> about one day to change and test.</li>
+<li><strong>A2–A4 and section B:</strong> mostly settings or small formula changes, a few hours each.</li>
+<li>Section C needs no work if DECSI agrees.</li>
+</ul>
+<p>Seqela will update the system and the gap report (<code>docs/appraisal_excel_gap_analysis.md</code>) with DECSI's answers.</p></body></html>
