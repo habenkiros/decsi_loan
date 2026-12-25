@@ -603,9 +603,15 @@ class LoanRequestBasicInfoForm(HubModelForm):
             'employees_ft_equivalent', 'family_members_employed',
             'peak_sales_months', 'lowest_sales_months',
             'peak_sales_percent', 'lowest_sales_percent',
-            'number_business_owners',
+            'number_business_owners', 'women_owners',
+            'employees_full_time_women', 'employees_full_time_planned',
+            'employees_part_time_women', 'employees_part_time_planned',
+            'employees_seasonal_women', 'employees_seasonal_planned',
+            'family_members_women', 'family_members_planned',
+            'part_time_hours_per_month', 'number_of_dependants',
             'term_months', 'repayment_frequency', 'interest_rate', 'interest_basis',
             'grace_period_months', 'interest_only_months', 'instalments_per_year', 'cash_contribution',
+            'purpose_working_capital', 'purpose_investment',
         ]
         widgets = {
             'date_business_started': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
@@ -621,6 +627,8 @@ class LoanRequestBasicInfoForm(HubModelForm):
         for name in self.fields:
             if self.fields[name].widget.attrs.get('class') != 'form-control':
                 self.fields[name].widget.attrs.setdefault('class', 'form-control')
+        if 'employees_ft_equivalent' in self.fields:
+            self.fields['employees_ft_equivalent'].label = 'FT equivalent'
 
     def clean(self):
         from types import SimpleNamespace
@@ -640,6 +648,25 @@ class LoanRequestBasicInfoForm(HubModelForm):
                 INTEREST_ONLY_FIELD: 'interest_only_months',
             }.get(found[0], 'term_months')
             self.add_error(field, found[1])
+
+        owners, women = data.get('number_business_owners'), data.get('women_owners')
+        if owners is not None and women is not None and women > owners:
+            self.add_error('women_owners', 'Cannot be more than the number of owners.')
+        for current_name, prefix in (
+            ('employees_full_time', 'employees_full_time'),
+            ('employees_part_time', 'employees_part_time'),
+            ('employees_seasonal', 'employees_seasonal'),
+            ('family_members_employed', 'family_members'),
+        ):
+            current, women = data.get(current_name), data.get(f'{prefix}_women')
+            if current is not None and women is not None and women > current:
+                self.add_error(f'{prefix}_women', 'Cannot be more than the current number.')
+
+        # Excel Sheet 1 H38: FT equivalent from part-time and seasonal hours.
+        from loans.sheet1_checks import ft_equivalent
+        fte = ft_equivalent(data.get('part_time_hours_per_month'))
+        if fte is not None:
+            data['employees_ft_equivalent'] = fte
         return data
 
     def changed_data_for_sources(self):
@@ -662,8 +689,9 @@ class LoanRequestBasicInfoForm(HubModelForm):
 class AppraisalPurposeLineForm(HubModelForm):
     class Meta:
         model = AppraisalPurposeLine
-        fields = ['description', 'quantity', 'unit_price', 'value', 'display_order']
+        fields = ['line_type', 'description', 'quantity', 'unit_price', 'value', 'display_order']
         widgets = {
+            'line_type': forms.Select(attrs={'class': 'form-control'}),
             'description': forms.TextInput(attrs={'class': 'form-control'}),
             'quantity': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'unit_price': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
@@ -675,6 +703,8 @@ class AppraisalPurposeLineForm(HubModelForm):
         super().__init__(*args, **kwargs)
         # Hidden field must not block Save when omitted from the template/POST
         self.fields['display_order'].required = False
+        # Older forms and imports post no type: keep working capital.
+        self.fields['line_type'].required = False
         if self.fields['display_order'].initial is None and not self.instance.pk:
             self.fields['display_order'].initial = 0
 
@@ -683,6 +713,8 @@ class AppraisalPurposeLineForm(HubModelForm):
         data = super().clean()
         if data.get('display_order') in (None, ''):
             data['display_order'] = self.instance.display_order or 0
+        if not data.get('line_type'):
+            data['line_type'] = self.instance.line_type or AppraisalPurposeLine.TYPE_WORKING_CAPITAL
         qty = data.get('quantity')
         price = data.get('unit_price')
         if qty is not None and price is not None and data.get('value') is None:

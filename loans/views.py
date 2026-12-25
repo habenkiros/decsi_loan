@@ -28,6 +28,7 @@ from .forms import (
 )
 from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
 from .collateral_worksheet import apply_collateral_worksheet, build_collateral_worksheet
+from .sheet1_checks import build_sheet1_checks
 from .excel_decision import (
     ES_ELIGIBILITY_FOR,
     build_excel_decision,
@@ -1638,6 +1639,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 instance=basic_info, prefix='purpose',
             ),
             'field_sources': dict(basic_info.field_sources or {}),
+            'sheet1_checks': build_sheet1_checks(basic_info, loan_request),
             'banking_conflicts': extra.pop('banking_conflicts', []),
             'document_conflicts': extra.pop('document_conflicts', []),
             **extra,
@@ -1870,6 +1872,8 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 basic_form.save()
                 if not corp:
                     purpose_formset.save()
+                    for warning in build_sheet1_checks(basic_info, loan_request)['warnings']:
+                        messages.warning(request, f'Sheet 1: {warning}')
                 messages.success(request, 'Sheet 1 saved.')
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=2)
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(

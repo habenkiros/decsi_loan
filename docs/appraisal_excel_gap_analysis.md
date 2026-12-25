@@ -11,6 +11,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 26 Dec 2026:** Sheet 5 collateral worksheet is built: lending % per loan product (100 WEDP, 50 others, set on the loan category), guarantors as salary × 33% × term, total lending value and coverage of loan plus interest (norm 0.80), and Sheet 6's collateral factor now uses that lending value.
 
+> **Update 26 Dec 2026 (2):** Sheet 1 checks are built: women owners and %, women and planned staff per row, dependants, part-time hours → FT equivalent (hours ÷ 56 × 52 / 12 — DECSI to confirm), cash contribution %, working-capital / investment purpose split with its OK / ERROR check, purpose lines typed WC or investment with sub-totals reconciled, and residual cash flagged as EXCESS (> 20%) or NEGATIVE. Warnings show on Sheet 1 and in the analysis gates.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

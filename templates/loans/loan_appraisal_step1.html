@@ -36,6 +36,22 @@
 }
 .sheet1-import-bar .help { color: #555; font-size: 0.85rem; }
 .sheet1-legend { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1rem 0; font-size: 0.8rem; color: #555; }
+.s1-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.s1-table th, .s1-table td { padding: 0.35rem; text-align: left; border-bottom: 1px solid rgba(127,127,127,0.25); }
+.s1-table thead th { border-bottom: 2px solid #064420; }
+.s1-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.s1-check { margin-top: 0.85rem; border-left: 5px solid #28a745; }
+.s1-check.has-warnings { border-left-color: #e0a43a; }
+.s1-check h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.s1-ok { color: #155724; font-weight: 700; }
+.s1-bad { color: #7b1e14; font-weight: 700; }
+.s1-warnings { margin: 0.5rem 0 0; padding-left: 1.2rem; color: #6b4400; }
+.s1-derived { margin: 0.5rem 0 0; font-size: 0.88rem; color: #444; }
+html[data-theme="dark"] .sheet1-grid .field label { color: #d6ddd8; }
+html[data-theme="dark"] .s1-ok { color: #8fd6a4; }
+html[data-theme="dark"] .s1-bad { color: #ff9b8c; }
+html[data-theme="dark"] .s1-warnings { color: #f3dfb5; }
+html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 @media (max-width: 1100px) { .sheet1-grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 768px) { .sheet1-grid { grid-template-columns: 1fr; } }
 </style>
@@ -331,17 +347,32 @@
         {% field_with_badge basic_form field_sources "form_of_ownership" %}
         {% field_with_badge basic_form field_sources "economic_sector" %}
         {% field_with_badge basic_form field_sources "subsector_activity" %}
-        {% field_with_badge basic_form field_sources "employees_full_time" %}
-        {% field_with_badge basic_form field_sources "employees_part_time" %}
-        {% field_with_badge basic_form field_sources "employees_seasonal" %}
-        {% field_with_badge basic_form field_sources "employees_ft_equivalent" %}
-        {% field_with_badge basic_form field_sources "family_members_employed" %}
         {% field_with_badge basic_form field_sources "peak_sales_months" %}
         {% field_with_badge basic_form field_sources "lowest_sales_months" %}
         {% field_with_badge basic_form field_sources "peak_sales_percent" %}
         {% field_with_badge basic_form field_sources "lowest_sales_percent" %}
         {% field_with_badge basic_form field_sources "number_business_owners" %}
+        {% field_with_badge basic_form field_sources "women_owners" %}
+        <div class="field"><label>Women owners %</label><div class="form-control" style="background:transparent;" id="s1-women-pct">{% if sheet1_checks.women_owners_pct is not None %}{% widthratio sheet1_checks.women_owners_pct 1 100 %}%{% else %}—{% endif %}</div></div>
+        {% field_with_badge basic_form field_sources "number_of_dependants" %}
       </div>
+      <h4 style="margin:1rem 0 0.4rem;">Employees <span class="help" style="font-weight:400;">(Excel Sheet 1 staff grid)</span></h4>
+      <div style="overflow-x:auto;">
+        <table class="s1-table">
+          <thead><tr><th></th><th>Current</th><th>Women</th><th>Planned (cumulative)</th></tr></thead>
+          <tbody>
+            <tr><th>Full-time</th><td>{{ basic_form.employees_full_time }}</td><td>{{ basic_form.employees_full_time_women }}</td><td>{{ basic_form.employees_full_time_planned }}</td></tr>
+            <tr><th>Part-time</th><td>{{ basic_form.employees_part_time }}</td><td>{{ basic_form.employees_part_time_women }}</td><td>{{ basic_form.employees_part_time_planned }}</td></tr>
+            <tr><th>Seasonal</th><td>{{ basic_form.employees_seasonal }}</td><td>{{ basic_form.employees_seasonal_women }}</td><td>{{ basic_form.employees_seasonal_planned }}</td></tr>
+            <tr><th>Family members</th><td>{{ basic_form.family_members_employed }}</td><td>{{ basic_form.family_members_women }}</td><td>{{ basic_form.family_members_planned }}</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sheet1-grid" style="margin-top:0.6rem;">
+        {% field_with_badge basic_form field_sources "part_time_hours_per_month" %}
+        {% field_with_badge basic_form field_sources "employees_ft_equivalent" %}
+      </div>
+      <p class="help" style="margin:0.3rem 0 0;">FT equivalent = part-time and seasonal hours a month ÷ 242.67 (56 hours × 52 weeks ÷ 12). It is filled in when you save hours.</p>
       </div>
     </details>
     {% endif %}
@@ -350,12 +381,18 @@
     <details class="lw-fold" id="s1-purpose">
       <summary>Purpose / investment lines <span class="lw-fold-hint">optional rows</span></summary>
       <div class="lw-fold-body">
-      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Excel Sheet 1: description, quantity × unit price → value. Leave blank rows empty.</p>
+      <div class="sheet1-grid" style="margin-bottom:0.75rem;">
+        {% field_with_badge basic_form field_sources "purpose_working_capital" %}
+        {% field_with_badge basic_form field_sources "purpose_investment" %}
+        <div class="field"><label>Split check</label><div class="form-control" style="background:transparent;" id="s1-split">{% if sheet1_checks.split_ok is None %}—{% elif sheet1_checks.split_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</div></div>
+      </div>
+      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Excel Sheet 1: the working-capital and investment amounts must add up to the loan plus the cash contribution. List the items below, quantity × unit price → value. Leave blank rows empty.</p>
       {{ purpose_formset.management_form }}
       <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
           <thead>
             <tr style="text-align:left; border-bottom:2px solid #064420;">
+              <th style="padding:0.35rem;">Type</th>
               <th style="padding:0.35rem;">Description</th>
               <th style="padding:0.35rem;">Qty</th>
               <th style="padding:0.35rem;">Unit price</th>
@@ -366,6 +403,7 @@
           <tbody>
             {% for f in purpose_formset %}
             <tr style="border-bottom:1px solid #e0e8e0;">
+              <td style="padding:0.35rem;">{{ f.line_type }}</td>
               <td style="padding:0.35rem;">{{ f.id }}{{ f.display_order }}{{ f.description }}{% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}</td>
               <td style="padding:0.35rem;">{{ f.quantity }}</td>
               <td style="padding:0.35rem;">{{ f.unit_price }}</td>
@@ -380,6 +418,22 @@
       <div class="form-errors" style="margin-top:0.5rem;background:#fee;border:1px solid #c00;padding:0.5rem;border-radius:6px;">{{ purpose_formset.non_form_errors }}</div>
       {% endif %}
       {% if purpose_formset.errors %}<div class="form-errors" style="margin-top:0.5rem;">{{ purpose_formset.errors }}</div>{% endif %}
+      {% with c=sheet1_checks %}
+      <div class="lw-panel s1-check{% if c.warnings %} has-warnings{% endif %}" id="s1-check">
+        <h3>Project cost check (Excel Sheet 1)</h3>
+        <table class="s1-table">
+          <thead><tr><th></th><th class="num">Items</th><th class="num">Purpose</th><th class="num">% of total</th><th>Check</th></tr></thead>
+          <tbody>
+            <tr><td>Working capital</td><td class="num" id="s1-wc-items">{{ c.wc_items|floatformat:"2g" }}</td><td class="num">{% if c.wc_purpose is not None %}{{ c.wc_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.wc_purpose_pct is not None %}{% widthratio c.wc_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.wc_ok is None %}—{% elif c.wc_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</td></tr>
+            <tr><td>Investment (fixed assets)</td><td class="num" id="s1-inv-items">{{ c.inv_items|floatformat:"2g" }}</td><td class="num">{% if c.inv_purpose is not None %}{{ c.inv_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.inv_purpose_pct is not None %}{% widthratio c.inv_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.inv_ok is None %}—{% elif c.inv_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</td></tr>
+            <tr><td>Cash (not tied to an item)</td><td class="num" id="s1-cash">{{ c.cash|floatformat:"2g" }}</td><td></td><td class="num" id="s1-cash-pct">{% if c.cash_share is not None %}{% widthratio c.cash_share 1 100 %}%{% else %}—{% endif %}</td><td id="s1-cash-flag">{% if c.negative_cash %}<span class="s1-bad">NEGATIVE CASH</span>{% elif c.excess_cash %}<span class="s1-bad">EXCESS CASH</span>{% elif c.has_items %}<span class="s1-ok">OK</span>{% else %}—{% endif %}</td></tr>
+          </tbody>
+          <tfoot><tr><th>Loan + cash contribution</th><th class="num">{{ c.total|floatformat:"2g" }}</th><th colspan="3"></th></tr></tfoot>
+        </table>
+        {% if c.warnings %}<ul class="s1-warnings">{% for w in c.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+        <p class="help" style="margin:0.5rem 0 0;">Figures from the last save. Cash above 20% of the total is flagged as excess, below zero as negative.</p>
+      </div>
+      {% endwith %}
       </div>
     </details>
     {% else %}
@@ -402,6 +456,7 @@
         {% field_with_badge basic_form field_sources "interest_only_months" %}
         {% field_with_badge basic_form field_sources "instalments_per_year" %}
         {% field_with_badge basic_form field_sources "cash_contribution" %}
+        <div class="field"><label>Cash contribution % of loan</label><div class="form-control" style="background:transparent;">{% if sheet1_checks.contribution_pct is not None %}{% widthratio sheet1_checks.contribution_pct 1 100 %}%{% else %}—{% endif %}</div></div>
       </div>
       </div>
     </details>

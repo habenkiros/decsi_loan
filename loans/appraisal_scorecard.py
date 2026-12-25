@@ -528,6 +528,12 @@ def evaluate_analysis_gates(appraisal, basic_info=None) -> Tuple[List[str], List
         if override:
             warnings.append(override)
 
+        from .sheet1_checks import sheet1_gate_warnings
+
+        warnings.extend(sheet1_gate_warnings(
+            basic_info if basic_info is not None else getattr(loan, 'basic_info', None)
+        ))
+
         excel = build_excel_decision(appraisal, basic_info)
         if excel['decision'] == REJECT:
             warnings.append(

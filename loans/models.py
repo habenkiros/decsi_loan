@@ -1500,6 +1500,21 @@ class LoanRequestBasicInfo(models.Model):
         help_text='Low-season sales as % of average (Excel seasonality).',
     )
     number_business_owners = models.PositiveIntegerField(null=True, blank=True)
+    women_owners = models.PositiveIntegerField('Women owners', null=True, blank=True)
+    # Excel Sheet 1 staff grid: current / women / planned (cumulative) per row.
+    employees_full_time_women = models.PositiveIntegerField(null=True, blank=True)
+    employees_full_time_planned = models.PositiveIntegerField(null=True, blank=True)
+    employees_part_time_women = models.PositiveIntegerField(null=True, blank=True)
+    employees_part_time_planned = models.PositiveIntegerField(null=True, blank=True)
+    employees_seasonal_women = models.PositiveIntegerField(null=True, blank=True)
+    employees_seasonal_planned = models.PositiveIntegerField(null=True, blank=True)
+    family_members_women = models.PositiveIntegerField(null=True, blank=True)
+    family_members_planned = models.PositiveIntegerField(null=True, blank=True)
+    part_time_hours_per_month = models.DecimalField(
+        'Part-time and seasonal hours per month', max_digits=10, decimal_places=2, null=True, blank=True,
+        help_text='Total hours worked by part-time and seasonal staff in a month; works out the FT equivalent.',
+    )
+    number_of_dependants = models.PositiveIntegerField('Number of dependants', null=True, blank=True)
 
     # ----- Loan request (additional to LoanRequest.amount_requested, etc.) -----
     term_months = models.PositiveIntegerField(null=True, blank=True)
@@ -1519,6 +1534,14 @@ class LoanRequestBasicInfo(models.Model):
     interest_only_months = models.PositiveIntegerField(null=True, blank=True)
     instalments_per_year = models.PositiveIntegerField(null=True, blank=True)
     cash_contribution = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    purpose_working_capital = models.DecimalField(
+        'Loan purpose — working capital', max_digits=20, decimal_places=2, null=True, blank=True,
+        help_text='Excel D51: working-capital share of loan plus cash contribution.',
+    )
+    purpose_investment = models.DecimalField(
+        'Loan purpose — investment (fixed assets)', max_digits=20, decimal_places=2, null=True, blank=True,
+        help_text='Excel D52: investment share of loan plus cash contribution.',
+    )
 
     # Per-field provenance for Sheet 1 (registration / document / banking / manual / default).
     # Shape: {field_name: {"source": "...", "label": "...", "document_id": optional}}
@@ -1548,6 +1571,15 @@ class AppraisalPurposeLine(models.Model):
         LoanRequestBasicInfo,
         on_delete=models.CASCADE,
         related_name='purpose_lines',
+    )
+    TYPE_WORKING_CAPITAL = 'wc'
+    TYPE_INVESTMENT = 'investment'
+    TYPE_CHOICES = [
+        (TYPE_WORKING_CAPITAL, 'Working capital'),
+        (TYPE_INVESTMENT, 'Investment (fixed asset)'),
+    ]
+    line_type = models.CharField(
+        'Type', max_length=20, choices=TYPE_CHOICES, default=TYPE_WORKING_CAPITAL,
     )
     description = models.CharField(max_length=255, blank=True)
     quantity = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
