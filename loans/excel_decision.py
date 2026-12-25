@@ -41,6 +41,9 @@ ES_DESIRED_NO = (
 ES_PASS = 'PASS'
 ES_PASS_ACTION = 'PASS WITH ACCEPTABLE ACTION POINTS'
 ES_REJECT = 'REJECT'
+# Checklist result -> LoanAppraisal.es_eligibility_decision value, and how lenient each is.
+ES_ELIGIBILITY_FOR = {ES_PASS: 'pass', ES_PASS_ACTION: 'pass_action', ES_REJECT: 'reject'}
+ES_LENIENCY = {'reject': 0, 'pass_action': 1, 'pass': 2}
 
 ACCEPT = 'ACCEPT'
 REJECT = 'REJECT'
@@ -185,6 +188,19 @@ def financial_assessment(appraisal) -> Dict[str, Any]:
 
 # --- E&S (Sheet 4 rows 35-38) --------------------------------------------------------------
 
+def _es_risk_for(lowest: Optional[Decimal], excluded: bool) -> Optional[str]:
+    """Excel Sheet 4 E30:E32: Low >= 80%, Medium < 80%, High < 60%."""
+    if excluded:
+        return 'high'
+    if lowest is None:
+        return None
+    if lowest >= Decimal('0.8'):
+        return 'low'
+    if lowest >= Decimal('0.6'):
+        return 'medium'
+    return 'high'
+
+
 def es_answer_shares(appraisal) -> Dict[str, Any]:
     """Share of desired answers: Yes-items answered Yes, No-items answered No. N/A is left out."""
     answers = {
@@ -204,8 +220,12 @@ def es_answer_shares(appraisal) -> Dict[str, Any]:
     answered = sum(1 for k in ES_DESIRED_YES + ES_DESIRED_NO if answers.get(k) in ('yes', 'no', 'na'))
     shares = [s for s in (yes_share, no_share) if s is not None]
     lowest = min(shares) if shares else None
+    # Question 1.1: "If yes, the investment cannot proceed."
+    excluded = answers.get('excluded_activities') == 'yes'
     # Excel D38, using the shares (the Excel compares a count with 80% by mistake).
-    if lowest is None or answered == 0:
+    if excluded:
+        recommendation = ES_REJECT
+    elif lowest is None or answered == 0:
         recommendation = None
     elif yes_share is not None and no_share is not None and yes_share >= Decimal('0.8') and no_share >= Decimal('0.8'):
         recommendation = ES_PASS
@@ -217,7 +237,33 @@ def es_answer_shares(appraisal) -> Dict[str, Any]:
         'yes_share': _q(yes_share, '0.0001'), 'yes_hits': yes_hits, 'yes_rated': yes_n,
         'no_share': _q(no_share, '0.0001'), 'no_hits': no_hits, 'no_rated': no_n,
         'lowest': _q(lowest, '0.0001'), 'answered': answered, 'recommendation': recommendation,
+        'excluded': excluded, 'eligibility': ES_ELIGIBILITY_FOR.get(recommendation),
+        'risk_category': _es_risk_for(lowest, excluded),
+        'total_questions': len(ES_DESIRED_YES) + len(ES_DESIRED_NO),
     }
+
+
+def es_desired_answers() -> Dict[str, str]:
+    """item_key -> the desired answer ('yes' / 'no') for the scored Sheet 4 questions."""
+    out = {k: 'yes' for k in ES_DESIRED_YES}
+    out.update({k: 'no' for k in ES_DESIRED_NO})
+    return out
+
+
+def es_override_warning(appraisal, shares=None) -> Optional[str]:
+    """Message when the officer's E&S eligibility is more lenient than the checklist result."""
+    shares = shares or es_answer_shares(appraisal)
+    computed = shares.get('eligibility')
+    chosen = appraisal.es_eligibility_decision
+    if not computed or not chosen:
+        return None
+    if ES_LENIENCY.get(chosen, 0) <= ES_LENIENCY.get(computed, 0):
+        return None
+    labels = dict(appraisal.ES_ELIGIBILITY_CHOICES)
+    return (
+        f'E&S eligibility {labels.get(chosen, chosen)} is more lenient than the checklist result '
+        f'({labels.get(computed, computed)}). Record the management decision in the E&S notes.'
+    )
 
 
 # --- Collateral (Sheet 5 C39:C41) ----------------------------------------------------------
@@ -303,8 +349,13 @@ def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
         es_remark = 'Not required: loan is 200,000 or less.'
     else:
         es_actual = es['lowest'] if es['answered'] else Decimal('0')
-        es_ok = es_actual is not None and es_actual >= ES_NORM and not officer_reject
-        if not es['answered']:
+        es_ok = (
+            es_actual is not None and es_actual >= ES_NORM
+            and not officer_reject and not es['excluded']
+        )
+        if es['excluded']:
+            es_remark = 'Excluded activity: the investment cannot proceed.'
+        elif not es['answered']:
             es_remark = 'Sheet 4 checklist not answered.'
         elif officer_reject:
             es_remark = 'E&S eligibility set to REJECT on Sheet 4.'

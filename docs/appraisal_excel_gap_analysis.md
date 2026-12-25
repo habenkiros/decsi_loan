@@ -7,6 +7,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 25 Dec 2026 (2):** Sheet 6 Excel decision (headline gaps 11–12, and the E&S answer share from 13) is built: four factors with the 95% confidence level, six weighted financial indicators, E&S only above 200,000, collateral against loan plus interest at 80% with a with/without choice → ACCEPT / REJECT, shown on Sheet 6, saved with the appraisal and raised as a warning. Advisory; the 5-pillar scorecard stays alongside.
 
+> **Update 25 Dec 2026 (3):** Sheet 4 E&S auto-result (headline gap 13) is built: desired Yes/No per question, live share of desired answers → PASS / PASS WITH ACTION POINTS / REJECT (using the %, not the Excel's count bug), suggested risk Low / Medium / High, a Yes to excluded activities rejects, blank eligibility and risk are filled on save, and a more lenient officer choice raises a warning.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

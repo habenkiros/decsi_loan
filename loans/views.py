@@ -27,7 +27,14 @@ from .forms import (
     ACTIVE_USER_ROLE_CHOICES,
 )
 from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
-from .excel_decision import build_excel_decision, persist_excel_decision
+from .excel_decision import (
+    ES_ELIGIBILITY_FOR,
+    build_excel_decision,
+    es_answer_shares,
+    es_desired_answers,
+    es_override_warning,
+    persist_excel_decision,
+)
 from .appraisal_pack import build_committee_appraisal_pack
 from .appraisal_policy import get_loan_analysis_policy
 from .analysis_assist import build_analysis_assist, officer_checklist_for_mode
@@ -1957,17 +1964,32 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                     obj.es_assessment_date = timezone.localdate()
                 obj.save()
                 es_formset.save()
+                shares = es_answer_shares(obj)
+                # Excel Sheet 4 D38: the checklist sets the eligibility when the officer has not.
+                defaults = []
+                if not obj.es_eligibility_decision and shares['eligibility']:
+                    obj.es_eligibility_decision = shares['eligibility']
+                    defaults.append('es_eligibility_decision')
+                if not obj.es_risk_category and shares['risk_category']:
+                    obj.es_risk_category = shares['risk_category']
+                    defaults.append('es_risk_category')
+                if defaults:
+                    obj.save(update_fields=defaults + ['updated_at'])
                 messages.success(
                     request,
                     'Sheet 4 (E&S) saved — loan officer screening complete. '
                     'Credit committee will sign on the committee pack when submitted.',
                 )
+                override = es_override_warning(obj, shares)
+                if override:
+                    messages.warning(request, override)
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=5)
             return render(request, 'loans/loan_appraisal_step4.html', {
                 **common_ctx,
                 'form': form,
                 'es_formset': es_formset,
                 'es_checklist_groups': _group_es_formset(es_formset),
+                **_sheet4_result_context(appraisal),
             })
 
         if step == 5:
@@ -2171,6 +2193,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             'form': form,
             'es_formset': es_formset,
             'es_checklist_groups': _group_es_formset(es_formset),
+            **_sheet4_result_context(appraisal),
         })
     if step == 5:
         from .services.appraisal_prefill import sync_collateral_to_appraisal
@@ -2194,12 +2217,25 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
     return redirect('loan_appraisal_edit', loan_request_id=loan_request_id)
 
 
+def _sheet4_result_context(appraisal):
+    """Excel Sheet 4 checklist result (rows 35-38) and the desired answer per question."""
+    shares = es_answer_shares(appraisal)
+    return {
+        'es_result': shares,
+        'es_desired_json': json.dumps(es_desired_answers()),
+        'es_override_warning': es_override_warning(appraisal, shares),
+        'es_eligibility_for_json': json.dumps(ES_ELIGIBILITY_FOR),
+    }
+
+
 def _group_es_formset(es_formset):
     """Attach forms to section groups for Sheet 4 template."""
     forms_by_key = {}
+    desired = es_desired_answers()
     for f in es_formset.forms:
         key = f.instance.item_key or f.initial.get('item_key')
         if key:
+            f.es_desired = desired.get(key)
             forms_by_key[key] = f
     groups = []
     for section_key, section_label, rows in ES_CHECKLIST_STRUCTURE:

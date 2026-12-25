@@ -13,6 +13,27 @@
 .sheet4-es-table select.form-control { width: 100%; max-width: 7rem; }
 .sheet4-es-table textarea.form-control { width: 100%; min-height: 2.5rem; }
 .sheet4-summary-table td:first-child { font-weight: 600; width: 220px; }
+.es-desired { display: inline-block; margin-top: 0.3rem; font-size: 0.75rem; font-weight: 700; padding: 0.05rem 0.45rem; border-radius: 999px; background: #eef3ee; color: #36513b; }
+.es-row-off .col-yn { background: #fdecea !important; box-shadow: inset 3px 0 0 #c0392b; }
+html[data-theme="dark"] .es-row-off .col-yn { background: #2e1513 !important; }
+.es-result { border-left: 5px solid #888; }
+.es-result.is-pass { border-left-color: #28a745; }
+.es-result.is-action { border-left-color: #e0a43a; }
+.es-result.is-reject { border-left-color: #c0392b; }
+.es-result-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.es-result-head h3 { margin: 0; }
+.es-verdict { font-weight: 800; letter-spacing: 0.03em; padding: 0.25rem 0.9rem; border-radius: 999px; background: #eee; }
+.is-pass .es-verdict { background: #e8f5e9; color: #155724; }
+.is-action .es-verdict { background: #fff4e5; color: #6b4400; }
+.is-reject .es-verdict { background: #fdecea; color: #7b1e14; }
+.es-result-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.5rem 1rem; margin-top: 0.5rem; }
+.es-override { margin-top: 0.4rem; color: #7b1e14; font-weight: 600; }
+html[data-theme="dark"] .es-desired { background: #1f2b22; color: #cfe9d7; }
+html[data-theme="dark"] .is-pass .es-verdict { background: #13261a; color: #cfe9d7; }
+html[data-theme="dark"] .is-action .es-verdict { background: #2e2411; color: #f3dfb5; }
+html[data-theme="dark"] .is-reject .es-verdict { background: #2e1513; color: #f3c6c0; }
+html[data-theme="dark"] .es-verdict { background: #2a2a2a; }
+html[data-theme="dark"] .es-override { color: #ff9b8c; }
 </style>
 
 <form method="post">
@@ -31,6 +52,20 @@
 
     {{ es_formset.management_form }}
 
+    <div class="lw-panel es-result {% if es_result.recommendation == 'PASS' %}is-pass{% elif es_result.recommendation == 'REJECT' %}is-reject{% elif es_result.recommendation %}is-action{% endif %}" id="es-result" aria-live="polite">
+      <div class="es-result-head">
+        <h3>Checklist result (Excel Sheet 4)</h3>
+        <span class="es-verdict" id="es-verdict">{{ es_result.recommendation|default:"Not answered yet" }}</span>
+      </div>
+      <div class="es-result-grid">
+        <div>Desired “Yes” answers: <strong id="es-yes">{{ es_result.yes_hits }} / {{ es_result.yes_rated }}</strong> <span class="meta" id="es-yes-pct">{% if es_result.yes_share is not None %}({% widthratio es_result.yes_share 1 100 %}%){% endif %}</span></div>
+        <div>Suggested risk category: <strong id="es-risk">{{ es_result.risk_category|default:"—"|capfirst }}</strong></div>
+        <div>Desired “No” answers: <strong id="es-no">{{ es_result.no_hits }} / {{ es_result.no_rated }}</strong> <span class="meta" id="es-no-pct">{% if es_result.no_share is not None %}({% widthratio es_result.no_share 1 100 %}%){% endif %}</span></div>
+      </div>
+      <p class="help" style="margin:0.5rem 0 0;">PASS when both shares are 80% or more; PASS WITH ACTION POINTS at 60% or more; otherwise REJECT. Risk: Low at 80% or more, Medium below 80%, High below 60%. A Yes to excluded activities (1.1) means the investment cannot proceed. N/A answers are left out. Sets the eligibility and risk category below when you have not chosen them.</p>
+      <p class="es-override" id="es-excluded" {% if not es_result.excluded %}hidden{% endif %}>Excluded activity: the investment cannot proceed.</p>
+    </div>
+
     {% for group in es_checklist_groups %}
     <details class="lw-fold">
       <summary>{{ group.section_label }} <span class="lw-fold-hint">{{ group.forms|length }} items</span></summary>
@@ -47,11 +82,12 @@
           </thead>
           <tbody>
             {% for f in group.forms %}
-            <tr>
+            <tr class="es-row" data-item-key="{{ f.instance.item_key }}">
               <td class="col-q">
                 {% if f.id %}{{ f.id }}{% endif %}
                 {{ f.section_key }}{{ f.section_label }}{{ f.item_key }}{{ f.question_text }}{{ f.display_order }}
                 <span class="es-q-text">{{ f.instance.question_text }}</span>
+                {% if f.es_desired %}<br><span class="es-desired">Desired: {{ f.es_desired|capfirst }}</span>{% endif %}
                 {% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}
               </td>
               <td class="col-yn">{{ f.response_yes_no }}</td>
@@ -72,7 +108,7 @@
       <div class="table-container">
         <table class="form-table sheet4-summary-table">
           <tr><td>{{ form.es_risk_category.label }}</td><td>{{ form.es_risk_category }}{% if form.es_risk_category.help_text %}<div class="helptext">{{ form.es_risk_category.help_text }}</div>{% endif %}</td></tr>
-          <tr><td>{{ form.es_eligibility_decision.label }}</td><td>{{ form.es_eligibility_decision }}{% if form.es_eligibility_decision.help_text %}<div class="helptext">{{ form.es_eligibility_decision.help_text }}</div>{% endif %}</td></tr>
+          <tr><td>{{ form.es_eligibility_decision.label }}</td><td>{{ form.es_eligibility_decision }}{% if form.es_eligibility_decision.help_text %}<div class="helptext">{{ form.es_eligibility_decision.help_text }}</div>{% endif %}<div class="es-override" id="es-override-msg" {% if not es_override_warning %}hidden{% endif %}>{{ es_override_warning|default:"" }}</div></td></tr>
           <tr><td>{{ form.es_screened_by.label }}</td><td>{{ form.es_screened_by }}{% if form.es_screened_by.help_text %}<div class="helptext">{{ form.es_screened_by.help_text }}</div>{% endif %}</td></tr>
           <tr><td>{{ form.es_checked_by.label }}</td><td>{{ form.es_checked_by }}{% if form.es_checked_by.help_text %}<div class="helptext">{{ form.es_checked_by.help_text }}</div>{% endif %}</td></tr>
           <tr><td>{{ form.es_approved_by.label }}</td><td>{{ form.es_approved_by }}{% if form.es_approved_by.help_text %}<div class="helptext">{{ form.es_approved_by.help_text }}</div>{% endif %}</td></tr>
@@ -91,4 +127,82 @@
     </div>
   </div>
 </form>
+<script>
+(function () {
+  var DESIRED = {{ es_desired_json|default:"{}"|safe }};
+  var ELIG_FOR = {{ es_eligibility_for_json|default:"{}"|safe }};
+  var LENIENCY = { reject: 0, pass_action: 1, pass: 2 };
+  var LABELS = { pass: 'PASS', pass_action: 'PASS WITH ACTION POINTS', reject: 'REJECT' };
+  var elig = document.getElementById('id_es_eligibility_decision');
+
+  function answers() {
+    var out = {};
+    document.querySelectorAll('tr.es-row').forEach(function (row) {
+      var key = row.getAttribute('data-item-key');
+      var sel = row.querySelector('select[name$="-response_yes_no"]');
+      if (!key || !sel) return;
+      out[key] = (sel.value || '').toLowerCase();
+      var want = DESIRED[key];
+      row.classList.toggle('es-row-off', !!want && !!sel.value && sel.value !== 'na' && sel.value !== want);
+    });
+    return out;
+  }
+
+  function share(a, wanted) {
+    var keys = Object.keys(DESIRED).filter(function (k) { return DESIRED[k] === wanted; });
+    var rated = keys.filter(function (k) { return a[k] !== 'na'; });
+    var hits = rated.filter(function (k) { return a[k] === wanted; }).length;
+    return { hits: hits, rated: rated.length, share: rated.length ? hits / rated.length : null };
+  }
+
+  function pct(x) { return x == null ? '' : '(' + Math.round(x * 100) + '%)'; }
+
+  function refresh() {
+    var a = answers();
+    var y = share(a, 'yes'), n = share(a, 'no');
+    var answered = Object.keys(DESIRED).filter(function (k) { return ['yes', 'no', 'na'].indexOf(a[k]) >= 0; }).length;
+    var excluded = a.excluded_activities === 'yes';
+    var shares = [y.share, n.share].filter(function (v) { return v != null; });
+    var lowest = shares.length ? Math.min.apply(null, shares) : null;
+    var rec = null;
+    if (excluded) rec = 'REJECT';
+    else if (lowest == null || !answered) rec = null;
+    else if (y.share != null && n.share != null && y.share >= 0.8 && n.share >= 0.8) rec = 'PASS';
+    else if (lowest >= 0.6) rec = 'PASS WITH ACCEPTABLE ACTION POINTS';
+    else rec = 'REJECT';
+
+    var box = document.getElementById('es-result');
+    box.classList.remove('is-pass', 'is-action', 'is-reject');
+    if (rec === 'PASS') box.classList.add('is-pass');
+    else if (rec === 'REJECT') box.classList.add('is-reject');
+    else if (rec) box.classList.add('is-action');
+    document.getElementById('es-verdict').textContent = rec || 'Not answered yet';
+    document.getElementById('es-yes').textContent = y.hits + ' / ' + y.rated;
+    document.getElementById('es-no').textContent = n.hits + ' / ' + n.rated;
+    document.getElementById('es-yes-pct').textContent = pct(y.share);
+    document.getElementById('es-no-pct').textContent = pct(n.share);
+    document.getElementById('es-excluded').hidden = !excluded;
+    var risk = excluded ? 'High' : lowest == null ? '—' : lowest >= 0.8 ? 'Low' : lowest >= 0.6 ? 'Medium' : 'High';
+    document.getElementById('es-risk').textContent = risk;
+
+    var msg = document.getElementById('es-override-msg');
+    var computed = rec ? ELIG_FOR[rec] : null;
+    var chosen = elig ? elig.value : '';
+    if (msg) {
+      var lenient = computed && chosen && LENIENCY[chosen] > LENIENCY[computed];
+      msg.hidden = !lenient;
+      if (lenient) {
+        msg.textContent = 'E&S eligibility ' + LABELS[chosen] + ' is more lenient than the checklist result (' +
+          LABELS[computed] + '). Record the management decision in the E&S notes.';
+      }
+    }
+  }
+
+  document.querySelectorAll('tr.es-row select[name$="-response_yes_no"]').forEach(function (s) {
+    s.addEventListener('change', refresh);
+  });
+  if (elig) elig.addEventListener('change', refresh);
+  refresh();
+})();
+</script>
 {% endblock %}

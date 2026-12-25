@@ -522,7 +522,11 @@ def evaluate_analysis_gates(appraisal, basic_info=None) -> Tuple[List[str], List
         warnings.append(f'Collateral coverage {cov} below warning minimum {warn_c}.')
 
     if not is_corporate(loan, appraisal):
-        from .excel_decision import REJECT, build_excel_decision
+        from .excel_decision import REJECT, build_excel_decision, es_override_warning
+
+        override = es_override_warning(appraisal)
+        if override:
+            warnings.append(override)
 
         excel = build_excel_decision(appraisal, basic_info)
         if excel['decision'] == REJECT:
