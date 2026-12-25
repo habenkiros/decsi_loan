@@ -92,11 +92,15 @@ GPS_SOURCE_BLANK = ''
 GPS_SOURCE_DEVICE = 'device'
 GPS_SOURCE_MANUAL = 'manual'
 GPS_SOURCE_MAP = 'map'
+# Device GPS fix that the officer then dragged to the exact spot on the map.
+GPS_SOURCE_ADJUSTED = 'adjusted'
+GPS_SOURCES = (GPS_SOURCE_DEVICE, GPS_SOURCE_MANUAL, GPS_SOURCE_MAP, GPS_SOURCE_ADJUSTED)
 GPS_SOURCE_CHOICES = [
     (GPS_SOURCE_BLANK, 'Not set'),
     (GPS_SOURCE_DEVICE, 'Device GPS'),
     (GPS_SOURCE_MANUAL, 'Typed latitude / longitude'),
     (GPS_SOURCE_MAP, 'Map pin'),
+    (GPS_SOURCE_ADJUSTED, 'Device GPS, pin moved on map'),
 ]
 
 
@@ -149,6 +153,19 @@ class Building(models.Model):
     site_gps_source = models.CharField(
         max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
         help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
+    )
+    # Set only when the officer dragged a device GPS fix on the map (source 'adjusted').
+    site_gps_device_lat = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS latitude before the officer moved the map pin.',
+    )
+    site_gps_device_lon = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS longitude before the officer moved the map pin.',
+    )
+    site_gps_pin_moved_m = models.DecimalField(
+        max_digits=10, decimal_places=1, null=True, blank=True,
+        help_text='How far the officer dragged the map pin from the device GPS fix (metres).',
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -289,6 +306,19 @@ class LandValuation(models.Model):
         max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
         help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
     )
+    # Set only when the officer dragged a device GPS fix on the map (source 'adjusted').
+    site_gps_device_lat = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS latitude before the officer moved the map pin.',
+    )
+    site_gps_device_lon = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS longitude before the officer moved the map pin.',
+    )
+    site_gps_pin_moved_m = models.DecimalField(
+        max_digits=10, decimal_places=1, null=True, blank=True,
+        help_text='How far the officer dragged the map pin from the device GPS fix (metres).',
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -400,6 +430,19 @@ class OtherCollateralItem(models.Model):
     site_gps_source = models.CharField(
         max_length=16, choices=GPS_SOURCE_CHOICES, blank=True, default=GPS_SOURCE_BLANK,
         help_text='How site coordinates were recorded (device, typed lat/lon, or map).',
+    )
+    # Set only when the officer dragged a device GPS fix on the map (source 'adjusted').
+    site_gps_device_lat = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS latitude before the officer moved the map pin.',
+    )
+    site_gps_device_lon = models.DecimalField(
+        max_digits=12, decimal_places=8, null=True, blank=True,
+        help_text='Device GPS longitude before the officer moved the map pin.',
+    )
+    site_gps_pin_moved_m = models.DecimalField(
+        max_digits=10, decimal_places=1, null=True, blank=True,
+        help_text='How far the officer dragged the map pin from the device GPS fix (metres).',
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

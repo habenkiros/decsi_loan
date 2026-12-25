@@ -101,9 +101,15 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
 
     acc = _parse_gps_coord(post.get('site_gps_accuracy_m', ''))
     source = (post.get('site_gps_source') or '').strip()
-    if source not in ('device', 'manual', 'map'):
+    if source not in ('device', 'manual', 'map', 'adjusted'):
         source = 'device' if acc is not None else 'manual'
-    typed = source in ('manual', 'map')
+    pin_moved_m = device_lat = device_lon = None
+    if source == 'adjusted':
+        pin_moved_m, device_lat, device_lon = _pin_moved_distance(post, lat, lon)
+        if pin_moved_m is None:
+            # No usable device fix to compare with: it is a plain map pin.
+            source = 'map'
+    typed = source in ('manual', 'map', 'adjusted')
     weak = (not typed) and gps_is_weak(acc)
     ack = (post.get('site_gps_weak_ack') or '').lower() in ('1', 'true', 'on', 'yes')
     note = (post.get('site_gps_attestation_note') or '').strip()
@@ -125,11 +131,36 @@ def apply_site_gps_with_attestation(instance, post) -> tuple[bool, Optional[str]
     instance.site_gps_source = source
     instance.site_gps_weak_acknowledged = weak and ack
     instance.site_gps_attestation_note = note if weak else ''
+    instance.site_gps_pin_moved_m = pin_moved_m
+    instance.site_gps_device_lat = device_lat
+    instance.site_gps_device_lon = device_lon
     instance.save(update_fields=[
         'site_gps_lat', 'site_gps_lon', 'site_gps_accuracy_m', 'site_captured_at',
-        'site_gps_source', 'site_gps_weak_acknowledged', 'site_gps_attestation_note', 'updated_at',
+        'site_gps_source', 'site_gps_weak_acknowledged', 'site_gps_attestation_note',
+        'site_gps_pin_moved_m', 'site_gps_device_lat', 'site_gps_device_lon', 'updated_at',
     ])
     return True, None
+
+
+def _pin_moved_distance(post, lat, lon):
+    """(metres moved, device lat, device lon) for a device fix the officer dragged.
+
+    All three are None when the post has no usable device fix.
+    """
+    from decimal import Decimal
+    from collateral.field_utils import _parse_gps_coord
+    from collateral.map_utils import haversine_m
+
+    dev_lat = _parse_gps_coord(post.get('site_gps_device_lat', ''))
+    dev_lon = _parse_gps_coord(post.get('site_gps_device_lon', ''))
+    if dev_lat is None or dev_lon is None:
+        return None, None, None
+    if not (-90 <= dev_lat <= 90 and -180 <= dev_lon <= 180):
+        return None, None, None
+    dist = haversine_m(dev_lat, dev_lon, lat, lon)
+    if dist is None:
+        return None, None, None
+    return Decimal(str(round(dist, 1))), dev_lat, dev_lon
 
 
 CLIENT_CAPTURE_MAX_AGE = timedelta(days=30)

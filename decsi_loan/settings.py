@@ -47,6 +47,10 @@ _allowed = os.getenv('ALLOWED_HOSTS', '*').strip()
 ALLOWED_HOSTS = [h.strip() for h in _allowed.split(',') if h.strip()] if _allowed else ['*']
 if _https_allow_any_host():
     ALLOWED_HOSTS = ['*']
+# Accept any private-network IP as the Host (phones/tablets on the same Wi-Fi,
+# DHCP-assigned addresses). Default on for development, off in production
+# unless set. See loans/lan_hosts.py.
+ALLOW_PRIVATE_NETWORK_HOSTS = _env_bool('ALLOW_PRIVATE_NETWORK_HOSTS', default=DEBUG)
 
 # Application definition
 
@@ -66,6 +70,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    # First: approves private-network IP hosts before anything reads the host
+    'loans.lan_hosts.PrivateNetworkHostMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -113,6 +119,7 @@ TEMPLATES = [
                 'loans.context_processors.product_license',
                 'collateral.context_processors.gebeta_maps',
                 'collateral.context_processors.collateral_access',
+                'collateral.context_processors.field_https',
                 'applicant_portal.context_processors.portal_notices',
             ],
         },
@@ -439,6 +446,11 @@ GEBETA_MAPS_STYLE_TERRAIN = os.getenv(
 )
 
 # HTTPS reverse proxy for tablet field visits (see docker-compose.https.yml)
+# Phones opening http://<ip>:8000 get no GPS or camera (browsers allow them only
+# on https). Field pages link to the same page on this HTTPS port: 8443 for the
+# docker-compose.https.yml overlay, 443 for production nginx.
+FIELD_HTTPS_PORT = (os.getenv('FIELD_HTTPS_PORT') or os.getenv('HTTPS_PORT') or '8443').strip()
+
 if os.getenv('USE_HTTPS_PROXY', '') == '1':
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     USE_X_FORWARDED_HOST = True

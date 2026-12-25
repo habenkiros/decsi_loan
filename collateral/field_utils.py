@@ -48,6 +48,18 @@ def apply_site_gps_to_instance(instance, post, *, user=None) -> Tuple[bool, Opti
                 'accuracy_m': str(instance.site_gps_accuracy_m) if instance.site_gps_accuracy_m is not None else None,
                 'source': getattr(instance, 'site_gps_source', '') or '',
                 'weak_acknowledged': instance.site_gps_weak_acknowledged,
+                'pin_moved_m': (
+                    str(instance.site_gps_pin_moved_m)
+                    if getattr(instance, 'site_gps_pin_moved_m', None) is not None else None
+                ),
+                'device_lat': (
+                    str(instance.site_gps_device_lat)
+                    if getattr(instance, 'site_gps_device_lat', None) is not None else None
+                ),
+                'device_lon': (
+                    str(instance.site_gps_device_lon)
+                    if getattr(instance, 'site_gps_device_lon', None) is not None else None
+                ),
             },
         )
         if instance.site_gps_weak_acknowledged:
@@ -97,7 +109,7 @@ def _save_field_image(
     if err:
         return False, err
     from collateral.exif_gps import apply_exif_gps_to_image
-    exif_warn = apply_exif_gps_to_image(img, upload)
+    exif_warn = apply_exif_gps_to_image(img, upload, post)
     img.save()
     log_collateral_event(
         loan_request,
@@ -112,6 +124,7 @@ def _save_field_image(
             'gps_lat': str(img.gps_lat) if img.gps_lat is not None else None,
             'gps_weak_acknowledged': img.gps_weak_acknowledged,
             'exif_gps_lat': str(img.exif_gps_lat) if img.exif_gps_lat is not None else None,
+            'exif_gps_from': getattr(img, '_exif_gps_from', None),
             'browser_vs_exif_distance_m': (
                 str(img.browser_vs_exif_distance_m)
                 if img.browser_vs_exif_distance_m is not None else None

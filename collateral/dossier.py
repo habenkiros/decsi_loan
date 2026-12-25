@@ -115,6 +115,8 @@ def build_collateral_dossier(loan_request) -> Dict[str, Any]:
                 'accuracy_m': b.site_gps_accuracy_m,
                 'captured_at': b.site_captured_at,
                 'weak_acknowledged': b.site_gps_weak_acknowledged,
+                'source': b.site_gps_source,
+                'pin_moved_m': b.site_gps_pin_moved_m,
             },
             'boq_total': sum((v.total or Decimal('0')) for v in vals),
             'boq_lines': [
@@ -152,6 +154,8 @@ def build_collateral_dossier(loan_request) -> Dict[str, Any]:
                 'accuracy_m': land.site_gps_accuracy_m,
                 'captured_at': land.site_captured_at,
                 'weak_acknowledged': land.site_gps_weak_acknowledged,
+                'source': land.site_gps_source,
+                'pin_moved_m': land.site_gps_pin_moved_m,
             },
             'images': [
                 _image_meta(img, relative_path=f'photos/land/{img.pk}.jpg')

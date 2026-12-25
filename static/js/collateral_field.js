@@ -40,8 +40,8 @@
   function geoBlockedReason() {
     if (!window.isSecureContext) {
       return (
-        'Location and camera need a secure page. Use https:// or open via ' +
-        'http://localhost:8000 (not http://192.168.x.x).'
+        'Location and camera need a secure page — use “Open the secure page” at the top, ' +
+        'or http://localhost:8000 on the office laptop.'
       );
     }
     if (!navigator.geolocation) {
@@ -165,98 +165,215 @@
     }
   }
 
+  /*
+   * Location capture.
+   *
+   * Phones report a rough fix first and improve over 10-30 seconds. We keep
+   * watching, show the live accuracy, and combine the best readings (weighted
+   * by 1/accuracy²). It finishes by itself once three readings are within the
+   * target, or when the officer taps "Use this location", or at the time limit
+   * (then it keeps the best it has). Cached fixes from before the tap are ignored.
+   */
+  var GPS_TARGET_M = { mobile: 20, desktop: 150 };
+  var GPS_GOOD_READINGS = 3;
+  var GPS_MAX_WAIT_MS = { mobile: 60000, desktop: 15000 };
+  var activeCaptures = {};
+
+  function combineFixes(fixes) {
+    if (!fixes.length) return null;
+    var best = fixes.reduce(function (a, f) { return f.acc < a.acc ? f : a; }, fixes[0]);
+    var limit = Math.max(best.acc * 1.5, best.acc + 5);
+    var pool = fixes.filter(function (f) { return f.acc <= limit; });
+    var sw = 0, slat = 0, slon = 0;
+    pool.forEach(function (f) {
+      var w = 1 / Math.max(f.acc * f.acc, 1);
+      sw += w;
+      slat += f.lat * w;
+      slon += f.lon * w;
+    });
+    // Report the best single reading's accuracy: averaging nearby readings
+    // steadies the point, but they are not independent, so we do not claim better.
+    return { lat: slat / sw, lon: slon / sw, acc: best.acc, readings: pool.length };
+  }
+
+  function showGpsMeter(statusEl, acc, target) {
+    if (!statusEl || !statusEl.parentNode) return;
+    var meter = statusEl._gpsMeter;
+    if (!meter) {
+      meter = document.createElement('div');
+      meter.className = 'field-gps-meter';
+      meter.setAttribute('aria-hidden', 'true');
+      meter.appendChild(document.createElement('span'));
+      statusEl.parentNode.insertBefore(meter, statusEl.nextSibling);
+      statusEl._gpsMeter = meter;
+    }
+    meter.hidden = acc == null;
+    if (acc == null) return;
+    // Full bar at the target, empty at 10x the target (log scale).
+    var ratio = Math.log(Math.max(acc, target) / target) / Math.log(10);
+    var pct = Math.round(100 * (1 - Math.min(Math.max(ratio, 0), 1)));
+    meter.firstChild.style.width = Math.max(pct, 5) + '%';
+    meter.classList.toggle('is-good', acc <= target);
+  }
+
+  function hideGpsMeter(statusEl) {
+    if (statusEl && statusEl._gpsMeter) statusEl._gpsMeter.hidden = true;
+  }
+
   function captureGpsPromise(prefix, statusEl, btn) {
+    var key = prefix || 'photo';
+    if (activeCaptures[key]) return activeCaptures[key].promise;
+
     var blocked = geoBlockedReason();
     if (blocked) {
       updateGpsStatus(statusEl, null, null, null, blocked);
       return Promise.reject(new Error(blocked));
     }
+    var mobile = isMobile();
+    var target = mobile ? GPS_TARGET_M.mobile : GPS_TARGET_M.desktop;
+    var startedAt = Date.now();
+    var fixes = [];
+    var settled = false;
+    var watchId = null;
+    var timer = null;
+    var handle = {};
+
     if (btn) {
       btn.disabled = true;
       btn.textContent = 'Getting location…';
     }
-    return new Promise(function (resolve, reject) {
-      var best = null;
-      var samples = 0;
-      var settled = false;
-      var watchId = null;
+    if (statusEl) {
+      statusEl.classList.remove('field-gps-ok', 'field-gps-none');
+      statusEl.classList.add('field-gps-warn');
+      statusEl.textContent = 'Getting location… stand still, in the open if you can.';
+    }
 
-      function finish(pos, err) {
+    handle.promise = new Promise(function (resolve, reject) {
+      function finish(err) {
         if (settled) return;
         settled = true;
-        if (watchId != null && navigator.geolocation.clearWatch) {
-          navigator.geolocation.clearWatch(watchId);
+        delete activeCaptures[key];
+        if (watchId != null) navigator.geolocation.clearWatch(watchId);
+        if (timer) clearTimeout(timer);
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = fixes.length ? 'Refresh location' : 'Try again';
+          btn.classList.remove('field-btn-primary');
+        }
+        var fix = combineFixes(fixes);
+        if (fix) {
+          setGpsSource(prefix, 'device');
+          rememberDeviceFix(prefix, fix.lat, fix.lon);
+          applyGpsReading(prefix, statusEl, fix.lat, fix.lon, fix.acc,
+            'Device GPS (' + fix.readings + ' reading' + (fix.readings === 1 ? '' : 's') + ')');
+          hideGpsMeter(statusEl);
+          resolve({ coords: { latitude: fix.lat, longitude: fix.lon, accuracy: fix.acc } });
+          return;
+        }
+        hideGpsMeter(statusEl);
+        var existing = readHidden(prefix);
+        var msg = geoErrorText(err) + ' — type or paste latitude / longitude below instead.';
+        if (existing.lat != null && existing.lon != null) {
+          updateGpsStatus(statusEl, existing.lat, existing.lon, existing.accuracy, 'Kept typed coords (device GPS failed)');
+        } else {
+          updateGpsStatus(statusEl, null, null, null, msg);
+        }
+        reject(err || new Error(msg));
+      }
+      handle.useNow = function () { finish(null); };
+
+      function onPosition(pos) {
+        if (settled) return;
+        var c = pos.coords;
+        // Skip fixes the browser cached from before this capture started.
+        if (pos.timestamp && pos.timestamp < startedAt - 1000) return;
+        if (c.accuracy == null || isNaN(c.accuracy)) return;
+        fixes.push({ lat: c.latitude, lon: c.longitude, acc: c.accuracy });
+        var fix = combineFixes(fixes);
+        var good = fixes.filter(function (f) { return f.acc <= target; }).length;
+        if (statusEl) {
+          statusEl.classList.remove('field-gps-ok', 'field-gps-warn', 'field-gps-none');
+          statusEl.classList.add(fix.acc <= target ? 'field-gps-ok' : 'field-gps-warn');
+          statusEl.textContent = 'Improving… ±' + Math.round(fix.acc) + ' m from ' +
+            fixes.length + ' reading' + (fixes.length === 1 ? '' : 's') +
+            (fix.acc <= target ? ' — good' : ' (aiming for ±' + target + ' m)');
+        }
+        showGpsMeter(statusEl, fix.acc, target);
+        if (prefix === 'site' && window.COLLATERAL_SITE_MAP_ID && window.CollateralMap) {
+          window.CollateralMap.updateLiveSite(window.COLLATERAL_SITE_MAP_ID, fix.lat, fix.lon, fix.acc, 'Capturing…');
         }
         if (btn) {
           btn.disabled = false;
-          btn.textContent = pos ? 'Refresh location' : 'Try again';
+          btn.classList.add('field-btn-primary');
+          btn.textContent = 'Use this location (±' + Math.round(fix.acc) + ' m)';
         }
-        if (pos) {
-          var c = pos.coords;
-          setGpsSource(prefix, 'device');
-          applyGpsReading(prefix, statusEl, c.latitude, c.longitude, c.accuracy, 'Device GPS');
-          resolve(pos);
-        } else {
-          var existing = readHidden(prefix);
-          var msg = geoErrorText(err);
-          msg += ' — type or paste latitude / longitude below instead.';
-          if (existing.lat != null && existing.lon != null) {
-            updateGpsStatus(statusEl, existing.lat, existing.lon, existing.accuracy, 'Kept typed coords (device GPS failed)');
-          } else {
-            updateGpsStatus(statusEl, null, null, null, msg);
-          }
-          reject(err || new Error(msg));
-        }
-      }
-
-      function onPosition(pos) {
-        samples += 1;
-        if (!best || pos.coords.accuracy < best.coords.accuracy) {
-          best = pos;
-          applyGpsReading(
-            prefix,
-            statusEl,
-            pos.coords.latitude,
-            pos.coords.longitude,
-            pos.coords.accuracy,
-            'Capturing…'
-          );
-        }
-        // Phones: wait for ~35m. Desktop PWA: accept weaker Wi‑Fi fix sooner.
-        var targetAccuracy = isMobile() ? 35 : 150;
-        var minSamples = isMobile() ? 6 : 2;
-        if (best && (best.coords.accuracy <= targetAccuracy || samples >= minSamples)) {
-          finish(best, null);
-        }
+        if (good >= GPS_GOOD_READINGS) finish(null);
       }
 
       if (navigator.geolocation.watchPosition) {
         watchId = navigator.geolocation.watchPosition(
           onPosition,
-          function (err) { finish(null, err); },
-          { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 }
+          function (err) {
+            // Permission denied ends it; a slow or lost signal keeps trying until the time limit.
+            if (err && err.code === 1) finish(err);
+            else if (!fixes.length) handle.lastError = err;
+          },
+          { enableHighAccuracy: true, timeout: mobile ? 30000 : 12000, maximumAge: 0 }
         );
-        setTimeout(function () {
-          if (!settled) {
-            if (best) {
-              finish(best, null);
-            } else {
-              finish(null, { code: 3, message: 'Location timed out' });
-            }
-          }
-        }, isMobile() ? 28000 : 12000);
       } else {
         navigator.geolocation.getCurrentPosition(
-          function (pos) { finish(pos, null); },
-          function (err) { finish(null, err); },
-          { enableHighAccuracy: true, timeout: isMobile() ? 25000 : 12000, maximumAge: 0 }
+          function (pos) { onPosition(pos); finish(null); },
+          function (err) { finish(err); },
+          { enableHighAccuracy: true, timeout: mobile ? 30000 : 12000, maximumAge: 0 }
         );
       }
+      timer = setTimeout(function () {
+        finish(fixes.length ? null : (handle.lastError || { code: 3, message: 'Location timed out' }));
+      }, mobile ? GPS_MAX_WAIT_MS.mobile : GPS_MAX_WAIT_MS.desktop);
     });
+    activeCaptures[key] = handle;
+    return handle.promise;
   }
 
+  /** First tap starts the capture; a tap while it runs means "use this location". */
   function captureGps(prefix, statusEl, btn) {
+    var running = activeCaptures[prefix || 'photo'];
+    if (running && btn) {
+      running.useNow();
+      return;
+    }
     captureGpsPromise(prefix, statusEl, btn).catch(function () {});
+  }
+
+  /*
+   * Device fix memory for the site pin. When the officer then drags or taps the
+   * map, collateral_map.js sends source "adjusted" with this original fix, and
+   * the server records how far the pin moved.
+   */
+  function deviceFixInputs(prefix) {
+    if (prefix !== 'site') return null;
+    var latEl = byId('site_gps_lat');
+    if (!latEl || !latEl.form) return null;
+    var form = latEl.form;
+    function ensure(name) {
+      var el = form.querySelector('input[name="' + name + '"]');
+      if (!el) {
+        el = document.createElement('input');
+        el.type = 'hidden';
+        el.name = name;
+        el.id = name;
+        form.appendChild(el);
+      }
+      return el;
+    }
+    return { lat: ensure('site_gps_device_lat'), lon: ensure('site_gps_device_lon') };
+  }
+
+  function rememberDeviceFix(prefix, lat, lon) {
+    var els = deviceFixInputs(prefix);
+    if (!els) return;
+    els.lat.value = lat != null ? Number(lat).toFixed(8) : '';
+    els.lon.value = lon != null ? Number(lon).toFixed(8) : '';
   }
 
   function compressImage(file, maxWidth, quality, callback) {
@@ -335,8 +452,113 @@
     hidden.value = iso;
   }
 
+  /*
+   * Photo EXIF GPS. Resizing below re-encodes the JPEG and drops EXIF, so the
+   * server could never compare the camera's location with the browser fix.
+   * Read the GPS tags from the original file first and send them alongside.
+   * Only plain JPEG/EXIF is parsed; anything else just reports no location.
+   */
+  function parseExifGps(buf) {
+    var v = new DataView(buf);
+    if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
+    var off = 2;
+    while (off + 4 <= v.byteLength) {
+      if (v.getUint8(off) !== 0xFF) return null;
+      var marker = v.getUint8(off + 1);
+      var size = v.getUint16(off + 2);
+      if (marker === 0xE1 && off + 10 <= v.byteLength && v.getUint32(off + 4) === 0x45786966) {
+        return gpsFromTiff(v, off + 10, Math.min(off + 2 + size, v.byteLength));
+      }
+      if (marker === 0xDA) return null; // image data starts; no EXIF before it
+      off += 2 + size;
+    }
+    return null;
+  }
+
+  function gpsFromTiff(v, tiff, end) {
+    if (tiff + 8 > end) return null;
+    var le = v.getUint16(tiff) === 0x4949;
+    function u16(o) { return v.getUint16(o, le); }
+    function u32(o) { return v.getUint32(o, le); }
+    function entries(ifd) {
+      var out = {};
+      if (ifd < tiff || ifd + 2 > end) return out;
+      var n = u16(ifd);
+      for (var i = 0; i < n; i++) {
+        var e = ifd + 2 + i * 12;
+        if (e + 12 > end) break;
+        out[u16(e)] = { type: u16(e + 2), count: u32(e + 4), at: e + 8 };
+      }
+      return out;
+    }
+    var ifd0 = entries(tiff + u32(tiff + 4));
+    if (!ifd0[0x8825]) return null;
+    var gps = entries(tiff + u32(ifd0[0x8825].at));
+    function ref(tag) {
+      var e = gps[tag];
+      return e ? String.fromCharCode(v.getUint8(e.at)) : '';
+    }
+    function degrees(tag) {
+      var e = gps[tag];
+      if (!e || e.type !== 5 || e.count < 3) return null;
+      var o = tiff + u32(e.at);
+      if (o + 24 > end) return null;
+      var parts = [];
+      for (var i = 0; i < 3; i++) {
+        var den = u32(o + i * 8 + 4);
+        parts.push(den ? u32(o + i * 8) / den : 0);
+      }
+      return parts[0] + parts[1] / 60 + parts[2] / 3600;
+    }
+    var lat = degrees(2);
+    var lon = degrees(4);
+    if (lat == null || lon == null || (lat === 0 && lon === 0)) return null;
+    if (ref(1) === 'S') lat = -lat;
+    if (ref(3) === 'W') lon = -lon;
+    if (lat < -90 || lat > 90 || lon < -180 || lon > 180) return null;
+    return { lat: lat, lon: lon };
+  }
+
+  function readPhotoExifGps(file) {
+    return new Promise(function (resolve) {
+      if (!file || !file.slice || typeof FileReader === 'undefined') return resolve(null);
+      var reader = new FileReader();
+      reader.onload = function () {
+        try { resolve(parseExifGps(reader.result)); } catch (e) { resolve(null); }
+      };
+      reader.onerror = function () { resolve(null); };
+      // EXIF sits at the start of the file; 256 KB covers phone camera headers.
+      reader.readAsArrayBuffer(file.slice(0, 262144));
+    });
+  }
+
+  function setFormHidden(form, name, value) {
+    if (!form) return;
+    var el = form.querySelector('input[name="' + name + '"]');
+    if (!el) {
+      el = document.createElement('input');
+      el.type = 'hidden';
+      el.name = name;
+      form.appendChild(el);
+    }
+    el.value = value;
+  }
+
+  function stampExifGps(input, file) {
+    var form = input.form;
+    setFormHidden(form, 'client_exif_gps_lat', '');
+    setFormHidden(form, 'client_exif_gps_lon', '');
+    return readPhotoExifGps(file).then(function (gps) {
+      if (!gps) return null;
+      setFormHidden(form, 'client_exif_gps_lat', gps.lat.toFixed(8));
+      setFormHidden(form, 'client_exif_gps_lon', gps.lon.toFixed(8));
+      return gps;
+    });
+  }
+
   function setFileOnInput(input, file, callback) {
     stampCaptureTime(input, file);
+    stampExifGps(input, file);
     compressImage(file, 1600, 0.82, function (compressed) {
       try {
         var dt = new DataTransfer();
@@ -394,11 +616,26 @@
     });
   }
 
+  /** Same page on the HTTPS port (8443 overlay / 443 production). */
+  function secureUrlForThisPage(port) {
+    var p = String(port || '8443');
+    var host = location.hostname.indexOf(':') !== -1 ? '[' + location.hostname + ']' : location.hostname;
+    return 'https://' + host + (p === '443' ? '' : ':' + p) +
+      location.pathname + location.search + location.hash;
+  }
+
   function initSecureContextBanner() {
     var banner = byId('field-secure-context-banner');
     if (!banner) return;
-    if (!window.isSecureContext) {
-      banner.hidden = false;
+    if (window.isSecureContext) return;
+    banner.hidden = false;
+    var link = byId('field-secure-open');
+    if (link) {
+      if (location.protocol === 'http:') {
+        link.href = secureUrlForThisPage(banner.getAttribute('data-https-port'));
+      } else {
+        link.hidden = true;
+      }
     }
   }
 
@@ -415,6 +652,7 @@
 
   function applyManualCoords(prefix, statusEl, lat, lon, label) {
     setGpsSource(prefix, 'manual');
+    rememberDeviceFix(prefix, null, null);
     applyGpsReading(prefix, statusEl, lat, lon, null, label || 'Typed coordinates');
   }
 
@@ -471,6 +709,10 @@
       byId('register-building-form') || byId('register-land-form');
     initManualGpsFields();
     var saved = readHidden('site');
+    var savedSource = byId('site_gps_source');
+    if (saved.lat != null && saved.lon != null && savedSource && savedSource.value === 'device') {
+      rememberDeviceFix('site', saved.lat, saved.lon);
+    }
     if (status && saved.lat != null && saved.lon != null) {
       applyGpsReading('site', status, saved.lat, saved.lon, saved.accuracy, 'Saved site');
     } else {
@@ -541,7 +783,9 @@
       if (!file) return;
       var coords = readHidden('');
       if (coords.lat == null) {
-        refreshPhotoGps();
+        // Not captureGps(): a tap-in-progress there means "use now", which
+        // picking a photo must not trigger.
+        captureGpsPromise('', status, btn).catch(function () {});
       }
       setFileOnInput(input, file);
     });
@@ -700,6 +944,9 @@
     bindSubmitWithGps(form, '', null, { optional: true, submitLabel: 'Upload' });
     initWebcam(input, null, { desktopOnly: true });
   }
+
+  // For browser checks and tests; the page itself does not use it.
+  window.CollateralFieldGps = { parseExifGps: parseExifGps, combineFixes: combineFixes, capture: captureGpsPromise };
 
   document.addEventListener('DOMContentLoaded', function () {
     initSecureContextBanner();

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Collateral evidence — {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
 {% include "collateral/_map_assets.html" %}
 <style>
 @media print {
@@ -43,7 +43,7 @@
   <h2>Building — {{ bdata.building.name }}</h2>
   <p>Total: <strong>{{ bdata.total|floatformat:"2g" }}</strong>
     {% if bdata.building.city %} · Woreda {{ bdata.building.city.name }}{% endif %}
-    {% if bdata.building.site_gps_lat %} · Site GPS {{ bdata.building.site_gps_lat }}, {{ bdata.building.site_gps_lon }}{% endif %}
+    {% if bdata.building.site_gps_lat %} · Site GPS {{ bdata.building.site_gps_lat }}, {{ bdata.building.site_gps_lon }}{% if bdata.building.site_gps_source %} ({{ bdata.building.get_site_gps_source_display }}{% if bdata.building.site_gps_pin_moved_m is not None %}, moved {{ bdata.building.site_gps_pin_moved_m|floatformat:0 }} m from the device fix{% endif %}){% endif %}{% endif %}
   </p>
   {% with bid=bdata.building.id %}
   {% include "collateral/_collateral_location_map.html" with map_id="pack-bmap-"|add:bid map_config_id="pack-bmap-data-"|add:bid map_data=bdata.map_data map_title="Location verification" compact=True %}

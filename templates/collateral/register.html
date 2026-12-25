@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Register collateral – {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
 {% endblock %}
 {% block content %}
 <div class="field-visit-wrap">
@@ -71,7 +71,7 @@
         <br>
         {% if b.site_gps_lat and b.site_gps_lon %}
         <span class="field-check-ok">GPS {{ b.site_gps_lat }}, {{ b.site_gps_lon }}</span>
-        {% if b.site_gps_source %} ({{ b.get_site_gps_source_display }}){% endif %}
+        {% if b.site_gps_source %} ({{ b.get_site_gps_source_display }}{% if b.site_gps_pin_moved_m is not None %}, moved {{ b.site_gps_pin_moved_m|floatformat:0 }} m{% endif %}){% endif %}
         {% else %}
         <span class="field-check-fail">No GPS yet</span>
         {% endif %}
@@ -228,7 +228,7 @@
 
 {% block extra_scripts %}
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
-<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-2"></script>
 <script>
 (function () {
   var radios = document.querySelectorAll('input[name="collateral_held_via_poa"]');

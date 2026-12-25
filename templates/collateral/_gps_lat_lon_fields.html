@@ -1,5 +1,6 @@
 {% comment %}
-Typed GPS registration. Expects id_prefix (e.g. site), lat, lon, source, optional locked.
+Typed GPS registration. Expects id_prefix (e.g. site), lat, lon, source, optional locked,
+pin_moved_m, device_lat and device_lon.
 IDs must stay site_gps_lat / site_gps_lon for collateral_field.js.
 {% endcomment %}
 <div class="gps-coord-block">
@@ -30,6 +31,12 @@ IDs must stay site_gps_lat / site_gps_lon for collateral_field.js.
   </p>
   <input type="hidden" name="site_gps_accuracy_m" id="{{ id_prefix|default:'site' }}_gps_accuracy_m" value="{{ accuracy|default:'' }}">
   <input type="hidden" name="site_gps_source" id="{{ id_prefix|default:'site' }}_gps_source" value="{{ source|default:'manual' }}">
+  {# The device fix before the officer dragged the pin; the server works out how far it moved. #}
+  <input type="hidden" name="site_gps_device_lat" id="{{ id_prefix|default:'site' }}_gps_device_lat" value="{{ device_lat|default:'' }}">
+  <input type="hidden" name="site_gps_device_lon" id="{{ id_prefix|default:'site' }}_gps_device_lon" value="{{ device_lon|default:'' }}">
+  {% if pin_moved_m is not None and pin_moved_m != '' %}
+  <p class="help" id="site-gps-moved-note">Saved pin was moved {{ pin_moved_m|floatformat:0 }} m from the device GPS fix.</p>
+  {% endif %}
   {% if not locked %}
   <p class="gps-coord-actions">
     <button type="button" class="field-btn field-btn-secondary" id="btn-mark-site-gps">Use device GPS</button>

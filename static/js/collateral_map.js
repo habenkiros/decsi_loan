@@ -78,20 +78,44 @@
   }
 
   /** Write clicked/typed map coords into registration / field-visit lat-lon inputs. */
+  function distanceM(lat1, lon1, lat2, lon2) {
+    var r = 6371000;
+    var p1 = lat1 * Math.PI / 180;
+    var p2 = lat2 * Math.PI / 180;
+    var dp = p2 - p1;
+    var dl = (lon2 - lon1) * Math.PI / 180;
+    var x = Math.sin(dp / 2) * Math.sin(dp / 2) +
+      Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * r * Math.asin(Math.sqrt(x));
+  }
+
+  /**
+   * When the pin started from a device GPS fix (collateral_field.js keeps it in
+   * site_gps_device_lat / _lon), moving it is recorded as "adjusted" and the
+   * server stores how far it moved. Otherwise it is a plain map pin.
+   */
   function pushCoordsToForm(lat, lon, source) {
     var latEl = document.getElementById('site_gps_lat');
     var lonEl = document.getElementById('site_gps_lon');
     var srcEl = document.getElementById('site_gps_source');
     var accEl = document.getElementById('site_gps_accuracy_m');
+    var devLatEl = document.getElementById('site_gps_device_lat');
+    var devLonEl = document.getElementById('site_gps_device_lon');
     var status = document.getElementById('site-gps-status');
-    if (latEl) latEl.value = String(lat);
-    if (lonEl) lonEl.value = String(lon);
-    if (srcEl) srcEl.value = source || 'map';
+    var devLat = devLatEl && devLatEl.value ? parseFloat(devLatEl.value) : NaN;
+    var devLon = devLonEl && devLonEl.value ? parseFloat(devLonEl.value) : NaN;
+    var fromDevice = !isNaN(devLat) && !isNaN(devLon);
+    if (latEl) latEl.value = Number(lat).toFixed(8);
+    if (lonEl) lonEl.value = Number(lon).toFixed(8);
+    if (srcEl) srcEl.value = fromDevice ? 'adjusted' : (source || 'map');
     if (accEl) accEl.value = '';
     if (status) {
       status.classList.remove('field-gps-none', 'field-gps-warn');
       status.classList.add('field-gps-ok');
-      status.textContent = 'Map pin: ' + Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6);
+      var where = Number(lat).toFixed(6) + ', ' + Number(lon).toFixed(6);
+      status.textContent = fromDevice
+        ? 'Pin moved ' + Math.round(distanceM(devLat, devLon, lat, lon)) + ' m from the device GPS fix: ' + where
+        : 'Map pin: ' + where;
     }
     try {
       document.dispatchEvent(new CustomEvent('collateral:site-gps-updated', {
@@ -101,6 +125,7 @@
           lon: lon,
           accuracy: null,
           label: 'Map pin',
+          keepView: true,
         },
       }));
     } catch (e) { /* ignore */ }
@@ -111,7 +136,10 @@
     if (container && container.getAttribute('data-auto-live-gps') === '0') {
       // Still allow click for optional yard pins
     }
-    return !!(document.getElementById('site_gps_lat') && document.getElementById('site_gps_lon'));
+    var latEl = document.getElementById('site_gps_lat');
+    var lonEl = document.getElementById('site_gps_lon');
+    // Locked (submitted) collateral renders the inputs disabled: no moving the pin.
+    return !!(latEl && lonEl && !latEl.disabled && !lonEl.disabled);
   }
 
   function siteIconHtml() {
@@ -200,7 +228,15 @@
     });
   }
 
-  function drawLeafletMarkers(map, layerGroup, data) {
+  /** Called with (lat, lon) when the officer drops the site pin somewhere new. */
+  function siteDragHandler(mapKey) {
+    return function (lat, lon) {
+      pushCoordsToForm(lat, lon, 'map');
+      updateLiveSite(mapKey, lat, lon, null, 'Map pin', { keepView: true });
+    };
+  }
+
+  function drawLeafletMarkers(map, layerGroup, data, onSiteDrag) {
     layerGroup.clearLayers();
     var bounds = [];
     (data.markers || []).forEach(function (m) {
@@ -210,7 +246,15 @@
       if (m.kind === 'site') icon = leafletSiteIcon();
       else if (m.kind === 'declared_address') icon = leafletDeclaredIcon(m.far_from_site);
       else icon = leafletPhotoIcon(m.far_from_site);
-      layerGroup.addLayer(L.marker(latlng, { icon: icon }).bindPopup(popupHtml(m)));
+      var draggable = m.kind === 'site' && !!onSiteDrag;
+      var lm = L.marker(latlng, { icon: icon, draggable: draggable, autoPan: draggable });
+      if (draggable) {
+        lm.on('dragend', function () {
+          var ll = lm.getLatLng();
+          onSiteDrag(ll.lat, ll.lng);
+        });
+      }
+      layerGroup.addLayer(lm.bindPopup(popupHtml(m)));
       if (m.accuracy_m && m.accuracy_m > 0) {
         layerGroup.addLayer(L.circle(latlng, {
           radius: m.accuracy_m,
@@ -240,6 +284,7 @@
         });
       }
     });
+    if (data.keepView) return;
     if (bounds.length === 1) map.setView(bounds[0], 17);
     else if (bounds.length > 1) map.fitBounds(bounds, { padding: [40, 40], maxZoom: 18 });
   }
@@ -274,16 +319,16 @@
       { collapsed: true, position: 'topright' }
     ).addTo(map);
     var layer = L.layerGroup().addTo(map);
+    var onSiteDrag = allowClickToSet(container) ? siteDragHandler(mapKey) : null;
     if (!data.markers || !data.markers.length) map.setView(DEFAULT_CENTER_LATLON, DEFAULT_ZOOM);
-    else drawLeafletMarkers(map, layer, data);
-    maps[mapKey] = { engine: 'leaflet', map: map, layer: layer, data: data, markers: [] };
-    if (allowClickToSet(container)) {
+    else drawLeafletMarkers(map, layer, data, onSiteDrag);
+    maps[mapKey] = { engine: 'leaflet', map: map, layer: layer, data: data, markers: [], onSiteDrag: onSiteDrag };
+    if (onSiteDrag) {
       map.on('click', function (ev) {
         if (!ev || !ev.latlng) return;
-        pushCoordsToForm(ev.latlng.lat, ev.latlng.lng, 'map');
-        updateLiveSite(mapKey, ev.latlng.lat, ev.latlng.lng, null, 'Map pin');
+        onSiteDrag(ev.latlng.lat, ev.latlng.lng);
       });
-      container.title = (container.title || '') + ' Click map to set latitude / longitude.';
+      container.title = (container.title || '') + ' Tap the map or drag the pin to the exact spot.';
     }
     setTimeout(function () { map.invalidateSize(); }, 200);
     return maps[mapKey];
@@ -311,9 +356,11 @@
     (data.markers || []).forEach(function (m) {
       if (m.lat == null || m.lon == null) return;
       var pos = { lat: m.lat, lng: m.lon };
+      var draggable = m.kind === 'site' && !!entry.onSiteDrag;
       var marker = new google.maps.Marker({
         position: pos,
         map: entry.map,
+        draggable: draggable,
         title: m.label || m.kind,
         icon: {
           path: google.maps.SymbolPath.CIRCLE,
@@ -326,10 +373,16 @@
       });
       var info = new google.maps.InfoWindow({ content: popupHtml(m) });
       marker.addListener('click', function () { info.open(entry.map, marker); });
+      if (draggable) {
+        marker.addListener('dragend', function (ev) {
+          if (ev && ev.latLng) entry.onSiteDrag(ev.latLng.lat(), ev.latLng.lng());
+        });
+      }
       entry.gMarkers.push(marker);
       bounds.extend(pos);
       hasBound = true;
     });
+    if (data.keepView) return;
     if (hasBound) {
       if ((data.markers || []).length === 1) {
         entry.map.setCenter(bounds.getCenter());
@@ -361,18 +414,18 @@
         streetViewControl: false,
         fullscreenControl: true,
       });
-      var entry = { engine: 'google', map: map, data: data, gMarkers: [] };
+      var entry = {
+        engine: 'google', map: map, data: data, gMarkers: [],
+        onSiteDrag: allowClickToSet(container) ? siteDragHandler(mapKey) : null,
+      };
       maps[mapKey] = entry;
       drawGoogleMarkers(entry, data || { markers: [] });
-      if (allowClickToSet(container)) {
+      if (entry.onSiteDrag) {
         map.addListener('click', function (ev) {
           if (!ev || !ev.latLng) return;
-          var lat = ev.latLng.lat();
-          var lon = ev.latLng.lng();
-          pushCoordsToForm(lat, lon, 'map');
-          updateLiveSite(mapKey, lat, lon, null, 'Map pin');
+          entry.onSiteDrag(ev.latLng.lat(), ev.latLng.lng());
         });
-        container.title = (container.title || '') + ' Click map to set latitude / longitude.';
+        container.title = (container.title || '') + ' Tap the map or drag the pin to the exact spot.';
       }
       var badge = document.createElement('div');
       badge.className = 'collateral-map-provider-badge';
@@ -428,10 +481,19 @@
       else if (m.kind === 'declared_address') el.innerHTML = declaredIconHtml(m.far_from_site);
       else el.innerHTML = photoIconHtml(m.far_from_site);
 
-      var marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+      var draggable = m.kind === 'site' && !!entry.onSiteDrag;
+      var marker = new maplibregl.Marker({ element: el, anchor: 'bottom', draggable: draggable })
         .setLngLat([m.lon, m.lat])
         .setPopup(new maplibregl.Popup({ offset: 18 }).setHTML(popupHtml(m)))
         .addTo(map);
+      if (draggable) {
+        (function (mk) {
+          mk.on('dragend', function () {
+            var ll = mk.getLngLat();
+            entry.onSiteDrag(ll.lat, ll.lng);
+          });
+        })(marker);
+      }
       entry.domMarkers.push(marker);
       bounds.extend([m.lon, m.lat]);
       hasBound = true;
@@ -491,6 +553,7 @@
       },
     });
 
+    if (data.keepView) return;
     if (!hasBound) {
       map.setCenter(DEFAULT_CENTER_LNGLAT);
       map.setZoom(DEFAULT_ZOOM);
@@ -567,8 +630,15 @@
       data: data,
       domMarkers: [],
       styleKey: 'standard',
+      onSiteDrag: allowClickToSet(container) ? siteDragHandler(mapKey) : null,
     };
     maps[mapKey] = entry;
+    if (entry.onSiteDrag) {
+      map.on('click', function (ev) {
+        if (ev && ev.lngLat) entry.onSiteDrag(ev.lngLat.lat, ev.lngLat.lng);
+      });
+      container.title = (container.title || '') + ' Tap the map or drag the pin to the exact spot.';
+    }
     addGebetaStyleControl(map, entry);
     addGebetaBadge(container);
     map.on('load', function () {
@@ -627,7 +697,7 @@
       } else if (maps[mapKey].engine === 'google') {
         drawGoogleMarkers(maps[mapKey], data);
       } else if (maps[mapKey].engine === 'leaflet') {
-        drawLeafletMarkers(maps[mapKey].map, maps[mapKey].layer, data);
+        drawLeafletMarkers(maps[mapKey].map, maps[mapKey].layer, data, maps[mapKey].onSiteDrag);
       } else if (maps[mapKey].engine === 'manual') {
         initManual(container, data, mapKey);
       }
@@ -650,10 +720,11 @@
     catch (e) { return { markers: [] }; }
   }
 
-  function updateLiveSite(mapKey, lat, lon, accuracy, label) {
+  function updateLiveSite(mapKey, lat, lon, accuracy, label, opts) {
     var entry = maps[mapKey];
     if (!entry) return;
     var data = JSON.parse(JSON.stringify(entry.data || { markers: [] }));
+    delete data.keepView;
     data.markers = (data.markers || []).filter(function (m) { return m.kind !== 'site'; });
     if (lat != null && lon != null && !isNaN(lat) && !isNaN(lon)) {
       data.markers.unshift({
@@ -666,9 +737,11 @@
       data.has_site = true;
     }
     entry.data = data;
-    if (entry.engine === 'gebeta') drawGebetaMarkers(entry, data);
-    else if (entry.engine === 'google') drawGoogleMarkers(entry, data);
-    else if (entry.engine === 'leaflet') drawLeafletMarkers(entry.map, entry.layer, data);
+    // keepView: the officer just placed the pin, so do not re-zoom under their finger.
+    var drawData = opts && opts.keepView ? Object.assign({}, data, { keepView: true }) : data;
+    if (entry.engine === 'gebeta') drawGebetaMarkers(entry, drawData);
+    else if (entry.engine === 'google') drawGoogleMarkers(entry, drawData);
+    else if (entry.engine === 'leaflet') drawLeafletMarkers(entry.map, entry.layer, drawData, entry.onSiteDrag);
     else if (entry.engine === 'manual') {
       var canvas = document.getElementById(mapKey);
       if (canvas) initManual(canvas, data, mapKey);
@@ -694,6 +767,6 @@
   document.addEventListener('DOMContentLoaded', boot);
   document.addEventListener('collateral:site-gps-updated', function (ev) {
     var d = ev.detail || {};
-    if (d.mapId) updateLiveSite(d.mapId, d.lat, d.lon, d.accuracy, d.label);
+    if (d.mapId) updateLiveSite(d.mapId, d.lat, d.lon, d.accuracy, d.label, { keepView: !!d.keepView });
   });
 })(window);

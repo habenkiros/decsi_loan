@@ -94,15 +94,41 @@ def extract_exif_gps(file_obj) -> Optional[Tuple[float, float]]:
                 pass
 
 
-def apply_exif_gps_to_image(img_instance, upload) -> Optional[str]:
+def client_exif_gps(post) -> Optional[Tuple[float, float]]:
+    """Photo GPS the browser read from the original file before resizing it.
+
+    Phones upload a resized JPEG, and resizing drops EXIF, so the server never
+    sees the camera's location. collateral_field.js reads it first and sends it
+    as client_exif_gps_lat / client_exif_gps_lon.
+    """
+    if post is None:
+        return None
+    try:
+        lat = float((post.get('client_exif_gps_lat') or '').strip())
+        lon = float((post.get('client_exif_gps_lon') or '').strip())
+    except (TypeError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180) or (lat == 0 and lon == 0):
+        return None
+    return lat, lon
+
+
+def apply_exif_gps_to_image(img_instance, upload, post=None) -> Optional[str]:
     """
     Populate EXIF GPS fields on image instance from upload.
+    Falls back to the location the browser read from the original photo
+    (see client_exif_gps) when the uploaded file has no EXIF GPS.
     Returns optional warning message (does not block save).
     """
     from collateral.map_utils import haversine_m
     from collateral.policy import get_collateral_policy
 
     coords = extract_exif_gps(upload)
+    img_instance._exif_gps_from = 'file' if coords else None
+    if not coords:
+        coords = client_exif_gps(post)
+        if coords:
+            img_instance._exif_gps_from = 'browser'
     if not coords:
         img_instance.exif_gps_lat = None
         img_instance.exif_gps_lon = None

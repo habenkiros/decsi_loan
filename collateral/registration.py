@@ -7,7 +7,7 @@ from typing import Optional, Tuple
 
 from django.utils import timezone
 
-from collateral.models import GPS_SOURCE_MANUAL, GPS_SOURCE_DEVICE, GPS_SOURCE_MAP
+from collateral.models import GPS_SOURCE_MANUAL, GPS_SOURCES
 
 
 def parse_lat_lon(lat_raw, lon_raw) -> Tuple[Optional[Decimal], Optional[Decimal], Optional[str]]:
@@ -44,7 +44,7 @@ def apply_registered_gps(instance, post, *, source: str = '', user=None) -> Tupl
         return True, None
 
     source = (source or post.get('site_gps_source') or GPS_SOURCE_MANUAL).strip()
-    if source not in (GPS_SOURCE_DEVICE, GPS_SOURCE_MANUAL, GPS_SOURCE_MAP):
+    if source not in GPS_SOURCES:
         source = GPS_SOURCE_MANUAL
     bag = dict(post)
     bag['site_gps_lat'] = str(lat)

@@ -300,6 +300,37 @@
   margin-bottom: 1rem;
   font-size: 0.95rem;
 }
+.field-secure-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.6rem 0 0.4rem;
+}
+.field-secure-actions .field-btn { text-decoration: none; }
+html[data-theme="dark"] .field-secure-banner {
+  background: #2c1513;
+  border-color: #5c2a26;
+  color: #f0c4c4;
+}
+
+/* Live GPS capture: accuracy bar under the status line */
+.field-gps-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(127, 127, 127, 0.25);
+  overflow: hidden;
+  margin: 0.35rem 0 0.25rem;
+  max-width: 22rem;
+}
+.field-gps-meter > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: #d97706;
+  transition: width 0.4s ease, background-color 0.4s ease;
+}
+.field-gps-meter.is-good > span { background: #15803d; }
+.field-gps-hint { display: block; font-size: 0.85rem; opacity: 0.85; }
 .field-webcam-panel {
   margin: 0.75rem 0;
   padding: 0.75rem;

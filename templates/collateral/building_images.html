@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Images – {{ building.name }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -66,5 +66,5 @@
     {% endfor %}
 </div>
 
-<script src="{% static 'js/collateral_field.js' %}?v=field-cam-3"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-2"></script>
 {% endblock %}

@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Field visit – {{ building.name }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -81,7 +81,7 @@
       <h4 style="margin-top:1.25rem;">Building site GPS</h4>
       <p class="help">Type latitude and longitude, or use device GPS. The map is optional — coordinates are the registration record.</p>
       <div id="site-gps-status" class="field-gps-status field-gps-none">GPS not captured yet.</div>
-      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=building.site_gps_lat lon=building.site_gps_lon accuracy=building.site_gps_accuracy_m source=building.site_gps_source|default:"manual" %}
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=building.site_gps_lat lon=building.site_gps_lon accuracy=building.site_gps_accuracy_m source=building.site_gps_source|default:"manual" pin_moved_m=building.site_gps_pin_moved_m device_lat=building.site_gps_device_lat device_lon=building.site_gps_device_lon %}
       {% include "collateral/_collateral_location_map.html" with map_id="field-visit-map" map_config_id="field-visit-map-data" map_data=map_data map_title="Registered collateral site" live_site=True %}
       {% if not locked %}
       {% include "collateral/_gps_attestation_site.html" %}
@@ -260,7 +260,7 @@
 
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
 {% if step == 1 %}<script>window.COLLATERAL_SITE_MAP_ID = 'field-visit-map';</script>{% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-2"></script>
 {% include "collateral/_offline_scripts.html" with visit_kind="building" subject_id=building.id subject_type="Building" %}
 {% if step == 1 %}
 <script>

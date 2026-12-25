@@ -9,7 +9,7 @@
  * submit fails ("CSRF verification failed"), and cached pages show old data.
  * Static files stay cache-first.
  */
-const CACHE_NAME = 'collateral-field-v15';
+const CACHE_NAME = 'collateral-field-v16';
 const NETWORK_TIMEOUT_MS = 4000;
 const OFFLINE_SHELL = '/collateral/offline/shell/';
 const PRECACHE = [

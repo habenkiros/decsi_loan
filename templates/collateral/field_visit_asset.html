@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ visit_title }} – {{ visit_subject }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -125,7 +125,7 @@
       <h4>Plot site GPS</h4>
       <p class="help">Type latitude / longitude (or paste a pair). Device GPS needs HTTPS; the map is optional.</p>
       <div id="site-gps-status" class="field-gps-status field-gps-none">GPS not captured yet.</div>
-      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=land.site_gps_lat lon=land.site_gps_lon accuracy=land.site_gps_accuracy_m source=land.site_gps_source|default:"manual" locked=locked %}
+      {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=land.site_gps_lat lon=land.site_gps_lon accuracy=land.site_gps_accuracy_m source=land.site_gps_source|default:"manual" pin_moved_m=land.site_gps_pin_moved_m device_lat=land.site_gps_device_lat device_lon=land.site_gps_device_lon locked=locked %}
       {% include "collateral/_collateral_location_map.html" with map_id="land-field-map" map_config_id="land-field-map-data" map_data=map_data map_title="Registered plot site" live_site=True %}
       {% if not locked %}
       {% include "collateral/_gps_attestation_site.html" %}
@@ -135,7 +135,7 @@
         <summary>Yard / storage pin (optional)</summary>
         <p class="help">Vehicles move — skip this. Identity is plate, chassis, and photos on the next step. If you want a yard pin, type lat/lon or use device GPS.</p>
         <div id="site-gps-status" class="field-gps-status field-gps-none">No yard pin — skip unless useful.</div>
-        {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=item.site_gps_lat lon=item.site_gps_lon accuracy=item.site_gps_accuracy_m source=item.site_gps_source|default:"manual" locked=locked %}
+        {% include "collateral/_gps_lat_lon_fields.html" with id_prefix="site" lat=item.site_gps_lat lon=item.site_gps_lon accuracy=item.site_gps_accuracy_m source=item.site_gps_source|default:"manual" pin_moved_m=item.site_gps_pin_moved_m device_lat=item.site_gps_device_lat device_lon=item.site_gps_device_lon locked=locked %}
         {% include "collateral/_collateral_location_map.html" with map_id="other-field-map" map_config_id="other-field-map-data" map_data=map_data map_title="Optional storage location" live_site=True auto_live_gps=False site_gps_optional=True %}
         {% if not locked %}
         {% include "collateral/_gps_attestation_site.html" %}
@@ -289,7 +289,7 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% if step == 1 %}
 <script>window.COLLATERAL_SITE_MAP_ID = '{% if visit_kind == "land" %}land-field-map{% else %}other-field-map{% endif %}';</script>
 {% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-gps-manual-1"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-gps-2"></script>
 {% if visit_kind == 'land' %}
 {% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
 {% else %}

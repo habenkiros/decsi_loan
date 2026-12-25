@@ -1,8 +1,13 @@
 {% comment %}GPS / camera helpers for laptop and tablet field visits {% endcomment %}
-<div id="field-secure-context-banner" class="field-secure-banner" hidden>
-  <strong>Location &amp; camera blocked:</strong> this page is not secure (HTTPS).
-  Browsers only allow GPS and webcam on <code>https://</code> or <code>http://localhost</code>.
-  Open the app as <code>http://localhost:8000</code> on this laptop, or deploy with HTTPS.
+<div id="field-secure-context-banner" class="field-secure-banner" hidden data-https-port="{{ field_https_port|default:'8443' }}">
+  <strong>Location and camera are blocked on this page.</strong>
+  Phones only allow GPS and the camera on secure (<code>https://</code>) pages.
+  <div class="field-secure-actions">
+    <a class="field-btn field-btn-primary" id="field-secure-open" href="#">Open the secure page</a>
+    <a class="field-btn field-btn-secondary" href="{% url 'collateral:offline_setup' %}">Set up this phone</a>
+  </div>
+  <small>First time on this phone? Use “Set up this phone” to install the DECSI certificate once,
+  then open the secure page. On the office laptop, <code>http://localhost:8000</code> also works.</small>
 </div>
 
 <div id="field-webcam-panel" class="field-webcam-panel" hidden>
