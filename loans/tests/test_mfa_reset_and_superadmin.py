@@ -121,3 +121,36 @@ class SuperAdministratorRightsTests(TestCase):
                                     instance=self.admin, editor=helper)
         self.assertFalse(form.is_valid())
         self.assertIn('last active Super Administrator', str(form.errors['role']))
+
+
+@override_settings(MFA_REQUIRED=False)
+class MfaSetupPageTests(TestCase):
+    """After enrolment the page must not offer a fresh QR code: scanning it put a key on
+    the phone that was never saved, so every sign-in code was refused."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username='mf', password=PW, phone_number='0911900021',
+                                             role='loan_officer')
+        self.client.force_login(self.user)
+
+    def test_enrolment_then_status_without_new_qr(self):
+        import pyotp
+
+        from loans.security import SESSION_MFA_SETUP_SECRET, user_mfa_secret
+
+        resp = self.client.get(reverse('mfa_setup'))
+        self.assertContains(resp, 'MFA QR code')
+        secret = self.client.session[SESSION_MFA_SETUP_SECRET]
+        resp = self.client.post(reverse('mfa_setup'), {'otp_code': pyotp.TOTP(secret).now()}, follow=True)
+        self.assertContains(resp, 'Two-factor authentication is now on')
+        self.assertContains(resp, 'Two-factor sign-in is on')
+        self.assertNotContains(resp, 'MFA QR code')
+        self.user.refresh_from_db()
+        self.assertEqual(user_mfa_secret(self.user), secret)
+
+        # Asking for a new phone shows a new QR, and the saved key stays until it is confirmed.
+        resp = self.client.get(reverse('mfa_setup') + '?new=1')
+        self.assertContains(resp, 'MFA QR code')
+        self.assertContains(resp, 'Confirm new phone')
+        self.user.refresh_from_db()
+        self.assertEqual(user_mfa_secret(self.user), secret)

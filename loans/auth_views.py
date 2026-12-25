@@ -274,6 +274,19 @@ def mfa_setup(request):
         messages.error(request, 'Please sign in first.')
         return redirect('login')
 
+    # Once MFA is on, show its status only. A fresh QR code is shown only when the user
+    # asks to move to a new phone (?new=1): showing one straight after enrolment made
+    # people scan it, so the phone held a key that was never saved and every code failed.
+    enrolling = not user.mfa_enabled or request.GET.get('new') == '1' or request.method == 'POST'
+    if not enrolling:
+        request.session.pop(SESSION_MFA_SETUP_SECRET, None)
+        return render(request, 'security/mfa_setup.html', {
+            'username': user.username,
+            'pending_flow': pending_flow,
+            'mfa_enabled': True,
+            'enrolling': False,
+        })
+
     if request.method == 'GET' or SESSION_MFA_SETUP_SECRET not in request.session:
         secret = generate_mfa_secret()
         request.session[SESSION_MFA_SETUP_SECRET] = secret
@@ -312,7 +325,12 @@ def mfa_setup(request):
                 )
                 messages.success(request, 'Two-factor authentication is now enabled.')
                 return redirect(settings.LOGIN_REDIRECT_URL)
-            messages.success(request, 'Two-factor authentication is now enabled.')
+            messages.success(
+                request,
+                'Two-factor authentication is now on. From now on, sign in with your password '
+                'and the 6-digit code from the authenticator app. If the app shows more than '
+                'one DECSI Loan Hub entry for you, delete the older ones.',
+            )
             return redirect('mfa_setup')
         error = 'Invalid code — scan the QR again and enter a fresh 6-digit code.'
         log_security_event(
@@ -331,6 +349,7 @@ def mfa_setup(request):
         'otpauth_uri': uri,
         'pending_flow': pending_flow,
         'mfa_enabled': user.mfa_enabled,
+        'enrolling': True,
     })
 
 
