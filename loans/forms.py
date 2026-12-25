@@ -1048,6 +1048,10 @@ class AppraisalSheet3Form(HubModelForm):
             # Balance sheet / ratios
             'bs_current_assets', 'bs_current_liabilities', 'bs_inventory',
             'bs_total_assets', 'bs_total_liabilities', 'bs_equity',
+            'bs_cash', 'bs_bank', 'bs_receivables', 'bs_iqqub_receivable', 'bs_prepaid', 'bs_other_current',
+            'bs_furniture', 'bs_machines', 'bs_buildings_land',
+            'bs_payables', 'bs_short_term_loans', 'bs_iqqub_payables', 'bs_current_ltd',
+            'bs_long_term_debt', 'bs_other_long_term', 'bs_record_type',
             'corp_annual_revenue', 'corp_operating_profit',
         ]
         widgets = {
@@ -1098,6 +1102,27 @@ class AppraisalSheet3Form(HubModelForm):
         for name in ('cf_sales_period', 'cf_purchase_period', 'cf_sales_cash_pct', 'cf_purchase_cash_pct',
                      'cf_tax_regime', 'cf_tot_rate_pct'):
             self.fields[name].required = False
+        from .cashflow_projection import BS_ITEM_ONLY, OTHER_SOURCES
+
+        for name in BS_ITEM_ONLY:
+            self.fields[name].widget = forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'})
+        saved_other = dict(getattr(self.instance, 'cf_other_sources', None) or {})
+        self.other_rows = []
+        for key, label in OTHER_SOURCES:
+            self.fields[f'other_{key}'] = forms.DecimalField(
+                label=label, required=False, max_digits=20, decimal_places=2, initial=saved_other.get(key),
+                widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
+            )
+            self.other_rows.append(self[f'other_{key}'])
+        saved_season = list(getattr(self.instance, 'cf_seasonality', None) or [])
+        self.season_fields = []
+        for i in range(1, 13):
+            self.fields[f'season_{i}'] = forms.DecimalField(
+                label=f'Month {i}', required=False, max_digits=6, decimal_places=1, min_value=0,
+                initial=saved_season[i - 1] if i - 1 < len(saved_season) else 100,
+                widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '1', 'min': '0'}),
+            )
+            self.season_fields.append(self[f'season_{i}'])
         growth = dict(getattr(self.instance, 'cf_growth', None) or {})
         self.growth_rows = []
         for key, label in GROWTH_LINES:
@@ -1168,6 +1193,30 @@ class AppraisalSheet3Form(HubModelForm):
             # Excel Sheet 3: sales, COGS and taxes come from the build-up (cash basis, per month).
             data.update(self.buildup['monthly'])
             data['monthly_business_income'] = data['cf_monthly_sales']
+
+        from .cashflow_projection import BS_ITEM_ONLY, OTHER_SOURCES, balance_sheet, other_sources
+
+        data['cf_other_sources'] = {
+            key: str(data[f'other_{key}']) for key, _label in OTHER_SOURCES
+            if data.get(f'other_{key}') is not None
+        }
+        others = other_sources(data)
+        if others['filled']:
+            # Excel rows 62-67: other sources replace the typed other income / expenses.
+            data['other_monthly_income'] = others['monthly_income']
+            data['other_monthly_expenses'] = others['monthly_expenses']
+
+        season = [data.get(f'season_{i}') for i in range(1, 13)]
+        data['cf_seasonality'] = (
+            [str(v if v is not None else Decimal('100')) for v in season]
+            if any(v is not None and v != Decimal('100') for v in season) else []
+        )
+
+        self.balance_sheet = balance_sheet(data, self.buildup)
+        if self.balance_sheet['itemised']:
+            # Excel rows 75-91: line items give the totals; equity balances.
+            data.update(self.balance_sheet['suggested'])
+            data.update(self.balance_sheet['totals'])
 
         def d(v):
             return v if v is not None else Decimal('0')
@@ -1254,6 +1303,8 @@ class AppraisalSheet3Form(HubModelForm):
 
         obj = super().save(commit=False)
         obj.cf_growth = self.cleaned_data.get('cf_growth', obj.cf_growth or {})
+        obj.cf_other_sources = self.cleaned_data.get('cf_other_sources', obj.cf_other_sources or {})
+        obj.cf_seasonality = self.cleaned_data.get('cf_seasonality', obj.cf_seasonality or [])
         if self.buildup and self.buildup['active'] and not obj.bs_inventory:
             # Excel C79: inventory = stock of sales items + purchase items + WIP.
             obj.bs_inventory = self.buildup['closing_stock'] or None

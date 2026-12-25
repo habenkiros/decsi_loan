@@ -35,14 +35,17 @@
     <div class="lw-fold-body">
       <table class="sheet6-table">
         <thead>
-          <tr><th>Indicator</th><th>Sheet 3 value</th><th>× 0.95</th><th>Weight</th><th>Earned</th><th>Rating</th><th>Risk bands</th></tr>
+          <tr><th>Indicator</th><th>Before loan</th><th>After loan</th><th>Average × 0.95</th><th>Weight</th><th>Earned</th><th>Rating</th><th>Risk bands</th></tr>
         </thead>
         <tbody>
           {% for r in excel_decision.financial.rows %}
           <tr>
             <td>{{ r.label }}</td>
-            <td>{% if r.missing %}<em>missing</em>{% elif r.key == 'net_margin' %}{% widthratio r.value 1 100 %}%{% elif r.key == 'negative_months' %}{{ r.value|floatformat:0 }}{% else %}{{ r.value|floatformat:2 }}{% endif %}</td>
-            <td>{% if r.missing %}—{% elif r.key == 'negative_months' %}n/a{% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
+            {% if r.missing %}<td colspan="3"><em>missing</em></td>{% else %}
+            <td>{% if r.before is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.before 1 100 %}%{% else %}{{ r.before|floatformat:2 }}{% endif %}</td>
+            <td>{% if r.after is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.after 1 100 %}%{% elif r.key == 'negative_months' %}{{ r.after|floatformat:0 }}{% else %}{{ r.after|floatformat:2 }}{% endif %}</td>
+            <td>{% if r.key == 'negative_months' %}{{ r.value|floatformat:0 }} (not scaled){% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
+            {% endif %}
             <td>{{ r.weight|floatformat:0 }}</td>
             <td>{{ r.earned|floatformat:"1g" }}</td>
             <td class="excel-mark {% if r.ok %}is-ok{% else %}is-bad{% endif %}">{% if r.ok %}✓{% else %}✗{% endif %}</td>
@@ -51,7 +54,7 @@
           {% endfor %}
         </tbody>
       </table>
-      <p class="meta" style="margin:0.5rem 0 0;">The Excel averages a before-loan and an after-loan value; the app has one set of Sheet 3 figures, which stands for both.</p>
+      <p class="meta" style="margin:0.5rem 0 0;">As the Excel: before-loan values from the Sheet 3 balance sheet and historical year, after-loan values from the projected year and the 12-month projection. Without the Sheet 3 build-up there is no after-loan year, and the before-loan value is scored alone.</p>
     </div>
   </details>
 </div>

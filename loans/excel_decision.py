@@ -116,7 +116,7 @@ def _band_margin(v):  # H24
 
 # key, label, weight, band, rating-tick threshold (Excel F19:F24), norm text, scaled by confidence
 FINANCIAL_INDICATORS = (
-    ('acid_test', 'Acid test (current assets less inventory / current liabilities)', Decimal('10'),
+    ('acid_test', 'Acid test (cash / current liabilities)', Decimal('10'),
      _band_acid, Decimal('5'), 'Low > 1 · Medium 1 · High < 1', True),
     ('debt_equity', 'Debt to equity ratio', Decimal('10'),
      _band_debt_equity, Decimal('5'), 'Low < 2 · High > 2', True),
@@ -163,23 +163,42 @@ def financial_inputs(appraisal) -> Dict[str, Optional[Decimal]]:
     }
 
 
-def financial_assessment(appraisal) -> Dict[str, Any]:
-    values = financial_inputs(appraisal)
+def financial_assessment(appraisal, basic_info=None) -> Dict[str, Any]:
+    """Excel Sheet 6 rows 19-24: each indicator is the average of its before- and after-loan value
+    (each x 0.95); months with negative cash flow are after the loan only. When Sheet 3 has no
+    build-up there is no after-loan year, and the before-loan value is scored alone."""
+    from .cashflow_projection import build_projection
+
+    legacy = financial_inputs(appraisal)
+    proj = build_projection(appraisal, basic_info)
     rows: List[Dict[str, Any]] = []
     earned_total = Decimal('0')
     for key, label, weight, band, tick, norm, scaled in FINANCIAL_INDICATORS:
-        raw = values.get(key)
-        if raw is None:
+        if key == 'negative_months':
+            before = None
+            after = proj['after'].get(key)
+            if after is None:
+                after = legacy.get(key)
+        else:
+            before = proj['before'].get(key)
+            if before is None:
+                before = legacy.get(key)
+            after = proj['after'].get(key)
+        present = [v for v in (before, after) if v is not None]
+        if not present:
             rows.append({
                 'key': key, 'label': label, 'weight': weight, 'value': None, 'adjusted': None,
+                'before': None, 'after': None,
                 'earned': Decimal('0'), 'ok': False, 'norm': norm, 'missing': True,
             })
             continue
+        raw = sum(present, Decimal('0')) / len(present)
         adjusted = raw * CONFIDENCE_LEVEL if scaled else raw
         earned = band(adjusted)
         earned_total += earned
         rows.append({
-            'key': key, 'label': label, 'weight': weight, 'value': raw,
+            'key': key, 'label': label, 'weight': weight, 'value': _q(raw, '0.0001'),
+            'before': before, 'after': after,
             'adjusted': _q(adjusted, '0.0001'), 'earned': earned, 'ok': earned >= tick,
             'norm': norm, 'missing': False,
         })
@@ -327,7 +346,7 @@ def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
     })
 
     # 2. Financial
-    fin = financial_assessment(appraisal)
+    fin = financial_assessment(appraisal, basic_info)
     fin_actual = _q(fin['earned'] / 100 * CONFIDENCE_LEVEL, '0.0001')
     missing = [r['label'] for r in fin['rows'] if r['missing']]
     fin_ok = fin_actual >= FINANCIAL_NORM

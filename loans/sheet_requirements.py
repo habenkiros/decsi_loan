@@ -145,8 +145,7 @@ SHEET_3 = SheetRequirementSpec(
         ),
     ),
     excel_only_notes=(
-        'Balance sheet line items (cash, receivables, payables …) and seasonality %',
-        'Other cash sources by type (asset sale, other loans, iqqub, household)',
+        'Off-balance-sheet lease (value, term, rate)',
     ),
 )
 

@@ -30,6 +30,7 @@ from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
 from .collateral_worksheet import apply_collateral_worksheet, build_collateral_worksheet
 from .sheet1_checks import build_sheet1_checks
 from .cashflow_buildup import annotate_item_forms, buildup_for_appraisal
+from .cashflow_projection import build_projection
 from .excel_decision import (
     ES_ELIGIBILITY_FOR,
     build_excel_decision,
@@ -1994,6 +1995,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 'monthly_grid': parse_monthly_cashflow_grid_from_post(request.POST),
                 'sale_formset': sale_fs, 'purchase_formset': purchase_fs,
                 'buildup': form.buildup or buildup_for_appraisal(appraisal),
+                'projection_ctx': build_projection(appraisal, basic_info),
             })
 
         if step == 4:
@@ -2238,6 +2240,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             **common_ctx, 'form': form, 'monthly_grid': grid,
             'sale_formset': sale_fs, 'purchase_formset': purchase_fs,
             'buildup': buildup_for_appraisal(appraisal),
+            'projection_ctx': build_projection(appraisal, basic_info),
         })
     if step == 4:
         form = AppraisalESForm(instance=appraisal, officer=request.user)

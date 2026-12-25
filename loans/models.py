@@ -1787,6 +1787,42 @@ class LoanAppraisal(models.Model):
     bs_total_assets = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     bs_total_liabilities = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
     bs_equity = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    # Excel Sheet 3 balance sheet line items (rows 75-89). When any is filled, the totals above
+    # are worked out from them and equity is the balancing figure.
+    bs_cash = models.DecimalField('Cash', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_bank = models.DecimalField('Cash in MFI / bank', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_receivables = models.DecimalField('Accounts receivable', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_iqqub_receivable = models.DecimalField('Iqqub receivable', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_prepaid = models.DecimalField('Prepaid expenses', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_other_current = models.DecimalField('Other current assets', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_furniture = models.DecimalField('Furniture', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_machines = models.DecimalField('Machines, vehicles and equipment', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_buildings_land = models.DecimalField('Buildings / land', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_payables = models.DecimalField('Accounts payable', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_short_term_loans = models.DecimalField('Short-term loans', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_iqqub_payables = models.DecimalField('Iqqub payables', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_current_ltd = models.DecimalField('Current portion of long-term debt', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_long_term_debt = models.DecimalField('Long-term debt', max_digits=20, decimal_places=2, null=True, blank=True)
+    bs_other_long_term = models.DecimalField('Other long-term debt', max_digits=20, decimal_places=2, null=True, blank=True)
+    RECORD_ESTIMATION = 'estimation'
+    RECORD_PARTIAL = 'partial'
+    RECORD_COMPLETE = 'complete'
+    RECORD_AUDITED = 'audited'
+    RECORD_TYPE_CHOICES = [
+        (RECORD_ESTIMATION, 'Estimation'), (RECORD_PARTIAL, 'Partial records'),
+        (RECORD_COMPLETE, 'Complete records'), (RECORD_AUDITED, 'Audited'),
+    ]
+    bs_record_type = models.CharField(
+        'Balance sheet source', max_length=20, choices=RECORD_TYPE_CHOICES, blank=True, default='',
+    )
+    cf_other_sources = models.JSONField(
+        default=dict, blank=True,
+        help_text='Excel Sheet 3 rows 62-67: annual inflow (+) or outflow (-) by type.',
+    )
+    cf_seasonality = models.JSONField(
+        default=list, blank=True,
+        help_text='Excel Sheet 3 row 117: 12 monthly seasonality % (100 = average month).',
+    )
     ratio_current = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True,
         help_text='Current assets / current liabilities.',
