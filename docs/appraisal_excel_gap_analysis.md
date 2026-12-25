@@ -9,6 +9,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 25 Dec 2026 (3):** Sheet 4 E&S auto-result (headline gap 13) is built: desired Yes/No per question, live share of desired answers → PASS / PASS WITH ACTION POINTS / REJECT (using the %, not the Excel's count bug), suggested risk Low / Medium / High, a Yes to excluded activities rejects, blank eligibility and risk are filled on save, and a more lenient officer choice raises a warning.
 
+> **Update 26 Dec 2026:** Sheet 5 collateral worksheet is built: lending % per loan product (100 WEDP, 50 others, set on the loan category), guarantors as salary × 33% × term, total lending value and coverage of loan plus interest (norm 0.80), and Sheet 6's collateral factor now uses that lending value.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

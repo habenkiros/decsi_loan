@@ -145,6 +145,14 @@ class LoanCategory(models.Model):
         default=0,
         help_text='How many personal guarantors an applicant must name when applying (0 = none).',
     )
+    collateral_lending_pct = models.DecimalField(
+        'Collateral lending value (%)',
+        max_digits=5, decimal_places=2, default=50,
+        help_text=(
+            'Share of collateral value that counts as security (Excel Sheet 5 "max guarantee '
+            'possible"): 100 for WEDP, 50 for other MSME products.'
+        ),
+    )
 
     @property
     def is_group_lending(self) -> bool:
@@ -1799,6 +1807,14 @@ class LoanAppraisal(models.Model):
     collateral_guarantors_value = models.DecimalField(
         max_digits=20, decimal_places=2, null=True, blank=True,
         help_text='Guarantors value.',
+    )
+    collateral_lending_value = models.DecimalField(
+        max_digits=18, decimal_places=2, null=True, blank=True,
+        help_text='Sheet 5 total collateral value after the product lending % plus guarantor capacity (Excel C39).',
+    )
+    collateral_excel_coverage = models.DecimalField(
+        max_digits=10, decimal_places=4, null=True, blank=True,
+        help_text='Sheet 5 lending value / (loan + total interest) (Excel C41). Norm 0.80.',
     )
     collateral_coverage_ratio = models.DecimalField(
         max_digits=10, decimal_places=2, null=True, blank=True,

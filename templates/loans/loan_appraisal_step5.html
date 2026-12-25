@@ -14,6 +14,7 @@
       <strong>Imported from collateral estimation:</strong> {{ prefill_report.collateral|join:", " }}
     </div>
     {% endif %}
+    <p class="help">Enter market or forced-sale values. Each counts at <strong>{{ worksheet.lending_pct|floatformat:"-2" }}%</strong> for {{ loan_request.category.name|default:"this product" }} (Excel "max guarantee possible": 100% WEDP, 50% other products — set on the loan category). Guarantors count as monthly salary × 33% × loan term.</p>
     <div class="table-container">
       <table class="form-table">
         <tr><td>{{ form.collateral_immovable_value.label }}</td><td>{{ form.collateral_immovable_value }}</td></tr>
@@ -24,6 +25,55 @@
         <tr><td>{{ form.collateral_coverage_ratio.label }}</td><td>{{ form.collateral_coverage_ratio }}</td></tr>
       </table>
     </div>
+    <p class="help">{{ form.collateral_guarantors_value.help_text }}</p>
+
+    <div class="lw-panel col-ws {% if worksheet.coverage is None %}{% elif worksheet.ok %}is-pass{% else %}is-reject{% endif %}">
+      <div class="col-ws-head">
+        <h3>Collateral worksheet (Excel Sheet 5)</h3>
+        <span class="col-ws-verdict">{% if worksheet.coverage is None %}Not worked out yet{% else %}Coverage {{ worksheet.coverage|floatformat:2 }} · norm {{ worksheet.norm|floatformat:2 }}{% endif %}</span>
+      </div>
+      <div class="table-container">
+        <table class="col-ws-table">
+          <thead><tr><th>Category</th><th class="num">Value</th><th class="num">Lending value</th></tr></thead>
+          <tbody>
+            {% for c in worksheet.categories %}
+            <tr><td>{{ c.label }}</td><td class="num">{% if c.gross is not None %}{{ c.gross|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.lending is not None %}{{ c.lending|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
+            {% endfor %}
+            <tr><td>Guarantors{% if worksheet.guarantors.from_guarantors %} ({{ worksheet.guarantors.monthly_deductible|floatformat:"2g" }} a month × {{ worksheet.guarantors.term_months }} months){% endif %}</td><td class="num">{% if worksheet.guarantor_value %}{{ worksheet.guarantor_value|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if worksheet.guarantor_value %}{{ worksheet.guarantor_value|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th>Total collateral value</th><th class="num">{% if worksheet.gross_total %}{{ worksheet.gross_total|floatformat:"2g" }}{% else %}—{% endif %}</th><th class="num">{{ worksheet.lending_total|floatformat:"2g" }}</th></tr>
+            <tr><th colspan="2">Loan plus total interest</th><th class="num">{% if worksheet.total_due %}{{ worksheet.total_due|floatformat:"2g" }}{% else %}—{% endif %}</th></tr>
+          </tfoot>
+        </table>
+      </div>
+      {% if worksheet.guarantors.rows %}
+      <details class="col-ws-guarantors"><summary>Guarantor capacity ({{ worksheet.guarantors.rows|length }})</summary>
+        <table class="col-ws-table">
+          <thead><tr><th>Guarantor</th><th class="num">Monthly income</th><th class="num">Deductible (33%)</th></tr></thead>
+          <tbody>{% for g in worksheet.guarantors.rows %}<tr><td>{{ g.name }}</td><td class="num">{% if g.income %}{{ g.income|floatformat:"2g" }}{% else %}Not recorded{% endif %}</td><td class="num">{% if g.deductible %}{{ g.deductible|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>{% endfor %}</tbody>
+        </table>
+      </details>
+      {% endif %}
+      <p class="help" style="margin:0.5rem 0 0;">Coverage = lending value ÷ (loan + total interest). Sheet 6 needs 0.80 or more when the decision is "with collateral". Saving recalculates these figures.</p>
+    </div>
+    <style>
+      .col-ws { border-left: 5px solid #888; margin-top: 1rem; }
+      .col-ws.is-pass { border-left-color: #28a745; }
+      .col-ws.is-reject { border-left-color: #c0392b; }
+      .col-ws-head { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .col-ws-head h3 { margin: 0; }
+      .col-ws-verdict { font-weight: 700; padding: 0.2rem 0.8rem; border-radius: 999px; background: #eee; }
+      .is-pass .col-ws-verdict { background: #e8f5e9; color: #155724; }
+      .is-reject .col-ws-verdict { background: #fdecea; color: #7b1e14; }
+      .col-ws-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; }
+      .col-ws-table th, .col-ws-table td { padding: 0.35rem 0.5rem; border-bottom: 1px solid rgba(127,127,127,0.25); text-align: left; }
+      .col-ws-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+      .col-ws-guarantors { margin-top: 0.5rem; }
+      html[data-theme="dark"] .col-ws-verdict { background: #2a2a2a; }
+      html[data-theme="dark"] .is-pass .col-ws-verdict { background: #13261a; color: #cfe9d7; }
+      html[data-theme="dark"] .is-reject .col-ws-verdict { background: #2e1513; color: #f3c6c0; }
+    </style>
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 6</button>
       <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>

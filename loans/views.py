@@ -27,6 +27,7 @@ from .forms import (
     ACTIVE_USER_ROLE_CHOICES,
 )
 from .appraisal_lock import appraisal_is_locked, get_appraisal_lock_state
+from .collateral_worksheet import apply_collateral_worksheet, build_collateral_worksheet
 from .excel_decision import (
     ES_ELIGIBILITY_FOR,
     build_excel_decision,
@@ -1995,17 +1996,21 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
         if step == 5:
             form = AppraisalCollateralForm(request.POST, instance=appraisal)
             if form.is_valid():
-                obj = form.save(commit=False)
-                ask = loan_request.amount_requested
-                if obj.collateral_total_value and ask and ask > 0 and not obj.collateral_coverage_ratio:
-                    from decimal import Decimal
-                    obj.collateral_coverage_ratio = (
-                        Decimal(str(obj.collateral_total_value)) / Decimal(str(ask))
-                    ).quantize(Decimal('0.01'))
-                obj.save()
-                messages.success(request, 'Sheet 5 (Collateral) saved.')
+                obj = form.save()
+                ws = apply_collateral_worksheet(obj, basic_info)
+                if ws['coverage'] is not None:
+                    messages.success(
+                        request,
+                        f'Sheet 5 (Collateral) saved. Coverage {ws["coverage"]:.2f} of loan plus interest '
+                        f'({"meets" if ws["ok"] else "below"} the 0.80 norm).',
+                    )
+                else:
+                    messages.success(request, 'Sheet 5 (Collateral) saved.')
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=6)
-            return render(request, 'loans/loan_appraisal_step5.html', { **common_ctx, 'form': form })
+            return render(request, 'loans/loan_appraisal_step5.html', {
+                **common_ctx, 'form': form,
+                'worksheet': build_collateral_worksheet(appraisal, basic_info),
+            })
 
         if step == 6:
             form = AppraisalSummaryForm(request.POST, instance=appraisal)
@@ -2203,7 +2208,10 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             appraisal.refresh_from_db()
         common_ctx['prefill_report'] = {'collateral': collateral_prefill}
         form = AppraisalCollateralForm(instance=appraisal)
-        return render(request, 'loans/loan_appraisal_step5.html', { **common_ctx, 'form': form })
+        return render(request, 'loans/loan_appraisal_step5.html', {
+            **common_ctx, 'form': form,
+            'worksheet': build_collateral_worksheet(appraisal, basic_info),
+        })
     if step == 6:
         return render(request, 'loans/loan_appraisal_step6.html', _step6_context())
     if step == 7:

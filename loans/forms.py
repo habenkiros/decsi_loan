@@ -180,6 +180,7 @@ class LoanCategoryForm(HubModelForm):
         model = LoanCategory
         fields = [
             'name', 'appraisal_mode', 'lending_model', 'processing_fee_etb', 'guarantors_required',
+            'collateral_lending_pct',
             'applicant_summary', 'applicant_eligibility', 'applicant_notes',
         ]
         widgets = {
@@ -191,11 +192,23 @@ class LoanCategoryForm(HubModelForm):
         super().__init__(*args, **kwargs)
         self.fields['guarantors_required'].required = False
         self.fields['guarantors_required'].widget.attrs.update({'min': 0, 'max': 5})
+        self.fields['collateral_lending_pct'].required = False
+        self.fields['collateral_lending_pct'].widget.attrs.update({'min': 1, 'max': 100, 'step': '0.01'})
 
     def clean_guarantors_required(self):
         value = self.cleaned_data.get('guarantors_required') or 0
         if value > 5:
             raise forms.ValidationError('Use 5 or fewer.')
+        return value
+
+    def clean_collateral_lending_pct(self):
+        from decimal import Decimal
+        value = self.cleaned_data.get('collateral_lending_pct')
+        if value is None:
+            # Left blank: keep the product's current value (50 for a new product).
+            return self.instance.collateral_lending_pct if self.instance.pk else Decimal('50')
+        if value <= 0 or value > 100:
+            raise forms.ValidationError('Use a percentage above 0 and up to 100.')
         return value
 
 
@@ -1223,18 +1236,30 @@ class AppraisalCollateralForm(HubModelForm):
         super().__init__(*args, **kwargs)
         for name in self.fields:
             self.fields[name].widget.attrs.setdefault('class', 'form-control')
-
-    def clean(self):
-        from decimal import Decimal
-        data = super().clean()
-        imm = data.get('collateral_immovable_value') or Decimal('0')
-        mov = data.get('collateral_moveable_value') or Decimal('0')
-        intan = data.get('collateral_intangible_value') or Decimal('0')
-        guar = data.get('collateral_guarantors_value') or Decimal('0')
-        total_comp = imm + mov + intan + guar
-        if total_comp > 0 and not data.get('collateral_total_value'):
-            data['collateral_total_value'] = total_comp
-        return data
+        labels = {
+            'collateral_immovable_value': 'Immovable assets — market / forced-sale value',
+            'collateral_moveable_value': 'Moveable assets — market / forced-sale value or sum insured',
+            'collateral_intangible_value': 'Cash collateral, blocked savings, shares, bonds, sales contracts',
+            'collateral_guarantors_value': 'Guarantors — capacity over the term',
+            'collateral_total_value': 'Total value (before lending %)',
+            'collateral_coverage_ratio': 'Total value / loan amount',
+        }
+        for name, label in labels.items():
+            self.fields[name].label = label
+        # Worked out on save (loans/collateral_worksheet.py); shown, not typed.
+        for name in ('collateral_total_value', 'collateral_coverage_ratio'):
+            self.fields[name].disabled = True
+            self.fields[name].required = False
+        loan = getattr(self.instance, 'loan_request', None) if self.instance.pk else None
+        if loan is not None and loan.guarantors.filter(monthly_income_etb__gt=0).exists():
+            self.fields['collateral_guarantors_value'].disabled = True
+            self.fields['collateral_guarantors_value'].help_text = (
+                'From the guarantors\' monthly income × 33% × loan term (Excel Sheet 5).'
+            )
+        else:
+            self.fields['collateral_guarantors_value'].help_text = (
+                'Add guarantors with a monthly income to work this out (salary × 33% × term).'
+            )
 
 
 class AppraisalSummaryForm(HubModelForm):

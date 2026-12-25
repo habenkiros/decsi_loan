@@ -373,8 +373,15 @@ def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
 
     # 4. Collateral
     with_collateral = (appraisal.excel_collateral_consideration or COLLATERAL_WITH) == COLLATERAL_WITH
-    due = total_due(loan, appraisal, basic_info) if with_collateral else None
-    collateral_value = _d(appraisal.collateral_total_value)
+    due = None
+    collateral_value = None
+    if with_collateral:
+        from .collateral_worksheet import build_collateral_worksheet
+
+        # Sheet 5 C39: values at the product lending % plus guarantor capacity.
+        worksheet = build_collateral_worksheet(appraisal, basic_info)
+        due = worksheet['total_due']
+        collateral_value = worksheet['lending_total']
     if not with_collateral:
         col_ok, col_actual = True, None
         col_remark = 'Not required: decided without collateral.'
@@ -382,7 +389,8 @@ def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
         col_actual = _q(_ratio(collateral_value or Decimal('0'), _d(due)), '0.0001') or Decimal('0')
         col_ok = col_actual >= COLLATERAL_NORM
         col_remark = (
-            f'Collateral {collateral_value or 0:,.2f} / loan plus interest {_d(due):,.2f}.'
+            f'Collateral lending value {collateral_value or 0:,.2f} '
+            f'({worksheet["lending_pct"]:.0f}% of value, plus guarantors) / loan plus interest {_d(due):,.2f}.'
             if due else 'Loan amount or terms missing.'
         )
     factors.append({
