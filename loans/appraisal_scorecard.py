@@ -48,9 +48,9 @@ def _pillar_qualitative(appraisal) -> Tuple[Decimal, List[dict], str]:
     earned = (total * max_pts / Decimal('100')).quantize(Decimal('0.01'))
     remark = f'Total character score {total}/100'
     if appraisal.qualitative_passed is False:
-        remark += ' — below 75% gate'
+        remark += ' — not passed (Sheet 2)'
     elif appraisal.qualitative_passed:
-        remark += ' — passed ≥75% gate'
+        remark += ' — passed Sheet 2'
     return earned, contrib, remark
 
 
@@ -461,7 +461,14 @@ def evaluate_analysis_gates(appraisal, basic_info=None) -> Tuple[List[str], List
     warnings: List[str] = []
 
     if policy.hard_block_qualitative_fail and appraisal.qualitative_passed is False:
-        blocks.append('Qualitative / governance assessment failed (<75%). Do not proceed without remediation.')
+        from .qualitative_scoring import qualitative_assessment
+
+        reasons = ' '.join(qualitative_assessment(appraisal)['reasons'])
+        blocks.append(
+            'Qualitative / governance assessment not passed. '
+            + (reasons + ' ' if reasons else '')
+            + 'Do not proceed without remediation.'
+        )
 
     if policy.hard_block_es_reject and appraisal.es_eligibility_decision == appraisal.ES_ELIGIBILITY_REJECT:
         blocks.append('E&S eligibility is REJECT.')

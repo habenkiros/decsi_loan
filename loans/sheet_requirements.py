@@ -10,6 +10,25 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional
 
 
+def _expected_factor_count(appraisal) -> int:
+    from .appraisal_mode import qualitative_factor_keys_for_mode
+
+    return len(qualitative_factor_keys_for_mode(getattr(appraisal, 'appraisal_mode', None) or ''))
+
+
+def _all_factors_rated(appraisal) -> bool:
+    factors = list(appraisal.qualitative_factors.all())
+    return len(factors) >= _expected_factor_count(appraisal) and all(_filled(f.rating) for f in factors)
+
+
+def _all_factors_justified(appraisal) -> bool:
+    from .appraisal_mode import MODE_CORPORATE
+
+    if getattr(appraisal, 'appraisal_mode', None) == MODE_CORPORATE:
+        return True
+    return all(_filled(f.notes) for f in appraisal.qualitative_factors.all() if _filled(f.rating))
+
+
 def _filled(value: Any) -> bool:
     if value is None:
         return False
@@ -72,14 +91,12 @@ SHEET_2 = SheetRequirementSpec(
             lambda c: c['appraisal'].nbe_credit_report_obtained is not None,
         ),
         SheetFieldRequirement(
-            'All 10 qualitative factors rated',
-            lambda c: (
-                c['appraisal'].qualitative_factors.count() >= 10
-                and all(
-                    _filled(f.rating)
-                    for f in c['appraisal'].qualitative_factors.all()
-                )
-            ),
+            'All qualitative factors rated',
+            lambda c: _all_factors_rated(c['appraisal']),
+        ),
+        SheetFieldRequirement(
+            'A justification for every factor (MSME, as in the Excel)',
+            lambda c: _all_factors_justified(c['appraisal']),
         ),
         SheetFieldRequirement(
             'Qualitative total score / pass status',
@@ -87,7 +104,6 @@ SHEET_2 = SheetRequirementSpec(
         ),
     ),
     excel_only_notes=(
-        'Per-factor Weight / Earned score columns (partially in app via earned_score)',
         'Credit history table: at least one row recommended when borrower has other loans',
     ),
 )

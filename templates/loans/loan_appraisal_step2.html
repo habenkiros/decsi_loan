@@ -26,6 +26,14 @@
 .sheet2-pass-box label { font-weight: 700; color: #155724; display: block; margin-bottom: 0.3rem; }
 .sheet2-pass-box select { max-width: 14rem; }
 .sheet2-pass-box .help { display: block; margin-top: 0.3rem; }
+.sheet2-pass-box.is-fail { background: #fdecea; border-color: #c0392b; }
+.sheet2-pass-box.is-fail label { color: #7b1e14; }
+html[data-theme="dark"] .sheet2-pass-box.is-fail { background: #2e1513; border-color: #7a2e26; }
+html[data-theme="dark"] .sheet2-pass-box.is-fail label { color: #f3c6c0; }
+.sheet2-reasons { background: #fff4e5; border: 1px solid #e0a43a; border-radius: 8px; padding: 0.75rem 1rem; margin: 0 0 1rem; color: #6b4400; }
+.sheet2-reasons ul { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+#qual-factors-table textarea.is-invalid { border-color: #c0392b; }
+html[data-theme="dark"] .sheet2-reasons { background: #2e2411; border-color: #7a5a1f; color: #f3dfb5; }
 .sheet2-grid .field select.form-control { width: 100%; }
 html[data-theme="dark"] .sheet2-grid .field label { color: var(--c-ink); }
 html[data-theme="dark"] .sheet2-summary td { border-color: var(--c-border); }
@@ -99,7 +107,11 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
         </div>
         <div class="field">{{ form.nbe_report_date_received.label_tag }}{{ form.nbe_report_date_received }}</div>
         <div class="field">{{ form.total_number_repaid_loans.label_tag }}{{ form.total_number_repaid_loans }}</div>
-        <div class="field">{{ form.credit_history_max_score.label_tag }}{{ form.credit_history_max_score }}</div>
+        <div class="field">
+          <label>Credit history score (of {{ qual_credit_max|floatformat:"0" }})</label>
+          <div class="form-control" style="background:transparent;"><strong id="credit-history-live">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</strong></div>
+          <small class="help">From the status of each existing loan below: Regular 3, Settled on time 5, Settled late 0, Irregular −5, Defaulted −15. Capped at 10; counts in the 100.</small>
+        </div>
       </div>
     </div>
 
@@ -146,11 +158,12 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <details class="lw-fold">
-      <summary>Existing loans / leases <span class="lw-fold-hint">optional rows</span></summary>
+      <summary>Existing loans / leases <span class="lw-fold-hint">scores credit history</span></summary>
       <div class="lw-fold-body">
       {{ credit_formset.management_form }}
+      <p class="help" style="margin:0 0 0.5rem;">Score is set from Status. A Defaulted loan means do not proceed.</p>
       <div class="table-container">
-        <table class="sheet2-table">
+        <table class="sheet2-table" id="credit-history-table">
           <thead>
             <tr>
               <th>Lender</th>
@@ -167,7 +180,7 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
           </thead>
           <tbody>
             {% for f in credit_formset %}
-            <tr>
+            <tr class="credit-row">
               <td>{% if f.id %}{{ f.id }}{% endif %}{{ f.lender }}</td>
               <td>{{ f.loan_amount }}</td>
               <td>{{ f.current_balance }}</td>
@@ -187,8 +200,8 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <div class="sheet2-section">
-      <h3>10 qualitative factors</h3>
-      <p class="help" style="margin:0 0 0.5rem;">Rate each factor. Earned score updates live. Notes are optional.</p>
+      <h3>{% if qual_result.corporate %}10 qualitative factors{% else %}9 qualitative factors + credit history = 100{% endif %}</h3>
+      <p class="help" style="margin:0 0 0.5rem;">{% if qual_result.corporate %}Rate each factor. Earned score updates live.{% else %}Rate every factor and write why. Points follow the Excel appraisal sheet; a factor without a justification makes the assessment invalid.{% endif %}</p>
       {{ qual_formset.management_form }}
       <div class="table-container">
         <table class="sheet2-table" id="qual-factors-table">
@@ -198,7 +211,7 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
               <th>Rating</th>
               <th>Weight (max)</th>
               <th>Earned score</th>
-              <th>Notes / observation</th>
+              <th>{% if qual_result.corporate %}Notes / observation{% else %}Justification (required){% endif %}</th>
             </tr>
           </thead>
           <tbody>
@@ -210,17 +223,23 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
                 {% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}
               </td>
               <td>{{ f.rating }}</td>
-              <td class="weight-cell">{{ f.instance.weight|default:qual_factor_weight|floatformat:"2g" }}</td>
+              <td class="weight-cell">{% if f.instance.weight is not None %}{{ f.instance.weight|floatformat:"2g" }}{% else %}{{ qual_factor_weight|floatformat:"2g" }}{% endif %}</td>
               <td class="earned-cell">
                 <strong class="earned-value">{% if f.instance.earned_score is not None %}{{ f.instance.earned_score|floatformat:"2g" }}{% else %}—{% endif %}</strong>
               </td>
-              <td>{{ f.notes }}</td>
+              <td class="notes-cell">{{ f.notes }}<small class="text-danger justification-missing" hidden>Write a justification.</small></td>
             </tr>
             {% empty %}
-            <tr><td colspan="5">No qualitative factors seeded yet. Re-open this step to generate the 10 factors.</td></tr>
+            <tr><td colspan="5">No qualitative factors seeded yet. Re-open this step to generate them.</td></tr>
             {% endfor %}
           </tbody>
           <tfoot>
+            {% if not qual_result.corporate %}
+            <tr>
+              <td colspan="3" style="text-align:right;">Credit history (of {{ qual_credit_max|floatformat:"0" }})</td>
+              <td colspan="2"><span id="qual-credit-in-total">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</span></td>
+            </tr>
+            {% endif %}
             <tr>
               <td colspan="3" style="text-align:right;font-weight:700;">Live total (of 100)</td>
               <td colspan="2"><strong id="qual-live-total">{{ appraisal.qualitative_total_score|default:"—" }}</strong></td>
@@ -238,10 +257,14 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
       <div class="sheet2-grid">
         <div class="field">{{ form.qualitative_total_score.label_tag }}{{ form.qualitative_total_score }}</div>
       </div>
-      <div class="sheet2-pass-box">
-        <label for="id_qualitative_passed">Passed qualitative (≥75%)</label>
+      <div class="sheet2-pass-box{% if not qual_result.passed %} is-fail{% endif %}">
+        <label for="id_qualitative_passed">Passed qualitative ({% if qual_result.corporate %}75 or more{% else %}above 75, every factor justified{% endif %})</label>
         {{ form.qualitative_passed }}
-        <small class="help">Set automatically from the live total: Yes means proceed to cashflow, No means do not proceed.</small>
+        <small class="help">Set automatically: Yes means proceed to cashflow, No means do not proceed.</small>
+      </div>
+      <div id="qual-reasons" class="sheet2-reasons" role="status" aria-live="polite"{% if qual_result.passed %} hidden{% endif %}>
+        <strong>Why it does not pass:</strong>
+        <ul id="qual-reasons-list">{% for r in qual_result.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
       </div>
     </div>
 
@@ -305,7 +328,12 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
 
 (function () {
   var SCORE_MAP = {{ qual_score_map_json|default:"{}"|safe }};
+  var FACTOR_MAX = {{ qual_factor_max_json|default:"{}"|safe }};
+  var CREDIT_POINTS = {{ credit_status_points_json|default:"{}"|safe }};
   var DEFAULT_WEIGHT = {{ qual_factor_weight|default:10 }};
+  var THRESHOLD = {{ qual_threshold|default:75 }};
+  var CREDIT_MAX = {{ qual_credit_max|default:10 }};
+  var CORPORATE = {% if qual_result.corporate %}true{% else %}false{% endif %};
 
   function earnedFor(factorKey, rating) {
     if (!rating) return null;
@@ -316,36 +344,99 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     return null;
   }
 
-  function refreshRow(row) {
-    var select = row.querySelector('select.rating-select');
-    var earnedEl = row.querySelector('.earned-value');
-    if (!select || !earnedEl) return 0;
-    var key = select.getAttribute('data-factor-key') || row.getAttribute('data-factor-key') || '';
-    var earned = earnedFor(key, select.value);
-    if (earned == null) {
-      earnedEl.textContent = '—';
-      return 0;
-    }
-    earnedEl.textContent = Number(earned).toFixed(2);
-    return Number(earned);
+  function fmt(n) { return Number(n).toFixed(2); }
+
+  // Credit history: points per status, summed and capped at 10 (Excel Sheet 2 I13).
+  function creditHistory() {
+    var total = 0, defaulted = false;
+    document.querySelectorAll('#credit-history-table tr.credit-row').forEach(function (row) {
+      var status = row.querySelector('select.credit-status');
+      var scoreEl = row.querySelector('input.credit-score');
+      var del = row.querySelector('input[type=checkbox][name$="-DELETE"]');
+      var pts = status && Object.prototype.hasOwnProperty.call(CREDIT_POINTS, status.value)
+        ? CREDIT_POINTS[status.value] : null;
+      if (scoreEl) scoreEl.value = pts == null ? '' : fmt(pts);
+      if (pts == null || (del && del.checked)) return;
+      total += pts;
+      if (status.value === 'defaulted') defaulted = true;
+    });
+    return { score: Math.min(total, CREDIT_MAX), defaulted: defaulted };
   }
 
   function refreshAll() {
-    var total = 0;
+    var factorTotal = 0, unrated = [], unjustified = [];
     document.querySelectorAll('#qual-factors-table tbody tr.qual-row').forEach(function (row) {
-      total += refreshRow(row);
+      var select = row.querySelector('select.rating-select');
+      var earnedEl = row.querySelector('.earned-value');
+      var weightEl = row.querySelector('.weight-cell');
+      var notes = row.querySelector('.notes-cell textarea');
+      var flag = row.querySelector('.justification-missing');
+      var name = (row.querySelector('.factor-label') || {}).textContent || '';
+      if (!select || !earnedEl) return;
+      var key = select.getAttribute('data-factor-key') || row.getAttribute('data-factor-key') || '';
+      if (weightEl && Object.prototype.hasOwnProperty.call(FACTOR_MAX, key) && !CORPORATE) {
+        weightEl.textContent = fmt(FACTOR_MAX[key]);
+      }
+      var earned = earnedFor(key, select.value);
+      var missingNote = false;
+      if (earned == null) {
+        earnedEl.textContent = '—';
+        unrated.push(name.trim());
+      } else {
+        earnedEl.textContent = fmt(earned);
+        factorTotal += Number(earned);
+        if (!CORPORATE && notes && !notes.value.trim()) {
+          unjustified.push(name.trim());
+          missingNote = true;
+        }
+      }
+      if (flag) flag.hidden = !missingNote;
+      if (notes) notes.classList.toggle('is-invalid', missingNote);
     });
-    var live = document.getElementById('qual-live-total');
-    if (live) live.textContent = total.toFixed(2);
+
+    var credit = CORPORATE ? { score: 0, defaulted: false } : creditHistory();
+    var total = factorTotal + credit.score;
+    var reasons = [];
+    if (CORPORATE) {
+      if (total < THRESHOLD) reasons.push('Score ' + fmt(total) + ' is below ' + THRESHOLD + '.');
+    } else {
+      if (credit.defaulted) reasons.push('A previous loan is Defaulted: do not proceed.');
+      else if (credit.score < 0) reasons.push('Credit history score is negative (' + fmt(credit.score) + '): do not proceed.');
+      if (unrated.length) reasons.push('Not rated: ' + unrated.join(', ') + '.');
+      if (unjustified.length) reasons.push('Justification missing: ' + unjustified.join(', ') + '.');
+      if (total <= THRESHOLD) reasons.push('Score ' + fmt(total) + ' must be above ' + THRESHOLD + '.');
+    }
+    var passed = reasons.length === 0;
+
+    var setText = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+    setText('qual-live-total', fmt(total));
+    setText('credit-history-live', fmt(credit.score));
+    setText('qual-credit-in-total', fmt(credit.score));
     var totalInput = document.getElementById('id_qualitative_total_score');
-    if (totalInput) totalInput.value = total.toFixed(2);
+    if (totalInput) totalInput.value = fmt(total);
     var passBox = document.getElementById('id_qualitative_passed');
-    if (passBox) passBox.value = total >= 75 ? 'true' : 'false';
+    if (passBox) passBox.value = passed ? 'true' : 'false';
+    var passWrap = document.querySelector('.sheet2-pass-box');
+    if (passWrap) passWrap.classList.toggle('is-fail', !passed);
+    var box = document.getElementById('qual-reasons');
+    var list = document.getElementById('qual-reasons-list');
+    if (box && list) {
+      list.innerHTML = '';
+      reasons.forEach(function (r) {
+        var li = document.createElement('li');
+        li.textContent = r;
+        list.appendChild(li);
+      });
+      box.hidden = passed;
+    }
   }
 
-  document.querySelectorAll('#qual-factors-table select.rating-select').forEach(function (sel) {
-    sel.addEventListener('change', refreshAll);
-  });
+  document.querySelectorAll('#qual-factors-table select.rating-select, #credit-history-table select.credit-status')
+    .forEach(function (sel) { sel.addEventListener('change', refreshAll); });
+  document.querySelectorAll('#qual-factors-table .notes-cell textarea')
+    .forEach(function (ta) { ta.addEventListener('input', refreshAll); });
+  document.querySelectorAll('#credit-history-table input[name$="-DELETE"]')
+    .forEach(function (cb) { cb.addEventListener('change', refreshAll); });
   refreshAll();
 })();
 </script>

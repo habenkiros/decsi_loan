@@ -711,6 +711,11 @@ class AppraisalCreditHistoryEntryForm(HubModelForm):
         for name in ('purpose', 'status', 'repayment', 'letter_from_lender'):
             self.fields[name].required = False
             self.fields[name].empty_label = '—'
+        # Points come from the status (Excel Sheet 2 lookup); computed on save, shown live.
+        self.fields['score'].disabled = True
+        self.fields['score'].required = False
+        self.fields['score'].widget.attrs.update({'class': 'form-control credit-score', 'tabindex': '-1'})
+        self.fields['status'].widget.attrs['class'] = 'form-control credit-status'
 
 
 class AppraisalQualitativeFactorForm(HubModelForm):
@@ -915,7 +920,7 @@ class AppraisalSheet2Form(HubModelForm):
         model = LoanAppraisal
         fields = [
             'nbe_credit_report_obtained', 'nbe_report_date_received', 'total_number_repaid_loans',
-            'credit_history_max_score', 'qualitative_total_score', 'qualitative_passed',
+            'qualitative_total_score', 'qualitative_passed',
             'bureau_score', 'bureau_score_band', 'bureau_report_date',
             'bureau_active_loans_count', 'bureau_total_outstanding', 'bureau_total_monthly_debt_service',
             'bureau_inquiries_6m', 'bureau_defaults_ever', 'bureau_restructured_ever', 'bureau_thin_file',

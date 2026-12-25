@@ -1699,6 +1699,10 @@ class LoanAppraisal(models.Model):
     nbe_report_date_received = models.DateField(null=True, blank=True)
     total_number_repaid_loans = models.PositiveIntegerField(null=True, blank=True)
     credit_history_max_score = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    credit_history_score = models.DecimalField(
+        max_digits=6, decimal_places=2, null=True, blank=True,
+        help_text='Sheet 2 credit history points from loan statuses (capped at 10; computed).',
+    )
     qualitative_total_score = models.DecimalField(
         max_digits=5,
         decimal_places=2,
@@ -2032,10 +2036,6 @@ QUALITATIVE_RATING_CHOICES_BY_FACTOR = {
         'Financial record all in order', 'Basic record keeping',
         'inconsistent record of daily sales/ expenses',
     ],
-    'record_keeping': [
-        'Financial record all in order', 'Basic record keeping',
-        'inconsistent record of daily sales/ expenses',
-    ],
     'third_party_opinion': ['Positive, Respected', 'Moderate', 'No feedback received'],
     # Corporate governance factors
     'board_governance': ['Strong board / clear oversight', 'Adequate governance', 'Weak / informal board'],
@@ -2063,7 +2063,8 @@ QUALITATIVE_RATING_CHOICES = [
     ('Professional', 'Professional'),
 ]
 
-# 10 factors from Sheet (2) Bus. and Character Assess. – MSME
+# 9 factors from Sheet (2) Bus. and Character Assess. – MSME (credit history is the 10th
+# part of the 100). Points per option: loans/qualitative_scoring.EXCEL_FACTOR_POINTS.
 QUALITATIVE_FACTOR_KEYS = [
     ('years_operation', 'Years of business operation'),
     ('management_competence', 'Management competence'),
@@ -2071,9 +2072,8 @@ QUALITATIVE_FACTOR_KEYS = [
     ('sales_prospects', 'Sales prospects / market suitability'),
     ('project_plan', 'Project plan (preparation)'),
     ('savings_record', 'Savings record'),
-    ('character', 'Character'),
+    ('character', 'Responsiveness'),
     ('asset_management', 'Record keeping and asset management'),
-    ('record_keeping', 'Record keeping'),
     ('third_party_opinion', '3rd party opinion'),
 ]
 
@@ -2093,7 +2093,7 @@ CORPORATE_QUALITATIVE_FACTOR_KEYS = [
 
 
 class AppraisalQualitativeFactor(models.Model):
-    """Sheet (2) – one row per qualitative factor (10 factors). Rating and notes per factor."""
+    """Sheet (2) – one row per qualitative factor (9 MSME / 10 corporate). Rating and notes per factor."""
     appraisal = models.ForeignKey(
         LoanAppraisal,
         on_delete=models.CASCADE,

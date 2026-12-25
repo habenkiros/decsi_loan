@@ -183,7 +183,7 @@ def officer_checklist_for_mode(mode: str) -> List[str]:
         ] + common
     return [
         'Confirm personal + business details and purpose lines',
-        'Complete MSME character factors (Sheet 2) to ≥75%',
+        'Rate and justify every Sheet 2 factor; the total must be above 75',
         'Enter cashflow / DSCR and stress test (Sheet 3)',
         'Confirm collateral coverage (Sheet 5)',
     ] + common

@@ -106,7 +106,7 @@ class CompactLoanWorkbenchTests(TestCase):
         self.assertContains(res, 'Existing loans / leases')
         self.assertContains(res, 'Live account transactions')
         self.assertContains(res, 'Business &amp; character notes')
-        self.assertContains(res, '10 qualitative factors')
+        self.assertContains(res, '9 qualitative factors + credit history = 100')
 
     def test_other_appraisal_sheets_render(self):
         client = Client()

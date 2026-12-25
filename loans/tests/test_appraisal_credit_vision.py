@@ -68,6 +68,7 @@ class AppraisalCreditVisionTests(TestCase):
                 factor_key=key,
                 factor_name=name,
                 rating=best,
+                notes='Checked at the field visit.',
                 display_order=order,
             )
 

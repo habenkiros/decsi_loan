@@ -84,7 +84,7 @@ SCORE_BAND_CHOICES = [
     (SCORE_BAND_UNACCEPTABLE, 'Unacceptable'),
 ]
 
-QUALITATIVE_PASS_THRESHOLD = 75  # percent, Excel Sheet 2
+QUALITATIVE_PASS_THRESHOLD = 75  # Excel Sheet 2 G49: MSME passes above 75 (corporate: 75 or more)
 
 # Honest gap map vs Excel / product vision (for engineers + tests)
 GAP_MAP = {
@@ -102,7 +102,7 @@ GAP_MAP = {
     },
     'sheet2_score_math': {
         'status': 'implemented_here',
-        'notes': 'Rating → weight/earned → total → ≥75% pass.',
+        'notes': 'Excel points per option + credit history (cap 10) = 100; justification required; Defaulted stops; pass > 75.',
     },
     'sheet3_pnl_dscr': {
         'status': 'good',

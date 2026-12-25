@@ -35,7 +35,11 @@ from .appraisal_scorecard import (
 )
 from .appraisal_features import persist_feature_snapshot
 from .qualitative_scoring import (
+    CREDIT_HISTORY_MAX,
     DEFAULT_FACTOR_WEIGHT,
+    credit_status_points_for_js,
+    factor_max_points,
+    qualitative_assessment,
     qualitative_score_map_for_js,
     update_appraisal_qualitative_totals,
 )
@@ -50,6 +54,7 @@ from .models import (
     LoanApplicationDocumentType, LoanRequestDocument, LoanDocumentRequest, LoanAppraisal,
     LoanRequest, CustomUser, CollateralEstimationConfig,
     LoanRequestBasicInfo, AppraisalCreditHistoryEntry, AppraisalQualitativeFactor, QUALITATIVE_FACTOR_KEYS,
+    QUALITATIVE_RATING_CHOICES_BY_FACTOR,
     AppraisalAmortizationEntry, AppraisalESChecklistItem, ES_CHECKLIST_STRUCTURE,
     ApprovalCommitteeLevel,
 )
@@ -1367,6 +1372,22 @@ def loan_appraisal_steps(request):
     return render(request, 'loans/loan_appraisal_steps.html')
 
 
+def _sheet2_scoring_context(appraisal):
+    """Excel scoring tables and the current result for the live Sheet 2 total."""
+    result = qualitative_assessment(appraisal)
+    return {
+        'qual_score_map_json': json.dumps(qualitative_score_map_for_js()),
+        'qual_factor_max_json': json.dumps({
+            key: float(factor_max_points(key)) for key in QUALITATIVE_RATING_CHOICES_BY_FACTOR
+        }),
+        'credit_status_points_json': json.dumps(credit_status_points_for_js()),
+        'qual_factor_weight': float(DEFAULT_FACTOR_WEIGHT),
+        'qual_result': result,
+        'qual_threshold': float(result['threshold']),
+        'qual_credit_max': float(CREDIT_HISTORY_MAX),
+    }
+
+
 def _ensure_qualitative_factors(appraisal):
     """Seed mode-specific qualitative factor rows (MSME or Corporate Sheet 2)."""
     from .appraisal_mode import ensure_appraisal_mode, qualitative_factor_keys_for_mode
@@ -1878,19 +1899,22 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 credit_formset.save()
                 qual_formset.save()
                 total, passed = update_appraisal_qualitative_totals(appraisal)
-                messages.success(
-                    request,
-                    f'Sheet 2 saved. Character score {total}/100 '
-                    f'({"passed" if passed else "below 75% gate"}).',
-                )
+                if passed:
+                    messages.success(request, f'Sheet 2 saved. Character score {total}/100: passed.')
+                else:
+                    result = qualitative_assessment(appraisal)
+                    messages.warning(
+                        request,
+                        f'Sheet 2 saved. Character score {total}/100: not passed. '
+                        + ' '.join(result['reasons']),
+                    )
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=3)
             return render(request, 'loans/loan_appraisal_step2.html', {
                 **common_ctx,
                 'form': form,
                 'credit_formset': credit_formset,
                 'qual_formset': qual_formset,
-                'qual_score_map_json': json.dumps(qualitative_score_map_for_js()),
-                'qual_factor_weight': float(DEFAULT_FACTOR_WEIGHT),
+                **_sheet2_scoring_context(appraisal),
                 'banking_behavior': appraisal.banking_behavior or {},
             })
 
@@ -2096,7 +2120,10 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
         ))
     if step == 2:
         # Keep earned scores in sync when ratings already exist (e.g. after seed / partial save).
-        if appraisal.qualitative_factors.filter(rating__isnull=False).exclude(rating='').exists():
+        # A locked appraisal keeps the score it was decided on.
+        if not lock_state['locked'] and appraisal.qualitative_factors.filter(
+            rating__isnull=False,
+        ).exclude(rating='').exists():
             update_appraisal_qualitative_totals(appraisal)
             appraisal.refresh_from_db()
         # Auto-pull banking metrics once when customer number exists and never refreshed.
@@ -2118,8 +2145,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             'form': form,
             'credit_formset': credit_formset,
             'qual_formset': qual_formset,
-            'qual_score_map_json': json.dumps(qualitative_score_map_for_js()),
-            'qual_factor_weight': float(DEFAULT_FACTOR_WEIGHT),
+            **_sheet2_scoring_context(appraisal),
             'banking_behavior': appraisal.banking_behavior or {},
         })
     if step == 3:
