@@ -1,0 +1,18 @@
+{% comment %}
+Live account transactions figures (Sheet 2). Rendered in the page and returned
+alone by the "Refresh banking transactions" button, which swaps only this part.
+Expects: banking_behavior, appraisal.
+{% endcomment %}
+{% with bb=banking_behavior %}
+<div class="sheet2-grid">
+  <div class="field"><label>Provider</label><div>{{ bb.provider|default:"—" }}</div></div>
+  <div class="field"><label>Transactions</label><div>{{ bb.tx_count|default:"—" }}</div></div>
+  <div class="field"><label>Avg monthly credit</label><div>{{ bb.avg_monthly_credit|default:"—" }}</div></div>
+  <div class="field"><label>Turnover / installment</label><div>{{ bb.turnover_vs_installment|default:"—" }}</div></div>
+  <div class="field"><label>Inflow CV</label><div>{{ bb.inflow_cv|default:"—" }}</div></div>
+  <div class="field"><label>NSF / bounces</label><div>{{ bb.nsf_count|default:"—" }}</div></div>
+  <div class="field"><label>Neg. balance days</label><div>{{ bb.negative_balance_days|default:"—" }}</div></div>
+  <div class="field"><label>Credit months</label><div>{{ bb.credit_months|default:"—" }}</div></div>
+  <div class="field"><label>Last refresh</label><div>{% if appraisal.banking_refreshed_at %}{{ appraisal.banking_refreshed_at }}{% elif bb.refreshed_at %}{{ bb.refreshed_at }}{% else %}—{% endif %}</div></div>
+</div>
+{% endwith %}

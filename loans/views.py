@@ -1,6 +1,9 @@
 # loans/views.py
 
+import logging
+
 from django.shortcuts import render, redirect, get_object_or_404
+from django.template.loader import render_to_string
 from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.clickjacking import xframe_options_sameorigin
@@ -1490,9 +1493,37 @@ def loan_appraisal_edit(request, loan_request_id):
     return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=1)
 
 
+logger = logging.getLogger(__name__)
+
+
+def _wants_json(request):
+    """True for the in-page fetch calls (they send X-Requested-With)."""
+    return request.headers.get('x-requested-with') == 'XMLHttpRequest'
+
+
 @login_required
 @user_passes_test(_user_can_work_appraisal)
 def loan_appraisal_step(request, loan_request_id, step):
+    """Sheet view, plus "Save draft": save the sheet and stay on it.
+
+    Each sheet's normal save moves on to the next sheet. The draft button
+    (name="save_draft") posts the same form; when that save succeeds and
+    would move on, stay here instead so the officer can keep working and see
+    the computed results.
+    """
+    response = _loan_appraisal_step_view(request, loan_request_id, step)
+    if (
+        request.method == 'POST'
+        and request.POST.get('save_draft')
+        and response.status_code == 302
+        and response.url == reverse('loan_appraisal_step', args=[loan_request_id, step + 1])
+    ):
+        messages.info(request, 'Draft saved. You can carry on with this sheet or come back later.')
+        return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=step)
+    return response
+
+
+def _loan_appraisal_step_view(request, loan_request_id, step):
     """
     Page-based loan appraisal: one sheet per step (1–7).
     GET: show that step's form. POST: save and redirect to next step (or stay on error).
@@ -1557,6 +1588,11 @@ def loan_appraisal_step(request, loan_request_id, step):
     }
 
     # Finalized appraisal / in committee / decided — read-only (POST blocked).
+    if request.method == 'POST' and lock_state['locked'] and _wants_json(request):
+        return JsonResponse({
+            'ok': False,
+            'message': lock_state['reason'] or 'This appraisal is locked and cannot be edited.',
+        }, status=403)
     if request.method == 'POST' and lock_state['locked']:
         messages.error(
             request,
@@ -1809,19 +1845,30 @@ def loan_appraisal_step(request, loan_request_id, step):
         if step == 2:
             if request.POST.get('refresh_banking'):
                 from .services.banking_transactions import refresh_appraisal_banking
+                ok = False
                 if not (loan_request.customer_number or '').strip():
-                    messages.warning(
-                        request,
-                        'Set a core banking customer number on the loan / Sheet 1 before refreshing transactions.',
-                    )
+                    text = 'Set a core banking customer number on the loan / Sheet 1 before refreshing transactions.'
                 else:
-                    metrics = refresh_appraisal_banking(appraisal, loan_request)
-                    messages.success(
-                        request,
-                        f'Banking metrics refreshed ({metrics.get("provider")}: '
-                        f'{metrics.get("tx_count", 0)} txs, '
-                        f'avg credit {metrics.get("avg_monthly_credit")}).',
-                    )
+                    try:
+                        metrics = refresh_appraisal_banking(appraisal, loan_request)
+                    except Exception:
+                        logger.exception('Banking refresh failed for loan %s', loan_request.pk)
+                        text = 'Core banking did not answer. Try again in a moment.'
+                    else:
+                        ok = True
+                        text = (
+                            f'Banking metrics refreshed ({metrics.get("provider")}: '
+                            f'{metrics.get("tx_count", 0)} txs, '
+                            f'avg credit {metrics.get("avg_monthly_credit")}).'
+                        )
+                if _wants_json(request):
+                    # The button refreshes only its section; unsaved edits on the sheet stay.
+                    html = render_to_string('loans/_appraisal_banking_figures.html', {
+                        'banking_behavior': appraisal.banking_behavior or {},
+                        'appraisal': appraisal,
+                    }, request=request)
+                    return JsonResponse({'ok': ok, 'message': text, 'html': html})
+                (messages.success if ok else messages.warning)(request, text)
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=2)
             form = AppraisalSheet2Form(request.POST, instance=appraisal)
             credit_formset = CreditHistoryFormSet(request.POST, instance=appraisal, prefix='credit')

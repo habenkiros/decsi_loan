@@ -428,3 +428,13 @@ table.table-striped tbody tr:nth-child(odd) td { background: transparent; }
     box-shadow: inset 3px 0 0 #7fd39b !important;
   }
 }
+
+/* Off-screen default submit button: lets Enter in a field save a draft
+   instead of triggering the first visible helper button in the form. */
+.visually-hidden-default {
+  position: absolute !important;
+  left: -10000px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+}

@@ -23,11 +23,25 @@
 .sheet2-table textarea { width: 100%; min-width: 140px; }
 .sheet2-table .col-delete { width: 2.5rem; text-align: center; }
 .sheet2-pass-box { background: #e8f5e9; border: 2px solid #28a745; border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0; }
-.sheet2-pass-box label { font-weight: 700; color: #155724; }
+.sheet2-pass-box label { font-weight: 700; color: #155724; display: block; margin-bottom: 0.3rem; }
+.sheet2-pass-box select { max-width: 14rem; }
+.sheet2-pass-box .help { display: block; margin-top: 0.3rem; }
+.sheet2-grid .field select.form-control { width: 100%; }
+html[data-theme="dark"] .sheet2-grid .field label { color: var(--c-ink); }
+html[data-theme="dark"] .sheet2-summary td { border-color: var(--c-border); }
+html[data-theme="dark"] .sheet2-summary td.label { background: var(--c-surface-2); color: var(--c-ink); }
+html[data-theme="dark"] .sheet2-table th, html[data-theme="dark"] .sheet2-table td { border-color: var(--c-border); }
+html[data-theme="dark"] .sheet2-table tbody tr:nth-child(even) { background: var(--c-surface-2); }
+html[data-theme="dark"] .sheet2-table tbody tr:hover { background: var(--c-brand-100); }
+html[data-theme="dark"] .sheet2-table .factor-label { color: var(--c-ink); }
+html[data-theme="dark"] .sheet2-pass-box { background: #13261a; border-color: #2f5c3f; }
+html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
 </style>
 
 <form method="post">
   {% csrf_token %}
+  {# Enter in a field saves a draft (the first submit button is the default one). #}
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
   <div class="appraisal-card">
     <h2>Sheet 2: {{ step_title }}</h2>
 
@@ -79,9 +93,9 @@
     <div class="sheet2-section">
       <h3>NBE credit</h3>
       <div class="sheet2-grid">
-        <div class="field checkbox">
+        <div class="field">
+          <label for="id_nbe_credit_report_obtained">NBE Credit Report obtained</label>
           {{ form.nbe_credit_report_obtained }}
-          <label for="id_nbe_credit_report_obtained">NBE Credit Report obtained (Y/N)</label>
         </div>
         <div class="field">{{ form.nbe_report_date_received.label_tag }}{{ form.nbe_report_date_received }}</div>
         <div class="field">{{ form.total_number_repaid_loans.label_tag }}{{ form.total_number_repaid_loans }}</div>
@@ -93,21 +107,12 @@
       <summary>Live account transactions <span class="lw-fold-hint">banking conduct</span></summary>
       <div class="lw-fold-body">
       <p class="help" style="margin:0 0 0.5rem;">Feeds the Banking &amp; bureau pillar on Sheet 6. Uses core banking when configured.</p>
-      {% with bb=banking_behavior %}
-      <div class="sheet2-grid">
-        <div class="field"><label>Provider</label><div>{{ bb.provider|default:"—" }}</div></div>
-        <div class="field"><label>Transactions</label><div>{{ bb.tx_count|default:"—" }}</div></div>
-        <div class="field"><label>Avg monthly credit</label><div>{{ bb.avg_monthly_credit|default:"—" }}</div></div>
-        <div class="field"><label>Turnover / installment</label><div>{{ bb.turnover_vs_installment|default:"—" }}</div></div>
-        <div class="field"><label>Inflow CV</label><div>{{ bb.inflow_cv|default:"—" }}</div></div>
-        <div class="field"><label>NSF / bounces</label><div>{{ bb.nsf_count|default:"—" }}</div></div>
-        <div class="field"><label>Neg. balance days</label><div>{{ bb.negative_balance_days|default:"—" }}</div></div>
-        <div class="field"><label>Credit months</label><div>{{ bb.credit_months|default:"—" }}</div></div>
-        <div class="field"><label>Last refresh</label><div>{% if appraisal.banking_refreshed_at %}{{ appraisal.banking_refreshed_at }}{% elif bb.refreshed_at %}{{ bb.refreshed_at }}{% else %}—{% endif %}</div></div>
+      <div id="banking-figures" aria-live="polite">
+      {% include "loans/_appraisal_banking_figures.html" %}
       </div>
-      {% endwith %}
       <p style="margin-top:0.75rem;">
-        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue btn-sm">Refresh banking transactions</button>
+        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue btn-sm" id="btn-refresh-banking" formnovalidate>Refresh banking transactions</button>
+        <span id="banking-refresh-msg" class="help" role="status" style="margin-left:0.5rem;"></span>
       </p>
       </div>
     </details>
@@ -124,17 +129,17 @@
         <div class="field">{{ form.bureau_total_outstanding.label_tag }}{{ form.bureau_total_outstanding }}</div>
         <div class="field">{{ form.bureau_total_monthly_debt_service.label_tag }}{{ form.bureau_total_monthly_debt_service }}</div>
         <div class="field">{{ form.bureau_inquiries_6m.label_tag }}{{ form.bureau_inquiries_6m }}</div>
-        <div class="field checkbox">
-          {{ form.bureau_defaults_ever }}
+        <div class="field">
           <label for="id_bureau_defaults_ever">Any defaults (ever)</label>
+          {{ form.bureau_defaults_ever }}
         </div>
-        <div class="field checkbox">
-          {{ form.bureau_restructured_ever }}
+        <div class="field">
           <label for="id_bureau_restructured_ever">Any restructures (ever)</label>
+          {{ form.bureau_restructured_ever }}
         </div>
-        <div class="field checkbox">
-          {{ form.bureau_thin_file }}
+        <div class="field">
           <label for="id_bureau_thin_file">Thin file / no bureau</label>
+          {{ form.bureau_thin_file }}
         </div>
       </div>
       </div>
@@ -234,7 +239,9 @@
         <div class="field">{{ form.qualitative_total_score.label_tag }}{{ form.qualitative_total_score }}</div>
       </div>
       <div class="sheet2-pass-box">
-        <label>{{ form.qualitative_passed }} Passed qualitative (≥75%) — proceed to cashflow. Unchecked: do not proceed.</label>
+        <label for="id_qualitative_passed">Passed qualitative (≥75%)</label>
+        {{ form.qualitative_passed }}
+        <small class="help">Set automatically from the live total: Yes means proceed to cashflow, No means do not proceed.</small>
       </div>
     </div>
 
@@ -250,6 +257,7 @@
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 3</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
       <a href="{% url 'loan_appraisal_step' loan_request.id 1 %}" class="btn btn-blue">Back to Sheet 1</a>
       <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
     </div>
@@ -257,6 +265,44 @@
 </form>
 
 <script>
+/* Refresh banking figures in place: the rest of the sheet (unsaved edits) stays as typed. */
+(function () {
+  var btn = document.getElementById('btn-refresh-banking');
+  var box = document.getElementById('banking-figures');
+  var msg = document.getElementById('banking-refresh-msg');
+  if (!btn || !box || !window.fetch) return;
+  btn.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    var form = btn.form;
+    var body = new FormData();
+    body.append('csrfmiddlewaretoken', form.querySelector('[name=csrfmiddlewaretoken]').value);
+    body.append('refresh_banking', '1');
+    var label = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Refreshing…';
+    msg.textContent = '';
+    msg.style.color = '';
+    fetch(form.action || window.location.href, {
+      method: 'POST',
+      body: body,
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+    }).then(function (res) {
+      return res.json().catch(function () { throw new Error('Unexpected reply from the server.'); });
+    }).then(function (data) {
+      if (data.html) box.innerHTML = data.html;
+      msg.textContent = data.message || '';
+      msg.style.color = data.ok ? '' : 'var(--c-danger, #b42318)';
+    }).catch(function (err) {
+      msg.textContent = 'Could not refresh: ' + err.message + ' Your entries on this sheet are untouched.';
+      msg.style.color = 'var(--c-danger, #b42318)';
+    }).finally(function () {
+      btn.disabled = false;
+      btn.textContent = label;
+    });
+  });
+})();
+
 (function () {
   var SCORE_MAP = {{ qual_score_map_json|default:"{}"|safe }};
   var DEFAULT_WEIGHT = {{ qual_factor_weight|default:10 }};
@@ -294,7 +340,7 @@
     var totalInput = document.getElementById('id_qualitative_total_score');
     if (totalInput) totalInput.value = total.toFixed(2);
     var passBox = document.getElementById('id_qualitative_passed');
-    if (passBox) passBox.checked = total >= 75;
+    if (passBox) passBox.value = total >= 75 ? 'true' : 'false';
   }
 
   document.querySelectorAll('#qual-factors-table select.rating-select').forEach(function (sel) {

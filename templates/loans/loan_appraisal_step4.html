@@ -17,6 +17,8 @@
 
 <form method="post">
   {% csrf_token %}
+  {# Enter in a field saves a draft (the first submit button is the default one). #}
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
   <div class="appraisal-card">
     <h2>Sheet 4: {{ step_title }}</h2>
 
@@ -83,6 +85,7 @@
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 5</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
       <a href="{% url 'loan_appraisal_step' loan_request.id 3 %}" class="btn btn-blue">Back to Sheet 3</a>
       <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
     </div>

@@ -13,6 +13,8 @@
 
 <form method="post">
   {% csrf_token %}
+  {# Enter in a field saves a draft (the first submit button is the default one). #}
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
   <div class="appraisal-card">
     <h2>Sheet 3: {{ step_title }}</h2>
 
@@ -98,7 +100,7 @@
     <details class="lw-fold">
       <summary>Balance sheet &amp; key ratios</summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">Excel depth: enter statement totals; current / acid-test / debt-equity ratios are computed on save.</p>
+      <p class="sheet3-hint">Enter statement totals. The ratios update as you type and are stored when you save.</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.bs_current_assets.label_tag }}{{ form.bs_current_assets }}</div>
         <div class="field">{{ form.bs_current_liabilities.label_tag }}{{ form.bs_current_liabilities }}</div>
@@ -107,10 +109,10 @@
         <div class="field">{{ form.bs_total_liabilities.label_tag }}{{ form.bs_total_liabilities }}</div>
         <div class="field">{{ form.bs_equity.label_tag }}{{ form.bs_equity }}</div>
       </div>
-      <div class="kpi-figures" aria-label="Key ratios">
-        <div class="kpi-figure"><span class="kpi-figure-label">Current ratio</span><span class="kpi-figure-value">{% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
-        <div class="kpi-figure"><span class="kpi-figure-label">Acid test</span><span class="kpi-figure-value">{% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
-        <div class="kpi-figure"><span class="kpi-figure-label">Debt / equity</span><span class="kpi-figure-value">{% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+      <div class="kpi-figures" aria-label="Key ratios" aria-live="polite">
+        <div class="kpi-figure" id="bs-ratio-current"><span class="kpi-figure-label">Current ratio</span><span class="kpi-figure-value">{% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Current assets ÷ current liabilities</span></div>
+        <div class="kpi-figure" id="bs-ratio-acid"><span class="kpi-figure-label">Acid test</span><span class="kpi-figure-value">{% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">(Current assets − inventory) ÷ current liabilities</span></div>
+        <div class="kpi-figure" id="bs-ratio-de"><span class="kpi-figure-label">Debt / equity</span><span class="kpi-figure-value">{% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Total liabilities ÷ equity</span></div>
       </div>
       </div>
     </details>
@@ -151,9 +153,60 @@
 
     <div class="appraisal-actions">
       <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 4</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
       <a href="{% url 'loan_appraisal_step' loan_request.id 2 %}" class="btn btn-blue">Back to Sheet 2</a>
       <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
     </div>
   </div>
 </form>
+
+<script>
+/* Balance sheet ratios, live. Same rules as cashflow_utils.compute_balance_sheet_ratios:
+   current and acid test need current liabilities > 0; debt/equity needs equity > 0. */
+(function () {
+  function num(id) {
+    var el = document.getElementById(id);
+    if (!el || el.value === '') return null;
+    var v = parseFloat(String(el.value).replace(/,/g, ''));
+    return isNaN(v) ? null : v;
+  }
+  function show(boxId, value, why) {
+    var box = document.getElementById(boxId);
+    if (!box) return;
+    var val = box.querySelector('.kpi-figure-value');
+    var note = box.querySelector('.kpi-figure-note');
+    if (!note.dataset.formula) note.dataset.formula = note.textContent;
+    if (value == null) {
+      val.textContent = '—';
+      note.textContent = why;
+    } else {
+      val.textContent = value.toFixed(2);
+      note.textContent = note.dataset.formula;
+    }
+  }
+  function update() {
+    var ca = num('id_bs_current_assets');
+    var cl = num('id_bs_current_liabilities');
+    var inv = num('id_bs_inventory') || 0;
+    var ta = num('id_bs_total_assets');
+    var tl = num('id_bs_total_liabilities');
+    var eq = num('id_bs_equity');
+    var clWhy = ca == null || cl == null ? 'Enter current assets and current liabilities'
+      : 'Current liabilities must be above zero';
+    var ok = ca != null && cl != null && cl > 0;
+    show('bs-ratio-current', ok ? ca / cl : null, clWhy);
+    show('bs-ratio-acid', ok ? (ca - inv) / cl : null, clWhy);
+    var deWhy = tl == null ? 'Enter total liabilities and equity'
+      : (eq == null ? (ta != null ? 'Enter equity (total assets − liabilities = ' + (ta - tl).toFixed(2) + ')' : 'Enter equity')
+        : 'Equity must be above zero');
+    show('bs-ratio-de', tl != null && eq != null && eq > 0 ? tl / eq : null, deWhy);
+  }
+  ['id_bs_current_assets', 'id_bs_current_liabilities', 'id_bs_inventory',
+   'id_bs_total_assets', 'id_bs_total_liabilities', 'id_bs_equity'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener('input', update);
+  });
+  if (document.getElementById('id_bs_current_assets')) update();
+})();
+</script>
 {% endblock %}

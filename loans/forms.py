@@ -933,8 +933,10 @@ class AppraisalSheet2Form(HubModelForm):
         for name in self.fields:
             if name not in ('nbe_credit_report_obtained', 'qualitative_passed'):
                 self.fields[name].widget.attrs.setdefault('class', 'form-control')
-        self.fields['nbe_credit_report_obtained'].widget.attrs['class'] = 'form-check-input'
-        self.fields['qualitative_passed'].widget.attrs['class'] = 'form-check-input'
+        # Yes / No / Unknown dropdowns (nullable booleans), not checkboxes: the
+        # checkbox class shrank the select so the chosen value did not show.
+        self.fields['nbe_credit_report_obtained'].widget.attrs['class'] = 'form-control'
+        self.fields['qualitative_passed'].widget.attrs['class'] = 'form-control'
         # Computed from qualitative factors earned scores.
         self.fields['qualitative_total_score'].disabled = True
         self.fields['qualitative_passed'].disabled = True
@@ -1475,8 +1477,10 @@ class LoanAppraisalForm(HubModelForm):
         for name in self.fields:
             if name != 'nbe_credit_report_obtained' and name != 'qualitative_passed':
                 self.fields[name].widget.attrs.setdefault('class', 'form-control')
-        self.fields['nbe_credit_report_obtained'].widget.attrs['class'] = 'form-check-input'
-        self.fields['qualitative_passed'].widget.attrs['class'] = 'form-check-input'
+        # Yes / No / Unknown dropdowns (nullable booleans), not checkboxes: the
+        # checkbox class shrank the select so the chosen value did not show.
+        self.fields['nbe_credit_report_obtained'].widget.attrs['class'] = 'form-control'
+        self.fields['qualitative_passed'].widget.attrs['class'] = 'form-control'
 
     def clean(self):
         from decimal import Decimal, InvalidOperation
