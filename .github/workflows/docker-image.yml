@@ -63,3 +63,34 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build Docker image
         run: docker build . --file Dockerfile --tag decsi-loan-hub:ci
+
+  # Deploy to the DECSI server after the tests and image build pass.
+  # Runs on the self-hosted runner installed on that server (it connects out to
+  # GitHub, so the server needs no inbound access). Set up once, then turn on
+  # with the repository variable DEPLOY_ENABLED=true: docs/deployment/github_auto_deploy.md
+  deploy:
+    needs: [test, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: [self-hosted, decsi]
+    environment: production
+    # A push during a deploy waits for it to finish instead of cancelling it mid-migration.
+    concurrency:
+      group: deploy-decsi
+      cancel-in-progress: false
+    timeout-minutes: 45
+    steps:
+      - name: Deploy this commit
+        env:
+          DEPLOY_DIR: ${{ vars.DECSI_DEPLOY_DIR || '/home/administrator/Documents/decsi_loan' }}
+        run: |
+          cd "$DEPLOY_DIR"
+          # The script updates the code first, then re-runs its new copy for the rest.
+          scripts/deploy_server.sh "$GITHUB_SHA"
+      - name: Show the running version
+        if: always()
+        env:
+          DEPLOY_DIR: ${{ vars.DECSI_DEPLOY_DIR || '/home/administrator/Documents/decsi_loan' }}
+        run: |
+          cd "$DEPLOY_DIR"
+          git log -1 --format='Server is on %h %s (%ci)'
+          docker compose -f docker-compose.prod.yml ps

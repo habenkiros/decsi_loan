@@ -37,3 +37,7 @@ deploy/nginx/certs/*
 
 # Offline release bundles (scripts/build_release_bundle.sh)
 release/
+
+# Server deploy state (scripts/deploy_server.sh)
+.last_deployed
+.deploy.lock
