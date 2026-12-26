@@ -12,6 +12,21 @@
 .pack-nav a { margin-right: 1rem; }
 .pack-section table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .pack-section th, .pack-section td { border: 1px solid #ddd; padding: 0.35rem 0.5rem; text-align: left; }
+.pack-section .is-ok { color: #0a6b2e; }
+.pack-section .is-bad { color: #b42318; }
+.pack-verdict { padding: 0.05rem 0.45rem; border-radius: 4px; border: 1px solid currentColor; }
+.pack-warnings { background: #fff8e6; border: 1px solid #e3b341; border-radius: 6px; padding: 0.35rem 0.75rem; margin-top: 0.6rem; }
+.pack-warnings ul { margin: 0 0 0.3rem 1.1rem; padding: 0; font-size: 0.9rem; }
+html[data-theme="dark"] .pack-section { background: #16211b; border-color: #2c3a32; color: #e6efe9; }
+html[data-theme="dark"] .pack-section[style] { background: #12261a !important; border-color: #2f6b45 !important; }
+html[data-theme="dark"] .pack-section h2 { color: #7fd69a; }
+html[data-theme="dark"] .pack-section h3 { color: #d7e3dc; }
+html[data-theme="dark"] .pack-grid .lbl { color: #a9b8af; }
+html[data-theme="dark"] .pack-banner { background: #12261a; border-color: #2f6b45; color: #e6efe9; }
+html[data-theme="dark"] .pack-section th, html[data-theme="dark"] .pack-section td { border-color: #2c3a32; }
+html[data-theme="dark"] .pack-section .is-ok { color: #6fd08c; }
+html[data-theme="dark"] .pack-section .is-bad { color: #ff8a80; }
+html[data-theme="dark"] .pack-warnings { background: #2a2414; border-color: #8a6d1f; color: #f1e6c8; }
 @media print {
   .no-print { display: none !important; }
   .pack-section { break-inside: avoid; background: #fff; border-color: #ccc; }

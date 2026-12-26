@@ -474,9 +474,38 @@ def build_appraisal_pack_workbook(loan_request) -> BytesIO:
         ('DSCR', getattr(appraisal, 'dscr', None) if appraisal else ''),
         ('Disbursement status', loan_request.get_disbursement_status_display() if loan_request.disbursement_status else ''),
     ]
+    excel = pack.get('excel_decision')
+    if excel:
+        rows.append(('Excel decision (Sheet 6)', excel['decision']))
+        cap = excel.get('capacity') or {}
+        rows.append(('Excel max loan capacity', cap.get('capacity') or ''))
+        rows.append(('Loan plus interest', cap.get('total_due') or ''))
     for label, val in rows:
         summary.append([label, _cell(val)])
     _autosize(summary)
+    if excel:
+        xs = wb.create_sheet('Excel decision')
+        _write_header(xs, ['Factor', 'Actual', 'Norm', 'Pass', 'Remark'])
+        for f in excel['factors']:
+            xs.append([
+                f['label'], _cell(f['actual']), _cell(f['norm'] if f['required'] else None),
+                'Yes' if f['ok'] else 'No', f['remark'],
+            ])
+        xs.append([])
+        xs.append(['Indicator', 'Before loan', 'After loan', 'Average x 0.95', 'Weight', 'Earned'])
+        for r in excel['financial']['rows']:
+            xs.append([
+                r['label'], _cell(r['before']), _cell(r['after']), _cell(r['adjusted']),
+                _cell(r['weight']), _cell(r['earned']),
+            ])
+        _autosize(xs)
+    warn = list(pack.get('analysis_blocks') or []) + list(pack.get('analysis_warnings') or [])
+    if warn:
+        ws_w = wb.create_sheet('Checks')
+        _write_header(ws_w, ['Check raised during the appraisal'])
+        for w in warn:
+            ws_w.append([w])
+        _autosize(ws_w)
 
     if scorecard.get('pillars'):
         sc = wb.create_sheet('Scorecard')

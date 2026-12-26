@@ -13,7 +13,7 @@ from loans.forms import AppraisalCreditHistoryEntryForm, AppraisalESForm, Apprai
 from loans.models import LoanRequestBasicInfo
 from loans.repayment_schedule import generate_schedule
 from loans.tests import test_appraisal_lock as lock_tests
-from loans.tests.test_sheet3_projection import Sheet3ProjectionViewTests
+from loans.tests import test_sheet3_projection as s3
 
 
 class RepaymentCapacityTests(TestCase):
@@ -59,8 +59,8 @@ class RepaymentCapacityTests(TestCase):
 class CapacityFromProjectionTests(TestCase):
     """Reuses the Sheet 3 sample: bakery items, household outflow of 60,000 a year, 50% in month 1."""
 
-    setUp = Sheet3ProjectionViewTests.setUp
-    _post = Sheet3ProjectionViewTests._post
+    setUp = s3.Sheet3ProjectionViewTests.setUp
+    _post = s3.Sheet3ProjectionViewTests._post
 
     def test_capacity_uses_projection_and_lower_of_operating_and_all_sources(self):
         self.assertEqual(self._post(bs_lease_value='40000', bs_lease_term_years='3', bs_lease_rate_pct='12').status_code, 302)

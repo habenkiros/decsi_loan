@@ -132,6 +132,23 @@ def _pdf_via_reportlab(pack: Dict[str, Any]) -> bytes:
         ])),
         ('Credit score', f'{scorecard.get("total", "—")}/100 — {scorecard.get("band_label", "")}'.strip(' —')),
     ]))
+    excel = pack.get('excel_decision')
+    if excel:
+        rows = [('Excel decision (Sheet 6)', excel['decision'])]
+        rows += [
+            (f['label'], ('Not required' if f['actual'] is None and not f['required'] else str(f['actual'] if f['actual'] is not None else '—'))
+             + (' ✓' if f['ok'] else ' ✗'))
+            for f in excel['factors']
+        ]
+        cap = excel.get('capacity') or {}
+        if cap.get('capacity') is not None:
+            rows.append(('Max loan capacity / total due', f"{_fmt(cap['capacity'])} / {_fmt(cap['total_due'])}"))
+        story.append(kv_table(rows))
+    warn = list(pack.get('analysis_blocks') or []) + list(pack.get('analysis_warnings') or [])
+    if warn:
+        story.append(p('Checks raised during the appraisal', h2))
+        for w in warn:
+            story.append(p(f'• {w}'))
 
     if basic:
         story.append(p('Sheet 1 — Basic information', h2))

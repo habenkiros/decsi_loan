@@ -19,6 +19,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 26 Dec 2026 (5):** Small gaps closed. Sheet 6 repayment capacity as the Excel (headline gap 17): 70% of the lower of operating and all-sources annual cash flow (each × 0.95) × term ÷ 12, against total principal, interest and due, with the 3 / 1 flag; shown for information and raised as a warning when short (the Excel does not use it in the decision). Sheet 6 recommended interest basis, grace and interest-only months (blank keeps the Sheet 1 request); the repayment schedule and committee pack use them. Sheet 3 off-balance-sheet lease (value, term, rate). Sheet 2 credit history "date received". Sheet 4 risk category justification. Still open: the repayment method (gap 16, DECSI to decide) and extra / early payments (optional).
 
+> **Update 26 Dec 2026 (6):** The committee pack (page, PDF and Excel) now carries the workbook results: the Excel ACCEPT / REJECT with its four factors, the before / after-loan financial indicators, repayment capacity, the checks raised during the appraisal, the Sheet 1 owner / staff / loan-use checks, the Sheet 3 income statement, balance sheet, lease and 12-month projection, the Sheet 4 desired-answer shares and justification, the Sheet 5 lending-value worksheet, and the recommended interest basis, grace and interest-only months. Corporate packs are unchanged.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

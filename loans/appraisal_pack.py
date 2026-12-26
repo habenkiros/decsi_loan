@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Dict, Optional
+import logging
+from typing import Any, Callable, Dict, Optional
 
 from .models import (
     AppraisalCreditHistoryEntry,
@@ -16,6 +17,41 @@ from .models import (
     QUALITATIVE_FACTOR_KEYS,
 )
 from .appraisal_mode import is_corporate, mode_label, resolve_appraisal_mode
+
+logger = logging.getLogger(__name__)
+
+
+def _safe(label: str, build: Callable[[], Any]) -> Any:
+    """One workbook section; a failure is logged and leaves that section out instead of
+    stopping the committee from opening the pack."""
+    try:
+        return build()
+    except Exception:
+        logger.exception('Appraisal pack: could not build %s', label)
+        return None
+
+
+def workbook_results(loan_request, appraisal, basic_info) -> Dict[str, Any]:
+    """The Excel workbook results (Sheets 1, 3, 4, 5, 6) the officer saw, for the committee."""
+    from .appraisal_scorecard import evaluate_analysis_gates
+    from .cashflow_projection import build_projection
+    from .collateral_worksheet import build_collateral_worksheet
+    from .excel_decision import build_excel_decision, es_answer_shares
+    from .sheet1_checks import build_sheet1_checks
+
+    gates = _safe('analysis gates', lambda: evaluate_analysis_gates(appraisal, basic_info)) or ([], [])
+    return {
+        'excel_decision': _safe('Excel decision', lambda: build_excel_decision(appraisal, basic_info)),
+        'analysis_blocks': gates[0],
+        'analysis_warnings': gates[1],
+        'sheet1_checks': (
+            _safe('Sheet 1 checks', lambda: build_sheet1_checks(basic_info, loan_request))
+            if basic_info is not None and basic_info.pk else None
+        ),
+        'projection_ctx': _safe('Sheet 3 projection', lambda: build_projection(appraisal, basic_info)),
+        'es_shares': _safe('E&S result', lambda: es_answer_shares(appraisal)),
+        'collateral_ws': _safe('collateral worksheet', lambda: build_collateral_worksheet(appraisal, basic_info)),
+    }
 
 
 def _display(instance, field_name: str, default='—'):
@@ -78,7 +114,14 @@ def build_committee_appraisal_pack(loan_request: LoanRequest) -> Dict[str, Any]:
             from .appraisal_scorecard import build_credit_scorecard
             scorecard = build_credit_scorecard(appraisal)
 
+    workbook = {}
+    if appraisal and not is_corporate(loan_request, appraisal):
+        workbook = workbook_results(loan_request, appraisal, basic_info)
+    for q in qualitative:
+        q.label = qual_labels.get(q.factor_key) or q.factor_name or q.factor_key
+
     return {
+        **workbook,
         'loan_request': loan_request,
         'basic_info': basic_info,
         'appraisal': appraisal,

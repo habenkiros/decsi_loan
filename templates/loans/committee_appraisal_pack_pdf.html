@@ -13,8 +13,9 @@
       padding: 0.65rem 0.75rem;
       border: 1px solid #ccc;
       border-radius: 4px;
-      page-break-inside: avoid;
     }
+    h2, h3 { break-after: avoid; }
+    tr, .pack-grid, .pack-warnings { break-inside: avoid; }
     .pack-banner {
       background: #e8f4ec;
       border: 1px solid #064420;
@@ -33,6 +34,10 @@
     th { background: #f3f3f3; }
     ul { margin: 0.35rem 0 0 1.1rem; padding: 0; }
     small { color: #555; }
+    .is-ok { color: #0a6b2e; }
+    .is-bad { color: #b42318; }
+    .pack-verdict { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: 3px; }
+    .pack-warnings { background: #fff8e6; border: 1px solid #e3b341; border-radius: 4px; padding: 0.2rem 0.5rem; margin-top: 0.4rem; }
   </style>
 </head>
 <body>
