@@ -17,6 +17,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 26 Dec 2026 (4):** Rest of Sheet 3 and the before / after-loan score are built: balance sheet line items with equity as the balancing figure (receivables, inventory and payables linked to the build-up when blank), record type, other cash sources by type (gap 10), seasonality % and a 12-month projection with running cash and negative-month count. Sheet 6 now scores each indicator on the average of its before- and after-loan value (each × 0.95), with the Excel's acid test (cash ÷ current liabilities) and debt service ratios (annual cash × repayment years ÷ loan plus interest). Unlike the Excel, the new loan's money is not counted as cash in month 1 of the projection. Without the build-up the before-loan value is scored alone.
 
+> **Update 26 Dec 2026 (5):** Small gaps closed. Sheet 6 repayment capacity as the Excel (headline gap 17): 70% of the lower of operating and all-sources annual cash flow (each × 0.95) × term ÷ 12, against total principal, interest and due, with the 3 / 1 flag; shown for information and raised as a warning when short (the Excel does not use it in the decision). Sheet 6 recommended interest basis, grace and interest-only months (blank keeps the Sheet 1 request); the repayment schedule and committee pack use them. Sheet 3 off-balance-sheet lease (value, term, rate). Sheet 2 credit history "date received". Sheet 4 risk category justification. Still open: the repayment method (gap 16, DECSI to decide) and extra / early payments (optional).
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

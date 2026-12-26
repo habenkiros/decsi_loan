@@ -144,9 +144,7 @@ SHEET_3 = SheetRequirementSpec(
             lambda c: c['appraisal'].dscr is not None or c['appraisal'].dscr_annual is not None,
         ),
     ),
-    excel_only_notes=(
-        'Off-balance-sheet lease (value, term, rate)',
-    ),
+    excel_only_notes=(),
 )
 
 SHEET_4 = SheetRequirementSpec(
@@ -207,10 +205,7 @@ SHEET_6 = SheetRequirementSpec(
         SheetFieldRequirement('Strengths', lambda c: _filled(c['appraisal'].strengths)),
         SheetFieldRequirement('Weaknesses', lambda c: _filled(c['appraisal'].weaknesses)),
     ),
-    excel_only_notes=(
-        'Key indicators before/after loan with rating/weight/earned score matrix',
-        'Summary of decision factors (qualitative, financial, E&S, collateral) with norms',
-    ),
+    excel_only_notes=(),
 )
 
 SHEET_7 = SheetRequirementSpec(

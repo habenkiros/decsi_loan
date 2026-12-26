@@ -540,6 +540,12 @@ def evaluate_analysis_gates(appraisal, basic_info=None) -> Tuple[List[str], List
                 'Excel decision (Sheet 6) is REJECT — not met: '
                 + '; '.join(label.split('. ', 1)[-1] for label in excel['failed']) + '.'
             )
+        cap = excel.get('capacity') or {}
+        if cap.get('ok') is False:
+            warnings.append(
+                f"Excel max loan capacity {cap['capacity']:,.2f} is below loan plus interest "
+                f"{cap['total_due']:,.2f} (Sheet 6)."
+            )
 
     if policy.hard_block_incomplete_sheets:
         try:

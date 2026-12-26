@@ -108,6 +108,7 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
       <div class="table-container">
         <table class="form-table sheet4-summary-table">
           <tr><td>{{ form.es_risk_category.label }}</td><td>{{ form.es_risk_category }}{% if form.es_risk_category.help_text %}<div class="helptext">{{ form.es_risk_category.help_text }}</div>{% endif %}</td></tr>
+          <tr><td>{{ form.es_risk_justification.label }}</td><td>{{ form.es_risk_justification }}{% if form.es_risk_justification.errors %}<div class="text-danger small">{{ form.es_risk_justification.errors }}</div>{% endif %}<div class="helptext">{{ form.es_risk_justification.help_text }}</div></td></tr>
           <tr><td>{{ form.es_eligibility_decision.label }}</td><td>{{ form.es_eligibility_decision }}{% if form.es_eligibility_decision.help_text %}<div class="helptext">{{ form.es_eligibility_decision.help_text }}</div>{% endif %}<div class="es-override" id="es-override-msg" {% if not es_override_warning %}hidden{% endif %}>{{ es_override_warning|default:"" }}</div></td></tr>
           <tr><td>{{ form.es_screened_by.label }}</td><td>{{ form.es_screened_by }}{% if form.es_screened_by.help_text %}<div class="helptext">{{ form.es_screened_by.help_text }}</div>{% endif %}</td></tr>
           <tr><td>{{ form.es_checked_by.label }}</td><td>{{ form.es_checked_by }}{% if form.es_checked_by.help_text %}<div class="helptext">{{ form.es_checked_by.help_text }}</div>{% endif %}</td></tr>

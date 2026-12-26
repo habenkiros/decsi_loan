@@ -738,10 +738,11 @@ class AppraisalCreditHistoryEntryForm(HubModelForm):
     class Meta:
         model = AppraisalCreditHistoryEntry
         fields = [
-            'lender', 'loan_amount', 'current_balance', 'maturity_date', 'purpose',
+            'lender', 'date_received', 'loan_amount', 'current_balance', 'maturity_date', 'purpose',
             'status', 'repayment', 'letter_from_lender', 'score',
         ]
         widgets = {
+            'date_received': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'maturity_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
             'purpose': forms.Select(attrs={'class': 'form-control'}),
             'status': forms.Select(attrs={'class': 'form-control'}),
@@ -1052,6 +1053,7 @@ class AppraisalSheet3Form(HubModelForm):
             'bs_furniture', 'bs_machines', 'bs_buildings_land',
             'bs_payables', 'bs_short_term_loans', 'bs_iqqub_payables', 'bs_current_ltd',
             'bs_long_term_debt', 'bs_other_long_term', 'bs_record_type',
+            'bs_lease_value', 'bs_lease_term_years', 'bs_lease_rate_pct',
             'corp_annual_revenue', 'corp_operating_profit',
         ]
         widgets = {
@@ -1353,10 +1355,11 @@ class AppraisalESForm(HubModelForm):
         fields = [
             'es_risk_category', 'es_eligibility_decision',
             'es_screened_by', 'es_checked_by', 'es_approved_by',
-            'es_assessment_date', 'es_notes',
+            'es_assessment_date', 'es_notes', 'es_risk_justification',
         ]
         widgets = {
             'es_assessment_date': forms.DateInput(attrs={'type': 'date', 'class': 'form-control'}),
+            'es_risk_justification': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
             'es_notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 4}),
         }
         labels = {
@@ -1460,6 +1463,7 @@ class AppraisalSummaryForm(HubModelForm):
             'recommendation', 'recommendation_comment',
             'strengths', 'weaknesses', 'committee_comments',
             'amount_approved', 'term_approved_months', 'rate_approved',
+            'interest_basis_approved', 'grace_approved_months', 'interest_only_approved_months',
             'excel_collateral_consideration',
         ]
         widgets = {
@@ -1489,20 +1493,38 @@ class AppraisalSummaryForm(HubModelForm):
         )
         self.fields['term_approved_months'].label = 'Recommended term (months)'
         self.fields['rate_approved'].label = 'Recommended rate (%)'
+        self.fields['interest_basis_approved'].required = False
+        self.fields['interest_basis_approved'].choices = [('', '— as requested —')] + [
+            c for c in self.fields['interest_basis_approved'].choices if c[0]
+        ]
+        for name in ('grace_approved_months', 'interest_only_approved_months'):
+            self.fields[name].widget.attrs.setdefault('min', '0')
+            self.fields[name].help_text = 'Blank keeps the Sheet 1 request.'
         self.fields['committee_comments'].label = 'Notes for committee (optional)'
 
     def clean(self):
         from loans.models import LoanRequestBasicInfo
         from loans.repayment_schedule import term_problem_for
 
+        from loans.repayment_schedule import payments_per_year_for, term_problems
+
         data = super().clean()
-        term = data.get('term_approved_months')
         loan_id = getattr(self.instance, 'loan_request_id', None)
-        if term and loan_id:
-            basic_info = LoanRequestBasicInfo.objects.filter(loan_request_id=loan_id).first()
-            problem = term_problem_for(term, basic_info)
-            if problem:
-                self.add_error('term_approved_months', problem)
+        basic_info = LoanRequestBasicInfo.objects.filter(loan_request_id=loan_id).first() if loan_id else None
+        term = data.get('term_approved_months') or getattr(basic_info, 'term_months', None)
+        grace = data.get('grace_approved_months')
+        io = data.get('interest_only_approved_months')
+        if term and (data.get('term_approved_months') or grace is not None or io is not None):
+            found = term_problems(
+                term, payments_per_year_for(basic_info),
+                grace if grace is not None else getattr(basic_info, 'grace_period_months', None) or 0,
+                io if io is not None else getattr(basic_info, 'interest_only_months', None) or 0,
+            )
+            if found:
+                field = {
+                    'grace': 'grace_approved_months', 'interest_only': 'interest_only_approved_months',
+                }.get(found[0], 'term_approved_months')
+                self.add_error(field, found[1])
         return data
 
 

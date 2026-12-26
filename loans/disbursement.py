@@ -55,6 +55,45 @@ def final_annual_rate_pct(loan_request, appraisal=None, basic_info=None) -> Deci
     return Decimal('0')
 
 
+def _basic_info_for(loan_request, basic_info):
+    from loans.models import LoanRequestBasicInfo
+
+    if basic_info is None:
+        basic_info = LoanRequestBasicInfo.objects.filter(loan_request=loan_request).first()
+    return basic_info
+
+
+def final_interest_basis(loan_request, appraisal=None, basic_info=None) -> Optional[str]:
+    """Sheet 6 recommended basis, else the Sheet 1 request."""
+    from loans.committee import get_appraisal_for_loan
+
+    appraisal = appraisal or get_appraisal_for_loan(loan_request)
+    if appraisal and getattr(appraisal, 'interest_basis_approved', ''):
+        return appraisal.interest_basis_approved
+    basic_info = _basic_info_for(loan_request, basic_info)
+    return getattr(basic_info, 'interest_basis', None) if basic_info else None
+
+
+def final_grace_months(loan_request, appraisal=None, basic_info=None) -> int:
+    from loans.committee import get_appraisal_for_loan
+
+    appraisal = appraisal or get_appraisal_for_loan(loan_request)
+    if appraisal and getattr(appraisal, 'grace_approved_months', None) is not None:
+        return int(appraisal.grace_approved_months)
+    basic_info = _basic_info_for(loan_request, basic_info)
+    return int(getattr(basic_info, 'grace_period_months', None) or 0) if basic_info else 0
+
+
+def final_interest_only_months(loan_request, appraisal=None, basic_info=None) -> int:
+    from loans.committee import get_appraisal_for_loan
+
+    appraisal = appraisal or get_appraisal_for_loan(loan_request)
+    if appraisal and getattr(appraisal, 'interest_only_approved_months', None) is not None:
+        return int(appraisal.interest_only_approved_months)
+    basic_info = _basic_info_for(loan_request, basic_info)
+    return int(getattr(basic_info, 'interest_only_months', None) or 0) if basic_info else 0
+
+
 def required_cp_queryset(loan_request):
     from loans.models import AppraisalCondition
 

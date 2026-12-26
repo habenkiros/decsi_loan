@@ -57,4 +57,31 @@
       <p class="meta" style="margin:0.5rem 0 0;">As the Excel: before-loan values from the Sheet 3 balance sheet and historical year, after-loan values from the projected year and the 12-month projection. Without the Sheet 3 build-up there is no after-loan year, and the before-loan value is scored alone.</p>
     </div>
   </details>
+
+  {% with c=excel_decision.capacity %}{% if c %}
+  <details class="lw-fold" id="sheet6-capacity" style="margin-top:0.5rem;">
+    <summary>Repayment capacity
+      <span class="lw-fold-hint">{% if c.ok is None %}incomplete{% elif c.ok %}✓ capacity covers loan plus interest{% else %}✗ capacity below loan plus interest{% endif %}</span>
+    </summary>
+    <div class="lw-fold-body">
+      {% if c.capacity is None %}
+        <p class="help" style="margin:0;">Needs Sheet 3 cash flow and the loan term on Sheet 1.</p>
+      {% else %}
+      <table class="sheet6-table">
+        <tbody>
+          <tr><td>Net cash flow from operations (annual × 0.95)</td><td class="num">{{ c.operating|floatformat:"2g" }}</td>
+              <td>Total principal</td><td class="num">{{ c.principal|floatformat:"2g" }}</td></tr>
+          <tr><td>Net cash flow from other sources (× 0.95)</td><td class="num">{{ c.other|floatformat:"2g" }}</td>
+              <td>Total interest</td><td class="num">{% if c.interest is None %}—{% else %}{{ c.interest|floatformat:"2g" }}{% endif %}</td></tr>
+          <tr><td>Net cash flow from all sources</td><td class="num">{{ c.all_sources|floatformat:"2g" }}</td>
+              <td><strong>Total due</strong></td><td class="num"><strong>{% if c.total_due is None %}—{% else %}{{ c.total_due|floatformat:"2g" }}{% endif %}</strong></td></tr>
+          <tr><td><strong>Max loan capacity</strong></td><td class="num"><strong>{{ c.capacity|floatformat:"2g" }}</strong></td>
+              <td>Loan term</td><td class="num">{{ c.term_months }} months</td></tr>
+        </tbody>
+      </table>
+      <p class="meta" style="margin:0.5rem 0 0;">As the Excel: 70% of the lower of operating and all-sources cash flow × term ÷ 12, from {{ c.source }}. {% if c.ok %}Covers{% elif c.ok is False %}Does not cover{% endif %} loan plus interest{% if c.flag %} (Excel flag {{ c.flag }}){% endif %}. Shown for information; it is not one of the four decision factors.</p>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}{% endwith %}
 </div>

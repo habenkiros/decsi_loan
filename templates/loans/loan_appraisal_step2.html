@@ -167,6 +167,7 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
           <thead>
             <tr>
               <th>Lender</th>
+              <th>Date received</th>
               <th>Loan amount</th>
               <th>Current balance</th>
               <th>Maturity date</th>
@@ -182,6 +183,7 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
             {% for f in credit_formset %}
             <tr class="credit-row">
               <td>{% if f.id %}{{ f.id }}{% endif %}{{ f.lender }}</td>
+              <td>{{ f.date_received }}</td>
               <td>{{ f.loan_amount }}</td>
               <td>{{ f.current_balance }}</td>
               <td>{{ f.maturity_date }}</td>

@@ -272,7 +272,10 @@ def schedule_start_date(loan_request) -> datetime.date:
 
 def generate_schedule(appraisal, basic_info, loan_request) -> List:
     """Replace the appraisal's amortization rows with a schedule from the final terms."""
-    from loans.disbursement import final_annual_rate_pct, final_loan_amount, final_term_months
+    from loans.disbursement import (
+        final_annual_rate_pct, final_grace_months, final_interest_basis, final_interest_only_months,
+        final_loan_amount, final_term_months,
+    )
     from loans.models import AppraisalAmortizationEntry
 
     # Built first: if the terms are refused (ScheduleTermError), the old schedule stays.
@@ -282,9 +285,9 @@ def generate_schedule(appraisal, basic_info, loan_request) -> List:
         final_annual_rate_pct(loan_request, appraisal, basic_info),
         start_date=schedule_start_date(loan_request),
         payments_per_year=payments_per_year_for(basic_info),
-        interest_basis=getattr(basic_info, 'interest_basis', None) if basic_info else None,
-        grace_months=getattr(basic_info, 'grace_period_months', None) or 0 if basic_info else 0,
-        interest_only_months=getattr(basic_info, 'interest_only_months', None) or 0 if basic_info else 0,
+        interest_basis=final_interest_basis(loan_request, appraisal, basic_info),
+        grace_months=final_grace_months(loan_request, appraisal, basic_info),
+        interest_only_months=final_interest_only_months(loan_request, appraisal, basic_info),
     )
     AppraisalAmortizationEntry.objects.filter(appraisal=appraisal).delete()
     return AppraisalAmortizationEntry.objects.bulk_create([
@@ -298,7 +301,7 @@ def redate_schedule_from_disbursement(loan_request) -> int:
     The schedule is confirmed before disbursement, so only dates move and confirmation stands.
     """
     from loans.committee import get_appraisal_for_loan
-    from loans.disbursement import final_term_months
+    from loans.disbursement import final_grace_months, final_term_months
     from loans.models import AppraisalAmortizationEntry, LoanRequestBasicInfo
 
     appraisal = get_appraisal_for_loan(loan_request)
@@ -311,7 +314,7 @@ def redate_schedule_from_disbursement(loan_request) -> int:
     ppy = payments_per_year_for(basic_info)
     grace = effective_grace_months(
         final_term_months(loan_request, appraisal, basic_info),
-        getattr(basic_info, 'grace_period_months', None), ppy,
+        final_grace_months(loan_request, appraisal, basic_info), ppy,
     )
     start = schedule_start_date(loan_request)
     maturity = add_months(start, final_term_months(loan_request, appraisal, basic_info))

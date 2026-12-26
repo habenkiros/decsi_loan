@@ -230,6 +230,12 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
         </tbody>
       </table>
       </div>
+      <h4 class="s3-sub">Off-balance-sheet: lease</h4>
+      <div class="sheet3-grid">
+        <div class="field">{{ form.bs_lease_value.label_tag }}{{ form.bs_lease_value }}</div>
+        <div class="field">{{ form.bs_lease_term_years.label_tag }}{{ form.bs_lease_term_years }}</div>
+        <div class="field">{{ form.bs_lease_rate_pct.label_tag }}{{ form.bs_lease_rate_pct }}</div>
+      </div>
       <h4 class="s3-sub">Totals</h4>
       {% endif %}
       <p class="sheet3-hint">{% if bs.itemised %}From the line items (last save).{% else %}Enter statement totals.{% endif %} The ratios update as you type and are stored when you save.</p>

@@ -124,6 +124,12 @@ def _pdf_via_reportlab(pack: Dict[str, Any]) -> bytes:
         ('Recommendation', appraisal.get_recommendation_display() if appraisal.recommendation else '—'),
         ('Recommended amount', _fmt(appraisal.amount_approved)),
         ('Term / rate', f'{appraisal.term_approved_months or "—"} months · {appraisal.rate_approved or "—"}%'),
+        ('Basis / grace / interest-only', ' · '.join([
+            appraisal.interest_basis_approved or 'as requested',
+            f'{appraisal.grace_approved_months} months grace' if appraisal.grace_approved_months is not None else 'grace as requested',
+            f'{appraisal.interest_only_approved_months} months interest-only'
+            if appraisal.interest_only_approved_months is not None else 'interest-only as requested',
+        ])),
         ('Credit score', f'{scorecard.get("total", "—")}/100 — {scorecard.get("band_label", "")}'.strip(' —')),
     ]))
 

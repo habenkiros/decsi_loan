@@ -182,9 +182,15 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
         <label for="{{ form.amount_approved.id_for_label }}">{{ form.amount_approved.label }}</label>
         <div>{{ form.amount_approved }}</div>
         <label for="{{ form.term_approved_months.id_for_label }}">{{ form.term_approved_months.label }}</label>
-        <div>{{ form.term_approved_months }}</div>
+        <div>{{ form.term_approved_months }}{% if form.term_approved_months.errors %}<div class="text-danger small">{{ form.term_approved_months.errors }}</div>{% endif %}</div>
         <label for="{{ form.rate_approved.id_for_label }}">{{ form.rate_approved.label }}</label>
         <div>{{ form.rate_approved }}</div>
+        <label for="{{ form.interest_basis_approved.id_for_label }}">{{ form.interest_basis_approved.label }}</label>
+        <div>{{ form.interest_basis_approved }}</div>
+        <label for="{{ form.grace_approved_months.id_for_label }}">{{ form.grace_approved_months.label }}</label>
+        <div>{{ form.grace_approved_months }}{% if form.grace_approved_months.errors %}<div class="text-danger small">{{ form.grace_approved_months.errors }}</div>{% endif %}<div class="help small">{{ form.grace_approved_months.help_text }}</div></div>
+        <label for="{{ form.interest_only_approved_months.id_for_label }}">{{ form.interest_only_approved_months.label }}</label>
+        <div>{{ form.interest_only_approved_months }}{% if form.interest_only_approved_months.errors %}<div class="text-danger small">{{ form.interest_only_approved_months.errors }}</div>{% endif %}</div>
         <label for="{{ form.recommendation_comment.id_for_label }}">{{ form.recommendation_comment.label }}</label>
         <div>{{ form.recommendation_comment }}</div>
         <label for="{{ form.strengths.id_for_label }}">{{ form.strengths.label }}</label>

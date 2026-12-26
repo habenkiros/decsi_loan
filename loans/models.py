@@ -1815,6 +1815,10 @@ class LoanAppraisal(models.Model):
     bs_record_type = models.CharField(
         'Balance sheet source', max_length=20, choices=RECORD_TYPE_CHOICES, blank=True, default='',
     )
+    # Excel Sheet 3 row 93: off-balance-sheet lease.
+    bs_lease_value = models.DecimalField('Lease value', max_digits=18, decimal_places=2, null=True, blank=True)
+    bs_lease_term_years = models.DecimalField('Lease term (years)', max_digits=5, decimal_places=1, null=True, blank=True)
+    bs_lease_rate_pct = models.DecimalField('Lease rate (%)', max_digits=6, decimal_places=2, null=True, blank=True)
     cf_other_sources = models.JSONField(
         default=dict, blank=True,
         help_text='Excel Sheet 3 rows 62-67: annual inflow (+) or outflow (-) by type.',
@@ -1926,6 +1930,10 @@ class LoanAppraisal(models.Model):
     )
     es_assessment_date = models.DateField(null=True, blank=True)
     es_notes = models.TextField(null=True, blank=True, help_text='E&S checklist summary / action points.')
+    es_risk_justification = models.TextField(
+        'Risk category justification', blank=True, default='',
+        help_text='Excel Sheet 4 row 29: why this E&S risk category.',
+    )
 
     # ----- Sheet (5) Collateral Worksheet -----
     collateral_total_value = models.DecimalField(
@@ -1987,6 +1995,15 @@ class LoanAppraisal(models.Model):
     rate_approved = models.DecimalField(
         max_digits=8, decimal_places=2, null=True, blank=True,
         help_text='Interest rate approved (%).',
+    )
+    # Excel Sheet 6 rows 75-77. Blank keeps the Sheet 1 request.
+    interest_basis_approved = models.CharField(
+        'Recommended interest basis', max_length=50, blank=True, default='',
+        choices=[('Declining', 'Declining'), ('Flat', 'Flat')],
+    )
+    grace_approved_months = models.PositiveIntegerField('Recommended grace (months)', null=True, blank=True)
+    interest_only_approved_months = models.PositiveIntegerField(
+        'Recommended interest-only months', null=True, blank=True,
     )
 
     # Credit scorecard (explainable, AI-ready) — computed on Sheet 6 / finish
@@ -2161,6 +2178,7 @@ class AppraisalCreditHistoryEntry(models.Model):
     )
     lender = models.CharField(max_length=255, null=True, blank=True)
     loan_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    date_received = models.DateField('Date received', null=True, blank=True)
     current_balance = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
     maturity_date = models.DateField(null=True, blank=True)
     PURPOSE_CHOICES = [('Working capital', 'Working capital'), ('Fixed Asset', 'Fixed Asset')]

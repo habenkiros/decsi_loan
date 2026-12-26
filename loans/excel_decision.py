@@ -315,6 +315,53 @@ def total_due(loan_request, appraisal, basic_info) -> Optional[Decimal]:
     return sum((r.principal + r.interest) for r in rows) if rows else amount
 
 
+# --- Repayment capacity (Sheet 6 rows 38-46) ----------------------------------------------
+
+CAPACITY_SHARE = Decimal('0.70')
+
+
+def repayment_capacity(appraisal, basic_info=None) -> Dict[str, Any]:
+    """Excel Sheet 6 rows 40-46: max loan capacity = 70% x the lower of operating and all-sources
+    annual cash flow (each x 0.95) x term / 12, compared with loan plus interest (3 = covered, 1 = not).
+
+    Operating cash flow is the 12-month projection's net from operations when there is one, else the
+    build-up's cash-basis net profit, else Sheet 3's annual net cash flow (other sources then 0)."""
+    from .cashflow_projection import build_projection
+
+    loan = appraisal.loan_request
+    if basic_info is None:
+        basic_info = getattr(loan, 'basic_info', None)
+    p = build_projection(appraisal, basic_info)
+    if p['projection']:
+        operating, other, source = p['projection']['operations_total'], p['other_annual'], 'the 12-month projection'
+    elif p['buildup']['active']:
+        operating, other, source = p['buildup']['cash']['net_profit'], p['other_annual'], 'the cash-basis income statement'
+    else:
+        operating, other, source = _d(appraisal.cf_annual_net_cashflow), Decimal('0'), 'Sheet 3 annual net cash flow'
+    term = getattr(basic_info, 'term_months', None) if basic_info else None
+    due = p['total_due']
+    amount = _d(loan.amount_requested)
+    result = {
+        'operating': None, 'other': None, 'all_sources': None, 'capacity': None, 'term_months': term,
+        'principal': _q(amount), 'interest': None, 'total_due': due, 'ok': None, 'flag': None,
+        'source': source,
+    }
+    if operating is None or not term:
+        return result
+    ops = operating * CONFIDENCE_LEVEL
+    oth = (other or Decimal('0')) * CONFIDENCE_LEVEL
+    every = ops + oth
+    capacity = min(ops, every) * Decimal(term) / Decimal(12) * CAPACITY_SHARE
+    result.update({
+        'operating': _q(ops), 'other': _q(oth), 'all_sources': _q(every), 'capacity': _q(capacity),
+        'interest': _q(due - amount) if due is not None and amount is not None else None,
+    })
+    if due is not None:
+        result['ok'] = capacity >= due
+        result['flag'] = 3 if result['ok'] else 1
+    return result
+
+
 # --- The decision -------------------------------------------------------------------------
 
 def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
@@ -426,6 +473,7 @@ def build_excel_decision(appraisal, basic_info=None) -> Dict[str, Any]:
         'confidence_level': CONFIDENCE_LEVEL,
         'factors': factors,
         'financial': fin,
+        'capacity': repayment_capacity(appraisal, basic_info),
         'failed': [f['label'] for f in factors if not f['ok']],
     }
 
