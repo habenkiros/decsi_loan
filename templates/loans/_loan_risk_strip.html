@@ -11,7 +11,7 @@
   {% endif %}
 </div>
 {% if user.role == 'risk_compliance' or user.is_superuser %}
-<details class="lw-fold">
+<details class="lw-fold" id="risk-review"{% if user.role == 'risk_compliance' and not risk_summary.reviewed_at %} open{% endif %}>
   <summary>Risk review note <span class="lw-fold-hint">{% if risk_summary.reviewed_at %}reviewed{% else %}optional{% endif %}</span></summary>
   <div class="lw-fold-body">
     {% if risk_summary.reviewed_at %}

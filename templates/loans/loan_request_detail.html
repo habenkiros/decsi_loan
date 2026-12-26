@@ -9,7 +9,7 @@
 {% block content %}
 <div class="lw-wrap lw-compact">
   <p class="help lw-back">
-    <a href="{% url 'view_loan_requests' %}">← Loan requests</a>
+    {% if user.role == 'risk_compliance' %}<a href="{% url 'risk_desk' %}">← Risk desk</a>{% else %}<a href="{% url 'view_loan_requests' %}">← Loan requests</a>{% endif %}
   </p>
   {% if group_application %}
   <div class="lw-panel" style="margin:0 0 0.75rem;padding:0.6rem 0.9rem;border-left:4px solid #2f6fb0;">

@@ -10,6 +10,7 @@ from django.views.decorators.http import require_POST
 from loans.ci_workspaces import build_risk_alerts
 from loans.models import LoanRequest
 from loans.risk_desk import (
+    DEFAULT_QUEUE,
     QUEUE_CHOICES,
     risk_desk_counts,
     risk_queue_queryset,
@@ -20,16 +21,17 @@ from loans.risk_desk import (
 @login_required
 @user_passes_test(user_can_access_risk_desk)
 def risk_desk(request):
-    queue = (request.GET.get('queue') or 'alerts').strip()
+    queue = (request.GET.get('queue') or DEFAULT_QUEUE).strip()
     if queue not in dict(QUEUE_CHOICES):
-        queue = 'alerts'
+        queue = DEFAULT_QUEUE
+    search = (request.GET.get('q') or '').strip()[:60]
 
     alerts = build_risk_alerts(request.user, limit=20)
     counts = risk_desk_counts(request.user)
     page_obj = None
     scope_label = ''
     if queue != 'alerts':
-        qs, scope_label = risk_queue_queryset(request.user, queue)
+        qs, scope_label = risk_queue_queryset(request.user, queue, search)
         paginator = Paginator(qs, 10)
         page_obj = paginator.get_page(request.GET.get('page'))
     else:
@@ -38,7 +40,9 @@ def risk_desk(request):
     return render(request, 'loans/risk_desk.html', {
         'queue': queue,
         'queue_choices': QUEUE_CHOICES,
+        'queue_tabs': [(k, label, counts.get(k, 0)) for k, label in QUEUE_CHOICES],
         'counts': counts,
+        'search': search,
         'alerts': alerts,
         'page_obj': page_obj,
         'scope_label': scope_label,

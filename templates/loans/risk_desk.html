@@ -24,17 +24,9 @@
   </section>
 
   <nav class="view-tabs" aria-label="Risk queues">
-    {% for key, label in queue_choices %}
+    {% for key, label, count in queue_tabs %}
     <a href="?queue={{ key }}"{% if queue == key %} aria-current="page"{% endif %}>
-      {{ label }} · <strong>
-        {% if key == 'alerts' %}{{ counts.alerts }}
-        {% elif key == 'weak_score' %}{{ counts.weak_score }}
-        {% elif key == 'es_flagged' %}{{ counts.es_flagged }}
-        {% elif key == 'thin_coverage' %}{{ counts.thin_coverage }}
-        {% elif key == 'low_dscr' %}{{ counts.low_dscr }}
-        {% elif key == 'unreviewed' %}{{ counts.unreviewed }}
-        {% else %}0{% endif %}
-      </strong>
+      {{ label }} · <strong>{{ count }}</strong>
     </a>
     {% endfor %}
   </nav>
@@ -75,6 +67,14 @@
   {% else %}
   <section class="lw-panel">
     <h3>Queue</h3>
+    {% if queue == 'awaiting' %}<p class="help">Finished appraisals Risk has not cleared yet, flagged or not. Open a file to add the risk note and clear it for committee or return it to the officer.</p>{% endif %}
+    <form method="get" class="list-actions" style="margin:0 0 0.75rem;">
+      <input type="hidden" name="queue" value="{{ queue }}">
+      <label class="visually-hidden" for="risk-q">Search loans</label>
+      <input type="search" id="risk-q" name="q" value="{{ search }}" class="form-control" style="max-width:20rem;" placeholder="Loan ID, name, phone or customer no.">
+      <button type="submit" class="btn btn-gray">Search</button>
+      {% if search %}<a href="?queue={{ queue }}">Clear</a>{% endif %}
+    </form>
     {% if page_obj and page_obj.object_list %}
     <table class="table table-striped">
       <thead>
@@ -126,9 +126,9 @@
     </table>
     {% if page_obj.has_other_pages %}
     <p class="help">
-      {% if page_obj.has_previous %}<a href="?queue={{ queue }}&page={{ page_obj.previous_page_number }}">← Prev</a>{% endif %}
+      {% if page_obj.has_previous %}<a href="?queue={{ queue }}{% if search %}&q={{ search|urlencode }}{% endif %}&page={{ page_obj.previous_page_number }}">← Prev</a>{% endif %}
       Page {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
-      {% if page_obj.has_next %}<a href="?queue={{ queue }}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+      {% if page_obj.has_next %}<a href="?queue={{ queue }}{% if search %}&q={{ search|urlencode }}{% endif %}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
     </p>
     {% endif %}
     {% else %}

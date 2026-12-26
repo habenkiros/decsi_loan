@@ -11,13 +11,17 @@ from loans.ci_workspaces import build_risk_alerts
 from loans.credit_intelligence import WEAK_BANDS, scoped_loans
 
 QUEUE_CHOICES = (
+    ('awaiting', 'Awaiting risk sign-off'),
     ('alerts', 'Risk alerts'),
     ('weak_score', 'Weak / unacceptable score'),
     ('es_flagged', 'E&S high or reject'),
     ('thin_coverage', 'Thin collateral coverage'),
     ('low_dscr', 'Low DSCR'),
     ('unreviewed', 'Flagged & not risk-reviewed'),
+    ('all', 'All loans'),
 )
+DEFAULT_QUEUE = 'awaiting'
+CLOSED_COMMITTEE = ('committee_approved', 'committee_declined')
 
 
 def user_can_access_risk_desk(user) -> bool:
@@ -31,7 +35,7 @@ def user_can_access_risk_desk(user) -> bool:
     )
 
 
-def risk_queue_queryset(user, queue: str) -> Tuple[QuerySet, str]:
+def risk_queue_queryset(user, queue: str, search: str = '') -> Tuple[QuerySet, str]:
     """Return (queryset, human label) for a risk desk queue filter."""
     from loans.models import LoanAppraisal, LoanRequest
 
@@ -39,7 +43,15 @@ def risk_queue_queryset(user, queue: str) -> Tuple[QuerySet, str]:
     qs = qs.select_related('appraisal', 'branch', 'branch__district', 'assigned_loan_officer')
     label = dict(QUEUE_CHOICES).get(queue, 'Risk queue')
 
-    if queue == 'weak_score':
+    if queue == 'awaiting':
+        # Every finished appraisal Risk has not cleared yet, flagged or not —
+        # with "Risk sign-off before committee" on, officers wait on this list.
+        qs = qs.filter(appraisal_completed_at__isnull=False, risk_reviewed_at__isnull=True).exclude(
+            status__iexact='Rejected',
+        ).exclude(committee_status__in=CLOSED_COMMITTEE)
+    elif queue == 'all':
+        qs = qs.filter(appraisal__isnull=False)
+    elif queue == 'weak_score':
         qs = qs.filter(appraisal__credit_score_band__in=WEAK_BANDS)
     elif queue == 'es_flagged':
         qs = qs.filter(
@@ -82,6 +94,12 @@ def risk_queue_queryset(user, queue: str) -> Tuple[QuerySet, str]:
         ).exclude(status__iexact='Rejected')
         label = 'Needs attention'
 
+    q = (search or '').strip()
+    if q and queue != 'alerts':
+        qs = qs.filter(
+            Q(loan_request_id__icontains=q) | Q(phone_number__icontains=q)
+            | Q(applicant_name__icontains=q) | Q(customer_number__icontains=q)
+        )
     return qs.order_by('-date_requested', '-id'), scope_label if queue == 'alerts' else f'{label} · {scope_label}'
 
 
