@@ -2674,6 +2674,76 @@ def export_appraisal_pack_excel(request, loan_request_id):
     return excel_response(bio, filename)
 
 
+def _sheet3_import_target(request, loan_request_id):
+    """(loan, appraisal, basic_info) for the officer, or None when Sheet 3 cannot take an import."""
+    from .appraisal_mode import is_corporate
+
+    loan_request = _get_loan_for_officer(request.user, loan_request_id)
+    appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
+    basic_info, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+    if appraisal is None:
+        messages.warning(request, 'Open the appraisal first.')
+        return None
+    if is_corporate(loan_request, appraisal):
+        messages.warning(request, 'The Sheet 3 template is for the MSME cash flow workbook, not corporate appraisals.')
+        return None
+    return loan_request, appraisal, basic_info
+
+
+@login_required
+def sheet3_template_download(request, loan_request_id):
+    """Excel template for Sheet 3, filled with what the sheet has now."""
+    from .reporting import excel_response
+    from .sheet3_import import build_sheet3_template
+
+    target = _sheet3_import_target(request, loan_request_id)
+    if target is None:
+        return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=3)
+    loan_request, appraisal, basic_info = target
+    return excel_response(
+        build_sheet3_template(appraisal, basic_info), f'sheet3_cashflow_{loan_request.loan_request_id}.xlsx',
+    )
+
+
+@login_required
+def sheet3_import_upload(request, loan_request_id):
+    """Fill Sheet 3 from a filled-in template (saved through the Sheet 3 form)."""
+    from .sheet3_import import apply_sheet3_import, read_sheet3_file
+
+    back = redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=3)
+    if request.method != 'POST':
+        return back
+    target = _sheet3_import_target(request, loan_request_id)
+    if target is None:
+        return back
+    loan_request, appraisal, basic_info = target
+    lock_state = get_appraisal_lock_state(loan_request)
+    if lock_state['locked']:
+        messages.error(request, lock_state['reason'] or 'This appraisal is locked and cannot be edited.')
+        return back
+    upload = request.FILES.get('sheet3_file')
+    if not upload:
+        messages.error(request, 'Choose the filled-in Sheet 3 template (.xlsx) to upload.')
+        return back
+    values, items, problems = read_sheet3_file(upload)
+    if problems:
+        messages.error(request, 'Nothing was imported. ' + ' '.join(problems[:8]))
+        return back
+    if not values and not items:
+        messages.warning(request, 'The file has no values to import.')
+        return back
+    ok, errors, counts = apply_sheet3_import(appraisal, basic_info, values, items)
+    if not ok:
+        messages.error(request, 'Nothing was imported. ' + ' '.join(errors[:8]))
+        return back
+    messages.success(
+        request,
+        f"Sheet 3 filled from {upload.name}: {counts['values']} values, {counts['sales']} sales items, "
+        f"{counts['purchases']} purchase items. Check the figures below.",
+    )
+    return back
+
+
 @login_required
 def export_appraisal_pack_pdf(request, loan_request_id):
     """Server-side PDF attachment of the appraisal pack (WeasyPrint or ReportLab)."""

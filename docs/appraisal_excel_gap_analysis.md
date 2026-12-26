@@ -21,6 +21,8 @@ Compared with the Loan Hub appraisal (Sheets 1–7) as of commit `0671a0c`.
 
 > **Update 26 Dec 2026 (6):** The committee pack (page, PDF and Excel) now carries the workbook results: the Excel ACCEPT / REJECT with its four factors, the before / after-loan financial indicators, repayment capacity, the checks raised during the appraisal, the Sheet 1 owner / staff / loan-use checks, the Sheet 3 income statement, balance sheet, lease and 12-month projection, the Sheet 4 desired-answer shares and justification, the Sheet 5 lending-value worksheet, and the recommended interest basis, grace and interest-only months. Corporate packs are unchanged.
 
+> **Update 26 Dec 2026 (7):** Sheet 3 Excel import: officers download a template (pre-filled with what Sheet 3 has) with sheets for sales and purchase items, settings, monthly expenses, growth with reasons, other cash sources, seasonality and the balance sheet, fill it from the applicant's records or audited accounts, and upload it. The file is saved through the Sheet 3 form, so the same checks and calculations run; blank cells keep current values, item rows replace that table, and a file with any problem changes nothing. MSME mode only. Bank-statement exports are not read: their layout differs by bank.
+
 Legend: **Match** = same as Excel · **Differs** = present but calculated differently · **Missing** = not in the app · **App only** = app goes beyond Excel.
 
 ---

@@ -203,6 +203,16 @@ urlpatterns = [
         name='committee_appraisal_pack',
     ),
     path(
+        'loan_request/<int:loan_request_id>/appraisal/step/3/template.xlsx',
+        views.sheet3_template_download,
+        name='sheet3_template_download',
+    ),
+    path(
+        'loan_request/<int:loan_request_id>/appraisal/step/3/import/',
+        views.sheet3_import_upload,
+        name='sheet3_import_upload',
+    ),
+    path(
         'loan_request/<int:loan_request_id>/appraisal_pack.xlsx',
         views.export_appraisal_pack_excel,
         name='export_appraisal_pack_excel',
