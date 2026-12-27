@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}My day{% endblock %}
+{% block extra_head %}
+<style>
+  .md { display:grid; gap:18px; max-width:980px; }
+  .md-hero { padding:20px 22px; border-radius:12px; color:#fff; background:linear-gradient(135deg, var(--c-brand-700, #0a6b2e), var(--c-brand-900, #053d1e)); }
+  .md-hero .k { font-size:12px; letter-spacing:.08em; text-transform:uppercase; opacity:.8; }
+  .md-hero h1 { margin:4px 0 2px; color:#fff; font-size:26px; }
+  .md-hero p { margin:0; opacity:.9; }
+  .md-card { border:1px solid var(--c-border, #dbe3de); border-radius:12px; background:var(--c-surface, #fff); overflow:hidden; }
+  .md-card h2 { margin:0; padding:12px 16px; font-size:16px; border-bottom:1px solid var(--c-border, #dbe3de); display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .md-card h2 small { font-weight:400; color:var(--c-muted, #5d6b63); font-size:13px; }
+  .md-row { display:grid; grid-template-columns:1fr auto; gap:2px 14px; align-items:center; padding:12px 16px; border-top:1px solid var(--c-border, #dbe3de); color:inherit; text-decoration:none; }
+  .md-row:first-of-type { border-top:0; }
+  a.md-row:hover { background:var(--c-surface-2, #f6f8f7); }
+  .md-row .t { font-weight:600; color:var(--c-ink, #14231a); }
+  .md-row .t small { font-weight:400; color:var(--c-muted, #5d6b63); margin-left:6px; }
+  .md-row .s { font-size:13px; color:var(--c-muted, #5d6b63); }
+  .md-row .pill { grid-row:1 / span 2; grid-column:2; }
+  .md-bar { grid-column:1 / -1; height:4px; border-radius:4px; background:var(--c-surface-2, #eef0f3); overflow:hidden; margin-top:6px; }
+  .md-bar span { display:block; height:100%; background:#17733a; border-radius:4px; }
+  .md-bar.due_soon span { background:#d99a00; } .md-bar.overdue span, .md-bar.escalated span { background:#b42318; }
+  .pill { display:inline-block; font-size:12px; font-weight:600; padding:2px 10px; border-radius:999px; white-space:nowrap; background:var(--c-success-bg, #e6f4eb); color:var(--c-success, #17733a); }
+  .pill.due_soon { background:var(--c-warning-bg, #fff4d6); color:var(--c-warning, #8a5a00); }
+  .pill.overdue { background:var(--c-danger-bg, #fdecea); color:var(--c-danger, #b42318); }
+  .pill.escalated { background:#c62828; color:#fff; }
+  .md-empty { padding:22px 16px; color:var(--c-muted, #5d6b63); }
+  .md-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(112px, 1fr)); gap:1px; background:var(--c-border, #dbe3de); }
+  .md-tile { padding:14px 16px; background:var(--c-surface, #fff); }
+  .md-tile .n { font-size:24px; font-weight:700; color:var(--c-ink, #14231a); font-variant-numeric:tabular-nums; }
+  .md-tile.bad .n { color:var(--c-danger, #b42318); } .md-tile.good .n { color:var(--c-success, #17733a); }
+  .md-tile .l { font-size:12px; color:var(--c-muted, #5d6b63); text-transform:uppercase; letter-spacing:.04em; }
+  .md-foot { padding:10px 16px; font-size:13px; color:var(--c-muted, #5d6b63); border-top:1px solid var(--c-border, #dbe3de); background:var(--c-surface-2, #f6f8f7); display:flex; flex-wrap:wrap; gap:6px 16px; justify-content:space-between; }
+  .md-foot a { font-weight:600; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="md">
+  <div class="md-hero">
+    <div class="k">{{ weekday }} {{ d.date|date:"d M Y" }}</div>
+    <h1>{{ d.headline }}</h1>
+    <p>{% if d.waiting %}Most overdue first. Open a file to act on it.{% elif d.has_area %}Nothing is waiting on you; below is your area.{% else %}You're clear for now.{% endif %}{% if policy.enabled %} This is also sent to you each working morning at {{ policy.send_hour|stringformat:"02d" }}:00.{% endif %}</p>
+  </div>
+
+  <section class="md-card">
+    <h2>Waiting on you <small>{{ d.waiting|length }} file{{ d.waiting|length|pluralize }}{% if d.late_count %} · {{ d.late_count }} late{% endif %}</small></h2>
+    {% for r in d.waiting %}
+      <a class="md-row" href="{% url 'loan_request_detail' r.loan.pk %}">
+        <div class="t">{{ r.loan.loan_request_id }}<small>{{ r.loan.applicant_name }}</small></div>
+        <span class="pill {{ r.status }}">{{ r.status_label }}</span>
+        <div class="s">{{ r.label }} · day {{ r.days }} of {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %} · ETB {{ r.loan.amount_requested|floatformat:0 }}</div>
+        <div class="md-bar {{ r.status }}"><span style="width:{% widthratio r.days r.escalate_at 100 %}%"></span></div>
+      </a>
+    {% empty %}
+      <div class="md-empty">Nothing is waiting on you right now.</div>
+    {% endfor %}
+  </section>
+
+  {% if d.has_area %}
+  <section class="md-card">
+    <h2>{{ d.area_label }} <small>all open files</small></h2>
+    <div class="md-tiles">
+      <div class="md-tile"><div class="n">{{ d.area_open }}</div><div class="l">Open</div></div>
+      <div class="md-tile{% if d.area_late %} bad{% endif %}"><div class="n">{{ d.area_late }}</div><div class="l">Late</div></div>
+      <div class="md-tile{% if d.area_escalated %} bad{% endif %}"><div class="n">{{ d.area_escalated }}</div><div class="l">Escalated</div></div>
+      <div class="md-tile good"><div class="n">{{ d.moved_yesterday }}</div><div class="l">Stage moves yesterday</div></div>
+      <div class="md-tile good"><div class="n">{{ d.disbursed_yesterday }}</div><div class="l">Disbursed yesterday</div></div>
+    </div>
+    {% for r in d.area_escalated_rows %}
+      <a class="md-row" href="{% url 'loan_request_detail' r.loan.pk %}">
+        <div class="t">{{ r.loan.loan_request_id }}<small>{{ r.loan.applicant_name }}</small></div>
+        <span class="pill escalated">Escalated</span>
+        <div class="s">{{ r.label }} · day {{ r.days }} of {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %}</div>
+      </a>
+    {% endfor %}
+    <div class="md-foot">
+      <span>{% if d.area_worst_stages %}Most late at: {% for lbl, n in d.area_worst_stages %}<strong>{{ lbl }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Nothing late.{% endif %}</span>
+      <span><a href="{% url 'loan_ageing' %}?status=late">Loan ageing list</a> · <a href="{% url 'turnaround_report' %}">Turnaround</a></span>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

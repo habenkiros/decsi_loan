@@ -13,6 +13,11 @@ class Command(BaseCommand):
         if filled:
             self.stdout.write(f"stage history filled for {filled['loans']} loan(s), {filled['rows']} row(s)")
         counts = tick_loan_age_alerts()
+        from loans.daily_digest import send_daily_digests
+
+        sent = send_daily_digests()  # once a day, after the send hour (Settings → Daily digest)
+        if sent['sent'] or sent['empty']:
+            self.stdout.write(f"daily digest: sent={sent['sent']} nothing_to_send={sent['empty']}")
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "
             f"overdue={counts['overdue']} escalated={counts['escalated']}"

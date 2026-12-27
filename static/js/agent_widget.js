@@ -174,21 +174,21 @@
   /* ---------- cards */
   function rowCard(it) {
     var href = safeHref(it.detail_url);
-    var row = el(href ? 'a' : 'div', 'da-row');
+    var row = el(href ? 'a' : 'div', 'dai-row');
     if (href) row.href = href;
-    var title = el('div', 'da-row-title', it.loan_request_id || '');
+    var title = el('div', 'dai-row-title', it.loan_request_id || '');
     if (it.applicant_name) title.appendChild(el('small', null, it.applicant_name));
     row.appendChild(title);
     var status = it.status || 'ok';
-    row.appendChild(el('span', 'da-badge is-' + status, STATUS_LABELS[status] || status));
+    row.appendChild(el('span', 'dai-badge is-' + status, STATUS_LABELS[status] || status));
     var subBits = [];
     if (it.stage || it.level) subBits.push(it.level || it.stage);
     if (it.days_in_stage != null && it.limit_days) subBits.push('day ' + it.days_in_stage + ' of ' + it.limit_days);
     if (it.branch) subBits.push(it.branch);
     if (it.amount_requested) subBits.push(fmtMoney(it.amount_requested));
-    row.appendChild(el('div', 'da-row-sub', subBits.join(' · ')));
+    row.appendChild(el('div', 'dai-row-sub', subBits.join(' · ')));
     if (it.limit_days) {
-      var meter = el('div', 'da-meter is-' + status);
+      var meter = el('div', 'dai-meter is-' + status);
       var bar = el('i');
       bar.style.width = Math.min(100, Math.round((100 * (it.days_in_stage || 0)) / (it.limit_days * 2))) + '%';
       meter.appendChild(bar);
@@ -202,7 +202,7 @@
     var href = safeHref(data.more_url);
     var total = data.items_total || shown;
     if (!href && total <= shown) return null;
-    var foot = el('div', 'da-more', total > shown ? 'Showing ' + shown + ' of ' + total : '');
+    var foot = el('div', 'dai-more', total > shown ? 'Showing ' + shown + ' of ' + total : '');
     if (href) {
       var a = el('a', null, linkLabel(href) + ' →');
       a.href = href;
@@ -212,19 +212,19 @@
   }
 
   function kpiCard(data) {
-    var box = el('div', 'da-cards');
-    var grid = el('div', 'da-kpis');
+    var box = el('div', 'dai-cards');
+    var grid = el('div', 'dai-kpis');
     (data.kpis || []).forEach(function (k) {
-      var tile = el('div', 'da-kpi' + (k.tone ? ' is-' + k.tone : ''));
-      tile.appendChild(el('div', 'da-kpi-label', k.label));
-      tile.appendChild(el('div', 'da-kpi-value', k.value));
-      if (k.hint) tile.appendChild(el('div', 'da-kpi-hint', k.hint));
+      var tile = el('div', 'dai-kpi' + (k.tone ? ' is-' + k.tone : ''));
+      tile.appendChild(el('div', 'dai-kpi-label', k.label));
+      tile.appendChild(el('div', 'dai-kpi-value', k.value));
+      if (k.hint) tile.appendChild(el('div', 'dai-kpi-hint', k.hint));
       grid.appendChild(tile);
     });
     box.appendChild(grid);
     var href = safeHref(data.more_url);
     if (data.scope || href) {
-      var foot = el('div', 'da-more', data.scope || '');
+      var foot = el('div', 'dai-more', data.scope || '');
       if (href) {
         var a = el('a', null, linkLabel(href) + ' →');
         a.href = href;
@@ -236,17 +236,17 @@
   }
 
   function loanCard(l) {
-    var box = el('div', 'da-cards');
-    var body = el('div', 'da-loan');
-    var head = el('div', 'da-loan-head');
+    var box = el('div', 'dai-cards');
+    var body = el('div', 'dai-loan');
+    var head = el('div', 'dai-loan-head');
     var left = el('div');
     left.appendChild(el('strong', null, l.loan_request_id || ''));
     left.appendChild(el('span', null, [l.applicant_name, l.branch, fmtMoney(l.amount_requested)].filter(Boolean).join(' · ')));
     head.appendChild(left);
     var now = (l.stages_now || [])[0];
-    if (now) head.appendChild(el('span', 'da-badge is-' + now.status, STATUS_LABELS[now.status] || now.status));
+    if (now) head.appendChild(el('span', 'dai-badge is-' + now.status, STATUS_LABELS[now.status] || now.status));
     body.appendChild(head);
-    var dl = el('dl', 'da-facts');
+    var dl = el('dl', 'dai-facts');
     function fact(k, v) {
       if (v == null || v === '') return;
       dl.appendChild(el('dt', null, k));
@@ -261,7 +261,7 @@
     fact('Officer', l.loan_officer);
     fact('Committee', (l.committee_status || '') + (l.current_committee_level ? ' · ' + l.current_committee_level : ''));
     if ((l.approval_chain_for_amount || []).length) {
-      var chain = el('span', 'da-chain');
+      var chain = el('span', 'dai-chain');
       l.approval_chain_for_amount.forEach(function (c, i) {
         if (i) chain.appendChild(icon(ICON_ARROW));
         chain.appendChild(el('span', null, c));
@@ -272,7 +272,7 @@
     body.appendChild(dl);
     var href = safeHref(l.detail_url);
     if (href) {
-      var a = el('a', 'da-open', 'Open loan file');
+      var a = el('a', 'dai-open', 'Open loan file');
       a.href = href;
       a.appendChild(icon(ICON_ARROW));
       body.appendChild(a);
@@ -282,20 +282,20 @@
   }
 
   function stagesCard(d) {
-    var box = el('div', 'da-cards');
+    var box = el('div', 'dai-cards');
     d.stages.forEach(function (st) {
       var over = st.limit_days && st.median_days > st.limit_days;
       var status = over ? 'overdue' : (st.within_limit_pct != null && st.within_limit_pct < 80 ? 'due_soon' : 'ok');
-      var row = el('div', 'da-row');
-      row.appendChild(el('div', 'da-row-title', st.stage));
-      row.appendChild(el('span', 'da-badge is-' + status, st.median_days + ' d'));
+      var row = el('div', 'dai-row');
+      row.appendChild(el('div', 'dai-row-title', st.stage));
+      row.appendChild(el('span', 'dai-badge is-' + status, st.median_days + ' d'));
       var bits = [];
       if (st.limit_days) bits.push('limit ' + st.limit_days + ' d');
       if (st.within_limit_pct != null) bits.push(st.within_limit_pct + '% on time');
       bits.push(st.finished + ' done');
-      row.appendChild(el('div', 'da-row-sub', bits.join(' · ')));
+      row.appendChild(el('div', 'dai-row-sub', bits.join(' · ')));
       if (st.limit_days) {
-        var meter = el('div', 'da-meter is-' + status);
+        var meter = el('div', 'dai-meter is-' + status);
         var bar = el('i');
         bar.style.width = Math.min(100, Math.round((100 * st.median_days) / (st.limit_days * 2))) + '%';
         meter.appendChild(bar);
@@ -315,7 +315,7 @@
       if (d.stages && d.stages.length) out.push(stagesCard(d));
       if (d.loan) out.push(loanCard(d.loan));
       if (d.items && d.items.length) {
-        var box = el('div', 'da-cards');
+        var box = el('div', 'dai-cards');
         d.items.forEach(function (it) {
           box.appendChild(rowCard(it));
         });
@@ -325,11 +325,11 @@
       }
       var links = d.links || {};
       if (links.excel_export_url && safeHref(links.excel_export_url)) {
-        var lb = el('div', 'da-cards');
-        var row = el('a', 'da-row');
+        var lb = el('div', 'dai-cards');
+        var row = el('a', 'dai-row');
         row.href = safeHref(links.excel_export_url);
-        row.appendChild(el('div', 'da-row-title', 'Download Excel'));
-        row.appendChild(el('div', 'da-row-sub', 'Pipeline report for your scope'));
+        row.appendChild(el('div', 'dai-row-title', 'Download Excel'));
+        row.appendChild(el('div', 'dai-row-sub', 'Pipeline report for your scope'));
         lb.appendChild(row);
         out.push(lb);
       }
@@ -346,18 +346,18 @@
     var csrf = csrfToken(root.getAttribute('data-csrf') || '');
     var storageKey = 'decsi_agent_convo_v2';
 
-    var launcher = root.querySelector('.da-launcher');
+    var launcher = root.querySelector('.dai-launcher');
     var closeBtn = root.querySelector('[data-agent-close]');
     var newBtn = root.querySelector('[data-agent-new]');
     var expandBtn = root.querySelector('[data-agent-expand]');
-    var scroller = root.querySelector('.da-scroll');
+    var scroller = root.querySelector('.dai-scroll');
     var welcome = root.querySelector('[data-agent-welcome]');
-    var log = root.querySelector('.da-log');
-    var form = root.querySelector('.da-composer');
+    var log = root.querySelector('.dai-log');
+    var form = root.querySelector('.dai-composer');
     var input = form && form.querySelector('textarea');
-    var sendBtn = root.querySelector('.da-send');
+    var sendBtn = root.querySelector('.dai-send');
     var statusEl = root.querySelector('.decsi-agent-status');
-    var typing = root.querySelector('.da-typing');
+    var typing = root.querySelector('.dai-typing');
     var confirmBox = root.querySelector('#decsi-agent-confirm');
     var storyBox = document.getElementById('decsi-agent-story');
     var storyBody = document.getElementById('decsi-agent-story-body');
@@ -427,9 +427,9 @@
       if (!log) return;
       opts = opts || {};
       showWelcome(false);
-      var wrap = el('div', 'da-msg da-msg--' + role + (opts.error ? ' da-msg--error' : ''));
+      var wrap = el('div', 'dai-msg dai-msg--' + role + (opts.error ? ' dai-msg--error' : ''));
       if (role === 'assistant' && tools && tools.length) {
-        var trace = el('div', 'da-trace');
+        var trace = el('div', 'dai-trace');
         var seen = {};
         tools.forEach(function (t) {
           var label = TOOL_LABELS[t.tool] || 'Checked the hub';
@@ -442,7 +442,7 @@
         });
         wrap.appendChild(trace);
       }
-      var bubble = el('div', 'da-bubble');
+      var bubble = el('div', 'dai-bubble');
       if (role === 'assistant') renderRich(bubble, content);
       else bubble.textContent = content || '';
       wrap.appendChild(bubble);
@@ -451,7 +451,7 @@
           wrap.appendChild(c);
         });
         if (!opts.error && content) {
-          var actions = el('div', 'da-msg-actions');
+          var actions = el('div', 'dai-msg-actions');
           var copy = el('button');
           copy.type = 'button';
           copy.appendChild(icon(ICON_COPY));
@@ -481,7 +481,7 @@
       root.querySelector('#decsi-agent-confirm-detail').textContent = p.detail || '';
       confirmBox.hidden = false;
       scrollDown();
-      var primary = confirmBox.querySelector('.da-btn--primary');
+      var primary = confirmBox.querySelector('.dai-btn--primary');
       if (primary) primary.focus();
     }
 

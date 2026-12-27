@@ -1,6 +1,6 @@
 {% load static %}
 {% if agent_chat_enabled %}
-<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}?v=ui6">
+<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}?v=ui7">
 <div
   id="decsi-agent-widget"
   class="decsi-agent"
@@ -10,90 +10,90 @@
   data-provider="{{ agent_chat_provider }}"
   {% if agent_chat_auto_open %}data-auto-open="1"{% endif %}
 >
-  <section class="da-panel" role="dialog" aria-label="DECSI Assist" aria-modal="false">
-    <div class="da-head">
-      <div class="da-mark" aria-hidden="true">
+  <section class="dai-panel" role="dialog" aria-label="DECSI Assist" aria-modal="false">
+    <div class="dai-head">
+      <div class="dai-mark" aria-hidden="true">
         <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg>
       </div>
-      <div class="da-head-text">
+      <div class="dai-head-text">
         <strong>DECSI Assist</strong>
-        <span class="da-head-sub">
-          <i class="da-dot {% if agent_chat_provider == 'openai' %}is-online{% endif %}" aria-hidden="true"></i>
+        <span class="dai-head-sub">
+          <i class="dai-dot {% if agent_chat_provider == 'openai' %}is-online{% endif %}" aria-hidden="true"></i>
           {% if agent_chat_provider == 'openai' %}AI on{% else %}Offline mode{% endif %} · {{ agent_chat_role_label }}
         </span>
       </div>
-      <div class="da-head-actions">
-        <button type="button" class="da-icon" data-agent-new title="New chat" aria-label="New chat">
+      <div class="dai-head-actions">
+        <button type="button" class="dai-icon" data-agent-new title="New chat" aria-label="New chat">
           <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
         </button>
-        <button type="button" class="da-icon" data-agent-expand title="Expand" aria-label="Expand chat" aria-pressed="false">
+        <button type="button" class="dai-icon" data-agent-expand title="Expand" aria-label="Expand chat" aria-pressed="false">
           <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
         </button>
-        <button type="button" class="da-icon" data-agent-close title="Minimise (Esc)" aria-label="Minimise chat">
+        <button type="button" class="dai-icon" data-agent-close title="Minimise (Esc)" aria-label="Minimise chat">
           <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </div>
     </div>
 
-    <div class="da-story" id="decsi-agent-story" hidden>
-      <div class="da-story-head">
+    <div class="dai-story" id="decsi-agent-story" hidden>
+      <div class="dai-story-head">
         <span>Loan draft</span>
-        <span class="da-story-status" id="decsi-agent-story-status"></span>
+        <span class="dai-story-status" id="decsi-agent-story-status"></span>
       </div>
-      <pre class="da-story-body" id="decsi-agent-story-body"></pre>
+      <pre class="dai-story-body" id="decsi-agent-story-body"></pre>
     </div>
 
-    <div class="da-scroll">
-      <div class="da-welcome" data-agent-welcome>
-        <div class="da-welcome-mark" aria-hidden="true">
+    <div class="dai-scroll">
+      <div class="dai-welcome" data-agent-welcome>
+        <div class="dai-welcome-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg>
         </div>
         <h2>Hello, {{ agent_chat_first_name }}</h2>
         <p>{{ agent_chat_role_brief }}</p>
-        <div class="da-starters">
+        <div class="dai-starters">
           {% for q in agent_chat_suggestions %}
-          <button type="button" class="da-starter" data-agent-chip="{{ q }}">
+          <button type="button" class="dai-starter" data-agent-chip="{{ q }}">
             <span>{{ q }}</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
           {% endfor %}
         </div>
-        <p class="da-welcome-note">
+        <p class="dai-welcome-note">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>
           Sees only what your role can see. Never approves, votes or disburses. Changes wait for your Confirm.
         </p>
       </div>
-      <div class="da-log" aria-live="polite"></div>
-      <div class="da-confirm" id="decsi-agent-confirm" role="alertdialog" aria-labelledby="decsi-agent-confirm-summary" hidden>
-        <div class="da-confirm-kicker">Needs your OK</div>
-        <div class="da-confirm-summary" id="decsi-agent-confirm-summary"></div>
-        <div class="da-confirm-detail" id="decsi-agent-confirm-detail"></div>
-        <div class="da-confirm-actions">
-          <button type="button" class="da-btn da-btn--primary" data-agent-confirm="confirm">Confirm</button>
-          <button type="button" class="da-btn" data-agent-confirm="cancel">Cancel</button>
+      <div class="dai-log" aria-live="polite"></div>
+      <div class="dai-confirm" id="decsi-agent-confirm" role="alertdialog" aria-labelledby="decsi-agent-confirm-summary" hidden>
+        <div class="dai-confirm-kicker">Needs your OK</div>
+        <div class="dai-confirm-summary" id="decsi-agent-confirm-summary"></div>
+        <div class="dai-confirm-detail" id="decsi-agent-confirm-detail"></div>
+        <div class="dai-confirm-actions">
+          <button type="button" class="dai-btn dai-btn--primary" data-agent-confirm="confirm">Confirm</button>
+          <button type="button" class="dai-btn" data-agent-confirm="cancel">Cancel</button>
         </div>
       </div>
-      <div class="da-typing" aria-hidden="true"><span class="da-typing-dots"><i></i><i></i><i></i></span><span class="da-typing-text">Checking the loan hub…</span></div>
+      <div class="dai-typing" aria-hidden="true"><span class="dai-typing-dots"><i></i><i></i><i></i></span><span class="dai-typing-text">Checking the loan hub…</span></div>
     </div>
 
-    <div class="da-foot">
-      <div class="da-chips" data-agent-chips>
-        {% for q in agent_chat_suggestions %}<button type="button" class="da-chip" data-agent-chip="{{ q }}">{{ q }}</button>{% endfor %}
+    <div class="dai-foot">
+      <div class="dai-chips" data-agent-chips>
+        {% for q in agent_chat_suggestions %}<button type="button" class="dai-chip" data-agent-chip="{{ q }}">{{ q }}</button>{% endfor %}
       </div>
-      <form class="da-composer" autocomplete="off">
+      <form class="dai-composer" autocomplete="off">
         <textarea rows="1" maxlength="4000" placeholder="Ask about your files, a loan ID or the rules…" aria-label="Message DECSI Assist"></textarea>
-        <button type="submit" class="da-send" aria-label="Send" disabled>
+        <button type="submit" class="dai-send" aria-label="Send" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
         </button>
       </form>
-      <div class="da-hint"><span class="decsi-agent-status"></span><span class="da-keys">Enter to send · Shift+Enter for a new line</span></div>
+      <div class="dai-hint"><span class="decsi-agent-status"></span><span class="dai-keys">Enter to send · Shift+Enter for a new line</span></div>
     </div>
   </section>
 
-  <button type="button" class="da-launcher" aria-label="Open DECSI Assist">
+  <button type="button" class="dai-launcher" aria-label="Open DECSI Assist">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg>
     <span>Assist</span>
   </button>
 </div>
-<script src="{% static 'js/agent_widget.js' %}?v=ui6"></script>
+<script src="{% static 'js/agent_widget.js' %}?v=ui7"></script>
 {% endif %}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ d.headline }}</title></head>
+<body style="margin:0;padding:0;background:#f1f4f2;font-family:'Segoe UI',Roboto,Arial,sans-serif;color:#243229;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1f4f2;padding:24px 12px;">
+<tr><td align="center">
+<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid #dbe3de;border-radius:12px;overflow:hidden;">
+  <tr><td style="background:#064420;padding:18px 24px;color:#ffffff;">
+    <div style="font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.8;">DECSI Loan Hub · {{ weekday }} {{ d.date|date:"d M Y" }}</div>
+    <div style="font-size:22px;font-weight:700;margin-top:4px;">{{ d.headline }}</div>
+  </td></tr>
+  <tr><td style="padding:20px 24px 4px;font-size:15px;">
+    Good morning {% firstof d.user.first_name d.user.username %},{% if d.waiting %} here is what is waiting on you, most overdue first.{% else %} nothing is waiting on you right now.{% endif %}
+  </td></tr>
+
+  {% if d.waiting %}
+  <tr><td style="padding:8px 24px 0;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #dbe3de;border-radius:10px;border-collapse:separate;">
+      {% for r in d.waiting|slice:max_items %}
+      <tr><td style="padding:12px 14px;{% if not forloop.first %}border-top:1px solid #dbe3de;{% endif %}">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+          <td style="font-size:14px;">
+            <a href="{{ site }}{% url 'loan_request_detail' r.loan.pk %}" style="color:#0a6b2e;font-weight:700;text-decoration:none;">{{ r.loan.loan_request_id }}</a>
+            <span style="color:#5d6b63;"> {{ r.loan.applicant_name }}</span><br>
+            <span style="font-size:13px;color:#5d6b63;">{{ r.label }} · day {{ r.days }} of {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %}</span>
+          </td>
+          <td align="right" style="white-space:nowrap;">
+            {% if r.status == 'escalated' %}<span style="background:#c62828;color:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Escalated</span>
+            {% elif r.status == 'overdue' %}<span style="background:#fdecea;color:#b42318;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Overdue</span>
+            {% elif r.status == 'due_soon' %}<span style="background:#fff4d6;color:#8a5a00;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">Due soon</span>
+            {% else %}<span style="background:#e6f4eb;color:#17733a;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;">On time</span>{% endif %}
+          </td>
+        </tr></table>
+      </td></tr>
+      {% endfor %}
+    </table>
+    {% if d.more_count %}<p style="font-size:13px;color:#5d6b63;margin:8px 0 0;">… and {{ d.more_count }} more on your My day page.</p>{% endif %}
+  </td></tr>
+  {% endif %}
+
+  {% if d.has_area %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{{ d.area_label }}</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+      <tr>
+        <td width="25%" style="padding:10px;background:#f6f8f7;border-radius:8px;"><div style="font-size:22px;font-weight:700;">{{ d.area_open }}</div><div style="font-size:12px;color:#5d6b63;">open</div></td>
+        <td width="4"></td>
+        <td width="25%" style="padding:10px;background:{% if d.area_late %}#fdecea{% else %}#f6f8f7{% endif %};border-radius:8px;"><div style="font-size:22px;font-weight:700;{% if d.area_late %}color:#b42318;{% endif %}">{{ d.area_late }}</div><div style="font-size:12px;color:#5d6b63;">late</div></td>
+        <td width="4"></td>
+        <td width="25%" style="padding:10px;background:{% if d.area_escalated %}#fdecea{% else %}#f6f8f7{% endif %};border-radius:8px;"><div style="font-size:22px;font-weight:700;{% if d.area_escalated %}color:#b42318;{% endif %}">{{ d.area_escalated }}</div><div style="font-size:12px;color:#5d6b63;">escalated</div></td>
+        <td width="4"></td>
+        <td width="25%" style="padding:10px;background:#e6f4eb;border-radius:8px;"><div style="font-size:22px;font-weight:700;color:#17733a;">{{ d.moved_yesterday }}</div><div style="font-size:12px;color:#5d6b63;">moved yesterday</div></td>
+      </tr>
+    </table>
+    {% if d.area_worst_stages %}<p style="font-size:14px;margin:10px 0 0;">Most late at: {% for lbl, n in d.area_worst_stages %}<strong>{{ lbl }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}.{% if d.disbursed_yesterday %} {{ d.disbursed_yesterday }} disbursed yesterday.{% endif %}</p>{% endif %}
+  </td></tr>
+  {% endif %}
+
+  <tr><td style="padding:22px 24px 24px;">
+    <a href="{{ my_day_url }}" style="display:inline-block;background:#0a6b2e;color:#ffffff;text-decoration:none;font-weight:700;padding:11px 20px;border-radius:8px;">Open My day</a>
+  </td></tr>
+  <tr><td style="padding:14px 24px;background:#f6f8f7;border-top:1px solid #dbe3de;font-size:12px;color:#5d6b63;">
+    You get this each working morning from the DECSI Loan Hub. A Super Administrator can change it in Settings → Daily digest.
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

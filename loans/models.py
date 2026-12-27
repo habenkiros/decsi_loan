@@ -750,6 +750,41 @@ class LoanAgePolicy(models.Model):
         return 'Loan age alert policy'
 
 
+def _default_digest_days():
+    return [0, 1, 2, 3, 4]  # Monday–Friday
+
+
+class DailyDigestPolicy(models.Model):
+    """Settings → Daily digest (singleton): when the morning "waiting on you" digest goes out."""
+
+    enabled = models.BooleanField(default=True)
+    send_hour = models.PositiveSmallIntegerField(default=7, help_text='Local hour (0–23) the digest is sent from.')
+    days = models.JSONField(default=_default_digest_days, blank=True, help_text='Weekdays, 0 = Monday.')
+    send_email = models.BooleanField(default=True)
+    skip_empty = models.BooleanField(default=True, help_text='Send nothing to people with nothing to act on.')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        verbose_name = 'Daily digest policy'
+
+
+class DailyDigestLog(models.Model):
+    """One row per person per day the digest ran for them (stops double sends)."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='+')
+    date = models.DateField(db_index=True)
+    sent_at = models.DateTimeField(auto_now=True)
+    items = models.PositiveIntegerField(default=0)
+    emailed = models.BooleanField(default=False)
+    skipped = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['user', 'date'], name='uniq_daily_digest_per_day')]
+
+
 class StaffMfaPolicy(models.Model):
     """Singleton: who must use an authenticator, set in the hub (access review finding 3).
 
@@ -3099,6 +3134,7 @@ class LoanNotification(models.Model):
     KIND_COMMITTEE_SLA = 'committee_sla'
     KIND_STAGE_OVERDUE = 'stage_overdue'
     KIND_STAGE_ESCALATED = 'stage_escalated'
+    KIND_DAILY_DIGEST = 'daily_digest'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -3121,6 +3157,7 @@ class LoanNotification(models.Model):
         (KIND_COMMITTEE_SLA, 'Committee SLA'),
         (KIND_STAGE_OVERDUE, 'Loan stage overdue'),
         (KIND_STAGE_ESCALATED, 'Loan stage escalated'),
+        (KIND_DAILY_DIGEST, 'Daily digest'),
     ]
 
     user = models.ForeignKey(

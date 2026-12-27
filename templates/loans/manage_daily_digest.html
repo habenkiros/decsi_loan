@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Daily digest{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .dd-days { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
+  .dd-days label { display:inline-flex; align-items:center; gap:6px; padding:6px 12px; border:1px solid var(--c-border, #dbe3de); border-radius:999px; cursor:pointer; font-weight:500; }
+  .dd-days input { margin:0; }
+  .dd-row { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-top:12px; }
+  .dd-row select { width:auto; display:inline-block; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>Daily digest</h1>
+      <p>
+        Each working morning every staff member gets a short note of the files waiting on them, most overdue first.
+        Managers also get their area: open, late and escalated files and yesterday's progress. It arrives in the hub
+        (bell) and by email, and is always live on each person's <a href="{% url 'my_day' %}">My day</a> page.
+      </p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">Digest</span><span class="value">{% if policy.enabled %}<span class="da-pill da-pill-on">On</span>{% else %}<span class="da-pill da-pill-off">Off</span>{% endif %}</span></div>
+      <div class="da-stat"><span class="label">Staff</span><span class="value">{{ recipients }}</span></div>
+      <div class="da-stat"><span class="label">Sent today</span><span class="value">{{ sent_today }}</span></div>
+      <div class="da-stat"><span class="label">Emailed today</span><span class="value">{{ emailed_today }}</span></div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <section class="da-panel">
+      <h2><span>1</span> When it goes out</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          <input type="checkbox" name="enabled" id="id_enabled" {% if policy.enabled %}checked{% endif %}>
+          <div><label for="id_enabled">Send the daily digest</label><span class="help">Off: nobody gets it; My day still works.</span></div>
+        </div>
+      </div>
+      <div class="dd-row">
+        <label for="id_hour"><strong>Send from</strong></label>
+        <select name="send_hour" id="id_hour" class="form-control">
+          {% for h in hour_choices %}<option value="{{ h }}" {% if h == policy.send_hour %}selected{% endif %}>{{ h|stringformat:"02d" }}:00</option>{% endfor %}
+        </select>
+        <span class="help">Local time. The hourly job sends it in the first run after this hour.</span>
+      </div>
+      <div style="margin-top:12px;"><strong>On</strong>
+        <div class="dd-days">
+          {% for i, name in day_choices %}<label><input type="checkbox" name="days" value="{{ i }}" {% if i in policy.days %}checked{% endif %}> {{ name }}</label>{% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>2</span> What it sends</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          <input type="checkbox" name="send_email" id="id_email" {% if policy.send_email %}checked{% endif %}>
+          <div><label for="id_email">Also send by email</label><span class="help">To staff with an email address on their account. Off: in the hub only.</span></div>
+        </div>
+        <div class="da-check">
+          <input type="checkbox" name="skip_empty" id="id_skip" {% if policy.skip_empty %}checked{% endif %}>
+          <div><label for="id_skip">Skip people with nothing to act on</label><span class="help">No "nothing is waiting" messages. {% if skipped_today %}{{ skipped_today }} skipped today.{% endif %}</span></div>
+        </div>
+      </div>
+      <p class="help">Lists up to {{ max_items }} files per person; the rest are on My day.</p>
+    </section>
+
+    <div class="da-actions">
+      <button type="submit" class="btn btn-green">Save daily digest</button>
+      <button type="submit" name="action" value="send_me" class="btn btn-secondary" formnovalidate>Send me mine now</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

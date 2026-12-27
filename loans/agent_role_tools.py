@@ -43,40 +43,13 @@ def _row_payload(row) -> Dict[str, Any]:
 
 
 # --------------------------------------------------------------------------- my_work
-STAGES_FOR_ROLE = {
-    'cooperative_manager': {'intake'},
-    'branch_manager': {'assign'},
-    'district_manager': {'assign'},
-    'credit_head': {'assign'},
-    'risk_compliance': {'risk'},
-    'legal_officer': {'legal'},
-    'finance_manager': {'disbursement'},
-    'engineering_head': {'engineering'},
-}
 
 
 def tool_my_work(user, args: Dict[str, Any]) -> Dict[str, Any]:
     """Files waiting on this user right now, most overdue first."""
-    from django.db.models import Q
-    from loans.committee import committee_queue_queryset
-    from loans.delegation import SCOPE_APPRAISAL, principals_for
-    from loans.loan_age import ageing_rows, open_loans_queryset, waiting_on_users
-    from loans.models import LoanRequest
+    from loans.daily_digest import waiting_rows
 
-    me_and_principals = [user.pk] + [p.pk for p in principals_for(user, SCOPE_APPRAISAL)]
-    q = Q(assigned_loan_officer_id__in=me_and_principals) | Q(assigned_engineer=user)
-    stages = STAGES_FOR_ROLE.get(getattr(user, 'role', ''), set())
-    if stages:
-        q |= Q(age_stage__in=stages) | (Q(sent_to_engineering_at__isnull=False) if 'engineering' in stages else Q(pk__in=[]))
-    committee_ids = list(committee_queue_queryset(user).values_list('pk', flat=True)[:200]) \
-        if not (user.is_superuser or user.role in ('admin', 'superadmin')) else []
-    if committee_ids:
-        q |= Q(pk__in=committee_ids)
-    candidates = open_loans_queryset(LoanRequest.objects.filter(q)).order_by('age_stage_since')[:200]
-    rows = []
-    for row in ageing_rows(LoanRequest.objects.filter(pk__in=[c.pk for c in candidates])):
-        if user in waiting_on_users(row.loan, row.stage):
-            rows.append(row)
+    rows = waiting_rows(user)
     late = [r for r in rows if r.status in ('overdue', 'escalated')]
     return {
         'ok': True,

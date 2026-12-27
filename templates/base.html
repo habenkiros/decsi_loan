@@ -204,6 +204,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
+                </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     Loan ageing
@@ -268,6 +272,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
+                </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     Loan ageing
@@ -328,6 +336,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
+                </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     Loan ageing
@@ -367,6 +379,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
@@ -411,6 +427,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
@@ -474,6 +494,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
+                </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     Loan ageing
@@ -516,6 +540,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
+                </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     Loan ageing
@@ -553,6 +581,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'my_day' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    My day
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
@@ -691,6 +723,8 @@
                         {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label="Two-factor sign-in" only %}
                         {% url 'manage_loan_age_policy' as nav_loan_age_url %}
                         {% include "includes/dropdown_link.html" with href=nav_loan_age_url icon="list" label="Loan age alerts" only %}
+                        {% url 'manage_daily_digest' as nav_digest_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_digest_url icon="notifications" label="Daily digest" only %}
                         {% url 'ops_go_live' as nav_ops_url %}
                         {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label="Go-live status" only %}
                         {% url 'security_audit_list' as nav_audit_url %}
