@@ -142,6 +142,27 @@ def mfa_required() -> bool:
     return bool(getattr(settings, 'MFA_REQUIRED', False))
 
 
+def mfa_required_roles() -> set:
+    raw = getattr(settings, 'MFA_REQUIRED_ROLES', ()) or ()
+    if isinstance(raw, str):
+        raw = raw.split(',')
+    return {str(r).strip() for r in raw if str(r).strip()}
+
+
+def mfa_required_for(user) -> bool:
+    """MFA is mandatory for everyone (MFA_REQUIRED) or for this user's role (MFA_REQUIRED_ROLES)."""
+    if mfa_required():
+        return True
+    if not user or not getattr(user, 'pk', None):
+        return False
+    roles = mfa_required_roles()
+    if not roles:
+        return False
+    if getattr(user, 'is_superuser', False) and 'superadmin' in roles:
+        return True
+    return getattr(user, 'role', None) in roles
+
+
 def mfa_issuer() -> str:
     return getattr(settings, 'MFA_TOTP_ISSUER', 'DECSI Loan Hub') or 'DECSI Loan Hub'
 

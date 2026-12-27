@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
     'loans',
     'collateral',
     'partners',
@@ -233,6 +234,15 @@ LOGOUT_REDIRECT_URL = '/hub/login/'
 LOGIN_MAX_FAILED_ATTEMPTS = int(os.getenv('LOGIN_MAX_FAILED_ATTEMPTS', '5') or '5')
 LOGIN_LOCKOUT_MINUTES = int(os.getenv('LOGIN_LOCKOUT_MINUTES', '15') or '15')
 MFA_REQUIRED = os.getenv('MFA_REQUIRED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
+# Roles that must use an authenticator app even when MFA_REQUIRED is off.
+# Comma-separated role keys; blank to turn off. Add management roles as staff enrol.
+# The test suite signs in as admins with no authenticator, so it defaults to none;
+# tests for this rule switch it on with override_settings.
+MFA_REQUIRED_ROLES = [
+    r.strip()
+    for r in os.getenv('MFA_REQUIRED_ROLES', '' if is_manage_py_test(sys.argv) else 'superadmin,admin').split(',')
+    if r.strip()
+]
 MFA_TOTP_ISSUER = os.getenv('MFA_TOTP_ISSUER', 'DECSI Loan Hub').strip() or 'DECSI Loan Hub'
 # Longest staff delegation (cover) an admin may approve, in days.
 DELEGATION_MAX_DAYS = int(os.getenv('DELEGATION_MAX_DAYS', '30') or '30')

@@ -41,6 +41,7 @@ from .security import (
     lockout_message,
     log_security_event,
     mfa_required,
+    mfa_required_for,
     provisioning_uri,
     register_failed_login,
     register_successful_password,
@@ -140,7 +141,7 @@ class StaffLoginView(LoginView):
             return redirect('login')
 
         register_successful_password(user, request)
-        needs_mfa = bool(user.mfa_enabled) or mfa_required()
+        needs_mfa = bool(user.mfa_enabled) or mfa_required_for(user)
 
         if needs_mfa and user.mfa_enabled:
             request.session[SESSION_MFA_USER_ID] = user.pk
@@ -356,7 +357,7 @@ def mfa_setup(request):
 @login_required
 @require_http_methods(['POST'])
 def mfa_disable(request):
-    if mfa_required() and not request.user.is_superuser:
+    if mfa_required_for(request.user):
         messages.error(request, 'MFA is required by policy and cannot be disabled.')
         return redirect('mfa_setup')
     code = request.POST.get('otp_code') or ''
@@ -540,7 +541,7 @@ def reset_user_mfa(request, user_id):
         username=target.username,
         detail={'reset_by': request.user.username, 'reset_by_id': request.user.pk},
     )
-    if mfa_required():
+    if mfa_required_for(target):
         note = 'They will be asked to set up a new authenticator at their next sign-in.'
     else:
         note = 'They can sign in with their password and set up a new authenticator if they want one.'

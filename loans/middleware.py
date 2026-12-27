@@ -10,7 +10,7 @@ from django.shortcuts import redirect
 from django.urls import reverse
 
 from .models import SecurityAuditLog
-from .security import log_security_event, mfa_required
+from .security import log_security_event, mfa_required_for
 
 SESSION_LAST_ACTIVITY = 'security_last_activity'
 
@@ -25,7 +25,8 @@ def idle_warning_seconds() -> int:
 
 class EnforceMfaMiddleware:
     """
-    When MFA_REQUIRED=True, authenticated users without MFA must enroll.
+    When MFA is required for a user (MFA_REQUIRED, or their role in
+    MFA_REQUIRED_ROLES), they must enrol before using the hub.
     Skips login/logout/MFA/password-reset and static/media/admin paths.
     """
 
@@ -51,7 +52,8 @@ class EnforceMfaMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if mfa_required() and getattr(request, 'user', None) and request.user.is_authenticated:
+        user = getattr(request, 'user', None)
+        if user is not None and user.is_authenticated and mfa_required_for(user):
             path = request.path or '/'
             if not any(path.startswith(p) for p in self.EXEMPT_PREFIXES):
                 if not getattr(request.user, 'mfa_enabled', False):
