@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load static humanize %}
+{% block title %}Management report{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
+<style>
+  .mr-filters { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px 14px; }
+  .mr-filters fieldset { grid-column:1/-1; border:0; padding:0; margin:6px 0 0; }
+  .mr-filters legend { font-weight:600; font-size:.85rem; color:#456; padding:0; }
+  .mr-chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+  .mr-chip { background:#eef5f1; border:1px solid #cfe2d6; border-radius:999px; padding:2px 10px; font-size:.8rem; }
+  .mr-note { font-size:.85rem; color:#5a6b62; margin:4px 0 0; }
+  .mr-tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .mr-tabs a { padding:4px 10px; border:1px solid #cfe2d6; border-radius:6px; text-decoration:none; font-size:.85rem; }
+  .mr-num { text-align:right; white-space:nowrap; }
+  .mr-bad { color:#9b1c1c; font-weight:600; }
+  /* Let wide tables scroll inside their panel instead of stretching the grid. */
+  .dash-grid > .dash-panel { min-width:0; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="dash dash-report">
+  <section class="dash-hero">
+    <div>
+      <h1>Management report</h1>
+      <p>Decision-level view for <strong>{{ scope_label|default:"your scope" }}</strong> — portfolio quality, comparisons across districts, branches, products and officers, outreach, and committee levels.</p>
+    </div>
+    <div class="dash-hero-meta">
+      <a class="dash-hero-btn" href="{% url 'branch_report_dashboard' %}?{{ querystring }}">Reports dashboard</a>
+      <a class="dash-hero-btn dash-hero-btn-primary" href="{% url 'management_report_excel' %}?{{ querystring }}">{% include "includes/action_icon.html" with icon="download" only %}<span>Export Excel</span></a>
+    </div>
+  </section>
+
+  <details class="dash-filter-fold"{% if active_filters %} open{% endif %}>
+    <summary>
+      <span>Filters</span>
+      {% if active_filters %}<span class="dash-filter-count">{{ active_filters|length }} on</span>{% else %}<span class="dash-filter-hint">Combine any of them</span>{% endif %}
+    </summary>
+    <form method="get" class="mr-filters" id="mr-filters">
+      <fieldset><legend>Where and when</legend></fieldset>
+      {% if can_pick_geo %}
+      <div class="dash-filter-field"><label for="district_id">District</label>
+        <select name="district_id" id="district_id" class="form-control" onchange="this.form.branch_id.value='';this.form.submit()">
+          <option value="">All in scope</option>
+          {% for d in districts %}<option value="{{ d.id }}" {% if filters.district_id == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+        </select></div>
+      <div class="dash-filter-field"><label for="branch_id">Branch</label>
+        <select name="branch_id" id="branch_id" class="form-control">
+          <option value="">{% if branches %}All in scope{% else %}Pick a district first{% endif %}</option>
+          {% for b in branches %}<option value="{{ b.id }}" {% if filters.branch_id == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
+        </select></div>
+      {% endif %}
+      <div class="dash-filter-field"><label for="date_from">Applied from</label><input type="date" name="date_from" id="date_from" class="form-control" value="{{ filters.date_from }}"></div>
+      <div class="dash-filter-field"><label for="date_to">Applied to</label><input type="date" name="date_to" id="date_to" class="form-control" value="{{ filters.date_to }}"></div>
+
+      <fieldset><legend>Loan</legend></fieldset>
+      <div class="dash-filter-field"><label for="stage">Stage</label>
+        <select name="stage" id="stage" class="form-control">
+          <option value="">Any stage</option>
+          {% for group, opts in stage_groups %}<optgroup label="{{ group }}">{% for val, label in opts %}<option value="{{ val }}" {% if filters.stage == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}
+        </select></div>
+      {% include "loans/_report_extra_filters.html" %}
+      <div class="dash-filter-field"><label for="collateral_id">Collateral</label>
+        <select name="collateral_id" id="collateral_id" class="form-control"><option value="">Any</option>
+          {% for val, label in collateral_choices %}<option value="{{ val }}" {% if filters.collateral_id == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="dash-filter-field"><label for="size_band">Loan size</label>
+        <select name="size_band" id="size_band" class="form-control">{% for val, label in size_band_choices %}<option value="{{ val }}" {% if filters.size_band == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="amount_min">Amount from (ETB)</label><input type="number" min="0" step="1000" name="amount_min" id="amount_min" class="form-control" value="{{ filters.amount_min }}"></div>
+      <div class="dash-filter-field"><label for="amount_max">Amount to (ETB)</label><input type="number" min="0" step="1000" name="amount_max" id="amount_max" class="form-control" value="{{ filters.amount_max }}"></div>
+      <div class="dash-filter-field"><label for="officer_id">Loan officer</label>
+        <select name="officer_id" id="officer_id" class="form-control"><option value="">Any</option>
+          {% for val, label in officer_choices %}<option value="{{ val }}" {% if filters.officer_id == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+
+      <fieldset><legend>Customer</legend></fieldset>
+      <div class="dash-filter-field"><label for="gender">Gender</label>
+        <select name="gender" id="gender" class="form-control">{% for val, label in gender_choices %}<option value="{{ val }}" {% if filters.gender == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="sector">Economic sector</label>
+        <select name="sector" id="sector" class="form-control">{% for val, label in sector_choices %}<option value="{{ val }}" {% if filters.sector == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+
+      <fieldset><legend>Decision and controls</legend></fieldset>
+      <div class="dash-filter-field"><label for="level_id">At committee level</label>
+        <select name="level_id" id="level_id" class="form-control"><option value="">Any</option>
+          {% for val, label in level_choices %}<option value="{{ val }}" {% if filters.level_id == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="dash-filter-field"><label for="risk_review">Risk sign-off</label>
+        <select name="risk_review" id="risk_review" class="form-control">{% for val, label in done_pending_choices %}<option value="{{ val }}" {% if filters.risk_review == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="legal">Legal clearance</label>
+        <select name="legal" id="legal" class="form-control">{% for val, label in done_pending_choices %}<option value="{{ val }}" {% if filters.legal == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="cbs_booking_status">CBS booking</label>
+        <select name="cbs_booking_status" id="cbs_booking_status" class="form-control">{% for val, label in cbs_choices %}<option value="{{ val }}" {% if filters.cbs_booking_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+
+      <fieldset><legend>Portfolio quality</legend></fieldset>
+      <div class="dash-filter-field"><label for="arrears_status">Arrears</label>
+        <select name="arrears_status" id="arrears_status" class="form-control">{% for val, label in arrears_choices %}<option value="{{ val }}" {% if filters.arrears_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="watchlist">Watchlist</label>
+        <select name="watchlist" id="watchlist" class="form-control">{% for val, label in yes_no_choices %}<option value="{{ val }}" {% if filters.watchlist == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="workout_status">Workout</label>
+        <select name="workout_status" id="workout_status" class="form-control">{% for val, label in workout_choices %}<option value="{{ val }}" {% if filters.workout_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="dash-filter-field"><label for="writeoff_status">Write-off</label>
+        <select name="writeoff_status" id="writeoff_status" class="form-control">{% for val, label in writeoff_choices %}<option value="{{ val }}" {% if filters.writeoff_status == val %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+
+      <div class="dash-filter-actions" style="grid-column:1/-1;">
+        <button type="submit" class="dash-filter-apply">Apply</button>
+        {% if active_filters %}<a class="dash-filter-clear" href="{% url 'management_report' %}">Clear all</a>{% endif %}
+      </div>
+    </form>
+    {% if active_filters %}<div class="mr-chips">{% for chip in active_filters %}<span class="mr-chip">{{ chip }}</span>{% endfor %}</div>{% endif %}
+  </details>
+
+  {% with h=report.headline q=report.quality %}
+  <section class="dash-kpis" id="mr-headline">
+    <article class="dash-kpi kpi-total"><p class="dash-kpi-label">Applications</p><p class="dash-kpi-value">{{ h.applications|intcomma }}</p><p class="dash-kpi-hint">{{ h.requested|floatformat:0|intcomma }} ETB requested</p></article>
+    <article class="dash-kpi kpi-approved"><p class="dash-kpi-label">Approved</p><p class="dash-kpi-value">{{ h.approved|intcomma }}</p><p class="dash-kpi-hint">{{ h.approval_rate }}% of {{ h.decided }} decisions · {{ h.approved_amount|floatformat:0|intcomma }} ETB</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Disbursed</p><p class="dash-kpi-value">{{ h.disbursed|intcomma }}</p><p class="dash-kpi-hint">{{ h.disbursed_amount|floatformat:0|intcomma }} ETB · avg {{ h.avg_disbursed|floatformat:0|intcomma }}</p></article>
+    <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">In committee</p><p class="dash-kpi-value">{{ h.in_committee|intcomma }}</p><p class="dash-kpi-hint">{{ h.intake_rejected }} rejected at intake · {{ h.declined }} declined</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Days to decision</p><p class="dash-kpi-value">{% if h.days_to_decision != None %}{{ h.days_to_decision }}{% else %}—{% endif %}</p><p class="dash-kpi-hint">Application → committee decision</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Days to disbursement</p><p class="dash-kpi-value">{% if h.days_to_disbursement != None %}{{ h.days_to_disbursement }}{% else %}—{% endif %}</p><p class="dash-kpi-hint">Application → disbursed</p></article>
+    <article class="dash-kpi kpi-rejected"><p class="dash-kpi-label">PAR &gt; 30 days</p><p class="dash-kpi-value">{{ q.par30.rate }}%</p><p class="dash-kpi-hint">{{ q.par30.count }} loans · {{ q.par30.amount|floatformat:0|intcomma }} ETB</p></article>
+    <article class="dash-kpi kpi-rejected"><p class="dash-kpi-label">NPL (90+ days)</p><p class="dash-kpi-value">{{ q.par90.rate }}%</p><p class="dash-kpi-hint">{{ q.par90.count }} loans · {{ q.watchlist.count }} on watchlist</p></article>
+  </section>
+
+  <section class="dash-grid">
+    <div class="dash-panel" id="mr-quality">
+      <h2>Portfolio quality</h2>
+      <p class="dash-panel-hint">Disbursed loans by arrears status. Amounts are approved amounts — there's no live CBS balance yet, so this is not the current outstanding balance.</p>
+      <div class="dash-table-wrap"><table class="dash-table">
+        <thead><tr><th>Arrears status</th><th class="mr-num">Loans</th><th class="mr-num">Amount (ETB)</th><th class="mr-num">Share of book</th></tr></thead>
+        <tbody>
+          {% for r in q.rows %}<tr><td>{{ r.label }}</td><td class="mr-num">{{ r.count|intcomma }}</td><td class="mr-num">{{ r.amount|floatformat:0|intcomma }}</td><td class="mr-num">{{ r.share }}%</td></tr>{% endfor %}
+          <tr><th>Disbursed book</th><th class="mr-num">{{ q.loans|intcomma }}</th><th class="mr-num">{{ q.amount|floatformat:0|intcomma }}</th><th class="mr-num">{% if q.amount %}100%{% else %}—{% endif %}</th></tr>
+        </tbody>
+      </table></div>
+      <p class="mr-note">Watchlist {{ q.watchlist.count }} ({{ q.watchlist.amount|floatformat:0|intcomma }} ETB) · in workout {{ q.workout.count }} · write-off {{ q.writeoff.count }} ({{ q.writeoff.amount|floatformat:0|intcomma }} ETB)</p>
+    </div>
+
+    <div class="dash-panel" id="mr-levels">
+      <h2>Committee levels</h2>
+      <p class="dash-panel-hint">How each level of the branch → district → head office → management chain decided, and what's waiting.</p>
+      {% if report.levels.rows %}
+      <div class="dash-table-wrap"><table class="dash-table">
+        <thead><tr><th>Level</th><th class="mr-num">Approved</th><th class="mr-num">Declined</th><th>Median time</th><th class="mr-num">Waiting</th><th>Oldest waiting</th></tr></thead>
+        <tbody>{% for r in report.levels.rows %}<tr><td>{{ r.name }}</td><td class="mr-num">{{ r.approved }}</td><td class="mr-num">{{ r.declined }}</td><td>{{ r.median_label }}</td><td class="mr-num">{{ r.pending }}{% if r.pending_over_week %} <span class="mr-bad">({{ r.pending_over_week }} &gt; 7 days)</span>{% endif %}</td><td>{{ r.oldest_pending_label }}</td></tr>{% endfor %}</tbody>
+      </table></div>
+      {% else %}<p class="dash-empty">No committee activity in this filter.</p>{% endif %}
+    </div>
+  </section>
+  {% endwith %}
+
+  <section class="dash-panel" id="mr-compare">
+    <h2>Compare</h2>
+    <p class="dash-panel-hint">Each table splits the filtered loans one way. Approval rate is approved ÷ committee decisions; PAR &gt; 30 is by amount of disbursed loans.</p>
+    <div class="mr-tabs" role="navigation" aria-label="Comparison tables">{% for key, title, rows in compare_tables %}<a href="#mr-{{ key }}">{{ title }}</a>{% endfor %}</div>
+    {% for key, title, rows in compare_tables %}
+    <h3 id="mr-{{ key }}">{{ title }}</h3>
+    {% if rows %}
+    <div class="dash-table-wrap"><table class="dash-table">
+      <thead><tr><th>{{ title|slice:"3:"|capfirst }}</th><th class="mr-num">Applications</th><th class="mr-num">Share</th><th class="mr-num">Requested (ETB)</th><th class="mr-num">Approved</th><th class="mr-num">Approval rate</th><th class="mr-num">Disbursed</th><th class="mr-num">Disbursed (ETB)</th><th class="mr-num">PAR &gt; 30</th></tr></thead>
+      <tbody>{% for r in rows %}<tr>
+        <td>{{ r.label }}</td><td class="mr-num">{{ r.applications|intcomma }}</td><td class="mr-num">{{ r.share }}%</td><td class="mr-num">{{ r.requested|floatformat:0|intcomma }}</td><td class="mr-num">{{ r.approved|intcomma }}</td><td class="mr-num">{{ r.approval_rate }}%</td><td class="mr-num">{{ r.disbursed|intcomma }}</td><td class="mr-num">{{ r.disbursed_amount|floatformat:0|intcomma }}</td><td class="mr-num{% if r.par30_rate > 5 %} mr-bad{% endif %}">{{ r.par30_rate }}%</td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="dash-empty">No loans in this filter.</p>{% endif %}
+    {% endfor %}
+  </section>
+
+  <section class="dash-panel" id="mr-trend">
+    <h2>Monthly trend</h2>
+    <p class="dash-panel-hint">Last 12 months: applications by date applied, approvals by committee decision date, disbursements by disbursement date.</p>
+    {% if report.trend %}
+    <div class="dash-table-wrap"><table class="dash-table">
+      <thead><tr><th>Month</th><th class="mr-num">Applied</th><th class="mr-num">Applied (ETB)</th><th class="mr-num">Approved</th><th class="mr-num">Approved (ETB)</th><th class="mr-num">Disbursed</th><th class="mr-num">Disbursed (ETB)</th></tr></thead>
+      <tbody>{% for r in report.trend %}<tr><td>{{ r.month }}</td><td class="mr-num">{{ r.applied }}</td><td class="mr-num">{{ r.applied_amount|floatformat:0|intcomma }}</td><td class="mr-num">{{ r.approved }}</td><td class="mr-num">{{ r.approved_amount|floatformat:0|intcomma }}</td><td class="mr-num">{{ r.disbursed }}</td><td class="mr-num">{{ r.disbursed_amount|floatformat:0|intcomma }}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="dash-empty">No activity in the last 12 months for this filter.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}

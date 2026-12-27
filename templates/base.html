@@ -205,6 +205,12 @@
                     Reports
                 </a>
                 {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
+                </a>
+                {% endif %}
 
             {% elif user.role == 'cooperative_manager' or user.role == 'operation_manager' %}
                 <a href="{% url 'view_loan_requests_operation_manager' %}" class="nav-link">
@@ -255,6 +261,12 @@
                     Reports
                 </a>
                 {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
+                </a>
+                {% endif %}
 
             {% elif user.role == 'finance_manager' %}
                 <a href="{% url 'view_loan_requests_finance_manager' %}" class="nav-link">
@@ -301,6 +313,12 @@
                     Reports
                 </a>
                 {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
+                </a>
+                {% endif %}
 
             {% elif user.role == 'risk_compliance' %}
                 <a href="{% url 'risk_desk' %}" class="nav-link">
@@ -325,6 +343,12 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
                 </a>
                 {% endif %}
 
@@ -355,6 +379,12 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
                 </a>
                 {% endif %}
 
@@ -405,6 +435,12 @@
                     Reports
                 </a>
                 {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
+                </a>
+                {% endif %}
 
             {% elif user.role == 'engineering_head' or user.role == 'Engineering Head' %}
                 <a href="{% url 'collateral:catalog_index' %}" class="nav-link">
@@ -433,6 +469,12 @@
                     Reports
                 </a>
                 {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
+                </a>
+                {% endif %}
 
             {% elif user.role == 'engineer' %}
                 <a href="{% url 'collateral:catalog_index' %}" class="nav-link">
@@ -455,6 +497,12 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                {% endif %}
+                {% if nav_show_management_report %}
+                <a href="{% url 'management_report' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="report" only %}
+                    Management report
                 </a>
                 {% endif %}
 

@@ -140,6 +140,7 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_post_approval': False,
         'nav_show_book_ops': False,
         'nav_show_reports': False,
+        'nav_show_management_report': False,
         'nav_show_portfolio_dashboard': False,
         'nav_show_market': False,
         'nav_show_ops_status': False,
@@ -169,6 +170,11 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_post_approval': is_admin or role in POST_APPROVAL_ROLES,
         'nav_show_book_ops': user_can_access_book_ops(user),
         'nav_show_reports': is_admin or role in REPORTS_ROLES,
+        # Decision-level report: management, head office and district managers.
+        'nav_show_management_report': is_admin or bool(
+            (role in REPORTS_ROLES or getattr(user, 'is_superuser', False))
+            and (_org_wide_reporter(user) or role == 'district_manager')
+        ),
         'nav_show_portfolio_dashboard': show_portfolio_dash,
         'nav_show_market': show_market,
         'nav_show_ops_status': show_ops,
@@ -177,3 +183,8 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_loan_search': _show_loan_search(user),
         'nav_role': role,
     }
+
+
+def _org_wide_reporter(user) -> bool:
+    from loans.reporting import is_org_wide_reporter
+    return is_org_wide_reporter(user)

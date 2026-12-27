@@ -18,6 +18,7 @@
       {% url 'generate_report' as gen_url %}
       {% with export_href=gen_url|add:'?'|add:querystring %}
       <a class="dash-hero-btn" href="{% url 'view_report' %}?{{ querystring }}">Pipeline table</a>
+      {% if nav_show_management_report %}<a class="dash-hero-btn" href="{% url 'management_report' %}?{{ querystring }}">Management report</a>{% endif %}
       <a class="dash-hero-btn dash-hero-btn-primary" href="{{ export_href }}">{% include "includes/action_icon.html" with icon="download" only %}<span>Export Excel</span></a>
       {% endwith %}
     </div>
