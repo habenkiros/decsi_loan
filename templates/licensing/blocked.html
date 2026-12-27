@@ -23,8 +23,13 @@
     <div class="brand">Seqela · On-premises license</div>
     <h1>Product license inactive</h1>
     <p>This on-premises deployment of <strong>AI-powered Credit Intelligence</strong> requires a valid Seqela license key.</p>
+    {% if show_details %}
     <div class="msg">{{ license_status.message }}</div>
     <p>Ask your Seqela account manager for a renewal key, then set <code>LICENSE_KEY</code> in <code>.env</code> (or update <code>deploy/license/license.key</code>) and restart the web service.</p>
+    {% else %}
+    <div class="msg">The hub is unavailable until the product license is renewed.</div>
+    <p>Please contact DECSI IT.</p>
+    {% endif %}
     <p><a class="btn" href="{{ license_url }}">View license status</a></p>
     <p class="foot">Dedebit / DECSI IT · Seqela Technologies support</p>
   </div>

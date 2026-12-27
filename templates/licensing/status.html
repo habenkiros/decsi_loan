@@ -23,6 +23,7 @@
 <body>
   <div class="wrap">
     <h1>License status</h1>
+    {% if show_details %}
     <p>{{ license_status.message }}</p>
     <table>
       <tr><th>Enforcement</th><td>{% if license_status.enforced %}On{% else %}Off (lab / DEBUG){% endif %}</td></tr>
@@ -40,6 +41,14 @@
       <tr><th>Note</th><td>{{ license_status.note|default:"—" }}</td></tr>
     </table>
     <p>Install path: set <code>LICENSE_KEY</code> in <code>.env</code> or place the key in <code>deploy/license/license.key</code>, then <code>docker compose restart web</code>.</p>
+    {% else %}
+    <p>
+      {% if license_status.valid %}<span class="ok">The product license is active.</span>
+      {% elif license_status.grace %}<span class="warn">The product license has expired and is in its grace period.</span>
+      {% else %}<span class="bad">The product license is not active.</span>{% endif %}
+    </p>
+    <p>Licence details are shown to system administrators only. If the hub is blocked, contact DECSI IT.</p>
+    {% endif %}
     <p><a href="/hub/login/">Staff login</a> · <a href="/">Digital Apply</a></p>
   </div>
 </body>

@@ -9,10 +9,24 @@ from django.utils.safestring import mark_safe
 from loans.licensing import get_license_status
 
 
+def can_see_license_details(user) -> bool:
+    """Licensee, dates, features and install path are for system admins only.
+
+    The status page and the blocked page stay reachable without login (a lapsed
+    licence blocks sign-in too), but anonymous users and other staff only see
+    whether the licence is active.
+    """
+    if not user or not getattr(user, 'is_authenticated', False):
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    return getattr(user, 'role', None) in ('superadmin', 'admin')
+
+
 class LicenseEnforcementMiddleware:
     """
     Block the product when the on-prem license is missing, invalid, or past grace.
-    Always allow static/media and the public license status page.
+    Always allow static/media and the license status page (details for admins only).
     """
 
     EXEMPT_PREFIXES = (
@@ -50,6 +64,7 @@ class LicenseEnforcementMiddleware:
             {
                 'license_status': status,
                 'license_url': '/license/',
+                'show_details': can_see_license_details(getattr(request, 'user', None)),
             },
             status=403,
         )
@@ -57,4 +72,7 @@ class LicenseEnforcementMiddleware:
 
 def license_status_view(request):
     status = get_license_status(force_refresh=True)
-    return render(request, 'licensing/status.html', {'license_status': status})
+    return render(request, 'licensing/status.html', {
+        'license_status': status,
+        'show_details': can_see_license_details(getattr(request, 'user', None)),
+    })

@@ -11,13 +11,13 @@
 | 3 | Medium | **MFA is optional.** `MFA_REQUIRED` defaults to False, and locally 1 of 37 users has enrolled. When MFA is on, every staff user must enrol before using the hub. | `.env` `MFA_REQUIRED` |
 | 4 | **Medium — fixed 27 Dec 2026** | **Delegation approval had no maker-checker rule and no maximum length.** *Fixed: an admin can't approve a cover where they are the principal, the delegate or the requester (superusers included); another admin must. A cover can run at most `DELEGATION_MAX_DAYS` days (default 30), checked on request and again on approval.* An admin can approve a cover where they are the principal or the delegate, and a cover can run for any length of time. | `loans/views_delegation.py` `approve_delegation`, `forms_delegation.py` |
 | 5 | Low | **Wide read access for management roles.** CEO, VPs (including VP IT and VP Customer Service), board members, finance manager, engineering head and credit head can read every loan file. That includes the collateral dossier ZIP with title deeds and photos. This may be intended (management oversight), but VP IT and board members rarely need customer documents. **Needs a DECSI answer.** | collateral views, `loan_request_detail` |
-| 6 | Low | **`/license/` is public.** It shows the licensee, the expiry date and the key's install path without login. | `product_license_status` |
+| 6 | **Low — fixed 27 Dec 2026** | **`/license/` was public with full details.** *Fixed: the page stays open without login (a lapsed licence blocks sign-in too), but only Super / System Administrators see the licensee, dates, features and install path. Everyone else sees only whether the licence is active; the blocked page likewise just says to contact DECSI IT.* It showed the licensee, the expiry date and the key's install path without login. | `product_license_status` |
 | 7 | Info | **File reads aren't recorded.** The security log records sign-ins, lockouts, MFA, user changes, password events, session timeouts and audit exports. It does not record who opened which loan file or document (audit pack downloads excepted). | `SecurityAuditLog` |
 | 8 | Info | **No time-of-day limit.** Staff can sign in at any hour and from any network. | — |
 | 9 | Info | **"System Administrator" (admin) can't manage users or settings.** Users, branches, categories, document types, process policy and bulk uploads (39 pages) are Super Administrator only. The admin role can approve delegations and see all loans. Confirm this split is intended. | `is_superuser` checks |
 
 Checked and fine:
-- Pages without login are the intended public ones: the applicant portal, the queue kiosk, the market portal, password reset, the field app's offline shell and certificate, and `/license/` (finding 6).
+- Pages without login are the intended public ones: the applicant portal, the queue kiosk, the market portal, password reset, the field app's offline shell and certificate, and `/license/` (status only; details for admins, finding 6).
 - The "update approval" pages only change data on POST.
 - No page crashed for any role.
 - Loan officers and engineers only reach loans assigned to them, or held through cover.
