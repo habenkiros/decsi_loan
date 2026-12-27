@@ -315,7 +315,10 @@ def get_appraisal_sheet_status(
         if status[1].get('title'):
             status[1]['title'] = 'Entity & loan request (corporate)'
 
-    # Attach collateral BOQ detail under sheet 5
+    # Attach collateral BOQ detail under sheet 5. The officer's own form is
+    # judged before the engineer's estimate is added (sheet order gate).
+    for info in status.values():
+        info['form_complete'] = info['complete']
     boq = _collateral_boq_status(loan_request)
     status[5]['collateral_boq'] = boq
     if not boq['complete']:
@@ -324,6 +327,20 @@ def get_appraisal_sheet_status(
             f'Collateral estimation: {m}' for m in boq['missing']
         ]
     return status
+
+
+def furthest_open_sheet(sheet_status: Dict[int, Dict[str, Any]], last_step: int = 7) -> int:
+    """Highest sheet an officer may open when sheets go in order.
+
+    It is the first sheet whose own form is not complete (so it can be
+    filled), or the last sheet when all earlier ones are done. Sheet 7 is
+    the optional schedule: it never blocks anything.
+    """
+    for step in range(1, last_step):
+        info = sheet_status.get(step)
+        if info is not None and not info.get('form_complete', info.get('complete')):
+            return step
+    return last_step
 
 
 def sheets_blocking_completion(

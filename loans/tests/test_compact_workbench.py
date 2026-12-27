@@ -23,6 +23,8 @@ User = get_user_model()
 @override_settings(ALLOWED_HOSTS=['testserver', 'localhost', '127.0.0.1'])
 class CompactLoanWorkbenchTests(TestCase):
     def setUp(self):
+        from loans.tests.test_appraisal_lock import sheets_any_order
+        sheets_any_order()
         district = District.objects.create(name='Compact Dist')
         self.branch = Branch.objects.create(name='Compact Branch', district=district)
         collateral = CollateralType.objects.create(name='Compact Coll')

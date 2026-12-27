@@ -715,6 +715,8 @@ td .list-actions {
 }
 .sheet-req-panel .badge.done { background: #d4edda; color: #155724; }
 .sheet-req-panel .badge.pending { background: #fff3cd; color: #856404; }
+.sheet-req-panel .badge.blocked { background: rgba(127,127,127,0.15); color: inherit; opacity: 0.6; cursor: not-allowed; }
+.appraisal-stepper .step-item.step-blocked { opacity: 0.45; cursor: not-allowed; }
 .sheet-req-panel .badge.current { outline: 2px solid #064420; }
 
 .sheet1-section,

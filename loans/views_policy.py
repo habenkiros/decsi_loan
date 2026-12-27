@@ -19,7 +19,8 @@ def manage_process_policy(request):
             analysis.require_risk_review_before_committee = form.cleaned_data[
                 'require_risk_review_before_committee'
             ]
-            analysis.save(update_fields=['require_risk_review_before_committee'])
+            analysis.require_sheets_in_order = form.cleaned_data['require_sheets_in_order']
+            analysis.save(update_fields=['require_risk_review_before_committee', 'require_sheets_in_order'])
             process.book_ops_roles = form.cleaned_data['book_ops_roles']
             process.workout_decide_roles = form.cleaned_data['workout_decide_roles']
             process.require_collateral_restriction = form.cleaned_data['require_collateral_restriction']
@@ -42,6 +43,7 @@ def manage_process_policy(request):
     else:
         form = ProcessPolicyForm(initial={
             'require_risk_review_before_committee': analysis.require_risk_review_before_committee,
+            'require_sheets_in_order': analysis.require_sheets_in_order,
             'book_ops_roles': process.book_ops_roles or [],
             'workout_decide_roles': process.workout_decide_roles or [],
             'require_collateral_restriction': process.require_collateral_restriction,

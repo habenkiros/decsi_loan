@@ -28,8 +28,20 @@
 {% endif %}
 <div class="appraisal-stepper">
   {% for s in steps %}
-  <div class="step-item {% if s.0 == step %}current{% elif s.0 < step or appraisal_locked %}done{% endif %}">
-    {% if s.0 != step %}
+  <div class="step-item {% if s.0 == step %}current{% elif s.0 < step or appraisal_locked %}done{% endif %}{% if max_open_step and s.0 > max_open_step %} step-blocked{% endif %}">
+    {% if max_open_step and s.0 > max_open_step %}
+      <span title="Complete Sheet {{ max_open_step }} first — sheets are filled in order." aria-disabled="true">
+        <span class="step-num">{{ s.0 }}</span>
+        {% if s.0 == 1 %}Basic
+        {% elif s.0 == 2 %}Character
+        {% elif s.0 == 3 %}Cashflow
+        {% elif s.0 == 4 %}E&amp;S
+        {% elif s.0 == 5 %}Collateral
+        {% elif s.0 == 6 %}Decision
+        {% elif s.0 == 7 %}Schedule
+        {% else %}{{ s.1 }}{% endif %}
+      </span>
+    {% elif s.0 != step %}
       <a href="{% url 'loan_appraisal_step' loan_request.id s.0 %}">
         <span class="step-num">{{ s.0 }}</span>
         {% if s.0 == 1 %}Basic

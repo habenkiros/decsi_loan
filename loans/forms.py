@@ -231,6 +231,13 @@ class ProcessPolicyForm(HubForm):
         label='Require Risk & Compliance sign-off before committee',
         help_text='When on, the officer cannot submit to committee until Risk clears the file.',
     )
+    require_sheets_in_order = forms.BooleanField(
+        required=False,
+        label='Fill appraisal sheets in order',
+        help_text='When on, a sheet opens only after every earlier sheet is complete '
+                  '(Sheet 1, then 2, …). The engineer\'s collateral estimate does not hold up Sheet 6, '
+                  'but Finish still needs it.',
+    )
     book_ops_roles = forms.MultipleChoiceField(
         required=True,
         choices=PROCESS_ROLE_CHOICES,

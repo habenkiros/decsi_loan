@@ -2477,6 +2477,10 @@ class LoanAnalysisPolicyConfig(models.Model):
     hard_bureau_inquiries_count = models.PositiveIntegerField(default=3)
     hard_block_incomplete_sheets = models.BooleanField(default=True)
     require_sheets_complete_before_finish = models.BooleanField(default=True)
+    require_sheets_in_order = models.BooleanField(
+        default=True,
+        help_text='Officers fill appraisal sheets in order: a sheet opens only when every sheet before it is complete.',
+    )
     require_risk_review_before_committee = models.BooleanField(
         default=True,
         help_text='Loan officer cannot submit to committee until Risk & Compliance has signed off.',

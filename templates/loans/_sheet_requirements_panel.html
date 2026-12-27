@@ -17,9 +17,13 @@ Excel sheet completeness (per workbook). Expects: step, sheet_status_list, curre
     <p style="margin:0; color:#555;">Loan analysis uses Excel sheets 1–7. Collateral BOQ (buildings) counts toward Sheet 5.</p>
     <div class="sheet-row">
       {% for step_num, info in sheet_status_list %}
+      {% if max_open_step and step_num > max_open_step %}
+      <span class="badge pending blocked" title="Opens after Sheet {{ max_open_step }} is complete" aria-disabled="true">Sheet {{ step_num }} 🔒</span>
+      {% else %}
       <a href="{% url 'loan_appraisal_step' loan_request.id step_num %}" class="badge {% if info.complete %}done{% else %}pending{% endif %}{% if step_num == step %} current{% endif %}" title="{{ info.excel_sheet_name }}">
         Sheet {{ step_num }}{% if not info.complete %} ⚠{% endif %}
       </a>
+      {% endif %}
       {% endfor %}
     </div>
     {% if current_sheet_status %}

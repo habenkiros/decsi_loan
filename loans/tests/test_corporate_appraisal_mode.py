@@ -83,7 +83,7 @@ class CorporateAppraisalModeTests(TestCase):
         from loans.models import LoanAnalysisPolicyConfig
 
         LoanAnalysisPolicyConfig.objects.all().delete()
-        LoanAnalysisPolicyConfig.objects.create(hard_block_incomplete_sheets=True)
+        LoanAnalysisPolicyConfig.objects.create(hard_block_incomplete_sheets=True, require_sheets_in_order=False)
         self.assertFalse(self.appraisal.recommendation)
         self.assertFalse(self.appraisal.strengths)
         self.assertFalse(self.appraisal.weaknesses)

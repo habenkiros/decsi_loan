@@ -1,0 +1,12 @@
+{# Stage filter: keeps intake "accepted" apart from the committee's loan approval. Expects stage_groups, selected_status. #}
+<label for="id_status"><strong>Stage</strong></label><br>
+<select id="id_status" name="status" class="form-control" style="width:15rem;" title="Intake accepted is the queue / cooperative step; Loan approved is the credit committee's decision.">
+  <option value="">All stages</option>
+  {% for group, opts in stage_groups %}
+  <optgroup label="{{ group }}">
+    {% for code, label in opts %}
+    <option value="{{ code }}"{% if selected_status == code %} selected{% endif %}>{{ label }}</option>
+    {% endfor %}
+  </optgroup>
+  {% endfor %}
+</select>

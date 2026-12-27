@@ -40,16 +40,6 @@
             <label for="id_branch">ID-Phone-Name:</label>
             <input type="text" id="id_branch" name="q" placeholder="Search by Name, ID, Phone" value="{{ query }}" class="form-control" style="width: 200px;">
         </div>
-
-        <div class="form-group">
-            <label for="id_status">Status:</label>
-            <select id="id_status" name="status" class="form-control" style="width: 150px;">
-                <option value="">All Statuses</option>
-                <option value="Approved" {% if selected_status == "Approved" %}selected{% endif %}>Approved</option>
-                <option value="rejected" {% if selected_status == "rejected" %}selected{% endif %}>Rejected</option>
-                <option value="pending" {% if selected_status == "pending" %}selected{% endif %}>Pending</option>
-            </select>
-        </div>
         
         <div class="form-group">
             <label for="id_date_requested">Date Requested:</label>

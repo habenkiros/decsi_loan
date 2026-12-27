@@ -60,7 +60,8 @@ from .cashflow_utils import (
     parse_monthly_cashflow_grid_from_post,
     seed_monthly_grid_from_averages,
 )
-from .sheet_requirements import get_appraisal_sheet_status, sheets_blocking_completion
+from .sheet_requirements import furthest_open_sheet, get_appraisal_sheet_status, sheets_blocking_completion
+from .loan_stage_filter import STAGE_GROUPS, apply_stage_filter, normalize_stage
 from .models import (
     Region, Zone, City, District, Branch, Department, LoanCategory, CollateralType,
     LoanApplicationDocumentType, LoanRequestDocument, LoanDocumentRequest, LoanAppraisal,
@@ -1644,6 +1645,22 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
         'appraisal_lock_reason': lock_state['reason'],
         'appraisal_lock_code': lock_state['code'],
     }
+
+    # Sheets go in order: a later sheet opens once every earlier one is complete.
+    # Read-only (locked) appraisals can be browsed freely.
+    in_order = getattr(policy, 'require_sheets_in_order', True) and not lock_state['locked']
+    max_open_step = furthest_open_sheet(sheet_status, TOTAL_APPRAISAL_STEPS) if in_order else TOTAL_APPRAISAL_STEPS
+    common_ctx['max_open_step'] = max_open_step
+    if step > max_open_step:
+        gap = sheet_status.get(max_open_step) or {}
+        missing = ', '.join((gap.get('missing') or [])[:4])
+        msg = f'Complete Sheet {max_open_step} first — sheets are filled in order.' + (
+            f' Still needed: {missing}.' if missing else ''
+        )
+        if _wants_json(request):
+            return JsonResponse({'ok': False, 'error': msg, 'redirect_step': max_open_step}, status=409)
+        messages.warning(request, msg)
+        return redirect('loan_appraisal_step', loan_request_id=loan_request.id, step=max_open_step)
 
     # Finalized appraisal / in committee / decided — read-only (POST blocked).
     if request.method == 'POST' and lock_state['locked'] and _wants_json(request):
@@ -3749,7 +3766,7 @@ def view_loan_requests(request):
     if loan_request_id:
         loan_requests = loan_requests.filter(loan_request_id__icontains=loan_request_id)
     if status:
-        loan_requests = loan_requests.filter(status__iexact=status)
+        loan_requests = apply_stage_filter(loan_requests, status)
     if branch_id and not filter_first:
         loan_requests = loan_requests.filter(branch_id=branch_id)
     if district_id and not filter_first:
@@ -3767,7 +3784,8 @@ def view_loan_requests(request):
         'query': query,
         'selected_date_requested': date_requested,
         'selected_loan_request_id': loan_request_id,
-        'selected_status': status,
+        'selected_status': normalize_stage(status),
+        'stage_groups': STAGE_GROUPS,
         'selected_branch': branch_id or '',
         'selected_district': district_id or '',
         'collateral_estimation_mode': get_collateral_estimation_mode(),
@@ -3831,7 +3849,7 @@ def view_loan_requests_operation_manager(request):
     if loan_request_id:
         loan_requests = loan_requests.filter(loan_request_id__icontains=loan_request_id)
     if status:
-        loan_requests = loan_requests.filter(status__iexact=status)
+        loan_requests = apply_stage_filter(loan_requests, status)
     show = request.GET.get('show') or 'pending'
     if show == 'pending':
         loan_requests = loan_requests.filter(operation_manager_approval=False).exclude(
@@ -3856,7 +3874,8 @@ def view_loan_requests_operation_manager(request):
         'selected_branch': branch_id,
         'selected_date_requested': date_requested,
         'selected_loan_request_id': loan_request_id,
-        'selected_status': status,
+        'selected_status': normalize_stage(status),
+        'stage_groups': STAGE_GROUPS,
         'selected_show': show,
     }
     return render(request, 'loans/view_loan_requests_operation_manager.html', context)
@@ -4033,7 +4052,7 @@ def view_loan_requests_manager(request):
     if loan_request_id:
         loan_requests = loan_requests.filter(loan_request_id__icontains=loan_request_id)
     if status:
-        loan_requests = loan_requests.filter(status__iexact=status)
+        loan_requests = apply_stage_filter(loan_requests, status)
     if committee_status:
         loan_requests = loan_requests.filter(committee_status=committee_status)
     paginator = Paginator(loan_requests.order_by('-date_requested', '-pk'), 10)
@@ -4057,7 +4076,8 @@ def view_loan_requests_manager(request):
         'selected_branch': branch_id,
         'selected_date_requested': date_requested,
         'selected_loan_request_id': loan_request_id,
-        'selected_status': status,
+        'selected_status': normalize_stage(status),
+        'stage_groups': STAGE_GROUPS,
         'selected_committee_status': committee_status,
         'committee_status_choices': LoanRequest.COMMITTEE_STATUS_CHOICES,
         'queue_my_votes': queue == 'my_votes',

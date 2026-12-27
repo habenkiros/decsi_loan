@@ -72,6 +72,13 @@
             {% endif %}
           </div>
         </div>
+        <div class="da-check">
+          {{ form.require_sheets_in_order }}
+          <div>
+            <label for="{{ form.require_sheets_in_order.id_for_label }}">{{ form.require_sheets_in_order.label }}</label>
+            <span class="help">{{ form.require_sheets_in_order.help_text }}</span>
+          </div>
+        </div>
       </div>
     </section>
 

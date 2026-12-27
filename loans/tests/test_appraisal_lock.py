@@ -22,8 +22,19 @@ from loans.models import (
 User = get_user_model()
 
 
+
+def sheets_any_order():
+    """Let a test open any appraisal sheet directly (the order rule is tested on its own)."""
+    from loans.models import LoanAnalysisPolicyConfig
+
+    policy = LoanAnalysisPolicyConfig.objects.first() or LoanAnalysisPolicyConfig()
+    policy.require_sheets_in_order = False
+    policy.save()
+
+
 class AppraisalLockTests(TestCase):
     def setUp(self):
+        sheets_any_order()
         district = District.objects.create(name='Lock Dist')
         self.branch = Branch.objects.create(name='Lock Branch', district=district)
         collateral = CollateralType.objects.create(name='Lock Coll')
