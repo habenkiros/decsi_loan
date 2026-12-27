@@ -88,6 +88,8 @@ def agent_assistant(request):
         'agent_chat_provider': resolve_llm_provider(),
         'agent_chat_suggestions': _agent_suggestions(request.user),
         'agent_chat_role_brief': _agent_brief(request.user),
+        'agent_chat_first_name': request.user.first_name or request.user.get_username(),
+        'agent_chat_role_label': request.user.get_role_display() if getattr(request.user, 'role', None) else 'Staff',
     }
 
 

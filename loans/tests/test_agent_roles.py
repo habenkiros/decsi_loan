@@ -105,9 +105,12 @@ class AssistRoleTests(TestCase):
         self.assertTrue(out['ok'])
         self.assertEqual([i['loan_request_id'] for i in out['items']], [mine.loan_request_id])
         self.assertEqual(out['late_count'], 1)
-        reply = self.chat(self.lo, 'What is waiting on me?')['reply']
-        self.assertIn(mine.loan_request_id, reply)
-        self.assertIn('late', reply)
+        body = self.chat(self.lo, 'What is waiting on me?')
+        self.assertIn('late', body['reply'])
+        # The rows come as card data for the chat window.
+        rows = next(t['data']['items'] for t in body['tools'] if t['tool'] == 'my_work')
+        self.assertEqual(rows[0]['loan_request_id'], mine.loan_request_id)
+        self.assertEqual(rows[0]['status'], 'escalated')
 
     def test_rules_and_portfolio_read_tools(self):
         reply = self.chat(self.auditor, 'How does approval escalate?')['reply']
@@ -115,7 +118,8 @@ class AssistRoleTests(TestCase):
         self.loan()
         body = self.chat(self.ceo, 'Portfolio summary')
         self.assertIn('PAR30', body['reply'])
-        self.assertTrue(any(t['tool'] == 'portfolio_summary' and t['ok'] for t in body['tools']))
+        kpis = next(t['data']['kpis'] for t in body['tools'] if t['tool'] == 'portfolio_summary')
+        self.assertEqual([k['label'] for k in kpis], ['Applications', 'Approval rate', 'Disbursed', 'PAR30'])
 
     # ---- writes the model asks for wait for the user's Confirm
     @patch('loans.agent_chat.resolve_llm_provider', return_value='openai')

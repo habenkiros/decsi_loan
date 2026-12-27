@@ -210,7 +210,7 @@ class AgentAssistTests(TestCase):
         self.assertContains(get, 'DECSI Assist')
         # Floating chatbot widget on every allowed page
         self.assertContains(get, 'decsi-agent-widget')
-        self.assertContains(get, 'decsi-agent-launcher')
+        self.assertContains(get, 'da-launcher')
         # Also present on ordinary home for BM
         home = client.get(reverse('home'))
         self.assertEqual(home.status_code, 200)

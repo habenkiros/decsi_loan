@@ -1,6 +1,6 @@
 {% load static %}
 {% if agent_chat_enabled %}
-<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}?v=roles1">
+<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}?v=ui5">
 <div
   id="decsi-agent-widget"
   class="decsi-agent"
@@ -8,64 +8,92 @@
   data-history-url-tpl="{{ agent_chat_history_url_tpl }}"
   data-csrf="{{ csrf_token }}"
   data-provider="{{ agent_chat_provider }}"
-  data-role-brief="{{ agent_chat_role_brief }}"
   {% if agent_chat_auto_open %}data-auto-open="1"{% endif %}
 >
-  <div class="decsi-agent-panel" role="dialog" aria-label="DECSI Assist chat">
-    <header class="decsi-agent-header">
-      <div class="decsi-agent-header-avatar" aria-hidden="true">AI</div>
-      <div class="decsi-agent-header-text">
+  <section class="da-panel" role="dialog" aria-label="DECSI Assist" aria-modal="false">
+    <div class="da-head">
+      <div class="da-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg>
+      </div>
+      <div class="da-head-text">
         <strong>DECSI Assist</strong>
-        <span>
-          {% if agent_chat_provider == 'openai' %}Online · sees only what your role can see
-          {% else %}Offline assistant · sees only what your role can see
-          {% endif %}
+        <span class="da-head-sub">
+          <i class="da-dot {% if agent_chat_provider == 'openai' %}is-online{% endif %}" aria-hidden="true"></i>
+          {% if agent_chat_provider == 'openai' %}AI on{% else %}Offline mode{% endif %} · {{ agent_chat_role_label }}
         </span>
       </div>
-      <div class="decsi-agent-header-actions">
-        <button type="button" class="decsi-agent-icon-btn" data-agent-clear title="Clear chat cache" aria-label="Clear chat cache">Clear</button>
-        <button type="button" class="decsi-agent-icon-btn" data-agent-new title="New chat" aria-label="New chat">＋</button>
-        <button type="button" class="decsi-agent-icon-btn" data-agent-close title="Minimize" aria-label="Minimize chat">×</button>
-      </div>
-    </header>
-
-    <div class="decsi-agent-story" id="decsi-agent-story" hidden>
-      <div class="decsi-agent-story-head">
-        <strong>Held draft</strong>
-        <span class="decsi-agent-story-status" id="decsi-agent-story-status"></span>
-      </div>
-      <pre class="decsi-agent-story-body" id="decsi-agent-story-body"></pre>
-    </div>
-
-    <div class="decsi-agent-log" aria-live="polite"></div>
-    <div class="decsi-agent-confirm" id="decsi-agent-confirm" role="alertdialog" aria-label="Confirm assistant action" hidden>
-      <strong>Waiting for your OK</strong>
-      <div class="decsi-agent-confirm-summary" id="decsi-agent-confirm-summary"></div>
-      <div class="decsi-agent-confirm-detail" id="decsi-agent-confirm-detail"></div>
-      <div class="decsi-agent-confirm-actions">
-        <button type="button" class="btn btn-green" data-agent-confirm="confirm">Confirm</button>
-        <button type="button" class="btn btn-secondary" data-agent-confirm="cancel">Cancel</button>
+      <div class="da-head-actions">
+        <button type="button" class="da-icon" data-agent-new title="New chat" aria-label="New chat">
+          <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button type="button" class="da-icon" data-agent-expand title="Expand" aria-label="Expand chat" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+        </button>
+        <button type="button" class="da-icon" data-agent-close title="Minimise (Esc)" aria-label="Minimise chat">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
       </div>
     </div>
-    <div class="decsi-agent-typing" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="decsi-agent-chips">
-      {% for q in agent_chat_suggestions %}<button type="button" class="decsi-agent-chip" data-agent-chip="{{ q }}">{{ q }}</button>{% endfor %}
-    </div>
-    <form class="decsi-agent-composer" autocomplete="off">
-      <textarea rows="1" placeholder="Ask about your files, a loan ID, overdue work or the rules…" aria-label="Message"></textarea>
-      <button type="submit" class="decsi-agent-send" aria-label="Send">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
-      </button>
-    </form>
-    <div class="decsi-agent-status"></div>
-  </div>
 
-  <button type="button" class="decsi-agent-launcher" aria-label="Open DECSI Assist chatbot">
-    <span class="decsi-agent-launcher-icon" aria-hidden="true">
-      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </span>
-    <span class="decsi-agent-launcher-label">Assist</span>
+    <div class="da-story" id="decsi-agent-story" hidden>
+      <div class="da-story-head">
+        <span>Loan draft</span>
+        <span class="da-story-status" id="decsi-agent-story-status"></span>
+      </div>
+      <pre class="da-story-body" id="decsi-agent-story-body"></pre>
+    </div>
+
+    <div class="da-scroll">
+      <div class="da-welcome" data-agent-welcome>
+        <div class="da-welcome-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/></svg>
+        </div>
+        <h2>Hello, {{ agent_chat_first_name }}</h2>
+        <p>{{ agent_chat_role_brief }}</p>
+        <div class="da-starters">
+          {% for q in agent_chat_suggestions %}
+          <button type="button" class="da-starter" data-agent-chip="{{ q }}">
+            <span>{{ q }}</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          {% endfor %}
+        </div>
+        <p class="da-welcome-note">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/></svg>
+          Sees only what your role can see. Never approves, votes or disburses. Changes wait for your Confirm.
+        </p>
+      </div>
+      <div class="da-log" aria-live="polite"></div>
+      <div class="da-confirm" id="decsi-agent-confirm" role="alertdialog" aria-labelledby="decsi-agent-confirm-summary" hidden>
+        <div class="da-confirm-kicker">Needs your OK</div>
+        <div class="da-confirm-summary" id="decsi-agent-confirm-summary"></div>
+        <div class="da-confirm-detail" id="decsi-agent-confirm-detail"></div>
+        <div class="da-confirm-actions">
+          <button type="button" class="da-btn da-btn--primary" data-agent-confirm="confirm">Confirm</button>
+          <button type="button" class="da-btn" data-agent-confirm="cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="da-typing" aria-hidden="true"><span class="da-typing-dots"><i></i><i></i><i></i></span><span class="da-typing-text">Checking the loan hub…</span></div>
+    </div>
+
+    <div class="da-foot">
+      <div class="da-chips" data-agent-chips>
+        {% for q in agent_chat_suggestions %}<button type="button" class="da-chip" data-agent-chip="{{ q }}">{{ q }}</button>{% endfor %}
+      </div>
+      <form class="da-composer" autocomplete="off">
+        <textarea rows="1" maxlength="4000" placeholder="Ask about your files, a loan ID or the rules…" aria-label="Message DECSI Assist"></textarea>
+        <button type="submit" class="da-send" aria-label="Send" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+        </button>
+      </form>
+      <div class="da-hint"><span class="decsi-agent-status"></span><span class="da-keys">Enter to send · Shift+Enter for a new line</span></div>
+    </div>
+  </section>
+
+  <button type="button" class="da-launcher" aria-label="Open DECSI Assist">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M19 15l.8 1.9 1.9.8-1.9.8L19 20.4l-.8-1.9-1.9-.8 1.9-.8z"/></svg>
+    <span>Assist</span>
   </button>
 </div>
-<script src="{% static 'js/agent_widget.js' %}?v=roles1"></script>
+<script src="{% static 'js/agent_widget.js' %}?v=ui5"></script>
 {% endif %}

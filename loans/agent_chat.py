@@ -70,6 +70,9 @@ def build_system_prompt(user, conversation=None) -> str:
         '- Answer short and concrete: the answer first, then up to 5 bullets, then the page link to act on.\n'
         '- Loan IDs, amounts, names and dates must come from tool results. Currency is ETB (birr).\n'
         '- For "what should I do next" questions, call my_work and lead with the most overdue file.\n'
+        '- Loan lists, figures and loan details from tools are shown to the user as cards under your reply: '
+        "don't repeat every row; give the takeaway (what matters, what to do first). Use **bold** and - bullets.\n"
+        '- Link only to pages of this hub (paths starting with /hub/).\n'
         '- You may only see what this user may see; a tool error about access means the user has no access — say so, '
         "don't try another way.\n\n"
         '## What you cannot do\n'
@@ -151,6 +154,43 @@ def _ui_append(conversation, role: str, content: str, tools: Optional[List[Dict[
     conversation.ui_messages = ui[-80:]
 
 
+_CARD_ROW_KEYS = ('loan_request_id', 'applicant_name', 'branch', 'amount_requested', 'stage',
+                  'days_in_stage', 'limit_days', 'status', 'detail_url', 'level')
+
+
+def _card_data(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
+    """Structured bits the chat window draws as cards (loan rows, figures, one loan)."""
+    if not out.get('ok'):
+        return {}
+    card: Dict[str, Any] = {}
+    items = out.get('items')
+    if isinstance(items, list) and items and isinstance(items[0], dict) and 'detail_url' in items[0]:
+        card['items'] = [{k: it.get(k) for k in _CARD_ROW_KEYS if k in it} for it in items[:8]]
+        card['items_total'] = out.get('count', len(items))
+    for key in ('ageing_url', 'report_url', 'queue_url'):
+        if out.get(key):
+            card.setdefault('more_url', out[key])
+    if name == 'portfolio_summary':
+        h, q = out.get('headline') or {}, out.get('portfolio_quality') or {}
+        card['kpis'] = [
+            {'label': 'Applications', 'value': f"{h.get('applications', 0):,}"},
+            {'label': 'Approval rate', 'value': f"{h.get('approval_rate', 0)}%"},
+            {'label': 'Disbursed', 'value': f"ETB {float(h.get('disbursed_amount') or 0):,.0f}",
+             'hint': f"{h.get('disbursed', 0)} loans"},
+            {'label': 'PAR30', 'value': f"{q.get('par30_rate', 0)}%", 'hint': f"{q.get('par30_count', 0)} loans",
+             'tone': 'bad' if float(q.get('par30_rate') or 0) >= 5 else 'good'},
+        ]
+        card['scope'] = out.get('scope', '')
+    if name == 'loan_summary':
+        card['loan'] = {k: out.get(k) for k in (
+            'loan_request_id', 'applicant_name', 'amount_requested', 'branch', 'loan_officer', 'committee_status',
+            'current_committee_level', 'approval_chain_for_amount', 'risk_cleared', 'legal_cleared',
+            'stages_now', 'detail_url')}
+    if name == 'process_rules':
+        card['chain'] = out.get('approval_chain') or []
+    return card
+
+
 def _tool_audit_entry(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
     detail = (
         out.get('error')
@@ -171,6 +211,7 @@ def _tool_audit_entry(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
         data['story'] = out['story']
     if out.get('links'):
         data['links'] = out['links']
+    data.update(_card_data(name, out))
     return {
         'tool': name,
         'ok': bool(out.get('ok')),
@@ -639,19 +680,6 @@ def _stub_finish(conversation, text, reply, tools_audit, user, **extra):
 _LOAN_CODE_RE = re.compile(r'\b([A-Z]{2,5}-\d{3,})\b', re.I)
 
 
-def _fmt_items(items, *, empty: str) -> str:
-    if not items:
-        return empty
-    lines = []
-    for it in items[:8]:
-        status = {'escalated': 'ESCALATED', 'overdue': 'overdue', 'due_soon': 'due soon'}.get(it.get('status'), 'on time')
-        lines.append(
-            f"• {it['loan_request_id']} {it['applicant_name']} — {it.get('stage', '')}: "
-            f"{it.get('days_in_stage', 0)} of {it.get('limit_days', '?')} days ({status}) {it['detail_url']}"
-        )
-    return '\n'.join(lines)
-
-
 def _stub_role_intent(user, conversation, text: str, tlow: str):
     """Plain-language routes to the role read tools (offline assistant)."""
     from loans.agent_roles import allowed_tools
@@ -665,24 +693,29 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
     if 'my_work' in allowed and any(k in tlow for k in ('waiting on me', 'my work', 'my queue', 'what should i do',
                                                           'what do i have', 'my files', 'to do')):
         out, audit = run('my_work')
-        head = f"{out.get('count', 0)} file(s) waiting on you, {out.get('late_count', 0)} late."
-        reply = head + '\n' + _fmt_items(out.get('items'), empty='Nothing is waiting on you right now.')
+        if not out.get('count'):
+            reply = 'Nothing is waiting on you right now.'
+        else:
+            reply = (f"**{out['count']} file(s) are waiting on you**, {out.get('late_count', 0)} of them late. "
+                     'Most overdue first:')
         return _stub_finish(conversation, text, reply, audit, user)
 
     if 'committee_queue' in allowed and any(k in tlow for k in ('committee queue', 'my votes', 'to vote', 'vote on')):
         out, audit = run('committee_queue')
-        reply = f"{out.get('count', 0)} loan(s) wait for your vote.\n" + _fmt_items(
-            out.get('items'), empty='No loans wait for your vote.')
+        reply = (f"**{out['count']} loan(s) wait for your vote.** Vote on the loan page."
+                 if out.get('count') else 'No loans wait for your vote right now.')
         return _stub_finish(conversation, text, reply, audit, user)
 
     if 'risk_queue' in allowed and 'risk' in tlow and any(k in tlow for k in ('queue', 'sign-off', 'signoff', 'await')):
         out, audit = run('risk_queue')
-        reply = f"{out.get('count', 0)} file(s) await risk sign-off.\n" + _fmt_items(out.get('items'), empty='None.')
+        reply = (f"**{out['count']} file(s) await risk sign-off:**" if out.get('count')
+                 else (out.get('error') or 'No files await risk sign-off.'))
         return _stub_finish(conversation, text, reply, audit, user)
 
     if 'legal_queue' in allowed and 'legal' in tlow:
         out, audit = run('legal_queue')
-        reply = f"{out.get('count', 0)} file(s) in the legal queue.\n" + _fmt_items(out.get('items'), empty='None.')
+        reply = (f"**{out['count']} file(s) are in the legal queue:**" if out.get('count')
+                 else (out.get('error') or 'The legal queue is empty.'))
         return _stub_finish(conversation, text, reply, audit, user)
 
     if 'loan_ageing' in allowed and any(k in tlow for k in ('overdue', 'late', 'escalat', 'ageing', 'aging',
@@ -690,10 +723,12 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
             and not any(k in tlow for k in ('how does', 'rule')):
         out, audit = run('loan_ageing', {'only_late': True})
         by = out.get('by_stage') or {}
-        head = f"{out.get('count', 0)} late file(s) in your scope."
-        if by:
-            head += ' By stage: ' + ', '.join(f"{k} {v['count']}" for k, v in by.items()) + '.'
-        reply = head + '\n' + _fmt_items(out.get('items'), empty='Nothing is late.') + f"\nFull list: {out.get('ageing_url', '')}"
+        if not out.get('count'):
+            reply = 'Nothing is late in your scope.'
+        else:
+            worst = sorted(by.items(), key=lambda kv: -kv[1]['count'])
+            reply = (f"**{out['count']} late file(s)** in your scope. Most are at "
+                     + ', '.join(f"{k} ({v['count']})" for k, v in worst[:3]) + '.')
         return _stub_finish(conversation, text, reply, audit, user)
 
     if 'portfolio_summary' in allowed and any(k in tlow for k in ('portfolio', 'par30', 'par 30', 'summary of loans',
@@ -701,14 +736,9 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
         out, audit = run('portfolio_summary')
         if not out.get('ok'):
             return _stub_finish(conversation, text, out.get('error', 'Not available.'), audit, user)
-        h, q = out['headline'], out['portfolio_quality']
-        reply = (
-            f"Scope: {out['scope']}.\n"
-            f"• Applications {h.get('applications')} · approval rate {h.get('approval_rate')}%\n"
-            f"• Disbursed {h.get('disbursed')} loans, ETB {float(h.get('disbursed_amount') or 0):,.0f}\n"
-            f"• PAR30 {q['par30_rate']}% ({q['par30_count']}) · PAR90 {q['par90_rate']}% ({q['par90_count']})\n"
-            f"Full report with filters and Excel: {out['report_url']}"
-        )
+        q = out['portfolio_quality']
+        reply = (f"Portfolio for **{out['scope']}**. PAR30 is {q['par30_rate']}% and PAR90 {q['par90_rate']}%. "
+                 'Open the management report for filters and Excel.')
         return _stub_finish(conversation, text, reply, audit, user)
 
     if any(k in tlow for k in ('escalat', 'approval limit', 'who approves', 'approval chain', 'how does approval',
@@ -718,8 +748,8 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
             v = lv['joins_from_amount_etb']
             return v if isinstance(v, str) else f'ETB {v:,.2f}'
 
-        chain = '\n'.join(f"• {lv['level']}: from {joins(lv)}" for lv in out.get('approval_chain', []))
-        reply = out.get('approval_note', '') + '\n' + chain
+        chain = '\n'.join(f"- **{lv['level']}**: from {joins(lv)}" for lv in out.get('approval_chain', []))
+        reply = out.get('approval_note', '') + '\n\n' + chain
         return _stub_finish(conversation, text, reply, audit, user)
 
     code = _LOAN_CODE_RE.search(text)
@@ -727,15 +757,9 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
         out, audit = run('loan_summary', {'loan_code': code.group(1)})
         if not out.get('ok'):
             return _stub_finish(conversation, text, out.get('error', 'Not available.'), audit, user)
-        stages = '; '.join(f"{st['stage']} {st['days']}/{st['limit']} days ({st['status']})" for st in out['stages_now'])
-        reply = (
-            f"{out['loan_request_id']} {out['applicant_name']} — ETB {out['amount_requested']:,.0f}, {out['branch']}.\n"
-            f"• Now: {stages or 'closed'}\n"
-            f"• Committee: {out['committee_status']}{' at ' + out['current_committee_level'] if out['current_committee_level'] else ''}"
-            f"; chain for this amount: {' → '.join(out['approval_chain_for_amount']) or 'n/a'}\n"
-            f"• Officer: {out['loan_officer']} · risk cleared: {'yes' if out['risk_cleared'] else 'no'} · "
-            f"legal cleared: {'yes' if out['legal_cleared'] else 'no'}\n{out['detail_url']}"
-        )
+        now = out['stages_now'][0] if out['stages_now'] else None
+        reply = (f"**{out['loan_request_id']}** ({out['applicant_name']}) is "
+                 + (f"at **{now['stage']}**, day {now['days']} of {now['limit']}." if now else 'closed.'))
         return _stub_finish(conversation, text, reply, audit, user)
     return None
 
