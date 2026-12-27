@@ -41,6 +41,22 @@ class ProtectedMediaTests(TestCase):
             username='media_lo', password='pass', phone_number='0911999001',
             role='loan_officer',
         )
+        self.admin = User.objects.create_user(
+            username='media_admin', password='pass', phone_number='0911999002',
+            role='admin',
+        )
+
+    def _check_scoped(self, url):
+        # Signed out → login; signed in but no access to the owning loan → 404;
+        # admin → file (see loans/tests/test_media_scope.py for loan-scoped cases).
+        anon = self.client.get(url)
+        self.assertEqual(anon.status_code, 302)
+        self.assertIn('/hub/login', anon.url)
+        self.client.login(username='media_lo', password='pass')
+        self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.logout()
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(url).status_code, 200)
 
     def _write(self, relative: str, body: bytes = b'secret-kyc') -> Path:
         path = self.media_root / relative
@@ -51,22 +67,12 @@ class ProtectedMediaTests(TestCase):
     def test_kyc_requires_login(self):
         self._write('loan_application_docs/x.pdf')
         with override_settings(MEDIA_ROOT=self.media_root):
-            anon = self.client.get('/media/loan_application_docs/x.pdf')
-            self.assertEqual(anon.status_code, 302)
-            self.assertIn('/hub/login', anon.url)
-            self.client.login(username='media_lo', password='pass')
-            ok = self.client.get('/media/loan_application_docs/x.pdf')
-            self.assertEqual(ok.status_code, 200)
+            self._check_scoped('/media/loan_application_docs/x.pdf')
 
     def test_signature_drawings_require_login(self):
         self._write('agreement_signatures/2026/09/pad.png', b'png')
         with override_settings(MEDIA_ROOT=self.media_root):
-            anon = self.client.get('/media/agreement_signatures/2026/09/pad.png')
-            self.assertEqual(anon.status_code, 302)
-            self.assertIn('/hub/login', anon.url)
-            self.client.login(username='media_lo', password='pass')
-            ok = self.client.get('/media/agreement_signatures/2026/09/pad.png')
-            self.assertEqual(ok.status_code, 200)
+            self._check_scoped('/media/agreement_signatures/2026/09/pad.png')
 
     def test_path_traversal_rejected(self):
         with override_settings(MEDIA_ROOT=self.media_root):
