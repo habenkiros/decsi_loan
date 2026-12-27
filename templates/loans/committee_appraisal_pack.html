@@ -37,6 +37,7 @@ html[data-theme="dark"] .pack-warnings { background: #2a2414; border-color: #8a6
 
 <div class="pack-readonly">
   <div class="no-print list-actions" style="margin-bottom:1rem;">
+    {% if loan_request.committee_status %}{% url 'committee_memo' loan_request.id as memo_url %}{% include "includes/list_action.html" with href=memo_url icon="summary" label="One-page memo" tone="green" only %}{% endif %}
     {% url 'export_appraisal_pack_pdf' loan_request.id as pdf_url %}
     {% include "includes/list_action.html" with href=pdf_url icon="print" label="Download PDF pack" tone="blue" only %}
     {% url 'committee_appraisal_pack' loan_request.id as print_url %}

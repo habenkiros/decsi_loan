@@ -137,6 +137,49 @@ def tool_loan_ageing(user, args: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# --------------------------------------------------------------------------- committee memo
+def tool_committee_memo(user, args: Dict[str, Any], conversation=None) -> Dict[str, Any]:
+    """The one-page committee memo for a loan: the latest draft, redrafted if the file has changed."""
+    from loans.agent_permissions import resolve_loan_for_agent
+    from loans.committee_memo import draft_memo, latest_memo, memo_url
+    from loans.views_memo import _changes, user_can_use_memo
+    from loans.committee_memo import gather_facts
+
+    loan, err = resolve_loan_for_agent(user, loan_code=str(args.get('loan_code') or ''), conversation=conversation)
+    if err:
+        return {'ok': False, 'error': err}
+    if not user_can_use_memo(user, loan):
+        return {'ok': False, 'error': 'The committee memo is for members of the committee handling this loan.'}
+    memo = latest_memo(loan)
+    redrafted = False
+    if memo is None or args.get('redraft') or _changes(memo.facts, gather_facts(loan)):
+        memo = draft_memo(loan, user)
+        redrafted = True
+    f = memo.facts
+    return {
+        'ok': True,
+        'loan_request_id': loan.loan_request_id,
+        'applicant_name': loan.applicant_name,
+        'summary': memo.summary,
+        'points_to_check': memo.questions,
+        'officer_recommendation': f.get('recommendation') or '',
+        'amount_requested': f.get('amount_requested'),
+        'amount_recommended': f.get('amount_recommended'),
+        'dscr': f.get('dscr'),
+        'stressed_dscr': f.get('stressed_dscr'),
+        'collateral_cover': f.get('coverage'),
+        'credit_score': f.get('score'),
+        'score_band': f.get('score_band'),
+        'risk_signed_off': f.get('risk_reviewed'),
+        'committee_level': f.get('current_level'),
+        'drafted': memo.get_source_display(),
+        'drafted_at': memo.drafted_at.isoformat(),
+        'redrafted_now': redrafted,
+        'memo_url': memo_url(loan),
+        'guidance': 'A draft for members to check against the file. Do not recommend approve or decline.',
+    }
+
+
 # --------------------------------------------------------------------------- turnaround
 def tool_turnaround(user, args: Dict[str, Any]) -> Dict[str, Any]:
     """How long each stage takes (median days, share within limit) in the user's report scope."""
@@ -321,6 +364,16 @@ ROLE_TOOL_SPECS: List[Dict[str, Any]] = [
             'district_id': {'type': 'string'}, 'branch_id': {'type': 'string'},
             'group': {'type': 'string', 'enum': ['branch', 'district', 'officer']},
         }},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'committee_memo',
+        'description': 'One-page credit memo for the committee on one loan: summary, points to check before '
+                       'voting, DSCR, collateral cover, score, officer recommendation, with a link to the memo page. '
+                       'Redrafts it if the file changed. Committee members only.',
+        'parameters': {'type': 'object', 'properties': {
+            'loan_code': {'type': 'string', 'description': 'Loan ID, e.g. HK-000000035'},
+            'redraft': {'type': 'boolean', 'description': 'Draft afresh even if nothing changed'},
+        }, 'required': ['loan_code']},
     }},
     {'type': 'function', 'function': {
         'name': 'committee_queue',

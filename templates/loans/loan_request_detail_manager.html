@@ -76,6 +76,10 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
         {% if committee_tally.can_vote %}
           {% include "includes/list_action.html" with href="#cast-vote" icon="vote" label="Cast your vote" tone="green" only %}
         {% endif %}
+        {% if loan_request.committee_status %}
+          {% url 'committee_memo' loan_request.id as memo_url %}
+          {% include "includes/list_action.html" with href=memo_url icon="summary" label="Committee memo" tone="blue" only %}
+        {% endif %}
         {% if appraisal %}
           {% url 'committee_appraisal_pack' loan_request.id as pack_url %}
           {% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Open appraisal pack" tone="gray" only %}

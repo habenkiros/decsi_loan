@@ -3111,6 +3111,35 @@ class LoanCommitteeVote(models.Model):
         return f'{self.member.username} – {self.vote} @ {self.approval_level.key}'
 
 
+class CommitteeMemo(models.Model):
+    """One-page credit memo for the committee, drafted from the file (loans.committee_memo).
+
+    Each draft is kept; the newest is shown. Members may edit the summary and points to check.
+    """
+    SOURCE_AI = 'ai'
+    SOURCE_RULES = 'rules'
+    SOURCE_CHOICES = [(SOURCE_AI, 'Drafted with AI'), (SOURCE_RULES, 'Drafted from the file')]
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='committee_memos')
+    level_name = models.CharField(max_length=120, blank=True, help_text='Committee level when drafted.')
+    facts = models.JSONField(default=dict, help_text='Figures from the file when drafted.')
+    summary = models.TextField()
+    questions = models.JSONField(default=list, help_text='Points for the committee to check.')
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_RULES)
+    drafted_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='committee_memos_drafted')
+    drafted_at = models.DateTimeField(default=timezone.now)
+    edited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='committee_memos_edited')
+    edited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-drafted_at', '-id']
+
+    def __str__(self):
+        return f'Committee memo {self.loan_request_id} {self.drafted_at:%Y-%m-%d %H:%M}'
+
+
 class LoanNotification(models.Model):
     """In-app notification for committee workflow and related events."""
     KIND_VOTE_NEEDED = 'vote_needed'

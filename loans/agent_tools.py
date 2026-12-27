@@ -1000,6 +1000,8 @@ def dispatch_tool(user, name: str, arguments: Dict[str, Any], conversation=None,
         return rt.tool_turnaround(user, args)
     if name == 'committee_queue':
         return rt.tool_committee_queue(user, args)
+    if name == 'committee_memo':
+        return rt.tool_committee_memo(user, args, conversation)
     if name == 'risk_queue':
         return rt.tool_risk_queue(user, args)
     if name == 'legal_queue':

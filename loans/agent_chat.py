@@ -106,7 +106,8 @@ def _parse_tool_args(raw: Any) -> Dict[str, Any]:
     return {}
 
 
-def _openai_chat(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _openai_chat(messages: List[Dict[str, Any]], tools: Optional[List[Dict[str, Any]]] = None,
+                 **extra) -> Dict[str, Any]:
     api_key = (getattr(settings, 'OPENAI_API_KEY', None) or '').strip()
     base = (getattr(settings, 'OPENAI_BASE_URL', None) or 'https://api.openai.com/v1').rstrip('/')
     model = getattr(settings, 'OPENAI_MODEL', None) or 'gpt-4o-mini'
@@ -124,10 +125,12 @@ def _openai_chat(messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) ->
     payload = {
         'model': model,
         'messages': messages,
-        'tools': tools,
-        'tool_choice': 'auto',
         'temperature': 0.15,
+        **extra,
     }
+    if tools:
+        payload['tools'] = tools
+        payload['tool_choice'] = 'auto'
     resp = requests.post(url, headers=headers, json=payload, timeout=timeout)
     if resp.status_code >= 400:
         raise RuntimeError(f'LLM HTTP {resp.status_code}: {resp.text[:500]}')
@@ -188,6 +191,19 @@ def _card_data(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
             'stages_now', 'detail_url')}
     if name == 'process_rules':
         card['chain'] = out.get('approval_chain') or []
+    if name == 'committee_memo':
+        def fig(v, fmt):
+            return fmt.format(v) if v is not None else '—'
+        dscr, cover = out.get('dscr'), out.get('collateral_cover')
+        card['kpis'] = [
+            {'label': 'DSCR', 'value': fig(dscr, '{:.2f}'), 'tone': '' if dscr is None else ('good' if dscr >= 1.25 else 'bad')},
+            {'label': 'Collateral cover', 'value': fig(cover, '{:.2f}×'),
+             'tone': '' if cover is None else ('good' if cover >= 1.25 else 'bad')},
+            {'label': 'Credit score', 'value': fig(out.get('credit_score'), '{:.0f}'), 'hint': out.get('score_band') or ''},
+            {'label': 'Officer', 'value': out.get('officer_recommendation') or '—'},
+        ]
+        card['more_url'] = out.get('memo_url')
+        card['scope'] = out.get('loan_request_id', '')
     if name == 'turnaround':
         med = out.get('application_to_disbursement_median_days')
         within = out.get('stages_within_limit_pct')
@@ -788,6 +804,15 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
         return _stub_finish(conversation, text, reply, audit, user)
 
     code = _LOAN_CODE_RE.search(text)
+    if code and 'committee_memo' in allowed and 'memo' in tlow:
+        out, audit = run('committee_memo', {'loan_code': code.group(1)})
+        if not out.get('ok'):
+            return _stub_finish(conversation, text, out.get('error', 'Not available.'), audit, user)
+        pts = out.get('points_to_check') or []
+        reply = (f"**Committee memo · {out['loan_request_id']}**\n\n{out['summary']}\n\n"
+                 + ('**Points to check:**\n' + '\n'.join(f'- {p}' for p in pts) if pts
+                    else 'Nothing in the file stands out; still check the figures against the appraisal.'))
+        return _stub_finish(conversation, text, reply, audit, user)
     if code and 'loan_summary' in allowed and any(k in tlow for k in ('status', 'where is', 'summary', 'stage', 'what about')):
         out, audit = run('loan_summary', {'loan_code': code.group(1)})
         if not out.get('ok'):

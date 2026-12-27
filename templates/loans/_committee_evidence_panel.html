@@ -21,6 +21,8 @@
   <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1rem; align-items:center; justify-content:space-between;">
     <h2 class="ev-panel-title">Evidence before you vote</h2>
     <div class="list-actions">
+      {% url 'committee_memo' loan_request.id as memo_url %}
+      {% include "includes/list_action.html" with href=memo_url icon="summary" label="Committee memo" tone="green" only %}
       {% if evidence.has_appraisal %}
       {% url 'committee_appraisal_pack' loan_request.id as pack_url %}
       {% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Full appraisal pack" tone="blue" only %}

@@ -13,7 +13,7 @@ COMMON_TOOLS = {'my_work', 'loan_summary', 'find_loans', 'process_rules'}
 # Read tools for roles with report access (scoped by the reporting rules).
 REPORT_TOOLS = {'pipeline_report', 'loan_ageing', 'portfolio_summary', 'turnaround'}
 # Committee members (any role sitting on a committee level).
-COMMITTEE_TOOLS = {'committee_queue'}
+COMMITTEE_TOOLS = {'committee_queue', 'committee_memo'}
 # Loan-file coaching for the people who prepare files.
 FILE_TOOLS = {'document_checklist', 'file_blockers', 'read_appraisal'}
 # Draft a loan application (branch managers); the create itself needs Confirm.
@@ -26,11 +26,11 @@ ROLE_EXTRA_TOOLS: Dict[str, Set[str]] = {
     'branch_manager': FILE_TOOLS | CREATE_TOOLS,
     'loan_officer': FILE_TOOLS | {'register_collateral'},
     'credit_loan_officer': FILE_TOOLS | {'register_collateral'},
-    'credit_head': FILE_TOOLS,
+    'credit_head': FILE_TOOLS | {'committee_memo'},
     'risk_compliance': {'risk_queue', 'read_appraisal', 'file_blockers'},
     'legal_officer': {'legal_queue'},
-    'admin': FILE_TOOLS,
-    'superadmin': FILE_TOOLS,
+    'admin': FILE_TOOLS | {'committee_memo'},
+    'superadmin': FILE_TOOLS | {'committee_memo'},
 }
 
 ROLE_BRIEF: Dict[str, str] = {

@@ -124,6 +124,10 @@
                               {% else %}
                               {% include "includes/list_action.html" with href=review_url icon="open" label="Open details" tone="blue" only %}
                               {% endif %}
+                              {% if loan_request.committee_status %}
+                              {% url 'committee_memo' loan_request.id as memo_url %}
+                              {% include "includes/list_action.html" with href=memo_url icon="summary" label="Memo" tone="gray" only %}
+                              {% endif %}
                               {% if loan_request.appraisal %}
                               {% url 'committee_appraisal_pack' loan_request.id as pack_url %}
                               {% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Appraisal pack" tone="gray" only %}

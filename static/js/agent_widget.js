@@ -16,6 +16,7 @@
     pipeline_report: 'Built a pipeline report',
     loan_ageing: 'Checked stage ages',
     turnaround: 'Read stage turnaround',
+    committee_memo: 'Draft committee memo',
     portfolio_summary: 'Read portfolio figures',
     committee_queue: 'Checked your committee queue',
     risk_queue: 'Checked the risk queue',
@@ -80,6 +81,7 @@
     if (/reports\/loan_ageing/.test(path)) return 'Loan ageing list';
     if (/reports\/management/.test(path)) return 'Management report';
     if (/reports\/turnaround/.test(path)) return 'Turnaround report';
+    if (/committee_memo\//.test(path)) return 'Open committee memo';
     if (/export|xlsx|excel/i.test(path)) return 'Download Excel';
     if (/view_loan_requests_manager/.test(path)) return 'Committee queue';
     if (/appraisal/.test(path)) return 'Open appraisal';
