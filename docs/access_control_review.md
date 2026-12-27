@@ -9,7 +9,7 @@
 | 1 | **High — fixed 27 Dec 2026** | **Branch managers and district managers could open any branch's loan file.** *Fixed: the page now allows only their own branch / district, a district-level branch manager's district, files they cover through delegation, or files at a committee level they sit on.* The loan detail page lets these roles through with no branch/district check, so a Mekelle branch manager can read a Training Branch 01 file (applicant, documents tab, appraisal results, committee status). Their other loan pages (documents, assign officer, send to engineering, collateral) are correctly scoped. The scope check already exists (`user_can_access_loan_for_assign`) but this page skips it. | `loans/views.py` `loan_request_detail` |
 | 2 | Medium | **Branch Cooperative Manager acts on every branch.** The intake list shows all branch-originated loans organisation-wide, and the intake approve page and collateral pages open for a cooperative manager from another branch. This is right if the role sits in a head-office Cooperative department. It is wrong if each branch has its own. **Needs a DECSI answer.** | `view_loan_requests_operation_manager`, `update_operation_manager_approval`, collateral views |
 | 3 | Medium | **MFA is optional.** `MFA_REQUIRED` defaults to False, and locally 1 of 37 users has enrolled. When MFA is on, every staff user must enrol before using the hub. | `.env` `MFA_REQUIRED` |
-| 4 | Medium | **Delegation approval has no maker-checker rule and no maximum length.** An admin can approve a cover where they are the principal or the delegate, and a cover can run for any length of time. | `loans/views_delegation.py` `approve_delegation`, `forms_delegation.py` |
+| 4 | **Medium — fixed 27 Dec 2026** | **Delegation approval had no maker-checker rule and no maximum length.** *Fixed: an admin can't approve a cover where they are the principal, the delegate or the requester (superusers included); another admin must. A cover can run at most `DELEGATION_MAX_DAYS` days (default 30), checked on request and again on approval.* An admin can approve a cover where they are the principal or the delegate, and a cover can run for any length of time. | `loans/views_delegation.py` `approve_delegation`, `forms_delegation.py` |
 | 5 | Low | **Wide read access for management roles.** CEO, VPs (including VP IT and VP Customer Service), board members, finance manager, engineering head and credit head can read every loan file. That includes the collateral dossier ZIP with title deeds and photos. This may be intended (management oversight), but VP IT and board members rarely need customer documents. **Needs a DECSI answer.** | collateral views, `loan_request_detail` |
 | 6 | Low | **`/license/` is public.** It shows the licensee, the expiry date and the key's install path without login. | `product_license_status` |
 | 7 | Info | **File reads aren't recorded.** The security log records sign-ins, lockouts, MFA, user changes, password events, session timeouts and audit exports. It does not record who opened which loan file or document (audit pack downloads excepted). | `SecurityAuditLog` |
@@ -68,7 +68,7 @@ Committee voting is separate from role: a user votes only if they sit on the com
 **Clock time**
 - Staff sessions end after **30 minutes idle**, with a warning 2 minutes before, and when the browser closes. Timeouts are logged.
 - Lockout lasts **15 minutes** after 5 failed sign-ins.
-- **Delegations** grant power only while all of these hold: approved by an admin, active, not revoked, and **between `starts_at` and `ends_at`**. Power stops by itself at the end time. While the cover runs, the covered user (principal) is locked out.
+- **Delegations** last at most 30 days (`DELEGATION_MAX_DAYS`), need an admin who isn't part of the cover to approve them, and grant power only while all of these hold: approved, active, not revoked, and **between `starts_at` and `ends_at`**. Power stops by itself at the end time. While the cover runs, the covered user (principal) is locked out.
 - Applicant password reset codes expire after **15 minutes**.
 - There's **no working-hours restriction** (finding 8).
 
@@ -90,5 +90,5 @@ Committee voting is separate from role: a user votes only if they sit on the com
 1. ~~Fix finding 1~~ — done.
 2. Ask DECSI about findings 2 and 5: is the cooperative manager head-office or per branch, and should VP IT and board members see customer documents?
 3. Set `MFA_REQUIRED=True` on the server once staff have phones enrolled.
-4. Block self-approval of delegations and set a maximum cover length, for example 30 days.
+4. ~~Block self-approval of delegations and set a maximum cover length~~ — done (30 days, `DELEGATION_MAX_DAYS`).
 5. Decide whether DECSI wants file-read logging and working-hours limits. Neither exists today.

@@ -68,10 +68,14 @@
             </td>
             <td><small>{{ d.reason|default:"—" }}</small></td>
             <td style="white-space:nowrap;">
+              {% if d.approve_block %}
+              <small class="text-muted" style="display:block;max-width:16rem;white-space:normal;">{{ d.approve_block }}</small>
+              {% else %}
               <form method="post" action="{% url 'approve_delegation' d.id %}" style="display:inline;">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-green" style="padding:0.25rem 0.5rem;font-size:0.85rem;">Approve</button>
               </form>
+              {% endif %}
               <form method="post" action="{% url 'reject_delegation' d.id %}" style="display:inline;"
                     onsubmit="return confirm('Reject this request?');">
                 {% csrf_token %}

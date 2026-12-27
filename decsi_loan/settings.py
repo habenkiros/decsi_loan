@@ -234,6 +234,8 @@ LOGIN_MAX_FAILED_ATTEMPTS = int(os.getenv('LOGIN_MAX_FAILED_ATTEMPTS', '5') or '
 LOGIN_LOCKOUT_MINUTES = int(os.getenv('LOGIN_LOCKOUT_MINUTES', '15') or '15')
 MFA_REQUIRED = os.getenv('MFA_REQUIRED', 'False').strip().lower() in ('1', 'true', 'yes', 'on')
 MFA_TOTP_ISSUER = os.getenv('MFA_TOTP_ISSUER', 'DECSI Loan Hub').strip() or 'DECSI Loan Hub'
+# Longest staff delegation (cover) an admin may approve, in days.
+DELEGATION_MAX_DAYS = int(os.getenv('DELEGATION_MAX_DAYS', '30') or '30')
 SESSION_IDLE_TIMEOUT = int(os.getenv('SESSION_IDLE_TIMEOUT', '1800') or '1800')
 SESSION_IDLE_WARNING_SECONDS = int(os.getenv('SESSION_IDLE_WARNING_SECONDS', '120') or '120')
 _session_age = os.getenv('SESSION_COOKIE_AGE', '').strip()

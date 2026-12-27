@@ -8,6 +8,8 @@ from django.views.decorators.http import require_http_methods
 
 from loans.delegation import (
     SCOPE_CHOICES,
+    approval_block_reason,
+    delegation_max_days,
     given_delegations,
     pending_delegation_qs,
     received_delegations,
@@ -42,6 +44,11 @@ def manage_delegations(request):
             return redirect('manage_delegations')
 
     can_approve = user_can_approve_delegations(request.user)
+    pending = []
+    if can_approve:
+        for d in pending_delegation_qs():
+            d.approve_block = approval_block_reason(request.user, d)
+            pending.append(d)
     given_qs = (
         StaffDelegation.objects.filter(principal=principal)
         .select_related('delegate', 'reviewed_by', 'revoked_by')
@@ -67,7 +74,8 @@ def manage_delegations(request):
         'given': given_page,
         'given_page': given_page,
         'received': received_delegations(principal),
-        'pending': list(pending_delegation_qs()) if can_approve else [],
+        'pending': pending,
+        'max_days': delegation_max_days(),
         'admin_active': admin_active,
         'admin_page': admin_page,
         'can_approve': can_approve,
@@ -85,6 +93,10 @@ def approve_delegation(request, delegation_id):
     d = get_object_or_404(StaffDelegation, pk=delegation_id)
     if d.status != StaffDelegation.STATUS_PENDING:
         messages.warning(request, 'Only pending requests can be approved.')
+        return redirect('manage_delegations')
+    blocked = approval_block_reason(request.user, d)
+    if blocked:
+        messages.warning(request, blocked)
         return redirect('manage_delegations')
     now = timezone.now()
     d.status = StaffDelegation.STATUS_APPROVED

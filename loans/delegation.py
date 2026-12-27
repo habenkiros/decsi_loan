@@ -68,6 +68,41 @@ def user_can_approve_delegations(user) -> bool:
     return getattr(user, 'role', None) in ('superadmin', 'admin')
 
 
+def delegation_max_days() -> int:
+    """Longest cover a delegation may run (settings.DELEGATION_MAX_DAYS, default 30)."""
+    from django.conf import settings
+    try:
+        return max(1, int(getattr(settings, 'DELEGATION_MAX_DAYS', 30)))
+    except (TypeError, ValueError):
+        return 30
+
+
+def delegation_too_long(starts_at, ends_at) -> bool:
+    if not starts_at or not ends_at:
+        return False
+    from datetime import timedelta
+    return (ends_at - starts_at) > timedelta(days=delegation_max_days())
+
+
+def approval_block_reason(user, delegation) -> Optional[str]:
+    """Why `user` may not approve this request (maker-checker), or None if they may."""
+    uid = getattr(user, 'pk', None)
+    if uid is None:
+        return 'Sign in to approve delegations.'
+    if uid == delegation.principal_id:
+        return 'You cannot approve a cover of your own work — another admin must approve it.'
+    if uid == delegation.delegate_id:
+        return 'You cannot approve a cover that signs you in — another admin must approve it.'
+    if uid == delegation.created_by_id:
+        return 'You cannot approve a request you made — another admin must approve it.'
+    if delegation_too_long(delegation.starts_at, delegation.ends_at):
+        return (
+            f'This cover runs longer than the {delegation_max_days()}-day maximum. '
+            'Reject it and ask for a shorter request.'
+        )
+    return None
+
+
 def principals_for(delegate, scope: str, *, at: Optional[datetime] = None) -> List:
     """Principals who granted `scope` to this delegate (active window)."""
     if not delegate or not getattr(delegate, 'is_authenticated', False):

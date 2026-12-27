@@ -6,6 +6,8 @@ from django import forms
 from django.utils import timezone
 
 from loans.delegation import (
+    delegation_max_days,
+    delegation_too_long,
     eligible_delegates_queryset,
     native_scopes_for,
     scope_choices_for,
@@ -72,6 +74,10 @@ class StaffDelegationForm(HubModelForm):
                 '(e.g. not on a committee, and no appraisal/finance/intake/assign rights).'
             )
 
+        self.fields['ends_at'].help_text = (
+            f'At most {delegation_max_days()} days after the start.'
+        )
+
         if not self.is_bound:
             now = timezone.now()
             self.fields['starts_at'].initial = now.strftime('%Y-%m-%dT%H:%M')
@@ -109,6 +115,12 @@ class StaffDelegationForm(HubModelForm):
         end = cleaned.get('ends_at')
         if start and end and end <= start:
             self.add_error('ends_at', 'End must be after start.')
+        elif delegation_too_long(start, end):
+            self.add_error(
+                'ends_at',
+                f'A cover can run at most {delegation_max_days()} days. '
+                'Ask again for a new cover when this one ends.',
+            )
         delegate = cleaned.get('delegate')
         if self.principal and delegate and delegate.id == self.principal.id:
             self.add_error('delegate', 'You cannot delegate to yourself.')
