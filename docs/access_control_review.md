@@ -1,0 +1,94 @@
+# DECSI Loan Hub — role access review
+
+**Date:** 27 Dec 2026 · **Code:** `main` at 85938f0 · **Method:** code reading plus a live probe. The probe requested all 306 URL patterns anonymously and as one test user for each of the 21 roles. It ran twice: once with users in the loan's own branch, and once for loan pages with users from a different branch and district (Mekelle vs Training Branch 01). It ran inside a database transaction that was rolled back, so nothing was kept.
+
+## 1. Findings (most serious first)
+
+| # | Severity | Finding | Where |
+|---|---|---|---|
+| 1 | **High — fixed 27 Dec 2026** | **Branch managers and district managers could open any branch's loan file.** *Fixed: the page now allows only their own branch / district, a district-level branch manager's district, files they cover through delegation, or files at a committee level they sit on.* The loan detail page lets these roles through with no branch/district check, so a Mekelle branch manager can read a Training Branch 01 file (applicant, documents tab, appraisal results, committee status). Their other loan pages (documents, assign officer, send to engineering, collateral) are correctly scoped. The scope check already exists (`user_can_access_loan_for_assign`) but this page skips it. | `loans/views.py` `loan_request_detail` |
+| 2 | Medium | **Branch Cooperative Manager acts on every branch.** The intake list shows all branch-originated loans organisation-wide, and the intake approve page and collateral pages open for a cooperative manager from another branch. This is right if the role sits in a head-office Cooperative department. It is wrong if each branch has its own. **Needs a DECSI answer.** | `view_loan_requests_operation_manager`, `update_operation_manager_approval`, collateral views |
+| 3 | Medium | **MFA is optional.** `MFA_REQUIRED` defaults to False, and locally 1 of 37 users has enrolled. When MFA is on, every staff user must enrol before using the hub. | `.env` `MFA_REQUIRED` |
+| 4 | Medium | **Delegation approval has no maker-checker rule and no maximum length.** An admin can approve a cover where they are the principal or the delegate, and a cover can run for any length of time. | `loans/views_delegation.py` `approve_delegation`, `forms_delegation.py` |
+| 5 | Low | **Wide read access for management roles.** CEO, VPs (including VP IT and VP Customer Service), board members, finance manager, engineering head and credit head can read every loan file. That includes the collateral dossier ZIP with title deeds and photos. This may be intended (management oversight), but VP IT and board members rarely need customer documents. **Needs a DECSI answer.** | collateral views, `loan_request_detail` |
+| 6 | Low | **`/license/` is public.** It shows the licensee, the expiry date and the key's install path without login. | `product_license_status` |
+| 7 | Info | **File reads aren't recorded.** The security log records sign-ins, lockouts, MFA, user changes, password events, session timeouts and audit exports. It does not record who opened which loan file or document (audit pack downloads excepted). | `SecurityAuditLog` |
+| 8 | Info | **No time-of-day limit.** Staff can sign in at any hour and from any network. | — |
+| 9 | Info | **"System Administrator" (admin) can't manage users or settings.** Users, branches, categories, document types, process policy and bulk uploads (39 pages) are Super Administrator only. The admin role can approve delegations and see all loans. Confirm this split is intended. | `is_superuser` checks |
+
+Checked and fine:
+- Pages without login are the intended public ones: the applicant portal, the queue kiosk, the market portal, password reset, the field app's offline shell and certificate, and `/license/` (finding 6).
+- The "update approval" pages only change data on POST.
+- No page crashed for any role.
+- Loan officers and engineers only reach loans assigned to them, or held through cover.
+- Accountants are branch-scoped.
+- Risk, legal and auditor land on their own desks.
+
+## 2. Who: roles and their reach
+
+| Role | Scope | Main powers |
+|---|---|---|
+| Super Administrator | Everything | Users, branches, categories, policy, uploads, all loans |
+| System Administrator | All loans | Loan pages, committee pages, approve delegations. No user or settings management (finding 9) |
+| Loan Officer | Assigned loans; a district officer (district, no branch) can also open district files to pick up | Appraisal sheets 1–7, documents, guarantors, submit to committee |
+| Credit Loan Officer | Assigned head-office loans | As loan officer |
+| Engineer / Valuer | Loans assigned to them | Collateral estimation |
+| Engineering Head | All loans | Assign engineers, collateral QA, unlock review |
+| Branch Manager | Own branch (district-level BM: own district) | Assign officer, documents, send to engineering |
+| District Manager | Own district | Assign officer in district |
+| Accountant | Own branch | Collateral read; loan access only when covering assign-officer |
+| Branch Cooperative Manager | All branch-originated loans (finding 2) | Intake approve / reject |
+| Finance Manager | All approved loans | Disbursement approval |
+| Credit Department Head | All loans read; head-office loans for assignment | Assign officer (HO), packs, approval committee setup |
+| CEO / VPs / Board | All loans, read | Dashboards, credit intelligence, committee votes at their level |
+| Risk & Compliance | All loans, read | Risk desk (sign-off before committee), Fraud / AML desk, security log, audit pack |
+| Legal Officer | Legal desk loans | Legal actions, prohibition letters |
+| Auditor / Viewer | All loans, read | Security log and export, audit pack |
+
+Committee voting is separate from role: a user votes only if they sit on the committee level the loan is currently at, or hold that member's cover.
+
+## 3. How access is checked
+
+1. **Sign-in:** username and password, with a minimum length of 10. After 5 failed attempts the account locks for 15 minutes, with a separate per-IP throttle. A TOTP code is asked for when the user has MFA on, or for everyone when `MFA_REQUIRED=True`.
+2. **Middleware on every request**, in this order:
+   - licence check;
+   - **delegation lock-out**: a user whose work is covered by someone else can't use the hub until the cover ends;
+   - **MFA enrolment** when required;
+   - **idle timeout**.
+3. **Page checks:** `@login_required` (235 views) plus `@user_passes_test` role checks (160 views).
+4. **Per-loan checks:**
+   - loan officers via `_get_loan_for_officer` (assigned officer or cover);
+   - branch and district managers via `user_can_access_loan_for_assign`, delegation cover or committee level;
+   - committee members via the committee level and `user_can_view_committee_loan`.
+5. **Lists and reports** go through the role scope (`reporting_base_queryset`): branch, district, head office or organisation-wide.
+6. **Applicant portal:** a separate login and session for applicants, with its own idle timeout and a 15-minute reset OTP.
+
+## 4. When: rules tied to time and loan stage
+
+**Clock time**
+- Staff sessions end after **30 minutes idle**, with a warning 2 minutes before, and when the browser closes. Timeouts are logged.
+- Lockout lasts **15 minutes** after 5 failed sign-ins.
+- **Delegations** grant power only while all of these hold: approved by an admin, active, not revoked, and **between `starts_at` and `ends_at`**. Power stops by itself at the end time. While the cover runs, the covered user (principal) is locked out.
+- Applicant password reset codes expire after **15 minutes**.
+- There's **no working-hours restriction** (finding 8).
+
+**Loan stage**
+
+| Stage | Who can change what |
+|---|---|
+| Intake pending | Cooperative manager approves or rejects |
+| Appraisal open | Assigned officer (or cover) edits; sheets open in order (policy switch, on) |
+| Appraisal finished / submitted to committee | Appraisal read-only for everyone |
+| Risk sign-off | Required before committee (policy switch, on); Risk clears or returns |
+| Committee pending | Only members of the current level vote; officer locked |
+| Returned to officer | Appraisal unlocked for corrections |
+| Approved / declined | Appraisal permanently read-only |
+| Post-approval | Conditions, agreement, schedule, then finance approves disbursement |
+
+## 5. Recommended next steps
+
+1. ~~Fix finding 1~~ — done.
+2. Ask DECSI about findings 2 and 5: is the cooperative manager head-office or per branch, and should VP IT and board members see customer documents?
+3. Set `MFA_REQUIRED=True` on the server once staff have phones enrolled.
+4. Block self-approval of delegations and set a maximum cover length, for example 30 days.
+5. Decide whether DECSI wants file-read logging and working-hours limits. Neither exists today.

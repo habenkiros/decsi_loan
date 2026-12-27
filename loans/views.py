@@ -1073,6 +1073,29 @@ def loan_request_detail(request, loan_request_id):
         if loan_request.assigned_engineer_id != user.id:
             messages.warning(request, 'You do not have access to this loan request.')
             return redirect('view_loan_requests')
+    elif user.role in ('branch_manager', 'district_manager') and not getattr(user, 'is_superuser', False):
+        # Own branch / district only — or a file they sit on committee for,
+        # or cover for another manager or officer through delegation.
+        from .committee import user_can_view_committee_loan
+        loan_district = loan_request.district_id or getattr(loan_request.branch, 'district_id', None)
+        district_level_bm = (
+            user.role == 'branch_manager' and not user.branch_id and user.district_id
+            and loan_district == user.district_id
+        )
+        from loans.delegation import SCOPE_ASSIGN_OFFICER, principals_for
+        covers_manager = any(
+            user_can_access_loan_for_assign(p, loan_request)
+            for p in principals_for(user, SCOPE_ASSIGN_OFFICER)
+        )
+        if not (
+            district_level_bm
+            or covers_manager
+            or user_can_access_loan_for_assign(user, loan_request)
+            or can_access_loan_as_officer(user, loan_request)[0]
+            or user_can_view_committee_loan(user, loan_request)
+        ):
+            messages.warning(request, 'You do not have access to this loan request.')
+            return redirect('view_loan_requests')
     elif user.role not in (
         'branch_manager', 'district_manager', 'credit_head', 'admin', 'superadmin',
         'cooperative_manager', 'operation_manager', 'finance_manager',
