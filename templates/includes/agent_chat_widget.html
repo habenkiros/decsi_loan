@@ -1,6 +1,6 @@
 {% load static %}
 {% if agent_chat_enabled %}
-<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}">
+<link rel="stylesheet" href="{% static 'css/agent_widget.css' %}?v=roles1">
 <div
   id="decsi-agent-widget"
   class="decsi-agent"
@@ -8,6 +8,7 @@
   data-history-url-tpl="{{ agent_chat_history_url_tpl }}"
   data-csrf="{{ csrf_token }}"
   data-provider="{{ agent_chat_provider }}"
+  data-role-brief="{{ agent_chat_role_brief }}"
   {% if agent_chat_auto_open %}data-auto-open="1"{% endif %}
 >
   <div class="decsi-agent-panel" role="dialog" aria-label="DECSI Assist chat">
@@ -16,8 +17,8 @@
       <div class="decsi-agent-header-text">
         <strong>DECSI Assist</strong>
         <span>
-          {% if agent_chat_provider == 'openai' %}Online · story + reports
-          {% else %}Offline · story + reports (add OPENAI_API_KEY for full AI)
+          {% if agent_chat_provider == 'openai' %}Online · sees only what your role can see
+          {% else %}Offline assistant · sees only what your role can see
           {% endif %}
         </span>
       </div>
@@ -37,16 +38,21 @@
     </div>
 
     <div class="decsi-agent-log" aria-live="polite"></div>
+    <div class="decsi-agent-confirm" id="decsi-agent-confirm" role="alertdialog" aria-label="Confirm assistant action" hidden>
+      <strong>Waiting for your OK</strong>
+      <div class="decsi-agent-confirm-summary" id="decsi-agent-confirm-summary"></div>
+      <div class="decsi-agent-confirm-detail" id="decsi-agent-confirm-detail"></div>
+      <div class="decsi-agent-confirm-actions">
+        <button type="button" class="btn btn-green" data-agent-confirm="confirm">Confirm</button>
+        <button type="button" class="btn btn-secondary" data-agent-confirm="cancel">Cancel</button>
+      </div>
+    </div>
     <div class="decsi-agent-typing" aria-hidden="true"><i></i><i></i><i></i></div>
     <div class="decsi-agent-chips">
-      <button type="button" class="decsi-agent-chip" data-agent-chip="Draft a corporate loan for Demo Trade PLC, amount 2,000,000 ETB working capital — hold story only, do not create yet">Hold draft (BM)</button>
-      <button type="button" class="decsi-agent-chip" data-agent-chip="Confirm create the loan file">Confirm create</button>
-      <button type="button" class="decsi-agent-chip" data-agent-chip="Register building named Main site for the linked loan">Register building</button>
-      <button type="button" class="decsi-agent-chip" data-agent-chip="Document checklist for the linked loan">Docs (read-only)</button>
-      <button type="button" class="decsi-agent-chip" data-agent-chip="Pipeline report for my scope with Excel export link">Report</button>
+      {% for q in agent_chat_suggestions %}<button type="button" class="decsi-agent-chip" data-agent-chip="{{ q }}">{{ q }}</button>{% endfor %}
     </div>
     <form class="decsi-agent-composer" autocomplete="off">
-      <textarea rows="1" placeholder="Chat: draft, correct, confirm, or ask for a report…" aria-label="Message"></textarea>
+      <textarea rows="1" placeholder="Ask about your files, a loan ID, overdue work or the rules…" aria-label="Message"></textarea>
       <button type="submit" class="decsi-agent-send" aria-label="Send">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2L15 22l-4-9-9-4 20-7z"/></svg>
       </button>
@@ -61,5 +67,5 @@
     <span class="decsi-agent-launcher-label">Assist</span>
   </button>
 </div>
-<script src="{% static 'js/agent_widget.js' %}"></script>
+<script src="{% static 'js/agent_widget.js' %}?v=roles1"></script>
 {% endif %}

@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from typing import Any, Dict, Optional
 
-# Who sees the floating chatbot + call /agent/chat/
-AGENT_ROLES = (
-    'branch_manager',
-    'loan_officer',
-    'credit_loan_officer',
-    'admin',
-    'superadmin',
-)
+# Who sees the floating chatbot + call /agent/chat/: every active staff role.
+# What each role may do is set per role in loans/agent_roles.py (server-enforced).
+def _all_staff_roles():
+    from loans.models import CustomUser
+
+    return tuple(r for r, _ in CustomUser.ROLE_CHOICES if r not in ('operation_manager', 'credit_committee'))
+
 
 # Only branch managers may create / bootstrap loan requests via the agent.
 # Admin / LO / superuser cannot create loans here (mirrors operational BM ownership).
@@ -43,7 +42,7 @@ def user_can_use_agent(user) -> bool:
         return False
     if getattr(user, 'is_superuser', False):
         return True
-    return getattr(user, 'role', None) in AGENT_ROLES
+    return getattr(user, 'role', None) in _all_staff_roles()
 
 
 def user_can_create_loan_via_agent(user) -> bool:
@@ -96,25 +95,16 @@ def capabilities_for_user(user) -> Dict[str, Any]:
 
 
 def user_may_access_loan(user, loan) -> bool:
-    """Whether agent tools may read/act on this loan for the user."""
+    """Whether agent tools may read/act on this loan: exactly the loan detail page's rule.
+
+    (Before Dec 2026 the assistant had its own, wider rule: a loan officer could reach
+    every loan in their branch and a credit loan officer every loan.)
+    """
     if not user or not loan:
         return False
-    if getattr(user, 'is_superuser', False):
-        return True
-    role = getattr(user, 'role', None)
-    if role in ('admin', 'superadmin'):
-        return True
-    if role == 'branch_manager':
-        return bool(user.branch_id and loan.branch_id == user.branch_id)
-    if role == 'loan_officer':
-        if loan.assigned_loan_officer_id == user.id:
-            return True
-        if user.branch_id and loan.branch_id == user.branch_id:
-            return True
-        return False
-    if role == 'credit_loan_officer':
-        return True
-    return False
+    from loans.views import user_can_view_loan
+
+    return user_can_view_loan(user, loan)
 
 
 def user_may_write_loan_docs(user, loan) -> bool:

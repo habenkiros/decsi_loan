@@ -500,6 +500,8 @@ OPENAI_BASE_URL = os.getenv('OPENAI_BASE_URL', 'https://api.openai.com/v1').stri
 OPENAI_MODEL = os.getenv('OPENAI_MODEL', 'gpt-4o-mini').strip() or 'gpt-4o-mini'
 OPENAI_API_VERSION = os.getenv('OPENAI_API_VERSION', '').strip()  # Azure only, e.g. 2024-08-01-preview
 AGENT_LLM_TIMEOUT = int(os.getenv('AGENT_LLM_TIMEOUT', '60') or '60')
+# Assistant messages per user per hour (0 = no limit). Off under tests.
+AGENT_MAX_TURNS_PER_HOUR = 0 if is_manage_py_test(sys.argv) else int(os.getenv('AGENT_MAX_TURNS_PER_HOUR', '60') or '0')
 
 # Credit Intelligence operational alert thresholds (days)
 CI_AGING_APPRAISAL_DAYS = int(os.getenv('CI_AGING_APPRAISAL_DAYS', '7') or '7')

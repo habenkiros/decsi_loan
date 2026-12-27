@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Loan age alerts{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .lap-table { width:100%; border-collapse:collapse; }
+  .lap-table th, .lap-table td { padding:8px 10px; border-bottom:1px solid var(--border, #e5e7eb); text-align:left; vertical-align:top; }
+  .lap-table th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted, #6b7280); }
+  .lap-table input[type=number] { width:80px; }
+  .lap-table select { min-width:220px; min-height:70px; }
+  .lap-wrap { overflow-x:auto; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>Loan age alerts</h1>
+      <p>
+        A day limit for each stage. Past the limit, whoever the file is waiting on gets an in-app alert and email.
+        At the escalation point the roles you choose here are told too (matched to the loan's branch or district
+        where the role is local). Checked every hour; each person hears about a stage at most once a day.
+      </p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">Alerts</span><span class="value">{% if policy.enabled %}<span class="da-pill da-pill-on">On</span>{% else %}<span class="da-pill da-pill-off">Off</span>{% endif %}</span></div>
+      <div class="da-stat"><span class="label">Stages</span><span class="value">{{ rules|length }}</span></div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    <section class="da-panel">
+      <h2><span>1</span> Switch and escalation point</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          <input type="checkbox" name="enabled" id="id_enabled" {% if policy.enabled %}checked{% endif %}>
+          <div><label for="id_enabled">Send loan age alerts</label><span class="help">Off: the Loan ageing list still shows limits, but nobody is alerted.</span></div>
+        </div>
+      </div>
+      <p style="margin-top:12px;">
+        <label for="id_mult">Escalate when a file has waited</label>
+        <input type="number" step="0.5" min="1.5" max="10" name="escalate_after_multiple" id="id_mult" value="{{ policy.escalate_after_multiple|floatformat:'-1' }}" class="form-control" style="width:90px;display:inline-block;">
+        × its limit <span class="help">(2 = double the limit)</span>
+      </p>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>2</span> Limits by stage</h2>
+      <p class="help" style="margin-top:0;">Committee levels come from Settings → Approval committees. Hold Ctrl (or ⌘) to pick several roles.</p>
+      <div class="lap-wrap">
+      <table class="lap-table">
+        <thead><tr><th>Stage</th><th>Waiting on</th><th>Limit (days)</th><th>Escalate to</th></tr></thead>
+        <tbody>
+        {% for rule in rules %}
+          <tr>
+            <td><strong>{{ rule.label }}</strong></td>
+            <td>{{ rule.waiting_on }}</td>
+            <td><input type="number" min="1" max="365" name="days__{{ rule.key }}" value="{{ rule.days }}" class="form-control" aria-label="{{ rule.label }} limit in days"></td>
+            <td>
+              <div class="help" style="margin-bottom:4px;">Now: <strong>{{ rule.escalate_names }}</strong></div>
+              <select multiple name="escalate__{{ rule.key }}" class="form-control" aria-label="{{ rule.label }} escalate to">
+                {% for code, label in roles %}<option value="{{ code }}" {% if code in rule.escalate %}selected{% endif %}>{{ label }}</option>{% endfor %}
+              </select>
+            </td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <div class="da-actions">
+      <button type="submit" class="btn btn-green">Save loan age alerts</button>
+      <a class="btn btn-secondary" href="{% url 'loan_ageing' %}">Open the Loan ageing list</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -1,22 +1,20 @@
 from django.core.management.base import BaseCommand
 
-from loans.sla_notify import tick_sla_alerts
+from loans.loan_age import tick_loan_age_alerts
 
 
 class Command(BaseCommand):
-    help = 'Create in-app/email notifications for aging appraisal and committee SLA files.'
-
-    def add_arguments(self, parser):
-        parser.add_argument('--limit', type=int, default=50)
+    help = 'Loan age alerts: refresh stage clocks, alert on overdue stages, escalate long-overdue ones.'
 
     def handle(self, *args, **options):
-        created = tick_sla_alerts(limit=options['limit'])
-        total = sum(created.values())
+        counts = tick_loan_age_alerts()
         self.stdout.write(
-            f"aging_appraisal={created['aging_appraisal']} "
-            f"committee_sla={created['committee_sla']} total={total}"
+            f"clocks_updated={counts['clocks_updated']} "
+            f"overdue={counts['overdue']} escalated={counts['escalated']}"
         )
-        if total:
-            self.stdout.write(self.style.SUCCESS(f'Created {total} notification(s).'))
+        if counts['overdue'] or counts['escalated']:
+            self.stdout.write(self.style.SUCCESS(
+                f"Created {counts['overdue'] + counts['escalated']} notification(s)."
+            ))
         else:
-            self.stdout.write('No new SLA notifications.')
+            self.stdout.write('No new loan age notifications.')

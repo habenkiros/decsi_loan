@@ -4,9 +4,10 @@
 <div class="lw-wrap" style="max-width:560px;">
   <h1>DECSI Assist</h1>
   <p class="help">
-    Open the green <strong>Assist</strong> bubble (lower right) on any page.
-    The chatbot holds a <strong>draft story</strong> you can correct in chat, creates the loan when you confirm,
-    and can generate scoped <strong>pipeline reports</strong> with Excel export links.
+    Open the green <strong>Assist</strong> bubble (lower right) on any page. It answers from the loan hub
+    and sees only what your role can see: what is waiting on you, a loan's status, overdue files and the
+    approval rules{% if can_create %}, and it can draft a loan application that is created only when you press Confirm{% endif %}.
+    It never approves, votes or disburses.
   </p>
   <p><a href="{% url 'home' %}?agent=1">Open home with chat</a></p>
 </div>

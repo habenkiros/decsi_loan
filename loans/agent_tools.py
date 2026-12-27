@@ -917,12 +917,93 @@ def _tool_find_loans(user, args: Dict[str, Any]) -> Dict[str, Any]:
     return {'ok': True, 'count': len(rows), 'loans': rows, 'query': query}
 
 
-def dispatch_tool(user, name: str, arguments: Dict[str, Any], conversation=None) -> Dict[str, Any]:
+WRITE_SUMMARIES = {
+    'commit_story': 'Create the loan application from the held draft',
+    'bootstrap_loan': 'Create a loan application',
+    'register_collateral': 'Register a collateral placeholder (no valuation) on a loan',
+}
+
+
+def _hold_for_confirmation(user, name: str, args: Dict[str, Any], conversation) -> Dict[str, Any]:
+    """The model asked for a write: park it until the user presses Confirm (or types confirm)."""
+    summary = WRITE_SUMMARIES.get(name, name)
+    detail = ', '.join(f'{k}: {v}' for k, v in sorted(args.items()) if v not in (None, '') and k != 'force')
+    if name == 'commit_story':
+        detail = story_summary_lines(conversation_story(conversation)).replace('\n', '; ')
+    pending = {
+        'tool': name, 'args': args, 'summary': summary, 'detail': detail[:600],
+        'created_at': timezone.now().isoformat(),
+    }
+    if conversation is not None:
+        conversation.pending_action = pending
+        conversation.save(update_fields=['pending_action'])
+    return {
+        'ok': False,
+        'needs_confirmation': True,
+        'pending_action': {'summary': summary, 'detail': pending['detail']},
+        'message': 'Not done yet. Tell the user what will happen and ask them to press Confirm (or type confirm).',
+    }
+
+
+def run_confirmed_action(user, conversation) -> Dict[str, Any]:
+    """Run the parked write after the user's own confirmation. Re-checks every permission."""
+    from loans.models import SecurityAuditLog
+    from loans.security import log_security_event
+
+    pending = dict(getattr(conversation, 'pending_action', None) or {})
+    conversation.pending_action = {}
+    conversation.save(update_fields=['pending_action'])
+    name = pending.get('tool')
+    if not name:
+        return {'ok': False, 'error': 'Nothing is waiting for confirmation.'}
+    out = dispatch_tool(user, name, pending.get('args') or {}, conversation)
+    log_security_event(
+        SecurityAuditLog.EVT_AGENT_ACTION, user=user, username=user.username,
+        detail={'tool': name, 'ok': bool(out.get('ok')), 'summary': pending.get('summary'),
+                'loan_request_id': out.get('loan_request_code') or (pending.get('args') or {}).get('loan_code', ''),
+                'error': (out.get('error') or '')[:200]},
+    )
+    return out
+
+
+def tools_for_user(user) -> List[Dict[str, Any]]:
+    """Tool specs this user's role may call (the model is only shown these)."""
+    from loans.agent_roles import allowed_tools
+
+    allowed = allowed_tools(user)
+    return [t for t in TOOL_SPECS if t['function']['name'] in allowed]
+
+
+def dispatch_tool(user, name: str, arguments: Dict[str, Any], conversation=None, *, via_model: bool = False) -> Dict[str, Any]:
+    """Run one Assist tool. ``via_model``: the AI model asked for it (writes then wait for Confirm)."""
+    from loans import agent_role_tools as rt
+    from loans.agent_roles import WRITE_TOOLS, allowed_tools
+
     if name in FORBIDDEN_TOOLS:
         return {'ok': False, 'error': f'Tool {name} is forbidden.'}
     if not user_can_use_agent(user):
         return {'ok': False, 'error': 'Permission denied'}
+    if name not in allowed_tools(user):
+        return {'ok': False, 'error': f'{name} is not available for your role.'}
     args = arguments or {}
+    if via_model and name in WRITE_TOOLS:
+        return _hold_for_confirmation(user, name, args, conversation)
+    if name == 'my_work':
+        return rt.tool_my_work(user, args)
+    if name == 'loan_summary':
+        return rt.tool_loan_summary(user, args, conversation)
+    if name == 'loan_ageing':
+        return rt.tool_loan_ageing(user, args)
+    if name == 'portfolio_summary':
+        return rt.tool_portfolio_summary(user, args)
+    if name == 'committee_queue':
+        return rt.tool_committee_queue(user, args)
+    if name == 'risk_queue':
+        return rt.tool_risk_queue(user, args)
+    if name == 'legal_queue':
+        return rt.tool_legal_queue(user, args)
+    if name == 'process_rules':
+        return rt.tool_process_rules(user, args)
     if name == 'lookup_workspace':
         return _tool_lookup_workspace(user)
     if name == 'get_story':
@@ -952,3 +1033,14 @@ def dispatch_tool(user, name: str, arguments: Dict[str, Any], conversation=None)
     if name == 'find_loans':
         return _tool_find_loans(user, args)
     return {'ok': False, 'error': f'Unknown tool: {name}'}
+
+
+def _add_role_tool_specs():
+    from loans.agent_role_tools import ROLE_TOOL_SPECS
+
+    have = {t['function']['name'] for t in TOOL_SPECS}
+    TOOL_SPECS.extend(t for t in ROLE_TOOL_SPECS if t['function']['name'] not in have)
+
+
+_add_role_tool_specs()
+

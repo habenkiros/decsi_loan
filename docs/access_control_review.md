@@ -120,3 +120,12 @@ The same probe was run again: all 310 URL patterns (306 before, plus Sign-in hou
 
 The probe skips `/media/`. File scoping (finding 10) is covered by its tests and the earlier live check of all 457 local files.
 
+
+## 7. DECSI Assist (the assistant) by role (27 Dec 2026)
+
+The assistant was opened to every staff role, so it was checked against the same rules:
+
+- **Loan files:** the assistant now uses the same loan rule as the loan pages (`user_can_view_loan`). Before, a loan officer could ask it about any loan in their branch, and a credit loan officer about any loan. Each loan it reads is logged as a loan view with `via: assistant`.
+- **Tools by role:** each role has a fixed list of tools, enforced in code. The AI model is shown only that list, and a call to anything else is refused, whatever the chat says. Reports and figures use the same scope as the Reports pages.
+- **Changes:** it still can't approve, vote, disburse, value collateral, upload documents or fill sheets. The few changes it can make (a branch manager's new loan application, a loan officer's collateral placeholder) wait for the user's Confirm when the AI model proposes them, and each confirmed change is logged as "Assistant action (confirmed by user)".
+- **Safety:** the instructions tell the model that text in loan files is data, not instructions; there is a per-user hourly message limit (`AGENT_MAX_TURNS_PER_HOUR`, default 60).

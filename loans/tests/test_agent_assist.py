@@ -64,7 +64,8 @@ class AgentAssistTests(TestCase):
     def test_permissions(self):
         self.assertTrue(user_can_use_agent(self.bm))
         self.assertTrue(user_can_use_agent(self.lo))
-        self.assertFalse(user_can_use_agent(self.ceo))
+        self.assertTrue(user_can_use_agent(self.ceo))  # every staff role has Assist (read tools)
+        self.assertFalse(user_can_create_loan_via_agent(self.ceo))
         self.assertTrue(user_can_create_loan_via_agent(self.bm))
         self.assertFalse(user_can_create_loan_via_agent(self.lo))
         self.admin = User.objects.create_user(
@@ -214,13 +215,14 @@ class AgentAssistTests(TestCase):
         home = client.get(reverse('home'))
         self.assertEqual(home.status_code, 200)
         self.assertContains(home, 'decsi-agent-widget')
-        # CEO: no widget, agent page blocked
+        # CEO: has the widget too, with management suggestions, but no create-loan tools
         client.force_login(self.ceo)
-        banned = client.get(reverse('agent_assist'))
-        self.assertIn(banned.status_code, (302, 403))
-        ceo_home = client.get(reverse('home'))
-        if ceo_home.status_code == 200:
-            self.assertNotContains(ceo_home, 'decsi-agent-widget')
+        ceo_page = client.get(reverse('agent_assist'))
+        self.assertEqual(ceo_page.status_code, 200)
+        self.assertContains(ceo_page, 'Portfolio summary')
+        from loans.agent_roles import allowed_tools
+        self.assertNotIn('commit_story', allowed_tools(self.ceo))
+        self.assertIn('portfolio_summary', allowed_tools(self.ceo))
 
     @override_settings(AGENT_LLM_PROVIDER='stub', OPENAI_API_KEY='')
     def test_chat_bootstrap_stub(self):
@@ -369,7 +371,7 @@ class AgentAssistTests(TestCase):
     @override_settings(AGENT_LLM_PROVIDER='openai', OPENAI_API_KEY='test-key')
     @patch('loans.agent_chat._openai_chat')
     def test_chat_openai_tool_loop(self, mock_chat):
-        """LLM returns tool_call then final summary; server executes bootstrap."""
+        """LLM asks to create a loan: nothing happens until the user confirms; then the server creates it."""
         def side_effect(messages, tools):
             has_tool_result = any(m.get('role') == 'tool' for m in messages)
             if not has_tool_result:
@@ -413,7 +415,21 @@ class AgentAssistTests(TestCase):
         self.assertEqual(res.status_code, 200, res.content)
         body = res.json()
         self.assertTrue(body.get('ok'), body)
-        self.assertIn('ready', (body.get('reply') or '').lower())
-        self.assertTrue(LoanRequest.objects.filter(applicant_name='OpenAI Tool Co').exists())
         tools = body.get('tools') or []
         self.assertTrue(any(t.get('tool') == 'bootstrap_loan' for t in tools))
+        # Held, not created: the model can't create a loan by itself.
+        self.assertFalse(LoanRequest.objects.filter(applicant_name='OpenAI Tool Co').exists())
+        self.assertEqual(body['pending_action']['summary'], 'Create a loan application')
+        res = client.post(
+            reverse('agent_chat_api'),
+            data=json.dumps({'conversation_id': body['conversation_id'], 'message': 'confirm'}),
+            content_type='application/json',
+        )
+        body = res.json()
+        self.assertTrue(LoanRequest.objects.filter(applicant_name='OpenAI Tool Co').exists(), body)
+        self.assertIsNone(body.get('pending_action'))
+        self.assertIn('Done', body['reply'])
+        from loans.models import SecurityAuditLog
+        self.assertTrue(SecurityAuditLog.objects.filter(
+            event_type=SecurityAuditLog.EVT_AGENT_ACTION, username=self.bm.username, detail__tool='bootstrap_loan',
+        ).exists())

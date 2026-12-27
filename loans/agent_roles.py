@@ -1,0 +1,112 @@
+"""Assist role profiles: which tools each role gets and how the assistant should help them.
+
+Role permissions are the upper bound (enforced in dispatch_tool, never by the prompt);
+each tool still checks the specific loan with the hub's own rule (user_can_view_loan).
+Write tools never run straight from the model: they wait for the user's Confirm.
+"""
+from __future__ import annotations
+
+from typing import Dict, List, Set
+
+# Read tools every staff member gets.
+COMMON_TOOLS = {'my_work', 'loan_summary', 'find_loans', 'process_rules'}
+# Read tools for roles with report access (scoped by the reporting rules).
+REPORT_TOOLS = {'pipeline_report', 'loan_ageing', 'portfolio_summary'}
+# Committee members (any role sitting on a committee level).
+COMMITTEE_TOOLS = {'committee_queue'}
+# Loan-file coaching for the people who prepare files.
+FILE_TOOLS = {'document_checklist', 'file_blockers', 'read_appraisal'}
+# Draft a loan application (branch managers); the create itself needs Confirm.
+CREATE_TOOLS = {'lookup_workspace', 'get_story', 'update_story', 'clear_story', 'commit_story', 'bootstrap_loan'}
+
+# Tools that change data. They only run after the user confirms (see agent_chat).
+WRITE_TOOLS = {'commit_story', 'bootstrap_loan', 'register_collateral'}
+
+ROLE_EXTRA_TOOLS: Dict[str, Set[str]] = {
+    'branch_manager': FILE_TOOLS | CREATE_TOOLS,
+    'loan_officer': FILE_TOOLS | {'register_collateral'},
+    'credit_loan_officer': FILE_TOOLS | {'register_collateral'},
+    'credit_head': FILE_TOOLS,
+    'risk_compliance': {'risk_queue', 'read_appraisal', 'file_blockers'},
+    'legal_officer': {'legal_queue'},
+    'admin': FILE_TOOLS,
+    'superadmin': FILE_TOOLS,
+}
+
+ROLE_BRIEF: Dict[str, str] = {
+    'loan_officer': 'Help them finish files: what is waiting on them, missing documents, appraisal gaps, overdue stages.',
+    'credit_loan_officer': 'Head-office credit officer: finish assigned files — documents, appraisal gaps, overdue stages.',
+    'branch_manager': 'Branch manager: officer assignment, branch pipeline, overdue files, drafting new loan applications.',
+    'district_manager': 'District manager: district pipeline, overdue and escalated files, district committee queue.',
+    'accountant': 'Branch accountant: branch pipeline and their committee votes.',
+    'cooperative_manager': 'Branch Cooperative Manager: intake queue across branches and how long files wait at intake.',
+    'engineering_head': 'Engineering head: valuation queue, overdue valuations.',
+    'engineer': 'Engineer / valuer: their assigned valuations and how long each has waited.',
+    'credit_head': 'Credit department head: head-office pipeline, committee queue, overdue files, file quality.',
+    'finance_manager': 'Finance manager: disbursement queue and portfolio figures.',
+    'risk_compliance': 'Risk & compliance: files awaiting risk sign-off, risk flags, overdue risk reviews.',
+    'legal_officer': 'Legal officer: legal clearance queue and overdue clearances.',
+    'ceo': 'CEO: portfolio quality, approvals and turnaround, escalated files, management committee queue.',
+    'vp': 'Vice President: portfolio and turnaround figures, escalations, management committee queue.',
+    'vp_operations': 'VP Operations: operations turnaround, escalations, cooperative and disbursement flow.',
+    'vp_it': 'VP IT: portfolio figures and system process rules.',
+    'vp_customer_service': 'VP Customer Service: turnaround times customers feel, overdue files.',
+    'board_member': 'Board member: portfolio quality and management committee queue.',
+    'auditor': 'Auditor: read-only portfolio figures and process rules.',
+    'admin': 'System administrator: pipeline, process rules and file status questions.',
+    'superadmin': 'Super administrator: pipeline, process rules and file status questions.',
+}
+
+ROLE_SUGGESTIONS: Dict[str, List[str]] = {
+    'loan_officer': ['What is waiting on me?', 'Which of my files are overdue?', 'What is missing on my newest file?'],
+    'credit_loan_officer': ['What is waiting on me?', 'Which of my files are overdue?'],
+    'branch_manager': ['What is waiting on me?', 'Which branch files are late?', 'Branch pipeline this month'],
+    'district_manager': ['What is waiting on me?', 'Escalated files in my district', 'District pipeline'],
+    'cooperative_manager': ['What is waiting on me?', 'How long are files waiting at intake?'],
+    'risk_compliance': ['Files awaiting risk sign-off', 'Overdue risk reviews'],
+    'legal_officer': ['Legal clearance queue', 'Overdue legal clearances'],
+    'finance_manager': ['What is waiting on me?', 'Portfolio summary'],
+    'ceo': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
+    'vp': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
+    'vp_operations': ['Portfolio summary', 'Escalated files', 'Where do files wait longest?'],
+    'board_member': ['Portfolio summary', 'Management committee queue'],
+    'credit_head': ['What is waiting on me?', 'Committee queue', 'Overdue files'],
+    'engineering_head': ['Overdue valuations', 'What is waiting on me?'],
+    'engineer': ['What is waiting on me?'],
+}
+DEFAULT_SUGGESTIONS = ['What is waiting on me?', 'How does loan approval escalate?', 'Find a loan']
+
+
+def _role(user) -> str:
+    if getattr(user, 'is_superuser', False) and getattr(user, 'role', None) not in ROLE_EXTRA_TOOLS:
+        return 'superadmin'
+    return getattr(user, 'role', None) or ''
+
+
+def allowed_tools(user) -> Set[str]:
+    """The most this user's role may call (each tool still checks the specific loan)."""
+    from loans.agent_permissions import user_can_use_agent
+    from loans.committee import user_is_approval_participant
+    from loans.reporting import user_can_access_reports
+
+    if not user_can_use_agent(user):
+        return set()
+    role = _role(user)
+    tools = set(COMMON_TOOLS) | ROLE_EXTRA_TOOLS.get(role, set())
+    if user_can_access_reports(user):
+        tools |= REPORT_TOOLS
+    if role in ('superadmin', 'admin') or user_is_approval_participant(user):
+        tools |= COMMITTEE_TOOLS
+    if 'commit_story' in tools or 'bootstrap_loan' in tools:
+        from loans.agent_permissions import user_can_create_loan_via_agent
+        if not user_can_create_loan_via_agent(user):
+            tools -= CREATE_TOOLS
+    return tools
+
+
+def role_brief(user) -> str:
+    return ROLE_BRIEF.get(_role(user), 'Help with loan file status, process rules and what is waiting on them.')
+
+
+def suggestions_for(user) -> List[str]:
+    return ROLE_SUGGESTIONS.get(_role(user), DEFAULT_SUGGESTIONS)

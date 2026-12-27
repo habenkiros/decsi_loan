@@ -204,6 +204,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
+                </a>
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
@@ -260,6 +264,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
+                </a>
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
@@ -312,6 +320,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
+                </a>
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
@@ -343,6 +355,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
                 </a>
                 {% endif %}
                 {% if nav_show_management_report %}
@@ -379,6 +395,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
                 </a>
                 {% endif %}
                 {% if nav_show_management_report %}
@@ -434,6 +454,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
+                </a>
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
@@ -468,6 +492,10 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
                 </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
+                </a>
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
@@ -497,6 +525,10 @@
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     Reports
+                </a>
+                <a href="{% url 'loan_ageing' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    Loan ageing
                 </a>
                 {% endif %}
                 {% if nav_show_management_report %}
@@ -625,6 +657,8 @@
                         {% include "includes/dropdown_link.html" with href=nav_access_hours_url icon="shield" label="Sign-in hours" only %}
                         {% url 'manage_mfa_policy' as nav_mfa_policy_url %}
                         {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label="Two-factor sign-in" only %}
+                        {% url 'manage_loan_age_policy' as nav_loan_age_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_loan_age_url icon="list" label="Loan age alerts" only %}
                         {% url 'ops_go_live' as nav_ops_url %}
                         {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label="Go-live status" only %}
                         {% url 'security_audit_list' as nav_audit_url %}

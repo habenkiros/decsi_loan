@@ -15,7 +15,7 @@ from django.urls import reverse
 from django.views.decorators.http import require_http_methods
 
 from loans.agent import AgentRequest, run_bootstrap_pipeline, user_can_use_agent
-from loans.agent_chat import resolve_llm_provider, run_chat_turn
+from loans.agent_chat import _pending_for_api, resolve_llm_provider, run_chat_turn
 from loans.models import (
     AgentConversation,
     AgentRun,
@@ -61,6 +61,12 @@ def agent_assist_console(request):
     elif role == 'loan_officer':
         officers = officers.filter(pk=request.user.pk)
 
+    from loans.agent_permissions import user_can_create_loan_via_agent
+    can_create = user_can_create_loan_via_agent(request.user)
+    if not can_create:
+        # Every staff role has the chat; only loan creators see branch/officer pick lists.
+        branches, officers = Branch.objects.none(), User.objects.none()
+
     categories = LoanCategory.objects.order_by('name')
     collaterals = CollateralType.objects.order_by('name')
     recent = AgentRun.objects.filter(user=request.user).select_related('loan_request')[:12]
@@ -85,7 +91,9 @@ def agent_assist_console(request):
     }
 
     result = None
-    if request.method == 'POST' and request.POST.get('form_mode') == 'structured':
+    if request.method == 'POST' and request.POST.get('form_mode') == 'structured' and not can_create:
+        messages.error(request, 'Only branch managers can create loan requests.')
+    elif request.method == 'POST' and request.POST.get('form_mode') == 'structured':
         form_data['applicant_name'] = (request.POST.get('applicant_name') or '').strip()
         form_data['phone_number'] = (request.POST.get('phone_number') or '').strip()
         form_data['amount'] = (request.POST.get('amount') or '0').strip()
@@ -157,6 +165,7 @@ def agent_assist_console(request):
         'recent_runs': recent,
         'recent_chats': recent_chats,
         'role': role,
+        'can_create': can_create,
         'llm': _llm_status(),
         'conversation': conversation,
         'chat_api_url': reverse('agent_chat_api'),
@@ -210,6 +219,7 @@ def agent_chat_api(request):
         'loan_request_code': result.get('loan_request_code'),
         'llm_error': result.get('llm_error'),
         'error': result.get('error'),
+        'pending_action': result.get('pending_action'),
     }
     if payload.get('loan_request_id') and not payload.get('loan_request_code'):
         lr = conversation.last_loan_request
@@ -247,6 +257,7 @@ def agent_conversation_api(request, conversation_id):
             if conversation.last_loan_request_id
             else None
         ),
+        'pending_action': _pending_for_api(conversation) if conversation.user_id == request.user.id else None,
     })
 
 

@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Loan ageing{% endblock %}
+{% block extra_head %}
+<style>
+  .age-wrap { display:grid; gap:16px; }
+  .age-cards { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+  .age-card { display:block; padding:10px 12px; border:1px solid var(--border, #e5e7eb); border-radius:10px; background:var(--surface, #fff); color:inherit; text-decoration:none; }
+  .age-card.on { outline:2px solid #1f5d3a; }
+  .age-card .n { font-size:22px; font-weight:700; }
+  .age-card .l { font-size:12px; color:var(--muted, #6b7280); }
+  .age-card .late { font-size:12px; color:#b42318; font-weight:600; }
+  .age-table { width:100%; border-collapse:collapse; }
+  .age-table th, .age-table td { padding:8px 10px; border-bottom:1px solid var(--border, #e5e7eb); text-align:left; vertical-align:top; }
+  .age-table th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted, #6b7280); }
+  .age-table td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .pill { display:inline-block; font-size:12px; padding:2px 8px; border-radius:999px; white-space:nowrap; }
+  .pill.escalated { background:#fde8e8; color:#9b1c1c; }
+  .pill.overdue { background:#fff1e0; color:#8a4b00; }
+  .pill.due_soon { background:#fef9c3; color:#713f12; }
+  .pill.ok { background:#eef6f0; color:#1f5d3a; }
+  .age-bar { height:6px; border-radius:3px; background:#eef0f3; margin-top:4px; overflow:hidden; min-width:80px; }
+  .age-bar > span { display:block; height:100%; background:#1f5d3a; }
+  .age-bar.overdue > span { background:#d97706; } .age-bar.escalated > span { background:#b42318; }
+  .age-head h1 { margin:0 0 4px; }
+  .age-filters a { text-decoration:none; }
+  .age-filters { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .age-scroll { overflow-x:auto; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="age-wrap">
+  <div class="age-head">
+    <h1>Loan ageing</h1>
+    <p class="form-hint">How long each open loan has been at its current stage, against the stage limit. Past the limit the person it waits on is alerted; at {{ policy.escalate_after_multiple|floatformat:"-1" }}× the limit it is escalated.{% if not policy.enabled %} <strong>Alerts are switched off</strong> — limits are still shown.{% endif %}</p>
+  </div>
+
+  <div class="age-filters">
+    {% for key, label, count in status_items %}
+      <a class="pill {{ key }}" href="?status={{ key }}{% if selected_stage %}&stage={{ selected_stage }}{% endif %}">{{ label }}: {{ count }}</a>
+    {% endfor %}
+    <a class="pill" href="?status=late{% if selected_stage %}&stage={{ selected_stage }}{% endif %}">All late</a>
+    {% if selected_stage or selected_status %}<a href="{% url 'loan_ageing' %}">Clear filters</a>{% endif %}
+  </div>
+
+  <div class="age-cards">
+    {% for key, c in stages %}
+      <a class="age-card{% if key == selected_stage %} on{% endif %}" href="?stage={{ key }}{% if selected_status %}&status={{ selected_status }}{% endif %}">
+        <div class="n">{{ c.total }}</div>
+        <div class="l">{{ c.label }}</div>
+        {% if c.late %}<div class="late">{{ c.late }} late</div>{% endif %}
+      </a>
+    {% empty %}
+      <p>No open loans in your scope.</p>
+    {% endfor %}
+  </div>
+
+  <div class="age-scroll">
+  <table class="age-table">
+    <thead><tr><th>Loan</th><th>Branch</th><th>Stage</th><th>Waiting on</th><th class="num">Days</th><th class="num">Limit</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><a href="{% url 'loan_request_detail' r.loan.pk %}">{{ r.loan.loan_request_id }}</a><br><span class="form-hint">{{ r.loan.applicant_name }}</span></td>
+        <td>{% if r.loan.branch %}{{ r.loan.branch.name }}{% else %}Head office{% endif %}</td>
+        <td>{{ r.label }}<br><span class="form-hint">since {{ r.since|date:"d M Y" }}</span></td>
+        <td>{% if r.stage == 'appraisal' or r.stage == 'returned' or r.stage == 'post_approval' %}{% firstof r.loan.assigned_loan_officer.get_full_name r.loan.assigned_loan_officer.username r.waiting_on %}{% elif r.stage == 'engineering' and r.loan.assigned_engineer %}{% firstof r.loan.assigned_engineer.get_full_name r.loan.assigned_engineer.username %}{% else %}{{ r.waiting_on }}{% endif %}</td>
+        <td class="num">{{ r.days }}<div class="age-bar {{ r.status }}"><span style="width:{% widthratio r.days r.escalate_at 100 %}%"></span></div></td>
+        <td class="num">{{ r.limit }}</td>
+        <td><span class="pill {{ r.status }}">{{ r.status_label }}</span>{% if r.overdue_by %}<br><span class="form-hint">{{ r.overdue_by }} day{{ r.overdue_by|pluralize }} over</span>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="7">Nothing matches.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if row_count > 500 %}<p class="form-hint">Showing the first 500 of {{ row_count }}. Filter by stage to see the rest.</p>{% endif %}
+</div>
+{% endblock %}

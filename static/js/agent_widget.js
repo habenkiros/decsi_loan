@@ -144,6 +144,25 @@
       scrollLog();
     }
 
+    var confirmBox = root.querySelector('#decsi-agent-confirm');
+    function renderPending(p) {
+      if (!confirmBox) return;
+      if (!p || !p.summary) {
+        confirmBox.hidden = true;
+        return;
+      }
+      root.querySelector('#decsi-agent-confirm-summary').textContent = p.summary;
+      root.querySelector('#decsi-agent-confirm-detail').textContent = p.detail || '';
+      confirmBox.hidden = false;
+      scrollLog();
+    }
+    root.querySelectorAll('[data-agent-confirm]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (confirmBox) confirmBox.hidden = true;
+        sendMessage(btn.getAttribute('data-agent-confirm'));
+      });
+    });
+
     function clearLog() {
       if (log) log.innerHTML = '';
     }
@@ -155,13 +174,13 @@
     }
 
     function seedWelcome() {
+      var brief = root.getAttribute('data-role-brief') || '';
       appendMsg(
         'assistant',
-        'Hi — I’m DECSI Assist.\n' +
-          '• Branch managers: hold a draft story → confirm to create loans\n' +
-          '• Loan officers: collateral shells (no estimation) · docs checklist read-only\n' +
-          '• Tap Clear (or type “clear cache”) to wipe local chat cache\n\n' +
-          'Ask by role — e.g. BM “loan for Acme 1.5m”, LO “register building for LOAN-CODE”.'
+        'Hi — I’m DECSI Assist. ' + brief + '\n' +
+          'I only see what your role can see, and I never approve, vote or disburse. ' +
+          'Anything I change waits for your Confirm.\n' +
+          'Tap a suggestion below, or ask about a loan ID.'
       );
     }
 
@@ -188,6 +207,7 @@
             });
           }
           renderStory(data.story);
+          renderPending(data.pending_action);
           if (statusEl && data.loan_request_code) {
             statusEl.textContent = 'Linked loan: ' + data.loan_request_code;
           }
@@ -265,6 +285,7 @@
           }
           appendMsg('assistant', data.reply || data.error || 'No reply.', data.tools || []);
           renderStory(data.story);
+          renderPending(data.pending_action);
           if (statusEl) {
             if (data.loan_request_code) {
               statusEl.textContent = 'Linked loan: ' + data.loan_request_code;

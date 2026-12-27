@@ -16,14 +16,6 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 
 
-AGENT_ROLES = (
-    'branch_manager',
-    'loan_officer',
-    'credit_loan_officer',
-    'admin',
-    'superadmin',
-)
-
 # Irreversible / estimation / approval tools — blocked for the agent entirely.
 FORBIDDEN_TOOLS = frozenset({
     'submit_to_committee',

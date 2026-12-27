@@ -639,6 +639,7 @@ class SecurityAuditLog(models.Model):
     EVT_LOAN_VIEWED = 'loan_viewed'
     EVT_FILE_OPENED = 'file_opened'
     EVT_OUTSIDE_HOURS = 'outside_hours'
+    EVT_AGENT_ACTION = 'agent_action'
     EVT_CHOICES = [
         (EVT_LOGIN_SUCCESS, 'Login success'),
         (EVT_LOGIN_FAILED, 'Login failed'),
@@ -662,6 +663,7 @@ class SecurityAuditLog(models.Model):
         (EVT_LOAN_VIEWED, 'Loan file viewed'),
         (EVT_FILE_OPENED, 'Document / file opened'),
         (EVT_OUTSIDE_HOURS, 'Refused outside sign-in hours'),
+        (EVT_AGENT_ACTION, 'Assistant action (confirmed by user)'),
     ]
 
     event_type = models.CharField(max_length=32, choices=EVT_CHOICES, db_index=True)
@@ -686,6 +688,31 @@ class SecurityAuditLog(models.Model):
 
     def __str__(self):
         return f'{self.event_type} · {self.username or "—"}'
+
+class LoanAgePolicy(models.Model):
+    """Singleton: day limits per loan stage and who hears when a file is late."""
+
+    enabled = models.BooleanField(default=True, help_text='Send loan age alerts (hourly).')
+    escalate_after_multiple = models.DecimalField(
+        max_digits=4, decimal_places=1, default=2,
+        help_text='Escalate when a file has waited this many times its limit (2 = double).',
+    )
+    limits = models.JSONField(
+        default=dict, blank=True,
+        help_text='Per stage: {"stage_key": {"days": 3, "escalate": ["district_manager"]}}. Blank = defaults.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        verbose_name = 'Loan age alert policy'
+        verbose_name_plural = 'Loan age alert policy'
+
+    def __str__(self):
+        return 'Loan age alert policy'
+
 
 class StaffMfaPolicy(models.Model):
     """Singleton: who must use an authenticator, set in the hub (access review finding 3).
@@ -1181,6 +1208,10 @@ class LoanRequest(models.Model):
         related_name='loans_marked_ready_disbursement',
     )
     disbursed_at = models.DateTimeField(null=True, blank=True)
+    # Stage clock (loan age alerts): current workflow stage and when the loan entered it.
+    # Kept up to date on save and by the hourly tick; see loans/loan_age.py.
+    age_stage = models.CharField(max_length=60, blank=True, default='', db_index=True)
+    age_stage_since = models.DateTimeField(null=True, blank=True)
     disbursed_by = models.ForeignKey(
         CustomUser,
         on_delete=models.SET_NULL,
@@ -3030,6 +3061,8 @@ class LoanNotification(models.Model):
     KIND_COMPLIANCE_CASE_OPENED = 'compliance_case_opened'
     KIND_AGING_APPRAISAL = 'aging_appraisal'
     KIND_COMMITTEE_SLA = 'committee_sla'
+    KIND_STAGE_OVERDUE = 'stage_overdue'
+    KIND_STAGE_ESCALATED = 'stage_escalated'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -3050,6 +3083,8 @@ class LoanNotification(models.Model):
         (KIND_COMPLIANCE_CASE_OPENED, 'Compliance case opened'),
         (KIND_AGING_APPRAISAL, 'Aging appraisal'),
         (KIND_COMMITTEE_SLA, 'Committee SLA'),
+        (KIND_STAGE_OVERDUE, 'Loan stage overdue'),
+        (KIND_STAGE_ESCALATED, 'Loan stage escalated'),
     ]
 
     user = models.ForeignKey(
@@ -3137,6 +3172,8 @@ class AgentConversation(models.Model):
     messages = models.JSONField(default=list, blank=True)
     # UI timeline: {role, content, tools?} without raw tool payloads.
     ui_messages = models.JSONField(default=list, blank=True)
+    # A write the AI model asked for, parked until the user presses Confirm.
+    pending_action = models.JSONField(default=dict, blank=True)
     llm_provider = models.CharField(max_length=40, blank=True)
     last_loan_request = models.ForeignKey(
         LoanRequest,

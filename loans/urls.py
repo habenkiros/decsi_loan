@@ -7,6 +7,7 @@ from . import views_agent
 from . import views_delegation
 from . import views_risk
 from . import views_management_report
+from . import views_loan_age
 from . import views_cooperative
 from . import views_book
 from . import views_compliance
@@ -391,6 +392,8 @@ urlpatterns = [
     path('view_report_options/', views.view_report_options, name='view_report_options'),
     path('reports/branch_dashboard/', views.branch_report_dashboard, name='branch_report_dashboard'),
     path('reports/management/', views_management_report.management_report_view, name='management_report'),
+    path('reports/loan_ageing/', views_loan_age.loan_ageing_view, name='loan_ageing'),
+    path('manage_loan_age_policy/', views_loan_age.manage_loan_age_policy, name='manage_loan_age_policy'),
     path('reports/management/excel/', views_management_report.management_report_excel, name='management_report_excel'),
     path('upload_regions/', views.upload_regions, name='upload_regions'),
     path('upload_zones/', views.upload_zones, name='upload_zones'),

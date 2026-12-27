@@ -17,7 +17,7 @@ from loans.models import (
     LoanNotification,
     LoanRequest,
 )
-from loans.sla_notify import tick_sla_alerts
+from loans.loan_age import tick_loan_age_alerts
 
 
 User = get_user_model()
@@ -130,20 +130,23 @@ class SlaNotifyTests(TestCase):
             status='Pending',
             assigned_loan_officer=self.lo,
         )
-        LoanRequest.objects.filter(pk=self.loan.pk).update(date_requested=old)
+        # Past intake, in appraisal, and no stage clock yet (as on first deploy).
+        LoanRequest.objects.filter(pk=self.loan.pk).update(
+            date_requested=old, status='Approved', age_stage='', age_stage_since=None,
+        )
         self.loan.refresh_from_db()
 
     @override_settings(CI_AGING_APPRAISAL_DAYS=7, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
     def test_tick_notifies_officer_once(self):
-        first = tick_sla_alerts()
-        self.assertGreaterEqual(first['aging_appraisal'], 1)
+        first = tick_loan_age_alerts()
+        self.assertGreaterEqual(first['overdue'], 1)
         self.assertTrue(
             LoanNotification.objects.filter(
-                user=self.lo, loan_request=self.loan, kind=LoanNotification.KIND_AGING_APPRAISAL,
+                user=self.lo, loan_request=self.loan, kind=LoanNotification.KIND_STAGE_OVERDUE,
             ).exists()
         )
-        second = tick_sla_alerts()
-        self.assertEqual(second['aging_appraisal'], 0)
+        second = tick_loan_age_alerts()
+        self.assertEqual(second['overdue'], 0)
 
 
 @override_settings(MFA_REQUIRED=False)

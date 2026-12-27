@@ -86,7 +86,21 @@ def agent_assistant(request):
             'agent_conversation_api', args=[999999999]
         ).replace('999999999', '{id}'),
         'agent_chat_provider': resolve_llm_provider(),
+        'agent_chat_suggestions': _agent_suggestions(request.user),
+        'agent_chat_role_brief': _agent_brief(request.user),
     }
+
+
+def _agent_suggestions(user):
+    from loans.agent_roles import suggestions_for
+
+    return suggestions_for(user)
+
+
+def _agent_brief(user):
+    from loans.agent_roles import role_brief
+
+    return role_brief(user)
 
 
 def staff_nav(request):
