@@ -1055,6 +1055,71 @@ def loan_processing_fee(request, loan_request_id):
     return redirect_to
 
 
+def user_can_view_loan(user, loan_request) -> bool:
+    """Can this user open this loan's file? Same rule as the loan detail page.
+
+    Also used for /media/ files that belong to a loan.
+    """
+    from loans.delegation import (
+        SCOPE_ASSIGN_OFFICER,
+        can_access_loan_as_officer,
+        principals_for,
+        user_can_access_loan_for_assign,
+    )
+    from .committee import user_can_view_committee_loan
+
+    if not getattr(user, 'is_authenticated', False) or not _user_can_open_loan_detail(user):
+        return False
+    if getattr(user, 'is_superuser', False):
+        return True
+    role = getattr(user, 'role', None)
+    loan_district = loan_request.district_id or getattr(loan_request.branch, 'district_id', None)
+    if role in ('loan_officer', 'credit_loan_officer'):
+        if can_access_loan_as_officer(user, loan_request)[0]:
+            return True
+        # District LO may open district-branch files found via filter (read / pick up).
+        return bool(
+            role == 'loan_officer'
+            and getattr(user, 'district_id', None)
+            and not getattr(user, 'branch_id', None)
+            and loan_district == user.district_id
+        )
+    if role == 'engineer':
+        return loan_request.assigned_engineer_id == user.id
+    if role in ('branch_manager', 'district_manager'):
+        # Own branch / district only — or a file they sit on committee for,
+        # or cover for another manager or officer through delegation.
+        district_level_bm = (
+            role == 'branch_manager' and not user.branch_id and user.district_id
+            and loan_district == user.district_id
+        )
+        covers_manager = any(
+            user_can_access_loan_for_assign(p, loan_request)
+            for p in principals_for(user, SCOPE_ASSIGN_OFFICER)
+        )
+        return bool(
+            district_level_bm
+            or covers_manager
+            or user_can_access_loan_for_assign(user, loan_request)
+            or can_access_loan_as_officer(user, loan_request)[0]
+            or user_can_view_committee_loan(user, loan_request)
+        )
+    if role == 'accountant':
+        # Accountants only open loans when covering assign_officer (or similar)
+        return user_can_access_loan_for_assign(user, loan_request)
+    if role in (
+        'credit_head', 'admin', 'superadmin',
+        'cooperative_manager', 'operation_manager', 'finance_manager',
+        'ceo', 'vp', 'vp_operations', 'vp_it', 'vp_customer_service', 'board_member',
+        'risk_compliance', 'auditor', 'engineering_head',
+    ):
+        return True
+    return bool(
+        user_can_access_loan_for_assign(user, loan_request)
+        or can_access_loan_as_officer(user, loan_request)[0]
+    )
+
+
 @login_required
 @user_passes_test(_user_can_open_loan_detail)
 def loan_request_detail(request, loan_request_id):
@@ -1064,67 +1129,13 @@ def loan_request_detail(request, loan_request_id):
         user_can_access_loan_for_assign,
     )
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
-    if user.role in ('loan_officer', 'credit_loan_officer'):
-        ok, _ = can_access_loan_as_officer(user, loan_request)
-        if not ok:
-            # District LO may open district-branch files found via filter (read / pick up).
-            in_district = False
-            if (
-                user.role == 'loan_officer'
-                and getattr(user, 'district_id', None)
-                and not getattr(user, 'branch_id', None)
-            ):
-                loan_district = loan_request.district_id or getattr(
-                    loan_request.branch, 'district_id', None,
-                )
-                in_district = loan_district == user.district_id
-            if not in_district:
-                messages.warning(request, 'You do not have access to this loan request.')
-                return redirect('view_loan_requests')
-    elif user.role == 'engineer':
-        if loan_request.assigned_engineer_id != user.id:
-            messages.warning(request, 'You do not have access to this loan request.')
+    if not user_can_view_loan(user, loan_request):
+        messages.warning(request, 'You do not have access to this loan request.')
+        if user.role in (
+            'loan_officer', 'credit_loan_officer', 'engineer', 'branch_manager', 'district_manager',
+        ) and not getattr(user, 'is_superuser', False):
             return redirect('view_loan_requests')
-    elif user.role in ('branch_manager', 'district_manager') and not getattr(user, 'is_superuser', False):
-        # Own branch / district only — or a file they sit on committee for,
-        # or cover for another manager or officer through delegation.
-        from .committee import user_can_view_committee_loan
-        loan_district = loan_request.district_id or getattr(loan_request.branch, 'district_id', None)
-        district_level_bm = (
-            user.role == 'branch_manager' and not user.branch_id and user.district_id
-            and loan_district == user.district_id
-        )
-        from loans.delegation import SCOPE_ASSIGN_OFFICER, principals_for
-        covers_manager = any(
-            user_can_access_loan_for_assign(p, loan_request)
-            for p in principals_for(user, SCOPE_ASSIGN_OFFICER)
-        )
-        if not (
-            district_level_bm
-            or covers_manager
-            or user_can_access_loan_for_assign(user, loan_request)
-            or can_access_loan_as_officer(user, loan_request)[0]
-            or user_can_view_committee_loan(user, loan_request)
-        ):
-            messages.warning(request, 'You do not have access to this loan request.')
-            return redirect('view_loan_requests')
-    elif user.role not in (
-        'branch_manager', 'district_manager', 'credit_head', 'admin', 'superadmin',
-        'cooperative_manager', 'operation_manager', 'finance_manager',
-        'ceo', 'vp', 'vp_operations', 'vp_it', 'vp_customer_service', 'board_member',
-        'risk_compliance', 'auditor', 'engineering_head', 'accountant',
-    ) and not getattr(user, 'is_superuser', False):
-        if not (
-            user_can_access_loan_for_assign(user, loan_request)
-            or can_access_loan_as_officer(user, loan_request)[0]
-        ):
-            messages.warning(request, 'You do not have access to this loan request.')
-            return redirect('home')
-    elif user.role == 'accountant':
-        # Accountants only open loans when covering assign_officer (or similar)
-        if not user_can_access_loan_for_assign(user, loan_request):
-            messages.warning(request, 'You do not have access to this loan request.')
-            return redirect('home')
+        return redirect('home')
     collateral_mode = get_collateral_estimation_mode()
     from .document_checklist import checklist_for_loan
     document_types = checklist_for_loan(loan_request)
