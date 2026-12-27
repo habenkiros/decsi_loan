@@ -95,3 +95,66 @@ def manage_access_hours(request):
         'tz': timezone.get_current_timezone_name(),
     })
 
+
+# Roles the review recommends next: broad read access or approval power.
+MFA_RECOMMENDED_ROLES = (
+    'ceo', 'vp', 'vp_operations', 'vp_it', 'vp_customer_service', 'board_member',
+    'credit_head', 'finance_manager', 'risk_compliance', 'engineering_head', 'auditor',
+)
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+def manage_mfa_policy(request):
+    """Settings → Two-factor sign-in (access review finding 3)."""
+    from django.conf import settings as dj_settings
+    from django.db.models import Count, Q
+
+    from loans.forms import ACTIVE_USER_ROLE_CHOICES, StaffMfaPolicyForm
+    from loans.models import CustomUser, SecurityAuditLog
+    from loans.security import get_mfa_policy, log_security_event, mfa_required_roles, server_mfa_required_roles
+
+    policy = get_mfa_policy()
+    server_roles = server_mfa_required_roles()
+    form = StaffMfaPolicyForm(request.POST or None, instance=policy, server_roles=server_roles)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        obj.updated_by = request.user
+        obj.save()
+        log_security_event(
+            SecurityAuditLog.EVT_USER_UPDATED, request=request, user=request.user,
+            detail={'setting': 'mfa_policy', 'require_everyone': obj.require_everyone,
+                    'required_roles': obj.required_roles},
+        )
+        messages.success(request, 'Two-factor sign-in policy saved. It applies at each user’s next click or sign-in.')
+        return redirect('manage_mfa_policy')
+
+    counts = {
+        row['role']: row for row in CustomUser.objects.filter(is_active=True)
+        .values('role').annotate(users=Count('id'), enrolled=Count('id', filter=Q(mfa_enabled=True)))
+    }
+    required = mfa_required_roles()
+    everyone = bool(getattr(dj_settings, 'MFA_REQUIRED', False)) or policy.require_everyone
+    rows = []
+    for checkbox in form['required_roles']:
+        code = checkbox.data['value']
+        c = counts.get(code, {'users': 0, 'enrolled': 0})
+        rows.append({
+            'checkbox': checkbox, 'code': code, 'users': c['users'], 'enrolled': c['enrolled'],
+            'missing': c['users'] - c['enrolled'],
+            'server': code in server_roles,
+            'required': everyone or code in required,
+            'recommended': code in MFA_RECOMMENDED_ROLES,
+        })
+    totals = CustomUser.objects.filter(is_active=True).aggregate(
+        users=Count('id'), enrolled=Count('id', filter=Q(mfa_enabled=True)),
+    )
+    return render(request, 'loans/manage_mfa_policy.html', {
+        'form': form,
+        'rows': rows,
+        'totals': totals,
+        'server_everyone': bool(getattr(dj_settings, 'MFA_REQUIRED', False)),
+        'everyone': everyone,
+        'required_count': sum(1 for r in rows if r['required']),
+    })
+

@@ -623,6 +623,8 @@
                         {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label="Process policy" only %}
                         {% url 'manage_access_hours' as nav_access_hours_url %}
                         {% include "includes/dropdown_link.html" with href=nav_access_hours_url icon="shield" label="Sign-in hours" only %}
+                        {% url 'manage_mfa_policy' as nav_mfa_policy_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label="Two-factor sign-in" only %}
                         {% url 'ops_go_live' as nav_ops_url %}
                         {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label="Go-live status" only %}
                         {% url 'security_audit_list' as nav_audit_url %}

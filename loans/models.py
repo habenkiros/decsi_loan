@@ -687,6 +687,34 @@ class SecurityAuditLog(models.Model):
     def __str__(self):
         return f'{self.event_type} · {self.username or "—"}'
 
+class StaffMfaPolicy(models.Model):
+    """Singleton: who must use an authenticator, set in the hub (access review finding 3).
+
+    Adds to the server settings MFA_REQUIRED / MFA_REQUIRED_ROLES; it can't take
+    away a role the server already requires.
+    """
+
+    require_everyone = models.BooleanField(
+        default=False,
+        help_text='Every staff user must set up an authenticator at their next sign-in.',
+    )
+    required_roles = models.JSONField(
+        default=list, blank=True,
+        help_text='Roles that must set up an authenticator at their next sign-in.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        verbose_name = 'Two-factor sign-in policy'
+        verbose_name_plural = 'Two-factor sign-in policy'
+
+    def __str__(self):
+        return 'Two-factor sign-in policy'
+
+
 def _default_access_days():
     return [0, 1, 2, 3, 4, 5]  # Monday–Saturday
 

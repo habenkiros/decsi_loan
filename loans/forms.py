@@ -1877,3 +1877,32 @@ class StaffAccessHoursForm(HubModelForm):
             if cleaned.get('start_time') and cleaned.get('start_time') == cleaned.get('end_time'):
                 self.add_error('end_time', 'Closing time must differ from opening time.')
         return cleaned
+
+
+class StaffMfaPolicyForm(HubModelForm):
+    """Settings → Two-factor sign-in (superuser)."""
+
+    required_roles = forms.MultipleChoiceField(
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Roles that must use an authenticator',
+    )
+
+    class Meta:
+        from loans.models import StaffMfaPolicy
+
+        model = StaffMfaPolicy
+        fields = ['require_everyone', 'required_roles']
+        labels = {'require_everyone': 'Require an authenticator for every staff user'}
+
+    def __init__(self, *args, server_roles=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.server_roles = set(server_roles)
+        self.fields['required_roles'].choices = list(ACTIVE_USER_ROLE_CHOICES)
+        if not self.is_bound:
+            self.initial['required_roles'] = sorted(set(self.instance.required_roles or []) | self.server_roles)
+
+    def clean_required_roles(self):
+        # Roles the server already requires aren't stored here; they stay required anyway.
+        return sorted(set(self.cleaned_data.get('required_roles') or []) - self.server_roles)
+

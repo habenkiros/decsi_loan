@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .mfa-table { width:100%; border-collapse:collapse; }
+  .mfa-table th, .mfa-table td { padding:8px 10px; border-bottom:1px solid var(--border, #e5e7eb); text-align:left; vertical-align:middle; }
+  .mfa-table th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted, #6b7280); }
+  .mfa-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .mfa-table label { display:flex; gap:8px; align-items:center; margin:0; font-weight:500; }
+  .mfa-tag { font-size:11px; padding:1px 6px; border-radius:8px; background:#eef6f0; color:#1f5d3a; margin-left:6px; white-space:nowrap; }
+  .mfa-tag.warn { background:#fff4e5; color:#8a4b00; }
+  .mfa-wrap { overflow-x:auto; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>Two-factor sign-in</h1>
+      <p>
+        Choose who must use an authenticator app. A required user who hasn't set one up is sent to set it up
+        at their next sign-in or click, and can't turn it off. Switch roles on as their staff get phones ready —
+        the table shows who has already enrolled.
+      </p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">Enrolled</span><span class="value">{{ totals.enrolled }} / {{ totals.users }}</span></div>
+      <div class="da-stat"><span class="label">Required</span><span class="value">{% if everyone %}Everyone{% else %}{{ required_count }} role{{ required_count|pluralize }}{% endif %}</span></div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <section class="da-panel">
+      <h2><span>1</span> Everyone</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          {% if server_everyone %}
+          <input type="checkbox" checked disabled>
+          <div><label>{{ form.require_everyone.label }}</label><span class="help">Required by the server setting MFA_REQUIRED.</span></div>
+          {% else %}
+          {{ form.require_everyone }}
+          <div>
+            <label for="{{ form.require_everyone.id_for_label }}">{{ form.require_everyone.label }}</label>
+            <span class="help">{{ form.require_everyone.help_text }} Only {{ totals.enrolled }} of {{ totals.users }} have one today.</span>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>2</span> By role</h2>
+      <p class="help" style="margin-top:0;">
+        <span class="mfa-tag">Recommended</span> marks roles that can read every loan or approve at committee.
+        Roles required by the server setting MFA_REQUIRED_ROLES are locked on here.
+      </p>
+      <div class="mfa-wrap">
+      <table class="mfa-table">
+        <thead><tr><th>Role</th><th class="num">Users</th><th class="num">Enrolled</th><th class="num">Not yet</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>
+              {% if row.server %}
+              <label><input type="checkbox" checked disabled> {{ row.checkbox.choice_label }}<span class="mfa-tag">Server setting</span></label>
+              {% else %}
+              <label for="{{ row.checkbox.id_for_label }}">{{ row.checkbox.tag }} {{ row.checkbox.choice_label }}{% if row.recommended %}<span class="mfa-tag">Recommended</span>{% endif %}</label>
+              {% endif %}
+            </td>
+            <td class="num">{{ row.users }}</td>
+            <td class="num">{{ row.enrolled }}</td>
+            <td class="num">{% if row.required and row.missing %}<span class="mfa-tag warn">{{ row.missing }} at next sign-in</span>{% else %}{{ row.missing }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+    </section>
+
+    <div class="da-actions">
+      <button type="submit" class="btn btn-green">Save two-factor policy</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

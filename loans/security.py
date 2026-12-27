@@ -138,15 +138,29 @@ def lockout_minutes() -> int:
     return int(getattr(settings, 'LOGIN_LOCKOUT_MINUTES', 15) or 15)
 
 
-def mfa_required() -> bool:
-    return bool(getattr(settings, 'MFA_REQUIRED', False))
+def get_mfa_policy():
+    """The hub's two-factor policy row, or an unsaved default (adds nothing)."""
+    from loans.models import StaffMfaPolicy
+
+    return StaffMfaPolicy.objects.order_by('pk').first() or StaffMfaPolicy()
 
 
-def mfa_required_roles() -> set:
+def server_mfa_required_roles() -> set:
+    """Roles required by the server setting MFA_REQUIRED_ROLES (can't be lifted in the hub)."""
     raw = getattr(settings, 'MFA_REQUIRED_ROLES', ()) or ()
     if isinstance(raw, str):
         raw = raw.split(',')
     return {str(r).strip() for r in raw if str(r).strip()}
+
+
+def mfa_required() -> bool:
+    """Everyone must use an authenticator: server MFA_REQUIRED, or switched on in the hub."""
+    return bool(getattr(settings, 'MFA_REQUIRED', False)) or get_mfa_policy().require_everyone
+
+
+def mfa_required_roles() -> set:
+    """Server MFA_REQUIRED_ROLES plus the roles added under Settings → Two-factor sign-in."""
+    return server_mfa_required_roles() | {str(r) for r in (get_mfa_policy().required_roles or []) if r}
 
 
 def mfa_required_for(user) -> bool:
