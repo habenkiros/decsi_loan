@@ -101,7 +101,22 @@ Migration `0101_decsi_committee_limits` sets these on the four standard levels; 
 
 1. ~~Fix finding 1~~ — done.
 2. ~~Ask DECSI about findings 2 and 5~~ — answered: both intended. ~~Filterable decision-level reports for management~~ — done: **Reports → Management report**.
-3. ~~Require MFA for admins~~ — done (`MFA_REQUIRED_ROLES`). Next: add management and risk roles, then `MFA_REQUIRED=True` once everyone is enrolled.
+3. ~~Require MFA for admins~~ — done (`MFA_REQUIRED_ROLES`). Next: under Settings → Two-factor sign-in, switch on the Recommended roles (management, credit head, finance, risk, engineering head, auditor) as their staff enrol, then everyone.
 4. ~~Block self-approval of delegations and set a maximum cover length~~ — done (30 days, `DELEGATION_MAX_DAYS`).
 5. ~~Add file-read logging~~ — done. ~~Working-hours limits~~ — available under Settings → Sign-in hours; DECSI decides whether to switch it on.
 6. ~~Scope `/media/` files to the loans the user can see (finding 10)~~ — done.
+
+## 6. Re-check after the fixes (27 Dec 2026, `main` at 8a6e57e)
+
+The same probe was run again: all 310 URL patterns (306 before, plus Sign-in hours, Two-factor sign-in and the management report with its Excel export), anonymously and as one user per role, then the loan pages again with users from another branch and district. It ran in a transaction that was rolled back. Probe users had an authenticator marked as enrolled, because admins must now use one.
+
+- **No page crashed** for any role, before or after.
+- **Same pages open without login** as before. `/license/` still opens, now showing only whether the licence is active (finding 6).
+- **Loan file, other branch / district:** branch managers and district managers from another area are now refused (finding 1). Their own branch / district still opens. The only roles that open any loan file are the org-wide ones DECSI confirmed (finding 5): CEO, VPs, board, credit head, finance manager, engineering head, risk, auditor and the Branch Cooperative Manager (finding 2).
+- **Users pages:** System Administrators now open Users and Create user. Editing a Super Administrator, and resetting their authenticator, stays refused (finding 9).
+- **New settings pages** (Sign-in hours, Two-factor sign-in) open for Super Administrators only.
+- **Management report:** the menu link shows for management and district managers, but the page has the same reach as the existing Reports dashboard: every role except legal officer. The data is scoped exactly like the other reports (a loan officer sees only their assigned loans, a branch manager their branch, a district manager their district), so this exposes nothing new.
+- **No other access changed.**
+
+The probe skips `/media/`. File scoping (finding 10) is covered by its tests and the earlier live check of all 457 local files.
+
