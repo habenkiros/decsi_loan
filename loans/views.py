@@ -912,6 +912,15 @@ def _document_access_denied_redirect(request, loan_request):
     return redirect('loan_request_detail', loan_request_id=loan_request.id)
 
 
+def _log_loan_document_opened(request, loan_request, doc):
+    from .security import log_file_opened
+    log_file_opened(
+        request, 'loan_document', loan=loan_request, ref=f'doc:{doc.pk}',
+        name=doc.get_display_filename() or '',
+        download=request.GET.get('download') == '1',
+    )
+
+
 def _build_loan_document_file_response(doc, *, download: bool = False):
     import mimetypes
     from django.http import FileResponse, Http404
@@ -944,6 +953,7 @@ def view_loan_document(request, loan_request_id, document_id):
     )
 
     if request.GET.get('raw') == '1' and doc.is_viewable_inline() and doc.file_is_available():
+        _log_loan_document_opened(request, loan_request, doc)
         return _build_loan_document_file_response(doc, download=request.GET.get('download') == '1')
 
     return render(request, 'loans/view_loan_document.html', {
@@ -965,10 +975,12 @@ def serve_loan_document_inline(request, loan_request_id, document_id):
     if not _user_can_access_loan_documents(request.user, loan_request):
         raise Http404()
     doc = get_object_or_404(LoanRequestDocument, pk=document_id, loan_request=loan_request)
-    return _build_loan_document_file_response(
+    response = _build_loan_document_file_response(
         doc,
         download=request.GET.get('download') == '1',
     )
+    _log_loan_document_opened(request, loan_request, doc)
+    return response
 
 
 def _user_can_collect_processing_fee(user, loan_request) -> bool:
@@ -1206,6 +1218,8 @@ def loan_request_detail(request, loan_request_id):
     from .guarantors import GuarantorForm
 
     _can_edit_guarantors = can_edit_guarantors(user, loan_request)
+    from .security import log_loan_viewed
+    log_loan_viewed(request, loan_request)
     return render(request, 'loans/loan_request_detail.html', {
         'loan_request': loan_request,
         'can_edit_guarantors': _can_edit_guarantors,

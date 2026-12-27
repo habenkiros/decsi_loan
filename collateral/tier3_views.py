@@ -21,6 +21,11 @@ def collateral_dossier_json(request, loan_request_id):
         user=request.user,
         payload={'format': 'json'},
     )
+    from loans.security import log_file_opened
+    log_file_opened(
+        request, 'collateral_dossier', loan=loan_request,
+        ref=f'dossier:json:{loan_request.pk}', download=True,
+    )
     filename = f'collateral-dossier-{loan_request.loan_request_id}.json'
     response = HttpResponse(payload, content_type='application/json; charset=utf-8')
     response['Content-Disposition'] = f'attachment; filename="{filename}"'
@@ -37,6 +42,11 @@ def collateral_dossier_zip(request, loan_request_id):
         CollateralFieldAuditLog.EVT_DOSSIER_EXPORTED,
         user=request.user,
         payload={'format': 'zip'},
+    )
+    from loans.security import log_file_opened
+    log_file_opened(
+        request, 'collateral_dossier', loan=loan_request,
+        ref=f'dossier:zip:{loan_request.pk}', download=True,
     )
     filename = f'collateral-dossier-{loan_request.loan_request_id}.zip'
     response = HttpResponse(payload, content_type='application/zip')

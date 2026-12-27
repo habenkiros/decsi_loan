@@ -86,4 +86,7 @@ def loan_guarantor_file(request, loan_request_id, guarantor_id):
         raise Http404()
     name = g.guarantee_document_name or os.path.basename(g.guarantee_document.name)
     content_type = mimetypes.guess_type(name)[0] or 'application/octet-stream'
-    return FileResponse(g.guarantee_document.open('rb'), content_type=content_type, filename=name)
+    response = FileResponse(g.guarantee_document.open('rb'), content_type=content_type, filename=name)
+    from loans.security import log_file_opened
+    log_file_opened(request, 'guarantor_document', loan=loan, ref=f'guarantor:{g.pk}', name=name)
+    return response

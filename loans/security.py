@@ -55,6 +55,81 @@ def log_security_event(
     )
 
 
+SESSION_READ_LOG_KEY = 'read_log_seen'
+READ_LOG_REPEAT_MINUTES = 30
+
+
+def _read_seen_recently(request, key: str) -> bool:
+    """True if this user already logged `key` in this session within the repeat window.
+
+    Keeps page reloads, PDF viewers and photo thumbnails from flooding the log.
+    """
+    session = getattr(request, 'session', None)
+    if session is None:
+        return False
+    now = int(timezone.now().timestamp())
+    window = READ_LOG_REPEAT_MINUTES * 60
+    seen = session.get(SESSION_READ_LOG_KEY) or {}
+    if not isinstance(seen, dict):
+        seen = {}
+    last = seen.get(key)
+    if isinstance(last, int) and now - last < window:
+        return True
+    seen = {k: v for k, v in seen.items() if isinstance(v, int) and now - v < window}
+    seen[key] = now
+    session[SESSION_READ_LOG_KEY] = seen
+    return False
+
+
+def _loan_detail(loan) -> dict:
+    if loan is None:
+        return {}
+    return {'loan_id': loan.pk, 'loan_ref': getattr(loan, 'loan_request_id', '') or ''}
+
+
+def log_loan_viewed(request, loan) -> Optional[SecurityAuditLog]:
+    """Record that a staff user opened a loan file (at most once per 30 min per loan)."""
+    user = getattr(request, 'user', None)
+    if not loan or not getattr(user, 'is_authenticated', False):
+        return None
+    if _read_seen_recently(request, f'loan:{loan.pk}'):
+        return None
+    return log_security_event(
+        SecurityAuditLog.EVT_LOAN_VIEWED,
+        request=request,
+        user=user,
+        detail={**_loan_detail(loan), 'path': request.path[:255]},
+    )
+
+
+def log_file_opened(
+    request,
+    kind: str,
+    *,
+    loan=None,
+    ref: str = '',
+    name: str = '',
+    download: bool = False,
+) -> Optional[SecurityAuditLog]:
+    """Record a document / photo / export being served to a staff user."""
+    user = getattr(request, 'user', None)
+    if not getattr(user, 'is_authenticated', False):
+        return None
+    key = f'file:{kind}:{ref or name}:{int(bool(download))}'
+    if _read_seen_recently(request, key):
+        return None
+    detail = {'kind': kind, **_loan_detail(loan)}
+    if ref:
+        detail['ref'] = str(ref)[:120]
+    if name:
+        detail['name'] = str(name)[:200]
+    if download:
+        detail['download'] = True
+    return log_security_event(
+        SecurityAuditLog.EVT_FILE_OPENED, request=request, user=user, detail=detail,
+    )
+
+
 def max_failed_attempts() -> int:
     return int(getattr(settings, 'LOGIN_MAX_FAILED_ATTEMPTS', 5) or 5)
 

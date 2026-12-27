@@ -38,4 +38,8 @@ def serve_protected_media(request: HttpRequest, path: str):
         raise Http404()
     if not full.is_file():
         raise Http404()
-    return FileResponse(full.open('rb'))
+    response = FileResponse(full.open('rb'))
+    if _is_authenticated(request):
+        from loans.security import log_file_opened
+        log_file_opened(request, 'media', ref=relative, name=full.name)
+    return response

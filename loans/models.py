@@ -635,6 +635,8 @@ class SecurityAuditLog(models.Model):
     EVT_SESSION_TIMEOUT = 'session_timeout'
     EVT_LOAN_AUDIT_PACK = 'loan_audit_pack'
     EVT_MFA_KEY_ROTATED = 'mfa_key_rotated'
+    EVT_LOAN_VIEWED = 'loan_viewed'
+    EVT_FILE_OPENED = 'file_opened'
     EVT_CHOICES = [
         (EVT_LOGIN_SUCCESS, 'Login success'),
         (EVT_LOGIN_FAILED, 'Login failed'),
@@ -655,6 +657,8 @@ class SecurityAuditLog(models.Model):
         (EVT_SESSION_TIMEOUT, 'Session idle timeout'),
         (EVT_LOAN_AUDIT_PACK, 'Loan audit pack exported'),
         (EVT_MFA_KEY_ROTATED, 'MFA secrets moved to new key'),
+        (EVT_LOAN_VIEWED, 'Loan file viewed'),
+        (EVT_FILE_OPENED, 'Document / file opened'),
     ]
 
     event_type = models.CharField(max_length=32, choices=EVT_CHOICES, db_index=True)
