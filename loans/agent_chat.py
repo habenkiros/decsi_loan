@@ -167,7 +167,7 @@ def _card_data(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
     if isinstance(items, list) and items and isinstance(items[0], dict) and 'detail_url' in items[0]:
         card['items'] = [{k: it.get(k) for k in _CARD_ROW_KEYS if k in it} for it in items[:8]]
         card['items_total'] = out.get('count', len(items))
-    for key in ('ageing_url', 'report_url', 'queue_url'):
+    for key in ('report_url', 'ageing_url', 'queue_url'):
         if out.get(key):
             card.setdefault('more_url', out[key])
     if name == 'portfolio_summary':
@@ -188,6 +188,20 @@ def _card_data(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
             'stages_now', 'detail_url')}
     if name == 'process_rules':
         card['chain'] = out.get('approval_chain') or []
+    if name == 'turnaround':
+        med = out.get('application_to_disbursement_median_days')
+        within = out.get('stages_within_limit_pct')
+        card['kpis'] = [
+            {'label': 'Application → disbursement', 'value': f'{med} days' if med is not None else '—',
+             'hint': f"median, {out.get('loans_disbursed', 0)} loans"},
+            {'label': 'Stages within limit', 'value': f'{within}%' if within is not None else '—',
+             'tone': 'bad' if within is not None and within < 70 else 'good'},
+        ]
+        done = [s for s in out.get('stages', []) if s.get('finished') and s.get('median_days') is not None]
+        # Worst first: median days as a share of the stage limit; the chat shows the top five.
+        done.sort(key=lambda s: -(s['median_days'] / s['limit_days']) if s.get('limit_days') else 0)
+        card['stages'] = done[:5]
+        card['scope'] = out.get('scope', '')
     return card
 
 
@@ -718,8 +732,29 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
                  else (out.get('error') or 'The legal queue is empty.'))
         return _stub_finish(conversation, text, reply, audit, user)
 
+    if 'turnaround' in allowed and any(k in tlow for k in ('turnaround', 'slow', 'bottleneck', 'how long do',
+                                                             'how long does', 'cycle time', 'wait longest')):
+        out, audit = run('turnaround')
+        if not out.get('ok'):
+            return _stub_finish(conversation, text, out.get('error', 'Not available.'), audit, user)
+        slow = out.get('slowest_stage')
+        groups = next((v for k, v in out.items() if k.startswith('slow_')), [])
+        reply = (
+            f"For **{out['scope']}** ({out['period']}): application to disbursement takes a median of "
+            f"**{out['application_to_disbursement_median_days'] if out['application_to_disbursement_median_days'] is not None else '—'} days**"
+            f" over {out['loans_disbursed']} disbursed loan(s). "
+            + (f"The slowest stage against its limit is **{slow}**. " if slow else '')
+            + (f"{out['stages_within_limit_pct']}% of stage stays kept to the limit." if out['stages_within_limit_pct'] is not None else '')
+        )
+        if groups:
+            reply += '\n\nOver the limit:\n' + '\n'.join(
+                f"- **{g['group']}**: {', '.join(g['over_limit_stages'][:3])}" for g in groups[:5])
+        if out.get('estimated_share'):
+            reply += f"\n\n{out['estimated_share']}% of this is estimated from older loan dates."
+        return _stub_finish(conversation, text, reply, audit, user)
+
     if 'loan_ageing' in allowed and any(k in tlow for k in ('overdue', 'late', 'escalat', 'ageing', 'aging',
-                                                              'stuck', 'wait longest')) \
+                                                              'stuck')) \
             and not any(k in tlow for k in ('how does', 'rule')):
         out, audit = run('loan_ageing', {'only_late': True})
         by = out.get('by_stage') or {}

@@ -164,6 +164,44 @@ def tool_loan_ageing(user, args: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# --------------------------------------------------------------------------- turnaround
+def tool_turnaround(user, args: Dict[str, Any]) -> Dict[str, Any]:
+    """How long each stage takes (median days, share within limit) in the user's report scope."""
+    from loans.reporting import user_can_access_reports
+    from loans.views_loan_age import turnaround_data
+
+    if not user_can_access_reports(user):
+        return {'ok': False, 'error': 'You do not have report access.'}
+    params = {k: str(v) for k, v in (args or {}).items()
+              if k in ('date_from', 'date_to', 'branch_id', 'district_id', 'group') and v not in (None, '')}
+    d = turnaround_data(user, params)
+    stages = [
+        {'stage': s.label, 'limit_days': s.limit, 'finished': s.count, 'median_days': s.median,
+         'slowest_10pct_days': s.p90, 'within_limit_pct': s.within_rate, 'open_now': s.open_now}
+        for s in d['stats']
+    ]
+    slow_groups = []
+    for r in d['group_rows']:
+        late = [d['stats'][i].label for i, c in enumerate(r['cells']) if c['late']]
+        if late:
+            slow_groups.append({'group': r['label'], 'over_limit_stages': late})
+    return {
+        'ok': True,
+        'scope': d['scope_label'],
+        'period': f"{d['date_from']:%d %b %Y} – {d['date_to']:%d %b %Y}",
+        'application_to_disbursement_median_days': d['e2e']['median'],
+        'loans_disbursed': d['e2e']['count'],
+        'monthly_trend': d['e2e']['trend'],
+        'stages_within_limit_pct': d['within_rate'],
+        'slowest_stage': d['slowest'].label if d['slowest'] else None,
+        'stages': stages,
+        f"slow_{d['group_by']}s": slow_groups[:10],
+        'estimated_share': (round(100 * d['estimated_count'] / d['stays']) if d['stays'] else 0),
+        'report_url': reverse('turnaround_report'),
+        'guidance': 'Name the slowest stage vs its limit and which groups are over the limit; say if much is estimated.',
+    }
+
+
 # --------------------------------------------------------------------------- portfolio
 def tool_portfolio_summary(user, args: Dict[str, Any]) -> Dict[str, Any]:
     from loans.management_report import management_queryset, management_report
@@ -298,6 +336,17 @@ ROLE_TOOL_SPECS: List[Dict[str, Any]] = [
             'date_to': {'type': 'string', 'description': 'YYYY-MM-DD'},
             'district_id': {'type': 'string'}, 'branch_id': {'type': 'string'},
             'gender': {'type': 'string'}, 'sector': {'type': 'string'},
+        }},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'turnaround',
+        'description': 'How long loans take at each stage in the user\'s scope: median days, slowest 10%, share '
+                       'within the limit, application → disbursement days and monthly trend, slow branches.',
+        'parameters': {'type': 'object', 'properties': {
+            'date_from': {'type': 'string', 'description': 'YYYY-MM-DD (stays that ended from)'},
+            'date_to': {'type': 'string', 'description': 'YYYY-MM-DD'},
+            'district_id': {'type': 'string'}, 'branch_id': {'type': 'string'},
+            'group': {'type': 'string', 'enum': ['branch', 'district', 'officer']},
         }},
     }},
     {'type': 'function', 'function': {

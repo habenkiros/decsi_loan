@@ -106,6 +106,12 @@
       {% if compliance_cases %}<span class="lw-tab-count warn">{{ compliance_cases|length }}</span>{% endif %}
     </a>
     {% endif %}
+    {% if stage_timeline %}
+    <a href="#timeline" class="lw-tab" role="tab" data-tab="timeline">
+      Timeline
+      {% if stage_timeline_late %}<span class="lw-tab-count warn">{{ stage_timeline_late }}</span>{% endif %}
+    </a>
+    {% endif %}
   </nav>
 
   <section id="overview" class="lw-tab-panel is-active" data-tab-panel="overview" role="tabpanel">
@@ -379,6 +385,12 @@
 {% if compliance_cases or can_open_compliance_case %}
   <section id="compliance" class="lw-tab-panel" data-tab-panel="compliance" role="tabpanel">
     {% include "loans/_compliance_cases_strip.html" %}
+  </section>
+{% endif %}
+
+{% if stage_timeline %}
+  <section id="timeline" class="lw-tab-panel" data-tab-panel="timeline" role="tabpanel">
+    {% include "loans/_stage_timeline.html" %}
   </section>
 {% endif %}
 

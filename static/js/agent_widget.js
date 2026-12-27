@@ -15,6 +15,7 @@
     process_rules: 'Read the approval rules',
     pipeline_report: 'Built a pipeline report',
     loan_ageing: 'Checked stage ages',
+    turnaround: 'Read stage turnaround',
     portfolio_summary: 'Read portfolio figures',
     committee_queue: 'Checked your committee queue',
     risk_queue: 'Checked the risk queue',
@@ -78,6 +79,7 @@
     if (/loan_request_detail\//.test(path)) return 'Open loan';
     if (/reports\/loan_ageing/.test(path)) return 'Loan ageing list';
     if (/reports\/management/.test(path)) return 'Management report';
+    if (/reports\/turnaround/.test(path)) return 'Turnaround report';
     if (/export|xlsx|excel/i.test(path)) return 'Download Excel';
     if (/view_loan_requests_manager/.test(path)) return 'Committee queue';
     if (/appraisal/.test(path)) return 'Open appraisal';
@@ -279,12 +281,38 @@
     return box;
   }
 
+  function stagesCard(d) {
+    var box = el('div', 'da-cards');
+    d.stages.forEach(function (st) {
+      var over = st.limit_days && st.median_days > st.limit_days;
+      var status = over ? 'overdue' : (st.within_limit_pct != null && st.within_limit_pct < 80 ? 'due_soon' : 'ok');
+      var row = el('div', 'da-row');
+      row.appendChild(el('div', 'da-row-title', st.stage));
+      row.appendChild(el('span', 'da-badge is-' + status, st.median_days + ' d'));
+      var bits = [];
+      if (st.limit_days) bits.push('limit ' + st.limit_days + ' d');
+      if (st.within_limit_pct != null) bits.push(st.within_limit_pct + '% on time');
+      bits.push(st.finished + ' done');
+      row.appendChild(el('div', 'da-row-sub', bits.join(' · ')));
+      if (st.limit_days) {
+        var meter = el('div', 'da-meter is-' + status);
+        var bar = el('i');
+        bar.style.width = Math.min(100, Math.round((100 * st.median_days) / (st.limit_days * 2))) + '%';
+        meter.appendChild(bar);
+        row.appendChild(meter);
+      }
+      box.appendChild(row);
+    });
+    return box;
+  }
+
   function cardsFor(tools) {
     var out = [];
     (tools || []).forEach(function (t) {
       var d = t.data || {};
       if (!t.ok) return;
       if (d.kpis) out.push(kpiCard(d));
+      if (d.stages && d.stages.length) out.push(stagesCard(d));
       if (d.loan) out.push(loanCard(d.loan));
       if (d.items && d.items.length) {
         var box = el('div', 'da-cards');

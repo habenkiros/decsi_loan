@@ -221,9 +221,65 @@ def sync_stage_clock(loan, *, flags=None, now=None, guess_if_new: bool = False) 
         since = _best_guess_since(loan, stage)
     else:
         since = now
+    previous = loan.age_stage or ''
     LoanRequest.objects.filter(pk=loan.pk).update(age_stage=stage, age_stage_since=since)
     loan.age_stage, loan.age_stage_since = stage, since
+    record_stage_change(loan, previous, stage, since, now=now, estimated=bool(guess_if_new and not previous))
     return True
+
+
+# --------------------------------------------------------------------------- history
+def _close_event(event, ended_at, ended_by=None) -> None:
+    ended_at = max(ended_at, event.started_at)
+    days = Decimal(str(round((ended_at - event.started_at).total_seconds() / 86400, 2)))
+    event.ended_at = ended_at
+    event.days = days
+    event.within_limit = (days <= event.limit_days) if event.limit_days else None
+    event.ended_by = ended_by
+    event.save(update_fields=['ended_at', 'days', 'within_limit', 'ended_by'])
+
+
+def _open_event(loan, stage: str, started_at, rules, *, estimated=False):
+    from loans.models import LoanStageEvent
+
+    rule = rules.get(stage)
+    return LoanStageEvent.objects.create(
+        loan_request=loan, stage=stage, stage_label=rule.label if rule else stage,
+        started_at=started_at, limit_days=rule.days if rule else None,
+        branch_id=loan.branch_id, district_id=loan.district_id,
+        loan_officer_id=loan.assigned_loan_officer_id, estimated=estimated,
+    )
+
+
+def record_stage_change(loan, previous: str, stage: str, since, *, now=None, estimated=False, rules=None) -> None:
+    """Close the loan's open stay (main track) and open one for the new stage."""
+    from loans.current_user import get_current_user
+    from loans.models import LoanStageEvent
+
+    now = now or timezone.now()
+    actor = get_current_user()
+    open_qs = LoanStageEvent.objects.filter(loan_request=loan, ended_at__isnull=True).exclude(stage=ENGINEERING)
+    for ev in open_qs:
+        _close_event(ev, since or now, actor)
+    if stage:
+        _open_event(loan, stage, since or now, rules or stage_rules(), estimated=estimated)
+    sync_engineering_event(loan, rules=rules)
+
+
+def sync_engineering_event(loan, *, rules=None) -> None:
+    """Valuation runs alongside the main track: one stay per send to engineering."""
+    from loans.models import LoanStageEvent
+
+    sent = loan.sent_to_engineering_at
+    if not sent:
+        return
+    ev = LoanStageEvent.objects.filter(loan_request=loan, stage=ENGINEERING, started_at=sent).first()
+    if ev is None:
+        ev = _open_event(loan, ENGINEERING, sent, rules or stage_rules())
+    done = loan.collateral_engineering_reviewed_at
+    if done and ev.ended_at is None and done >= sent:
+        from loans.current_user import get_current_user
+        _close_event(ev, done, get_current_user())
 
 
 # --------------------------------------------------------------------------- who

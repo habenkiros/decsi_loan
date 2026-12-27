@@ -7,6 +7,11 @@ class Command(BaseCommand):
     help = 'Loan age alerts: refresh stage clocks, alert on overdue stages, escalate long-overdue ones.'
 
     def handle(self, *args, **options):
+        from loans.stage_history import backfill_once
+
+        filled = backfill_once()  # first run after deploy: history for older loans, before clocks move
+        if filled:
+            self.stdout.write(f"stage history filled for {filled['loans']} loan(s), {filled['rows']} row(s)")
         counts = tick_loan_age_alerts()
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "

@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Turnaround{% endblock %}
+{% block extra_head %}
+<style>
+  .ta { display:grid; gap:18px; }
+  .ta-top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:flex-end; }
+  .ta-top h1 { margin:0 0 4px; }
+  .ta-filters { display:grid; grid-template-columns:repeat(auto-fill, minmax(160px, 1fr)); gap:10px 12px; align-items:end; padding:12px 14px; border:1px solid var(--c-border, #e5e7eb); border-radius:10px; background:var(--c-surface, #fff); }
+  .ta-filters .f { display:grid; gap:4px; font-size:12px; font-weight:600; color:var(--c-muted, #6b7280); margin:0; }
+  .ta-filters .f input, .ta-filters .f select { width:100%; margin:0; }
+  .ta-filters .ta-check { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:500; color:var(--c-text, #243229); margin:0; padding-bottom:8px; cursor:pointer; }
+  .ta-filters .ta-check input { width:auto; margin:0; }
+  .ta-filters .btn { justify-self:start; }
+  .ta-tile.good .n { color:var(--c-success, #17733a); }
+  .ta-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:12px; }
+  .ta-tile { padding:14px 16px; border:1px solid var(--c-border, #e5e7eb); border-radius:10px; background:var(--c-surface, #fff); }
+  .ta-tile .l { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--c-muted, #6b7280); }
+  .ta-tile .n { font-size:26px; font-weight:700; color:var(--c-ink, #14231a); font-variant-numeric:tabular-nums; line-height:1.25; }
+  .ta-tile .h { font-size:12.5px; color:var(--c-muted, #6b7280); }
+  .ta-tile.bad .n { color:var(--c-danger, #b42318); }
+  .ta-card { border:1px solid var(--c-border, #e5e7eb); border-radius:10px; background:var(--c-surface, #fff); overflow:hidden; }
+  .ta-card h2 { margin:0; padding:12px 16px; font-size:16px; border-bottom:1px solid var(--c-border, #e5e7eb); }
+  .ta-card .sub { font-weight:400; font-size:13px; color:var(--c-muted, #6b7280); margin-left:6px; }
+  .ta-scroll { overflow-x:auto; }
+  .ta-table { width:100%; border-collapse:collapse; }
+  .ta-table th, .ta-table td { padding:9px 10px; border-bottom:1px solid var(--c-border, #e5e7eb); text-align:left; white-space:nowrap; }
+  .ta-table tr:last-child td { border-bottom:0; }
+  .ta-table th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--c-muted, #6b7280); background:var(--c-surface-2, #f6f8f7); }
+  .ta-table .num { text-align:right; font-variant-numeric:tabular-nums; }
+  .ta-table td.late { color:var(--c-danger, #b42318); font-weight:600; background:var(--c-danger-bg, #fdecea); }
+  .ta-bar { position:relative; height:8px; border-radius:4px; background:var(--c-surface-2, #eef0f3); width:64px; overflow:hidden; }
+  .ta-bar span { position:absolute; inset:0 auto 0 0; border-radius:4px; background:#17733a; }
+  .ta-bar.mid span { background:#d99a00; } .ta-bar.low span { background:#b42318; }
+  .ta-rate { display:flex; align-items:center; gap:8px; }
+  .ta-rate b { width:44px; text-align:right; font-variant-numeric:tabular-nums; }
+  .ta-trend { display:grid; gap:6px; padding:14px 16px; }
+  .ta-trend-row { display:grid; grid-template-columns:72px 1fr 90px; gap:10px; align-items:center; font-size:13px; }
+  .ta-trend-row .bar { height:16px; border-radius:4px; background:var(--c-brand-100, #e3f1e8); overflow:hidden; }
+  .ta-trend-row .bar span { display:block; height:100%; background:var(--c-brand-700, #0a6b2e); border-radius:4px; }
+  .ta-trend-row .v { text-align:right; font-variant-numeric:tabular-nums; color:var(--c-muted, #6b7280); }
+  .ta-empty { padding:16px; color:var(--c-muted, #6b7280); }
+  .ta-note { font-size:12.5px; color:var(--c-muted, #6b7280); }
+</style>
+{% endblock %}
+{% block content %}
+<div class="ta">
+  <div class="ta-top">
+    <div>
+      <h1>Turnaround</h1>
+      <p class="form-hint">How long loans spend at each stage, for stays that ended {{ date_from|date:"d M Y" }} – {{ date_to|date:"d M Y" }}. Scope: {{ scope_label }}.</p>
+    </div>
+    <a class="btn btn-secondary" href="{% url 'turnaround_xlsx' %}{% if export_query %}?{{ export_query }}{% endif %}">Download Excel</a>
+  </div>
+
+  <form class="ta-filters" method="get">
+    <label class="f">From <input type="date" name="date_from" value="{{ date_from|date:'Y-m-d' }}"></label>
+    <label class="f">To <input type="date" name="date_to" value="{{ date_to|date:'Y-m-d' }}"></label>
+    {% if districts %}<label class="f">District
+      <select name="district_id"><option value="">All</option>{% for d in districts %}<option value="{{ d.pk }}"{% if selected_district == d.pk|stringformat:'s' %} selected{% endif %}>{{ d.name }}</option>{% endfor %}</select>
+    </label>{% endif %}
+    {% if branches %}<label class="f">Branch
+      <select name="branch_id"><option value="">All</option>{% for b in branches %}<option value="{{ b.pk }}"{% if selected_branch == b.pk|stringformat:'s' %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+    </label>{% endif %}
+    <label class="f">Compare by
+      <select name="group">{% for k, l in group_choices %}<option value="{{ k }}"{% if group_by == k %} selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+    </label>
+    <input type="hidden" name="estimated" value="0"><label class="ta-check"><input type="checkbox" name="estimated" value="1"{% if include_estimated %} checked{% endif %}> Include estimated history</label>
+    <button class="btn btn-green" type="submit">Apply</button>
+  </form>
+
+  <div class="ta-tiles">
+    <div class="ta-tile">
+      <div class="l">Application → disbursement</div>
+      <div class="n">{% if e2e.median is not None %}{{ e2e.median }} days{% else %}—{% endif %}</div>
+      <div class="h">median, {{ e2e.count }} loan{{ e2e.count|pluralize }} disbursed{% if e2e.average is not None %} · average {{ e2e.average }}{% endif %}</div>
+    </div>
+    <div class="ta-tile{% if within_rate is not None and within_rate < 70 %} bad{% endif %}">
+      <div class="l">Stages within limit</div>
+      <div class="n">{% if within_rate is not None %}{{ within_rate }}%{% else %}—{% endif %}</div>
+      <div class="h">of {{ stays }} finished stage stay{{ stays|pluralize }}</div>
+    </div>
+    <div class="ta-tile{% if slowest %} bad{% elif stats %} good{% endif %}">
+      <div class="l">Stage most over its limit</div>
+      <div class="n">{% if slowest %}{{ slowest.label }}{% elif stats %}None{% else %}—{% endif %}</div>
+      <div class="h">{% if slowest %}median {{ slowest.median }} days, limit {{ slowest.limit }}{% elif stats %}every stage's median is within its limit{% else %}no finished stages in these dates{% endif %}</div>
+    </div>
+    <div class="ta-tile{% if open_late %} bad{% endif %}">
+      <div class="l">Open and late now</div>
+      <div class="n">{{ open_late }}</div>
+      <div class="h"><a href="{% url 'loan_ageing' %}?status=late">See the loan ageing list</a></div>
+    </div>
+  </div>
+
+  <section class="ta-card">
+    <h2>By stage <span class="sub">finished stays</span></h2>
+    <div class="ta-scroll">
+    <table class="ta-table">
+      <thead><tr><th>Stage</th><th class="num">Limit</th><th class="num">Finished</th><th class="num">Median</th><th class="num" title="9 in 10 stays finished within this">Slowest 10%</th><th>Within limit</th><th class="num">Open now</th></tr></thead>
+      <tbody>
+      {% for s in stats %}
+        <tr>
+          <td>{{ s.label }}</td>
+          <td class="num">{% if s.limit %}{{ s.limit }} d{% else %}—{% endif %}</td>
+          <td class="num">{{ s.count }}</td>
+          <td class="num">{% if s.median is not None %}{{ s.median }} d{% else %}—{% endif %}</td>
+          <td class="num">{% if s.p90 is not None %}{{ s.p90 }} d{% else %}—{% endif %}</td>
+          <td>{% if s.within_rate is not None %}
+            <div class="ta-rate"><div class="ta-bar {% if s.within_rate < 50 %}low{% elif s.within_rate < 80 %}mid{% endif %}"><span style="width:{{ s.within_rate|floatformat:0 }}%"></span></div><b>{{ s.within_rate|floatformat:0 }}%</b></div>
+          {% else %}—{% endif %}</td>
+          <td class="num">{{ s.open_now }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="ta-empty">No stage history in these dates yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+
+  {% if group_rows and stats %}
+  <section class="ta-card">
+    <h2>By {{ group_label|lower }} <span class="sub">median days per stage · red = over the limit</span></h2>
+    <div class="ta-scroll">
+    <table class="ta-table">
+      <thead><tr><th>{{ group_label }}</th>{% for s in stats %}<th class="num">{{ s.label }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for r in group_rows %}
+        <tr><td>{{ r.label }}</td>{% for c in r.cells %}<td class="num{% if c.late %} late{% endif %}">{% if c.value is not None %}{{ c.value }}{% else %}·{% endif %}</td>{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="ta-card">
+    <h2>Application → disbursement by month <span class="sub">median days, loans disbursed that month</span></h2>
+    {% if e2e.trend %}
+    <div class="ta-trend">
+      {% for t in e2e.trend %}
+      <div class="ta-trend-row"><span>{{ t.month }}</span><div class="bar"><span style="width:{{ t.width }}%"></span></div><span class="v">{{ t.median }} d · {{ t.count }}</span></div>
+      {% endfor %}
+    </div>
+    {% else %}<div class="ta-empty">No loans disbursed in these dates.</div>{% endif %}
+  </section>
+
+  {% if estimated_count %}<p class="ta-note">{{ estimated_count }} of the {{ stays }} stays are estimated from loan dates recorded before stage history started; untick “Include estimated history” to see only recorded stays.</p>{% endif %}
+</div>
+{% endblock %}

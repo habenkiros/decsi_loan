@@ -11,7 +11,7 @@ from typing import Dict, List, Set
 # Read tools every staff member gets.
 COMMON_TOOLS = {'my_work', 'loan_summary', 'find_loans', 'process_rules'}
 # Read tools for roles with report access (scoped by the reporting rules).
-REPORT_TOOLS = {'pipeline_report', 'loan_ageing', 'portfolio_summary'}
+REPORT_TOOLS = {'pipeline_report', 'loan_ageing', 'portfolio_summary', 'turnaround'}
 # Committee members (any role sitting on a committee level).
 COMMITTEE_TOOLS = {'committee_queue'}
 # Loan-file coaching for the people who prepare files.
@@ -60,15 +60,15 @@ ROLE_BRIEF: Dict[str, str] = {
 ROLE_SUGGESTIONS: Dict[str, List[str]] = {
     'loan_officer': ['What is waiting on me?', 'Which of my files are overdue?', 'What is missing on my newest file?'],
     'credit_loan_officer': ['What is waiting on me?', 'Which of my files are overdue?'],
-    'branch_manager': ['What is waiting on me?', 'Which branch files are late?', 'Branch pipeline this month'],
-    'district_manager': ['What is waiting on me?', 'Escalated files in my district', 'District pipeline'],
+    'branch_manager': ['What is waiting on me?', 'Which branch files are late?', 'How long do our loans take?'],
+    'district_manager': ['What is waiting on me?', 'Escalated files in my district', 'Which branches are slow?'],
     'cooperative_manager': ['What is waiting on me?', 'How long are files waiting at intake?'],
     'risk_compliance': ['Files awaiting risk sign-off', 'Overdue risk reviews'],
     'legal_officer': ['Legal clearance queue', 'Overdue legal clearances'],
     'finance_manager': ['What is waiting on me?', 'Portfolio summary'],
-    'ceo': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
+    'ceo': ['Portfolio summary', 'Where do loans slow down?', 'Escalated files', 'Management committee queue'],
     'vp': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
-    'vp_operations': ['Portfolio summary', 'Escalated files', 'Where do files wait longest?'],
+    'vp_operations': ['Where do loans slow down?', 'Escalated files', 'Portfolio summary'],
     'board_member': ['Portfolio summary', 'Management committee queue'],
     'credit_head': ['What is waiting on me?', 'Committee queue', 'Overdue files'],
     'engineering_head': ['Overdue valuations', 'What is waiting on me?'],

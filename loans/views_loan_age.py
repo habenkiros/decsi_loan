@@ -106,3 +106,150 @@ def manage_loan_age_policy(request):
         'rules': list(rules.values()),
         'roles': list(ACTIVE_USER_ROLE_CHOICES),
     })
+
+
+# --------------------------------------------------------------------------- turnaround
+GROUP_CHOICES = (('branch', 'Branch'), ('district', 'District'), ('officer', 'Loan officer'))
+
+
+def _parse_date(raw):
+    import datetime
+
+    try:
+        return datetime.date.fromisoformat((raw or '').strip())
+    except ValueError:
+        return None
+
+
+def turnaround_data(user, params):
+    """Everything the turnaround page and its Excel file show, in the user's report scope."""
+    import datetime
+
+    from django.utils import timezone
+
+    from loans.models import Branch, District, LoanStageEvent
+    from loans.reporting import report_scope_label
+    from loans.stage_history import end_to_end, events_for, grouped_medians, stage_stats
+
+    today = timezone.localdate()
+    date_to = _parse_date(params.get('date_to')) or today
+    date_from = _parse_date(params.get('date_from')) or (date_to - datetime.timedelta(days=90))
+    if date_from > date_to:
+        date_from, date_to = date_to, date_from
+    group_by = params.get('group') if params.get('group') in dict(GROUP_CHOICES) else 'branch'
+    include_estimated = params.get('estimated', '1') != '0'
+
+    scope = reporting_base_queryset(user)
+    branch_ids = scope.order_by().values('branch_id').distinct()
+    branches = Branch.objects.filter(pk__in=branch_ids).order_by('name')
+    districts = District.objects.filter(pk__in=scope.order_by().values('district_id').distinct()).order_by('name')
+    loans = scope
+    branch_id, district_id = params.get('branch_id', ''), params.get('district_id', '')
+    if branch_id.isdigit():
+        loans = loans.filter(branch_id=int(branch_id))
+    if district_id.isdigit():
+        loans = loans.filter(district_id=int(district_id))
+
+    events = list(
+        events_for(loans, date_from=date_from, date_to=date_to, include_estimated=include_estimated)
+        .select_related('branch', 'district', 'loan_officer')
+    )
+    open_events = LoanStageEvent.objects.filter(loan_request__in=loans, ended_at__isnull=True)
+    stats = stage_stats(events, open_events)
+    judged = sum(s.judged for s in stats)
+    within = sum(s.within for s in stats)
+    groups = grouped_medians(events, group_by)
+    limits = {s.stage: s.limit for s in stats}
+    group_rows = [
+        {'label': g, 'cells': [
+            {'value': vals.get(s.stage), 'late': bool(vals.get(s.stage) is not None and s.limit
+                                                       and vals[s.stage] > s.limit)}
+            for s in stats
+        ]}
+        for g, vals in groups.items()
+    ]
+    e2e = end_to_end(loans, date_from=date_from, date_to=date_to)
+    peak = max([t['median'] for t in e2e['trend']] or [0]) or 1
+    for t in e2e['trend']:
+        t['width'] = round(100 * t['median'] / peak)
+    # The stage furthest over its limit (median vs limit); None when every stage keeps to it.
+    slowest = max((s for s in stats if s.median is not None and s.limit and s.median > s.limit),
+                  key=lambda s: s.median / s.limit, default=None)
+    return {
+        'scope_label': report_scope_label(user),
+        'date_from': date_from, 'date_to': date_to,
+        'group_by': group_by, 'group_label': dict(GROUP_CHOICES)[group_by], 'group_choices': GROUP_CHOICES,
+        'include_estimated': include_estimated,
+        'branches': branches if branches.count() > 1 else [],
+        'districts': districts if districts.count() > 1 else [],
+        'selected_branch': branch_id, 'selected_district': district_id,
+        'stats': stats, 'limits': limits,
+        'group_rows': group_rows,
+        'within_rate': round(100 * within / judged, 1) if judged else None,
+        'stays': len(events),
+        'estimated_count': sum(1 for e in events if e.estimated),
+        'open_late': sum(1 for e in open_events if e.limit_days and
+                         (timezone.now() - e.started_at).days > e.limit_days),
+        'e2e': e2e,
+        'slowest': slowest,
+    }
+
+
+@login_required
+@user_passes_test(user_can_access_reports)
+def turnaround_view(request):
+    """Reports → Turnaround: how long each stage takes, where files wait, and the trend."""
+    data = turnaround_data(request.user, request.GET)
+    data['export_query'] = request.GET.urlencode()
+    return render(request, 'loans/turnaround.html', data)
+
+
+@login_required
+@user_passes_test(user_can_access_reports)
+def turnaround_xlsx(request):
+    from io import BytesIO
+
+    from django.http import HttpResponse
+    from django.utils import timezone
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    d = turnaround_data(request.user, request.GET)
+    wb = Workbook()
+    ws = wb.active
+    ws.title = 'Stages'
+    ws.append(['DECSI Loan Hub — turnaround by stage'])
+    ws['A1'].font = Font(bold=True, size=14)
+    ws.append(['Scope', d['scope_label']])
+    ws.append(['Stays that ended', f"{d['date_from']:%d %b %Y} – {d['date_to']:%d %b %Y}"])
+    ws.append(['Includes estimated history', 'Yes' if d['include_estimated'] else 'No'])
+    ws.append([])
+    head = ['Stage', 'Limit (days)', 'Finished', 'Median days', 'Average days', 'Slowest 10% (days)',
+            'Within limit %', 'Open now']
+    ws.append(head)
+    for c in ws[ws.max_row]:
+        c.font = Font(bold=True)
+    for s in d['stats']:
+        ws.append([s.label, s.limit, s.count, s.median, s.average, s.p90, s.within_rate, s.open_now])
+    ws2 = wb.create_sheet(f"By {d['group_label'].lower()}")
+    ws2.append([d['group_label']] + [s.label for s in d['stats']])
+    for c in ws2[1]:
+        c.font = Font(bold=True)
+    for r in d['group_rows']:
+        ws2.append([r['label']] + [c['value'] for c in r['cells']])
+    ws3 = wb.create_sheet('Application to disbursement')
+    ws3.append(['Month', 'Loans disbursed', 'Median days'])
+    for c in ws3[1]:
+        c.font = Font(bold=True)
+    for t in d['e2e']['trend']:
+        ws3.append([t['month'], t['count'], t['median']])
+    for sheet in (ws, ws2, ws3):
+        for col in sheet.columns:
+            width = max(len(str(c.value or '')) for c in col)
+            sheet.column_dimensions[col[0].column_letter].width = min(max(10, width + 2), 48)
+    buf = BytesIO()
+    wb.save(buf)
+    resp = HttpResponse(buf.getvalue(),
+                        content_type='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+    resp['Content-Disposition'] = f'attachment; filename="turnaround_{timezone.localdate():%Y%m%d}.xlsx"'
+    return resp

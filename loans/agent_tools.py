@@ -996,6 +996,8 @@ def dispatch_tool(user, name: str, arguments: Dict[str, Any], conversation=None,
         return rt.tool_loan_ageing(user, args)
     if name == 'portfolio_summary':
         return rt.tool_portfolio_summary(user, args)
+    if name == 'turnaround':
+        return rt.tool_turnaround(user, args)
     if name == 'committee_queue':
         return rt.tool_committee_queue(user, args)
     if name == 'risk_queue':

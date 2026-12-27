@@ -1250,8 +1250,12 @@ def loan_request_detail(request, loan_request_id):
     _can_edit_guarantors = can_edit_guarantors(user, loan_request)
     from .security import log_loan_viewed
     log_loan_viewed(request, loan_request)
+    from loans.stage_history import loan_timeline
+    stage_timeline = loan_timeline(loan_request)
     return render(request, 'loans/loan_request_detail.html', {
         'loan_request': loan_request,
+        'stage_timeline': stage_timeline,
+        'stage_timeline_late': sum(1 for ev in stage_timeline if ev.late),
         'can_edit_guarantors': _can_edit_guarantors,
         'guarantor_form': GuarantorForm(prefix='g', applicant_phone=loan_request.phone_number or '')
         if _can_edit_guarantors else None,

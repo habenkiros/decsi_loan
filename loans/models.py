@@ -689,6 +689,40 @@ class SecurityAuditLog(models.Model):
     def __str__(self):
         return f'{self.event_type} · {self.username or "—"}'
 
+class LoanStageEvent(models.Model):
+    """One stay of a loan in one stage: when it came in, when it moved on, how long it took.
+
+    Written by loans.loan_age whenever the stage clock changes. ``estimated`` marks rows
+    filled in from older timestamps (before the history existed).
+    """
+
+    loan_request = models.ForeignKey('LoanRequest', on_delete=models.CASCADE, related_name='stage_events')
+    stage = models.CharField(max_length=60, db_index=True)
+    stage_label = models.CharField(max_length=120, blank=True, default='')
+    started_at = models.DateTimeField(db_index=True)
+    ended_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    limit_days = models.PositiveIntegerField(null=True, blank=True)
+    # Days the stay took (set when it ends) and whether it kept to the limit.
+    days = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    within_limit = models.BooleanField(null=True, blank=True)
+    branch = models.ForeignKey('Branch', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    district = models.ForeignKey('District', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    loan_officer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    ended_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    estimated = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['started_at', 'id']
+        indexes = [models.Index(fields=['stage', 'ended_at'])]
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.stage} {self.started_at:%Y-%m-%d}'
+
+
 class LoanAgePolicy(models.Model):
     """Singleton: day limits per loan stage and who hears when a file is late."""
 
@@ -701,6 +735,8 @@ class LoanAgePolicy(models.Model):
         default=dict, blank=True,
         help_text='Per stage: {"stage_key": {"days": 3, "escalate": ["district_manager"]}}. Blank = defaults.',
     )
+    # When older loans' stage history was filled in from their dates (runs once).
+    history_backfilled_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
     updated_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',

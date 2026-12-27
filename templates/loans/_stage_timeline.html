@@ -1,0 +1,40 @@
+<div class="lw-panel">
+  <h3>Stage timeline</h3>
+  <p class="form-hint">Each stage this loan has been through, how long it took, and the stage limit.{% if loan_request.date_requested %} Applied {{ loan_request.date_requested|date:"d M Y" }}.{% endif %}</p>
+  <ol class="st-line">
+    {% for ev in stage_timeline %}
+    <li class="st-item{% if not ev.ended_at %} is-now{% endif %}{% if ev.late %} is-late{% endif %}">
+      <span class="st-dot" aria-hidden="true"></span>
+      <div class="st-body">
+        <div class="st-head">
+          <strong>{{ ev.stage_label|default:ev.stage }}</strong>
+          {% if not ev.ended_at %}<span class="st-tag now">Now</span>{% endif %}
+          {% if ev.late %}<span class="st-tag late">Over limit</span>{% elif ev.ended_at and ev.shown_limit %}<span class="st-tag ok">On time</span>{% endif %}
+          {% if ev.estimated %}<span class="st-tag est" title="Worked out from dates recorded before stage history started">Estimated</span>{% endif %}
+        </div>
+        <div class="st-meta">
+          {{ ev.started_at|date:"d M Y" }} → {% if ev.ended_at %}{{ ev.ended_at|date:"d M Y" }}{% else %}today{% endif %}
+          · <b>{{ ev.shown_days|floatformat:"-1" }} day{{ ev.shown_days|pluralize }}</b>{% if ev.shown_limit %} of {{ ev.shown_limit }}{% endif %}
+          {% if ev.ended_by %} · moved on by {% firstof ev.ended_by.get_full_name ev.ended_by.username %}{% endif %}
+        </div>
+      </div>
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+<style>
+  .st-line { list-style:none; margin:12px 0 0; padding:0; position:relative; }
+  .st-line::before { content:""; position:absolute; left:7px; top:6px; bottom:6px; width:2px; background:var(--c-border, #dbe3de); }
+  .st-item { position:relative; display:flex; gap:14px; padding:0 0 14px; }
+  .st-dot { position:relative; z-index:1; width:16px; height:16px; border-radius:50%; flex-shrink:0; margin-top:2px; background:var(--c-surface, #fff); border:3px solid var(--c-brand-700, #0a6b2e); }
+  .st-item.is-late .st-dot { border-color:var(--c-danger, #b42318); }
+  .st-item.is-now .st-dot { background:var(--c-brand-700, #0a6b2e); box-shadow:0 0 0 4px var(--c-brand-100, #e3f1e8); }
+  .st-item.is-now.is-late .st-dot { background:var(--c-danger, #b42318); box-shadow:0 0 0 4px var(--c-danger-bg, #fdecea); }
+  .st-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .st-meta { font-size:13px; color:var(--c-muted, #5d6b63); margin-top:2px; }
+  .st-tag { font-size:11.5px; font-weight:600; padding:1px 8px; border-radius:999px; }
+  .st-tag.now { background:var(--c-brand-100, #e3f1e8); color:var(--c-brand-800, #064420); }
+  .st-tag.ok { background:var(--c-success-bg, #e6f4eb); color:var(--c-success, #17733a); }
+  .st-tag.late { background:var(--c-danger-bg, #fdecea); color:var(--c-danger, #b42318); }
+  .st-tag.est { background:var(--c-surface-2, #f6f8f7); color:var(--c-muted, #5d6b63); border:1px solid var(--c-border, #dbe3de); }
+</style>
