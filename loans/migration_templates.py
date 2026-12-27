@@ -211,7 +211,7 @@ SHEET_SPECS: List[Dict] = [
                 'key': 'district', 'name': 'District Committee', 'voter_scope': 'district',
                 'sequence_order': 2, 'is_active': 'TRUE', 'min_approvals_required': 2,
                 'min_declines_required': 2, 'tiebreaker_role': 'district_manager',
-                'min_loan_amount': 500000.01, 'max_loan_amount': '',
+                'min_loan_amount': 1000000.01, 'max_loan_amount': '',
             },
         ],
     },

@@ -15,7 +15,7 @@
 | 6 | **Low — fixed 27 Dec 2026** | **`/license/` was public with full details.** *Fixed: the page stays open without login (a lapsed licence blocks sign-in too), but only Super / System Administrators see the licensee, dates, features and install path. Everyone else sees only whether the licence is active; the blocked page likewise just says to contact DECSI IT.* It showed the licensee, the expiry date and the key's install path without login. | `product_license_status` |
 | 7 | **Info — fixed 27 Dec 2026** | **File reads weren't recorded.** *Fixed: the security log now has "Loan file viewed" (loan detail page) and "Document / file opened" (loan documents, guarantor documents, collateral dossier JSON/ZIP, and any `/media/` file). Each records the user, IP, loan and file. Repeat opens of the same file by the same user within 30 minutes are recorded once. Both can be filtered and exported on the security log page.* The security log records sign-ins, lockouts, MFA, user changes, password events, session timeouts and audit exports. It does not record who opened which loan file or document (audit pack downloads excepted). | `SecurityAuditLog` |
 | 8 | **Info — fixed 27 Dec 2026 (off until switched on)** | **No time-of-day limit.** *Fixed: Settings → Sign-in hours (superusers) can limit staff to chosen days and hours, in Addis Ababa time, overnight windows included. Outside them sign-in is refused and anyone still signed in is signed out at their next click; both are logged as "Refused outside sign-in hours". Exempt roles (default Super / System Administrator) and superusers are never blocked. It stays off until DECSI decides to use it. There's still no network (IP) restriction.* Staff can sign in at any hour and from any network. | — |
-| 9 | Info | **"System Administrator" (admin) can't manage users or settings.** Users, branches, categories, document types, process policy and bulk uploads (39 pages) are Super Administrator only. The admin role can approve delegations and see all loans. Confirm this split is intended. | `is_superuser` checks |
+| 9 | **Info — fixed 27 Dec 2026 (DECSI: admins manage users)** | **"System Administrator" (admin) can't manage users or settings.** *Fixed: System Administrators now have Users (list, create, edit, reset a lost authenticator, unlock). They can't give anyone the Super Administrator role or change a Super Administrator's account; those rows show "Locked". Creating and editing users is now in the security log ("User created" / "User updated", with who did it and what changed). Branches, categories, document types, process policy, sign-in hours and bulk uploads (including the Excel user upload, which can set any role) stay Super Administrator only.* Users, branches, categories, document types, process policy and bulk uploads (39 pages) are Super Administrator only. The admin role can approve delegations and see all loans. | `is_superuser` checks |
 
 Checked and fine:
 - Pages without login are the intended public ones: the applicant portal, the queue kiosk, the market portal, password reset, the field app's offline shell and certificate, and `/license/` (status only; details for admins, finding 6).
@@ -30,7 +30,7 @@ Checked and fine:
 | Role | Scope | Main powers |
 |---|---|---|
 | Super Administrator | Everything | Users, branches, categories, policy, uploads, all loans |
-| System Administrator | All loans | Loan pages, committee pages, approve delegations. No user or settings management (finding 9) |
+| System Administrator | All loans; all accounts except Super Administrators | Loan pages, committee pages, approve delegations, manage users (finding 9). No settings |
 | Loan Officer | Assigned loans; a district officer (district, no branch) can also open district files to pick up | Appraisal sheets 1–7, documents, guarantors, submit to committee |
 | Credit Loan Officer | Assigned head-office loans | As loan officer |
 | Engineer / Valuer | Loans assigned to them | Collateral estimation |
@@ -47,6 +47,17 @@ Checked and fine:
 | Auditor / Viewer | All loans, read | Security log and export, audit pack |
 
 Committee voting is separate from role: a user votes only if they sit on the committee level the loan is currently at, or hold that member's cover.
+
+**Approval limits (DECSI, 27 Dec 2026).** Every loan is applied for and processed at a branch first. A loan goes up one level each time its amount is above the current level's limit, and must be approved at each level on the way:
+
+| Level | Approves up to | Joins the chain from |
+|---|---|---|
+| Branch committee | 1,000,000 birr | every loan |
+| District committee (district manager, district loan officers) | 2,000,000 birr | 1,000,000.01 |
+| Head office — credit department | 4,000,000 birr | 2,000,000.01 |
+| Management (CEO, VPs) | above 4,000,000 birr | 4,000,000.01 — only after head office approves; management approves, it doesn't process files |
+
+Migration `0101_decsi_committee_limits` sets these on the four standard levels; they stay editable under Settings → Approval committees. The amount used is the Sheet 6 recommended amount when set, else the requested amount. The management report's loan-size bands use the same limits.
 
 ## 3. How access is checked
 

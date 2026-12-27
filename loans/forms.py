@@ -79,9 +79,11 @@ class CustomUserCreationForm(UserCreationForm):
         model = CustomUser
         fields = ['username', 'password1', 'password2', 'role', 'phone_number', 'department', 'district', 'branch']
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, editor=None, **kwargs):
+        from loans.user_admin import assignable_role_choices
+
         super().__init__(*args, **kwargs)
-        self.fields['role'].choices = ACTIVE_USER_ROLE_CHOICES
+        self.fields['role'].choices = assignable_role_choices(editor, ACTIVE_USER_ROLE_CHOICES)
         self.fields['department'].queryset = Department.objects.filter(is_active=True).order_by('sort_order', 'name')
         self.fields['department'].required = False
         self.fields['branch'].queryset = Branch.objects.none()
@@ -106,7 +108,8 @@ class CustomUserChangeForm(UserChangeForm):
         self._was_superadmin = False
         super().__init__(*args, **kwargs)
         self._was_superadmin = bool(self.instance.pk and self.instance.role == 'superadmin')
-        self.fields['role'].choices = ACTIVE_USER_ROLE_CHOICES
+        from loans.user_admin import assignable_role_choices
+        self.fields['role'].choices = assignable_role_choices(editor, ACTIVE_USER_ROLE_CHOICES)
         self.fields['department'].queryset = Department.objects.filter(is_active=True).order_by('sort_order', 'name')
         self.fields['department'].required = False
         self.fields['branch'].queryset = Branch.objects.none()
@@ -1569,7 +1572,7 @@ def _explain_level_amounts(form):
     form.fields['min_loan_amount'].label = 'Escalate to this level from (ETB)'
     form.fields['min_loan_amount'].help_text = (
         'Loans at or above this amount come up to this level after the levels before it approve. '
-        'Set it just above the previous level\'s approval limit (e.g. 500,000.01). '
+        'Set it just above the previous level\'s approval limit (e.g. 1,000,000.01 for the district when the branch approves up to 1 million). '
         'Leave blank on the first level (branch) so every loan starts there.'
     )
     form.fields['max_loan_amount'].label = 'Skip this level above (ETB)'

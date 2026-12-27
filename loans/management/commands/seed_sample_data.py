@@ -525,10 +525,11 @@ class Command(BaseCommand):
             # DECSI escalation: every loan starts at the branch committee; a level
             # joins only when the amount is above the previous level's limit.
             # Minimum only — a maximum would make larger loans skip that level.
+            # Limits: branch ≤ 1M, district ≤ 2M, head office ≤ 4M, management above.
             (ApprovalCommitteeLevel.LEVEL_BRANCH, 'Branch Committee', 1, '2', None, None),
-            (ApprovalCommitteeLevel.LEVEL_DISTRICT, 'District Committee', 2, '2', '500000.01', None),
+            (ApprovalCommitteeLevel.LEVEL_DISTRICT, 'District Committee', 2, '2', '1000000.01', None),
             (ApprovalCommitteeLevel.LEVEL_HEAD_OFFICE, 'Head Office Committee', 3, '2', '2000000.01', None),
-            (ApprovalCommitteeLevel.LEVEL_MANAGEMENT, 'Management Committee', 4, '2', '10000000.01', None),
+            (ApprovalCommitteeLevel.LEVEL_MANAGEMENT, 'Management Committee', 4, '2', '4000000.01', None),
         ]
         level_objs = {}
         for key, name, order, min_appr, min_amt, max_amt in levels:

@@ -48,6 +48,7 @@ from .security import (
     user_mfa_secret,
     verify_totp,
 )
+from .user_admin import can_manage_account, can_manage_users
 from .security_export import audit_csv_response, audit_xlsx_response, parse_audit_filters
 
 
@@ -537,11 +538,14 @@ def reset_mfa(user) -> None:
 
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test(can_manage_users)
 @require_http_methods(['POST'])
 def reset_user_mfa(request, user_id):
-    """Super Administrator: reset another user's authenticator (lost or removed phone app)."""
+    """Super / System Administrator: reset another user's authenticator (lost or removed phone app)."""
     target = get_object_or_404(CustomUser, pk=user_id)
+    if not can_manage_account(request.user, target):
+        messages.error(request, 'Only a Super Administrator can reset a Super Administrator’s sign-in.')
+        return redirect('manage_users')
     if target.pk == request.user.pk:
         messages.error(request, 'Use “Disable MFA” on your own two-factor page to turn yours off.')
         return redirect('edit_user', user_id=target.pk)

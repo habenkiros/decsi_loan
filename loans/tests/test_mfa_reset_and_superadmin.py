@@ -80,7 +80,7 @@ class SuperAdministratorRightsTests(TestCase):
         form = CustomUserCreationForm(data={
             'username': 'sa2', 'password1': PW, 'password2': PW, 'role': 'superadmin',
             'phone_number': '0911900012',
-        })
+        }, editor=self.admin)
         self.assertTrue(form.is_valid(), form.errors)
         user = form.save()
         user.refresh_from_db()

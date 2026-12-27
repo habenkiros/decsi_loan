@@ -65,7 +65,7 @@ from .loan_stage_filter import STAGE_GROUPS, apply_stage_filter, normalize_stage
 from .models import (
     Region, Zone, City, District, Branch, Department, LoanCategory, CollateralType,
     LoanApplicationDocumentType, LoanRequestDocument, LoanDocumentRequest, LoanAppraisal,
-    LoanRequest, CustomUser, CollateralEstimationConfig,
+    LoanRequest, CustomUser, CollateralEstimationConfig, SecurityAuditLog,
     LoanRequestBasicInfo, AppraisalCreditHistoryEntry, AppraisalQualitativeFactor, QUALITATIVE_FACTOR_KEYS,
     QUALITATIVE_RATING_CHOICES_BY_FACTOR,
     AppraisalAmortizationEntry, AppraisalESChecklistItem, AppraisalTradeItem, ES_CHECKLIST_STRUCTURE,
@@ -95,6 +95,7 @@ import json
 from django.http import HttpResponse
 import csv
 from django.contrib import messages
+from loans.user_admin import can_manage_account, can_manage_users
 from loans.ids import generate_incremental_loan_request_id
 
 
@@ -189,20 +190,33 @@ def _get_loan_for_officer(user, loan_request_id):
     return loan_request
 
 
+def _log_user_change(request, event, target, changed=None):
+    from loans.security import log_security_event
+
+    log_security_event(
+        event, request=request, user=request.user, username=request.user.username,
+        detail={
+            'target_user': target.username, 'target_user_id': target.pk,
+            'role': target.role, 'changed': sorted(changed or []),
+        },
+    )
+
+
 @login_required
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test(can_manage_users)
 def create_user(request):
     if request.method == 'POST':
-        form = CustomUserCreationForm(request.POST)
+        form = CustomUserCreationForm(request.POST, editor=request.user)
         if form.is_valid():
-            form.save()
+            new_user = form.save()
+            _log_user_change(request, SecurityAuditLog.EVT_USER_CREATED, new_user)
             return redirect('manage_users')
     else:
-        form = CustomUserCreationForm()
+        form = CustomUserCreationForm(editor=request.user)
     return render(request, 'loans/create_user.html', {'form': form})
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test(can_manage_users)
 def manage_users(request):
     users = CustomUser.objects.all()
 
@@ -230,17 +244,22 @@ def manage_users(request):
         "roles": ACTIVE_USER_ROLE_CHOICES,
         "query": query or "",
         "selected_role": role or "",
+        "can_edit_protected": request.user.is_superuser,
     }
     return render(request, "loans/manage_users.html", context)
 
 @login_required
-@user_passes_test(lambda u: u.is_superuser)
+@user_passes_test(can_manage_users)
 def edit_user(request, user_id):
     user = get_object_or_404(CustomUser, pk=user_id)
+    if not can_manage_account(request.user, user):
+        messages.error(request, 'Only a Super Administrator can change a Super Administrator account.')
+        return redirect('manage_users')
     if request.method == 'POST':
         form = CustomUserChangeForm(request.POST, instance=user, editor=request.user)
         if form.is_valid():
             form.save()
+            _log_user_change(request, SecurityAuditLog.EVT_USER_UPDATED, user, form.changed_data)
             return redirect('manage_users')
     else:
         form = CustomUserChangeForm(instance=user, editor=request.user)

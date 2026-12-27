@@ -39,13 +39,15 @@ from loans.reporting import (
     is_org_wide_reporter,
 )
 
-# Loan size bands follow the committee escalation limits used in the sample setup.
+# Loan size bands follow DECSI's approval limits (branch ≤ 1M, district ≤ 2M,
+# head office ≤ 4M, management above), plus a micro band. Each band is
+# "above the lower figure, up to and including the upper one".
 SIZE_BANDS: Tuple[Tuple[str, str, Optional[int], Optional[int]], ...] = (
-    ('lt50k', 'Under 50,000', None, 50000),
-    ('50k_500k', '50,000 – 500,000', 50000, 500000),
-    ('500k_2m', '500,000 – 2 million', 500000, 2000000),
-    ('2m_10m', '2 – 10 million', 2000000, 10000000),
-    ('gt10m', 'Over 10 million', 10000000, None),
+    ('micro', 'Up to 50,000', None, 50000),
+    ('branch', '50,000 – 1 million (branch limit)', 50000, 1000000),
+    ('district', '1 – 2 million (district)', 1000000, 2000000),
+    ('head_office', '2 – 4 million (head office)', 2000000, 4000000),
+    ('management', 'Over 4 million (management)', 4000000, None),
 )
 
 YES_NO = (('', 'Any'), ('yes', 'Yes'), ('no', 'No'))
@@ -98,9 +100,9 @@ def apply_management_filters(qs: QuerySet, params, user=None) -> QuerySet:
     band = next((b for b in SIZE_BANDS if b[0] == get('size_band')), None)
     if band:
         if band[2] is not None:
-            qs = qs.filter(amount_requested__gte=band[2])
+            qs = qs.filter(amount_requested__gt=band[2])
         if band[3] is not None:
-            qs = qs.filter(amount_requested__lt=band[3])
+            qs = qs.filter(amount_requested__lte=band[3])
     for key, field in (
         ('officer_id', 'assigned_loan_officer_id'),
         ('collateral_id', 'collateral_id'),
@@ -311,9 +313,9 @@ def comparisons(qs: QuerySet) -> Dict[str, List[Dict[str, Any]]]:
     for code, label, lo, hi in SIZE_BANDS:
         part = qs
         if lo is not None:
-            part = part.filter(amount_requested__gte=lo)
+            part = part.filter(amount_requested__gt=lo)
         if hi is not None:
-            part = part.filter(amount_requested__lt=hi)
+            part = part.filter(amount_requested__lte=hi)
         row = _group_rows(part.annotate(_band=Value(code)), '_band', lambda _v, _l=label: _l)
         size_rows.append(row[0] if row else {
             'key': code, 'label': label, 'applications': 0, 'requested': 0, 'approved': 0,

@@ -60,8 +60,12 @@
                 <td>{{ user.phone_number }}</td>
                 <td>
                     <div class="list-actions">
+                    {% if can_edit_protected or not user.is_superuser and user.role != 'superadmin' %}
                     {% url 'edit_user' user.id as edit_url %}
                     {% include "includes/list_action.html" with href=edit_url icon="edit" label="Edit user" tone="blue" only %}
+                    {% else %}
+                    <span class="form-hint" title="Only a Super Administrator can edit this account">Locked</span>
+                    {% endif %}
                     </div>
                 </td>
             </tr>

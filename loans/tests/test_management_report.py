@@ -82,9 +82,9 @@ class ManagementReportTests(TestCase):
         genders = {row['label']: row['applications'] for row in c['gender']}
         self.assertEqual(genders, {'Female': 2, 'Male': 1, 'Not recorded': 2})
         sizes = {row['key']: row['applications'] for row in c['size']}
-        self.assertEqual(sizes['50k_500k'], 4)  # 50,000 itself is in this band
-        self.assertEqual(sizes['500k_2m'], 1)
-        self.assertEqual(sizes['lt50k'], 0)
+        self.assertEqual(sizes['micro'], 1)  # 50,000 itself is micro (up to and including)
+        self.assertEqual(sizes['branch'], 4)
+        self.assertEqual(sizes['district'], 0)
 
     def test_filters(self):
         self.assertEqual(self.report(self.ceo, gender='Female')['headline']['applications'], 2)
@@ -93,7 +93,7 @@ class ManagementReportTests(TestCase):
         self.assertEqual(self.report(self.ceo, stage='disbursed')['headline']['applications'], 2)
         self.assertEqual(self.report(self.ceo, arrears_status='dpd_60')['headline']['applications'], 1)
         self.assertEqual(self.report(self.ceo, amount_min='250000')['headline']['applications'], 2)
-        self.assertEqual(self.report(self.ceo, size_band='500k_2m')['headline']['applications'], 1)
+        self.assertEqual(self.report(self.ceo, size_band='micro')['headline']['applications'], 1)
         self.assertEqual(self.report(self.ceo, officer_id=str(self.officer.pk))['headline']['applications'], 5)
         self.assertEqual(self.report(self.ceo, amount_min='not-a-number')['headline']['applications'], 5)
 
