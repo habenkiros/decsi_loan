@@ -78,13 +78,13 @@
             {% endif %}
           </div>
           <div>
-            <strong>Amount filter</strong><br>
+            <strong>Escalation</strong><br>
             {% if level.min_loan_amount or level.max_loan_amount %}
-              {% if level.min_loan_amount %}≥ {{ level.min_loan_amount|floatformat:"0g" }}{% endif %}
+              {% if level.min_loan_amount %}From {{ level.min_loan_amount|floatformat:"0g" }} ETB{% endif %}
               {% if level.min_loan_amount and level.max_loan_amount %} · {% endif %}
-              {% if level.max_loan_amount %}≤ {{ level.max_loan_amount|floatformat:"0g" }}{% endif %}
+              {% if level.max_loan_amount %}<span title="Larger loans skip this level">skipped above {{ level.max_loan_amount|floatformat:"0g" }} ETB</span>{% endif %}
             {% else %}
-              Always applies
+              Every loan
             {% endif %}
           </div>
           <div>

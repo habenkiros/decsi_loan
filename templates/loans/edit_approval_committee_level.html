@@ -48,7 +48,9 @@
         {{ form.min_loan_amount.label_tag }} {{ form.min_loan_amount }}
         &nbsp; {{ form.max_loan_amount.label_tag }} {{ form.max_loan_amount }}
       </p>
-      <p class="help">Leave both amount fields blank to always include this level. Amount uses Sheet 6 recommended amount when set.</p>
+      <p class="help">{{ form.min_loan_amount.help_text }}</p>
+      <p class="help">{{ form.max_loan_amount.help_text }}</p>
+      <p class="help">The amount is the Sheet 6 recommended amount when set, otherwise the requested amount.</p>
       <p class="help">If approve and reject votes are equal, the tiebreaker role’s vote decides for that amount level (Branch Manager, District Manager, Credit Head, CEO / Board).</p>
     </fieldset>
 

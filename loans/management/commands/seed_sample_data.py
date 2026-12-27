@@ -522,9 +522,12 @@ class Command(BaseCommand):
 
     def _seed_committee(self, users):
         levels = [
-            (ApprovalCommitteeLevel.LEVEL_BRANCH, 'Branch Committee', 1, '2', None, '500000'),
-            (ApprovalCommitteeLevel.LEVEL_DISTRICT, 'District Committee', 2, '2', '500000.01', '2000000'),
-            (ApprovalCommitteeLevel.LEVEL_HEAD_OFFICE, 'Head Office Committee', 3, '2', '2000000.01', '10000000'),
+            # DECSI escalation: every loan starts at the branch committee; a level
+            # joins only when the amount is above the previous level's limit.
+            # Minimum only — a maximum would make larger loans skip that level.
+            (ApprovalCommitteeLevel.LEVEL_BRANCH, 'Branch Committee', 1, '2', None, None),
+            (ApprovalCommitteeLevel.LEVEL_DISTRICT, 'District Committee', 2, '2', '500000.01', None),
+            (ApprovalCommitteeLevel.LEVEL_HEAD_OFFICE, 'Head Office Committee', 3, '2', '2000000.01', None),
             (ApprovalCommitteeLevel.LEVEL_MANAGEMENT, 'Management Committee', 4, '2', '10000000.01', None),
         ]
         level_objs = {}

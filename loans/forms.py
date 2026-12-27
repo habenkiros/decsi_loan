@@ -1562,6 +1562,23 @@ class CommitteeVoteForm(HubForm):
     )
 
 
+def _explain_level_amounts(form):
+    """Plain-language labels for the escalation chain (branch → district → HO → management)."""
+    form.fields['min_loan_amount'].required = False
+    form.fields['max_loan_amount'].required = False
+    form.fields['min_loan_amount'].label = 'Escalate to this level from (ETB)'
+    form.fields['min_loan_amount'].help_text = (
+        'Loans at or above this amount come up to this level after the levels before it approve. '
+        'Set it just above the previous level\'s approval limit (e.g. 500,000.01). '
+        'Leave blank on the first level (branch) so every loan starts there.'
+    )
+    form.fields['max_loan_amount'].label = 'Skip this level above (ETB)'
+    form.fields['max_loan_amount'].help_text = (
+        'Usually blank. A value here makes larger loans skip this level and go straight '
+        'to the next one, so leave it blank for the branch → district → head office chain.'
+    )
+
+
 class ApprovalCommitteeLevelForm(HubModelForm):
     """Settings UI: edit an approval committee level (thresholds + routing)."""
 
@@ -1593,6 +1610,7 @@ class ApprovalCommitteeLevelForm(HubModelForm):
             'On equal approve/reject votes, this role decides. '
             'Defaults: Branch→BM, District→DM, HO→Credit Head, Management→Board then CEO.'
         )
+        _explain_level_amounts(self)
 
 
 class ApprovalCommitteeLevelCreateForm(AutoOrderFormMixin, HubModelForm):
@@ -1631,8 +1649,7 @@ class ApprovalCommitteeLevelCreateForm(AutoOrderFormMixin, HubModelForm):
         super().__init__(*args, **kwargs)
         self.fields['key'].required = False
         self.fields['key'].help_text = 'Unique slug. Leave blank to generate from the name.'
-        self.fields['min_loan_amount'].required = False
-        self.fields['max_loan_amount'].required = False
+        _explain_level_amounts(self)
         self.fields['tiebreaker_role'].required = False
         self.fields['tiebreaker_role'].choices = [('', '— Default by level —')] + list(ACTIVE_USER_ROLE_CHOICES)
 
