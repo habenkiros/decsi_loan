@@ -1,5 +1,6 @@
 # loans/models.py
 
+import datetime
 from decimal import Decimal
 
 from django.conf import settings
@@ -637,6 +638,7 @@ class SecurityAuditLog(models.Model):
     EVT_MFA_KEY_ROTATED = 'mfa_key_rotated'
     EVT_LOAN_VIEWED = 'loan_viewed'
     EVT_FILE_OPENED = 'file_opened'
+    EVT_OUTSIDE_HOURS = 'outside_hours'
     EVT_CHOICES = [
         (EVT_LOGIN_SUCCESS, 'Login success'),
         (EVT_LOGIN_FAILED, 'Login failed'),
@@ -659,6 +661,7 @@ class SecurityAuditLog(models.Model):
         (EVT_MFA_KEY_ROTATED, 'MFA secrets moved to new key'),
         (EVT_LOAN_VIEWED, 'Loan file viewed'),
         (EVT_FILE_OPENED, 'Document / file opened'),
+        (EVT_OUTSIDE_HOURS, 'Refused outside sign-in hours'),
     ]
 
     event_type = models.CharField(max_length=32, choices=EVT_CHOICES, db_index=True)
@@ -683,6 +686,47 @@ class SecurityAuditLog(models.Model):
 
     def __str__(self):
         return f'{self.event_type} · {self.username or "—"}'
+
+def _default_access_days():
+    return [0, 1, 2, 3, 4, 5]  # Monday–Saturday
+
+
+def _default_access_exempt_roles():
+    return ['superadmin', 'admin']
+
+
+class StaffAccessHoursPolicy(models.Model):
+    """Singleton: optional working-hours limit on staff sign-in (access review finding 8)."""
+
+    enabled = models.BooleanField(
+        default=False,
+        help_text='When on, staff can only sign in and use the hub during these hours.',
+    )
+    start_time = models.TimeField(default=datetime.time(7, 0))
+    end_time = models.TimeField(
+        default=datetime.time(19, 0),
+        help_text='If earlier than the start, the window runs overnight.',
+    )
+    working_days = models.JSONField(
+        default=_default_access_days,
+        help_text='Weekday numbers, 0 = Monday … 6 = Sunday.',
+    )
+    exempt_roles = models.JSONField(
+        default=_default_access_exempt_roles,
+        help_text='Roles that may sign in at any time. Superusers are always exempt.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        verbose_name = 'Staff sign-in hours'
+        verbose_name_plural = 'Staff sign-in hours'
+
+    def __str__(self):
+        return 'Staff sign-in hours'
+
 
 # loans/models.py
 class LatestLoanRequestID(models.Model):

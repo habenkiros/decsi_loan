@@ -14,7 +14,7 @@
 | 5 | **Closed — intended (DECSI, 27 Dec 2026)** | **Wide read access for management roles.** *DECSI: management may see all customer data. Follow-up: give them filters and decision-level reports, filterable every available way, so the data is easy to use.* CEO, VPs (including VP IT and VP Customer Service), board members, finance manager, engineering head and credit head can read every loan file. That includes the collateral dossier ZIP with title deeds and photos. This may be intended (management oversight), but VP IT and board members rarely need customer documents. **Needs a DECSI answer.** | collateral views, `loan_request_detail` |
 | 6 | **Low — fixed 27 Dec 2026** | **`/license/` was public with full details.** *Fixed: the page stays open without login (a lapsed licence blocks sign-in too), but only Super / System Administrators see the licensee, dates, features and install path. Everyone else sees only whether the licence is active; the blocked page likewise just says to contact DECSI IT.* It showed the licensee, the expiry date and the key's install path without login. | `product_license_status` |
 | 7 | **Info — fixed 27 Dec 2026** | **File reads weren't recorded.** *Fixed: the security log now has "Loan file viewed" (loan detail page) and "Document / file opened" (loan documents, guarantor documents, collateral dossier JSON/ZIP, and any `/media/` file). Each records the user, IP, loan and file. Repeat opens of the same file by the same user within 30 minutes are recorded once. Both can be filtered and exported on the security log page.* The security log records sign-ins, lockouts, MFA, user changes, password events, session timeouts and audit exports. It does not record who opened which loan file or document (audit pack downloads excepted). | `SecurityAuditLog` |
-| 8 | Info | **No time-of-day limit.** Staff can sign in at any hour and from any network. | — |
+| 8 | **Info — fixed 27 Dec 2026 (off until switched on)** | **No time-of-day limit.** *Fixed: Settings → Sign-in hours (superusers) can limit staff to chosen days and hours, in Addis Ababa time, overnight windows included. Outside them sign-in is refused and anyone still signed in is signed out at their next click; both are logged as "Refused outside sign-in hours". Exempt roles (default Super / System Administrator) and superusers are never blocked. It stays off until DECSI decides to use it. There's still no network (IP) restriction.* Staff can sign in at any hour and from any network. | — |
 | 9 | Info | **"System Administrator" (admin) can't manage users or settings.** Users, branches, categories, document types, process policy and bulk uploads (39 pages) are Super Administrator only. The admin role can approve delegations and see all loans. Confirm this split is intended. | `is_superuser` checks |
 
 Checked and fine:
@@ -71,7 +71,7 @@ Committee voting is separate from role: a user votes only if they sit on the com
 - Lockout lasts **15 minutes** after 5 failed sign-ins.
 - **Delegations** last at most 30 days (`DELEGATION_MAX_DAYS`), need an admin who isn't part of the cover to approve them, and grant power only while all of these hold: approved, active, not revoked, and **between `starts_at` and `ends_at`**. Power stops by itself at the end time. While the cover runs, the covered user (principal) is locked out.
 - Applicant password reset codes expire after **15 minutes**.
-- There's **no working-hours restriction** (finding 8).
+- **Sign-in hours** (Settings → Sign-in hours) can limit staff to working days and hours; off by default (finding 8).
 
 **Loan stage**
 
@@ -92,5 +92,5 @@ Committee voting is separate from role: a user votes only if they sit on the com
 2. ~~Ask DECSI about findings 2 and 5~~ — answered: both intended. ~~Filterable decision-level reports for management~~ — done: **Reports → Management report**.
 3. ~~Require MFA for admins~~ — done (`MFA_REQUIRED_ROLES`). Next: add management and risk roles, then `MFA_REQUIRED=True` once everyone is enrolled.
 4. ~~Block self-approval of delegations and set a maximum cover length~~ — done (30 days, `DELEGATION_MAX_DAYS`).
-5. ~~Add file-read logging~~ — done. Decide whether DECSI wants working-hours limits; none exist today.
+5. ~~Add file-read logging~~ — done. ~~Working-hours limits~~ — available under Settings → Sign-in hours; DECSI decides whether to switch it on.
 6. ~~Scope `/media/` files to the loans the user can see (finding 10)~~ — done.

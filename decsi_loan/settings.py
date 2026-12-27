@@ -86,6 +86,8 @@ MIDDLEWARE = [
     # After apps URLs: bare staff paths (/manage_users/ …) → /hub/…
     'loans.legacy_hub_redirect.StaffHubLegacyRedirectMiddleware',
     'loans.middleware.DelegationPrincipalLockoutMiddleware',
+    # Optional staff sign-in hours (Settings → Sign-in hours; off by default)
+    'loans.middleware.StaffAccessHoursMiddleware',
     'loans.middleware.EnforceMfaMiddleware',
     'loans.middleware.IdleSessionMiddleware',
 ]

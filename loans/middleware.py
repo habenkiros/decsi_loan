@@ -101,6 +101,48 @@ class DelegationPrincipalLockoutMiddleware:
         return self.get_response(request)
 
 
+class StaffAccessHoursMiddleware:
+    """Sign staff out when they use the hub outside the configured sign-in hours.
+
+    Off unless Settings → Sign-in hours is switched on. Exempt roles and
+    superusers are never affected.
+    """
+
+    EXEMPT_PREFIXES = (
+        '/hub/login/',
+        '/hub/logout/',
+        '/hub/password-reset/',
+        '/login/',
+        '/logout/',
+        '/password-reset/',
+        '/reset/',
+        '/static/',
+        '/healthz/',
+        '/license/',
+    )
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        user = getattr(request, 'user', None)
+        path = request.path or '/'
+        if (
+            user is not None and user.is_authenticated
+            and not any(path.startswith(p) for p in self.EXEMPT_PREFIXES)
+        ):
+            from loans.access_hours import outside_hours_for, outside_hours_message
+            if outside_hours_for(user):
+                log_security_event(
+                    SecurityAuditLog.EVT_OUTSIDE_HOURS, request=request, user=user,
+                    detail={'reason': 'session_outside_hours', 'path': path[:255]},
+                )
+                logout(request)
+                messages.warning(request, outside_hours_message())
+                return redirect(reverse('login'))
+        return self.get_response(request)
+
+
 class IdleSessionMiddleware:
     """End authenticated sessions after SESSION_IDLE_TIMEOUT seconds idle."""
 

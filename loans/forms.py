@@ -1822,3 +1822,55 @@ class AssignEngineerForm(HubForm):
         self.fields['assigned_engineer'].queryset = CustomUser.objects.filter(
             role='engineer', is_active=True
         ).order_by('username')
+
+class StaffAccessHoursForm(HubModelForm):
+    """Settings → Sign-in hours (superuser)."""
+
+    working_days = forms.MultipleChoiceField(
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Working days',
+    )
+    exempt_roles = forms.MultipleChoiceField(
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        label='Roles that may sign in at any time',
+        help_text='Superusers are always exempt, so you cannot lock yourself out.',
+    )
+
+    class Meta:
+        from loans.models import StaffAccessHoursPolicy
+
+        model = StaffAccessHoursPolicy
+        fields = ['enabled', 'start_time', 'end_time', 'working_days', 'exempt_roles']
+        labels = {
+            'enabled': 'Limit staff sign-in to working hours',
+            'start_time': 'Opens at',
+            'end_time': 'Closes at',
+        }
+        widgets = {
+            'start_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}, format='%H:%M'),
+            'end_time': forms.TimeInput(attrs={'type': 'time', 'class': 'form-control'}, format='%H:%M'),
+        }
+
+    def __init__(self, *args, **kwargs):
+        from loans.access_hours import DAY_CHOICES
+
+        super().__init__(*args, **kwargs)
+        self.fields['working_days'].choices = DAY_CHOICES
+        self.fields['exempt_roles'].choices = list(PROCESS_ROLE_CHOICES)
+        if self.instance and not self.is_bound:
+            self.initial['working_days'] = [str(d) for d in (self.instance.working_days or [])]
+            self.initial['exempt_roles'] = list(self.instance.exempt_roles or [])
+
+    def clean_working_days(self):
+        return sorted({int(d) for d in self.cleaned_data.get('working_days') or []})
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('enabled'):
+            if not cleaned.get('working_days'):
+                self.add_error('working_days', 'Pick at least one working day, or switch the limit off.')
+            if cleaned.get('start_time') and cleaned.get('start_time') == cleaned.get('end_time'):
+                self.add_error('end_time', 'Closing time must differ from opening time.')
+        return cleaned

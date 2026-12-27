@@ -127,6 +127,18 @@ class StaffLoginView(LoginView):
             request.session['auth_error'] = 'This account is disabled.'
             return redirect('login')
 
+        from loans.access_hours import outside_hours_for, outside_hours_message
+        if outside_hours_for(user):
+            request.session['auth_error'] = outside_hours_message()
+            log_security_event(
+                SecurityAuditLog.EVT_OUTSIDE_HOURS,
+                request=request,
+                user=user,
+                username=username,
+                detail={'reason': 'login_outside_hours'},
+            )
+            return redirect('login')
+
         from loans.delegation import principal_locked_out_by_delegation, principal_lockout_message
         locked, ends_at, _ = principal_locked_out_by_delegation(user)
         if locked:

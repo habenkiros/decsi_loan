@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Sign-in hours{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .da-role-grid { grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .da-role-grid { grid-template-columns: 1fr 1fr 1fr; } }
+  .da-time-row { display:flex; flex-wrap:wrap; gap:16px; }
+  .da-time-row > div { min-width:160px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>Sign-in hours</h1>
+      <p>
+        Optionally limit when staff can use the hub. Outside these hours sign-in is refused,
+        anyone still signed in is signed out at their next click, and both are written to the security log.
+        Times are {{ tz }} time.
+      </p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat">
+        <span class="label">Limit</span>
+        <span class="value">
+          {% if policy.enabled %}<span class="da-pill da-pill-on">On</span>{% else %}<span class="da-pill da-pill-off">Off</span>{% endif %}
+        </span>
+      </div>
+      <div class="da-stat">
+        <span class="label">Open</span>
+        <span class="value">{% if policy.enabled %}{{ window }}{% else %}Any time{% endif %}</span>
+      </div>
+      <div class="da-stat">
+        <span class="label">Exempt roles</span>
+        <span class="value">{{ policy.exempt_roles|length }}</span>
+      </div>
+    </div>
+  </div>
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <section class="da-panel">
+      <h2><span>1</span> Switch</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          {{ form.enabled }}
+          <div>
+            <label for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>
+            <span class="help">{{ form.enabled.help_text }}</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>2</span> Hours and days</h2>
+      <div class="da-time-row">
+        <div>{{ form.start_time.label_tag }} {{ form.start_time }} {{ form.start_time.errors }}</div>
+        <div>{{ form.end_time.label_tag }} {{ form.end_time }} {{ form.end_time.errors }}</div>
+      </div>
+      <p class="help">{{ form.end_time.help_text }}</p>
+      {{ form.working_days.errors }}
+      <div class="da-checks da-role-grid">
+        {% for checkbox in form.working_days %}<div class="da-check">{{ checkbox }}</div>{% endfor %}
+      </div>
+    </section>
+
+    <section class="da-panel">
+      <h2><span>3</span> {{ form.exempt_roles.label }}</h2>
+      <p class="help" style="margin-top:0;">{{ form.exempt_roles.help_text }}</p>
+      <div class="da-checks da-role-grid">
+        {% for checkbox in form.exempt_roles %}<div class="da-check">{{ checkbox }}</div>{% endfor %}
+      </div>
+    </section>
+
+    <div class="da-actions">
+      <button type="submit" class="btn btn-green">Save sign-in hours</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

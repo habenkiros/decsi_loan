@@ -3,6 +3,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import redirect, render
+from django.utils import timezone
 
 from loans.forms import ProcessPolicyForm
 from loans.process_policy import get_or_create_analysis_policy, get_or_create_process_policy
@@ -60,3 +61,37 @@ def manage_process_policy(request):
         'analysis': analysis,
         'process': process,
     })
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+def manage_access_hours(request):
+    """Settings → Sign-in hours (access review finding 8)."""
+    from loans.access_hours import describe_window, get_access_hours_policy
+    from loans.forms import StaffAccessHoursForm
+    from loans.models import SecurityAuditLog
+    from loans.security import log_security_event
+
+    policy = get_access_hours_policy()
+    form = StaffAccessHoursForm(request.POST or None, instance=policy)
+    if request.method == 'POST' and form.is_valid():
+        obj = form.save(commit=False)
+        obj.updated_by = request.user
+        obj.save()
+        log_security_event(
+            SecurityAuditLog.EVT_USER_UPDATED, request=request, user=request.user,
+            detail={
+                'setting': 'sign_in_hours', 'enabled': obj.enabled,
+                'window': describe_window(obj), 'exempt_roles': obj.exempt_roles,
+            },
+        )
+        state = f'on — {describe_window(obj)}' if obj.enabled else 'off'
+        messages.success(request, f'Sign-in hours saved ({state}).')
+        return redirect('manage_access_hours')
+    return render(request, 'loans/manage_access_hours.html', {
+        'form': form,
+        'policy': policy,
+        'window': describe_window(policy),
+        'tz': timezone.get_current_timezone_name(),
+    })
+

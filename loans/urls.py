@@ -362,6 +362,7 @@ urlpatterns = [
         views_policy.manage_process_policy,
         name='manage_process_policy',
     ),
+    path('manage_access_hours/', views_policy.manage_access_hours, name='manage_access_hours'),
     path(
         'manage_applicant_portal/',
         applicant_hub_views.manage_applicant_portal_settings,
