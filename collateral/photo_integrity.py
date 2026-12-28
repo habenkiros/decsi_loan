@@ -234,3 +234,67 @@ def recheck_photo(img, loan_request_id, *, save=True, match=True) -> None:
         img.reuse_matches = find_reuse(img.image_sha256, img.image_dhash, loan_request_id, exclude=(kind, img.pk))
     if save:
         img.save(update_fields=['image_sha256', 'image_dhash', 'taken_at', 'taken_at_source', 'reuse_matches'])
+
+
+KIND_OF_MODEL = {'BuildingImage': 'building', 'LandValuationImage': 'land', 'OtherCollateralItemImage': 'other'}
+
+
+def _label_for(kind):
+    return next(label for k, label, _ in IMAGE_KINDS if k == kind)
+
+
+def link_matches_back(img) -> int:
+    """Put the new photo on each earlier photo it matches, so both loans show the flag.
+
+    Returns how many earlier photos were updated.
+    """
+    from loans.models import LoanRequest
+
+    matches = img.reuse_matches or []
+    if not matches or not img.pk:
+        return 0
+    kind = KIND_OF_MODEL[type(img).__name__]
+    loan_id = loan_id_of(img)
+    code = LoanRequest.objects.filter(pk=loan_id).values_list('loan_request_id', flat=True).first() or str(loan_id)
+    updated = 0
+    for m in matches:
+        other = _model(_label_for(m['kind'])).objects.filter(pk=m['image_id']).first()
+        if other is None:
+            continue
+        existing = [x for x in (other.reuse_matches or [])
+                    if not (x.get('kind') == kind and x.get('image_id') == img.pk)]
+        existing.append({'kind': kind, 'image_id': img.pk, 'loan_request_id': loan_id, 'loan_code': code,
+                         'distance': m['distance'], 'match': m['match']})
+        existing.sort(key=lambda x: (x.get('distance', 0), x.get('loan_code', '')))
+        other.reuse_matches = existing[:10]
+        other.save(update_fields=['reuse_matches'])
+        updated += 1
+    return updated
+
+
+def forget_photo(kind: str, pk: int) -> None:
+    """A photo was deleted: drop it from the matches of the photos it matched."""
+    for k, label, _ in IMAGE_KINDS:
+        model = _model(label)
+        # JSON containment is not portable across databases; the matches lists are short.
+        for other in model.objects.exclude(reuse_matches=[]).only('pk', 'reuse_matches').iterator():
+            kept = [x for x in other.reuse_matches if not (x.get('kind') == kind and x.get('image_id') == pk)]
+            if len(kept) != len(other.reuse_matches):
+                other.reuse_matches = kept
+                other.save(update_fields=['reuse_matches'])
+
+
+def _on_photo_deleted(sender, instance, **kwargs):
+    kind = KIND_OF_MODEL.get(sender.__name__)
+    if kind and instance.pk:
+        try:
+            forget_photo(kind, instance.pk)
+        except Exception:
+            logger.warning('could not clear reuse matches for deleted photo', exc_info=True)
+
+
+def connect_signals():
+    from django.db.models.signals import post_delete
+
+    for _, label, _ in IMAGE_KINDS:
+        post_delete.connect(_on_photo_deleted, sender=_model(label), dispatch_uid=f'photo_reuse_forget_{label}')

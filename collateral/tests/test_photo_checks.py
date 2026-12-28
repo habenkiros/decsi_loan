@@ -150,6 +150,24 @@ class PhotoChecksTests(TestCase):
         self.assertEqual(a.reuse_matches[0]['loan_code'], 'LR-GOV-002')
         self.assertEqual(b.reuse_matches[0]['loan_code'], 'LR-GOV-001')
 
+    def test_earlier_loan_is_flagged_too(self):
+        data = _picture(10)
+        first, _ = self.upload(self.building, data)
+        second, _ = self.upload(self.building2, data)
+        first.refresh_from_db()
+        self.assertEqual(first.reuse_matches[0]['loan_code'], 'LR-GOV-002')
+        self.assertEqual(first.reuse_matches[0]['image_id'], second.pk)
+        self.assertIn('photo_reused', self.flag_keys(self.loan))
+
+    def test_deleting_a_photo_clears_the_match_on_the_other_loan(self):
+        data = _picture(11)
+        first, _ = self.upload(self.building, data)
+        second, _ = self.upload(self.building2, data)
+        second.delete()
+        first.refresh_from_db()
+        self.assertEqual(first.reuse_matches, [])
+        self.assertNotIn('photo_reused', self.flag_keys(self.loan))
+
     def test_hamming(self):
         self.assertEqual(hamming('0' * 16, 'f' * 16), 64)
         self.assertEqual(hamming('00000000000000ff', '000000000000000f'), 4)

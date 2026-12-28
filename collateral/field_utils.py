@@ -113,6 +113,9 @@ def _save_field_image(
     from collateral.photo_integrity import apply_photo_checks
     check_warnings = apply_photo_checks(img, upload, post, loan_request.pk)
     img.save()
+    if img.reuse_matches:
+        from collateral.photo_integrity import link_matches_back
+        link_matches_back(img)
     log_collateral_event(
         loan_request,
         'photo_uploaded',
