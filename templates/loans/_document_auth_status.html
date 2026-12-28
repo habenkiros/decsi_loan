@@ -1,4 +1,4 @@
-{% comment %}Badge for LoanRequestDocument auth_status. Expects: doc {% endcomment %}
+{% load i18n %}{% comment %}Badge for LoanRequestDocument auth_status. Expects: doc {% endcomment %}
 {% if doc.auth_status == 'verified' or doc.auth_status == 'auto_passed' %}
 <span class="doc-auth-badge doc-auth-ok">{{ doc.get_auth_status_display }}</span>
 {% elif doc.auth_status == 'rejected' %}

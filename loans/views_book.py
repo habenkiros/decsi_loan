@@ -23,6 +23,7 @@ from loans.models import (
     LoanRequest,
 )
 from loans.pagination import paginate
+from django.utils.translation import gettext as _
 
 
 def _get_disbursed_loan(user, loan_request_id):
@@ -70,7 +71,7 @@ def monitoring_add_visit(request, loan_request_id):
     notes = (request.POST.get('notes') or '').strip()
     visited = (request.POST.get('visited_at') or '').strip()
     if len(notes) < 5:
-        messages.error(request, 'Enter a visit note (at least 5 characters).')
+        messages.error(request, _('Enter a visit note (at least 5 characters).'))
         return redirect('monitoring_loan', loan_request_id=loan.id)
     try:
         from datetime import datetime
@@ -93,7 +94,7 @@ def monitoring_add_visit(request, loan_request_id):
         gps_lon=lon,
         recorded_by=request.user,
     )
-    messages.success(request, 'Visit recorded.')
+    messages.success(request, _('Visit recorded.'))
     return redirect('monitoring_loan', loan_request_id=loan.id)
 
 
@@ -111,7 +112,7 @@ def monitoring_covenant_toggle(request, loan_request_id, condition_id):
     fulfilled = request.POST.get('fulfilled') == '1'
     evidence = (request.POST.get('evidence_note') or '').strip()
     set_condition_fulfilled(condition, request.user, fulfilled=fulfilled, evidence_note=evidence)
-    messages.success(request, 'Covenant updated.')
+    messages.success(request, _('Covenant updated.'))
     return redirect('monitoring_loan', loan_request_id=loan.id)
 
 
@@ -123,10 +124,10 @@ def monitoring_watchlist(request, loan_request_id):
     flagged = request.POST.get('watchlist') == '1'
     reason = (request.POST.get('watchlist_reason') or '').strip()
     if flagged and len(reason) < 5:
-        messages.error(request, 'Give a short reason for the watchlist.')
+        messages.error(request, _('Give a short reason for the watchlist.'))
         return redirect('monitoring_loan', loan_request_id=loan.id)
     set_watchlist(loan, request.user, flagged=flagged, reason=reason)
-    messages.success(request, 'Watchlist updated.')
+    messages.success(request, _('Watchlist updated.'))
     return redirect('monitoring_loan', loan_request_id=loan.id)
 
 
@@ -165,12 +166,12 @@ def collections_add_action(request, loan_request_id):
     notes = (request.POST.get('notes') or '').strip()
     valid = {c[0] for c in LoanCollectionAction.KIND_CHOICES}
     if kind not in valid or len(notes) < 5:
-        messages.error(request, 'Choose an action type and enter a note.')
+        messages.error(request, _('Choose an action type and enter a note.'))
         return redirect('collections_loan', loan_request_id=loan.id)
     LoanCollectionAction.objects.create(
         loan_request=loan, kind=kind, notes=notes, recorded_by=request.user,
     )
-    messages.success(request, 'Collection action recorded.')
+    messages.success(request, _('Collection action recorded.'))
     return redirect('collections_loan', loan_request_id=loan.id)
 
 
@@ -182,7 +183,7 @@ def collections_set_arrears(request, loan_request_id):
     status = (request.POST.get('arrears_status') or '').strip()
     valid = {c[0] for c in LoanRequest.ARREARS_CHOICES}
     if status not in valid:
-        messages.error(request, 'Invalid arrears status.')
+        messages.error(request, _('Invalid arrears status.'))
         return redirect('collections_loan', loan_request_id=loan.id)
     previous = loan.arrears_status or ''
     loan.arrears_status = status
@@ -193,7 +194,7 @@ def collections_set_arrears(request, loan_request_id):
         LoanArrearsEvent.objects.create(
             loan_request=loan, from_status=previous, to_status=status, changed_by=request.user,
         )
-    messages.success(request, 'Arrears status updated.')
+    messages.success(request, _('Arrears status updated.'))
     return redirect('collections_loan', loan_request_id=loan.id)
 
 
@@ -206,7 +207,7 @@ def collections_workout(request, loan_request_id):
     if action == 'request':
         note = (request.POST.get('workout_note') or '').strip()
         if len(note) < 10:
-            messages.error(request, 'Describe the proposed reschedule (at least 10 characters).')
+            messages.error(request, _('Describe the proposed reschedule (at least 10 characters).'))
             return redirect('collections_loan', loan_request_id=loan.id)
         amount = request.POST.get('workout_proposed_amount') or None
         term = request.POST.get('workout_proposed_term_months') or None
@@ -223,11 +224,11 @@ def collections_workout(request, loan_request_id):
         loan.save(update_fields=[
             'workout_status', 'workout_note', 'workout_proposed_amount', 'workout_proposed_term_months',
         ])
-        messages.success(request, 'Reschedule request submitted.')
+        messages.success(request, _('Reschedule request submitted.'))
         return redirect('collections_loan', loan_request_id=loan.id)
     if action in ('approve', 'reject') and user_can_decide_workout(request.user):
         if loan.workout_status != LoanRequest.WORKOUT_REQUESTED:
-            messages.warning(request, 'No pending reschedule request.')
+            messages.warning(request, _('No pending reschedule request.'))
             return redirect('collections_loan', loan_request_id=loan.id)
         loan.workout_status = (
             LoanRequest.WORKOUT_APPROVED if action == 'approve' else LoanRequest.WORKOUT_REJECTED
@@ -235,9 +236,9 @@ def collections_workout(request, loan_request_id):
         loan.workout_decided_at = timezone.now()
         loan.workout_decided_by = request.user
         loan.save(update_fields=['workout_status', 'workout_decided_at', 'workout_decided_by'])
-        messages.success(request, 'Workout decision saved. CBS posting is not done from the hub.')
+        messages.success(request, _('Workout decision saved. CBS posting is not done from the hub.'))
         return redirect('collections_loan', loan_request_id=loan.id)
-    messages.warning(request, 'You cannot decide workout on this loan.')
+    messages.warning(request, _('You cannot decide workout on this loan.'))
     return redirect('collections_loan', loan_request_id=loan.id)
 
 
@@ -250,7 +251,7 @@ def collections_writeoff(request, loan_request_id):
     if action == 'request':
         note = (request.POST.get('writeoff_note') or '').strip()
         if len(note) < 10:
-            messages.error(request, 'Describe the write-off request.')
+            messages.error(request, _('Describe the write-off request.'))
             return redirect('collections_loan', loan_request_id=loan.id)
         amount = request.POST.get('writeoff_amount') or None
         try:
@@ -260,12 +261,12 @@ def collections_writeoff(request, loan_request_id):
         loan.writeoff_note = note
         loan.writeoff_status = LoanRequest.WRITEOFF_REQUESTED
         loan.save(update_fields=['writeoff_status', 'writeoff_note', 'writeoff_amount'])
-        messages.success(request, 'Write-off request submitted.')
+        messages.success(request, _('Write-off request submitted.'))
         return redirect('collections_loan', loan_request_id=loan.id)
     if action in ('approve', 'write_back') and user_can_decide_workout(request.user):
         if action == 'approve':
             if loan.writeoff_status != LoanRequest.WRITEOFF_REQUESTED:
-                messages.warning(request, 'No pending write-off request.')
+                messages.warning(request, _('No pending write-off request.'))
                 return redirect('collections_loan', loan_request_id=loan.id)
             loan.writeoff_status = LoanRequest.WRITEOFF_APPROVED
         else:
@@ -273,7 +274,7 @@ def collections_writeoff(request, loan_request_id):
         loan.writeoff_decided_at = timezone.now()
         loan.writeoff_decided_by = request.user
         loan.save(update_fields=['writeoff_status', 'writeoff_decided_at', 'writeoff_decided_by'])
-        messages.success(request, 'Write-off status updated. CBS posting is not done from the hub.')
+        messages.success(request, _('Write-off status updated. CBS posting is not done from the hub.'))
         return redirect('collections_loan', loan_request_id=loan.id)
-    messages.warning(request, 'You cannot decide write-off on this loan.')
+    messages.warning(request, _('You cannot decide write-off on this loan.'))
     return redirect('collections_loan', loan_request_id=loan.id)

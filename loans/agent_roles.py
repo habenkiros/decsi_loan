@@ -7,6 +7,7 @@ Write tools never run straight from the model: they wait for the user's Confirm.
 from __future__ import annotations
 
 from typing import Dict, List, Set
+from django.utils.translation import gettext_noop
 
 # Read tools every staff member gets.
 COMMON_TOOLS = {'my_work', 'loan_summary', 'find_loans', 'process_rules'}
@@ -34,47 +35,47 @@ ROLE_EXTRA_TOOLS: Dict[str, Set[str]] = {
 }
 
 ROLE_BRIEF: Dict[str, str] = {
-    'loan_officer': 'Help them finish files: what is waiting on them, missing documents, appraisal gaps, overdue stages.',
-    'credit_loan_officer': 'Head-office credit officer: finish assigned files — documents, appraisal gaps, overdue stages.',
-    'branch_manager': 'Branch manager: officer assignment, branch pipeline, overdue files, drafting new loan applications.',
-    'district_manager': 'District manager: district pipeline, overdue and escalated files, district committee queue.',
-    'accountant': 'Branch accountant: branch pipeline and their committee votes.',
-    'cooperative_manager': 'Branch Cooperative Manager: intake queue across branches and how long files wait at intake.',
-    'engineering_head': 'Engineering head: valuation queue, overdue valuations.',
-    'engineer': 'Engineer / valuer: their assigned valuations and how long each has waited.',
-    'credit_head': 'Credit department head: head-office pipeline, committee queue, overdue files, file quality.',
-    'finance_manager': 'Finance manager: disbursement queue and portfolio figures.',
-    'risk_compliance': 'Risk & compliance: files awaiting risk sign-off, risk flags, overdue risk reviews.',
-    'legal_officer': 'Legal officer: legal clearance queue and overdue clearances.',
-    'ceo': 'CEO: portfolio quality, approvals and turnaround, escalated files, management committee queue.',
-    'vp': 'Vice President: portfolio and turnaround figures, escalations, management committee queue.',
-    'vp_operations': 'VP Operations: operations turnaround, escalations, cooperative and disbursement flow.',
-    'vp_it': 'VP IT: portfolio figures and system process rules.',
-    'vp_customer_service': 'VP Customer Service: turnaround times customers feel, overdue files.',
-    'board_member': 'Board member: portfolio quality and management committee queue.',
-    'auditor': 'Auditor: read-only portfolio figures and process rules.',
-    'admin': 'System administrator: pipeline, process rules and file status questions.',
-    'superadmin': 'Super administrator: pipeline, process rules and file status questions.',
+    'loan_officer': gettext_noop('Help them finish files: what is waiting on them, missing documents, appraisal gaps, overdue stages.'),
+    'credit_loan_officer': gettext_noop('Head-office credit officer: finish assigned files — documents, appraisal gaps, overdue stages.'),
+    'branch_manager': gettext_noop('Branch manager: officer assignment, branch pipeline, overdue files, drafting new loan applications.'),
+    'district_manager': gettext_noop('District manager: district pipeline, overdue and escalated files, district committee queue.'),
+    'accountant': gettext_noop('Branch accountant: branch pipeline and their committee votes.'),
+    'cooperative_manager': gettext_noop('Branch Cooperative Manager: intake queue across branches and how long files wait at intake.'),
+    'engineering_head': gettext_noop('Engineering head: valuation queue, overdue valuations.'),
+    'engineer': gettext_noop('Engineer / valuer: their assigned valuations and how long each has waited.'),
+    'credit_head': gettext_noop('Credit department head: head-office pipeline, committee queue, overdue files, file quality.'),
+    'finance_manager': gettext_noop('Finance manager: disbursement queue and portfolio figures.'),
+    'risk_compliance': gettext_noop('Risk & compliance: files awaiting risk sign-off, risk flags, overdue risk reviews.'),
+    'legal_officer': gettext_noop('Legal officer: legal clearance queue and overdue clearances.'),
+    'ceo': gettext_noop('CEO: portfolio quality, approvals and turnaround, escalated files, management committee queue.'),
+    'vp': gettext_noop('Vice President: portfolio and turnaround figures, escalations, management committee queue.'),
+    'vp_operations': gettext_noop('VP Operations: operations turnaround, escalations, cooperative and disbursement flow.'),
+    'vp_it': gettext_noop('VP IT: portfolio figures and system process rules.'),
+    'vp_customer_service': gettext_noop('VP Customer Service: turnaround times customers feel, overdue files.'),
+    'board_member': gettext_noop('Board member: portfolio quality and management committee queue.'),
+    'auditor': gettext_noop('Auditor: read-only portfolio figures and process rules.'),
+    'admin': gettext_noop('System administrator: pipeline, process rules and file status questions.'),
+    'superadmin': gettext_noop('Super administrator: pipeline, process rules and file status questions.'),
 }
 
 ROLE_SUGGESTIONS: Dict[str, List[str]] = {
-    'loan_officer': ['What is waiting on me?', 'Which of my files are overdue?', 'What is missing on my newest file?'],
-    'credit_loan_officer': ['What is waiting on me?', 'Which of my files are overdue?'],
-    'branch_manager': ['What is waiting on me?', 'Which branch files are late?', 'How long do our loans take?'],
-    'district_manager': ['What is waiting on me?', 'Escalated files in my district', 'Which branches are slow?'],
-    'cooperative_manager': ['What is waiting on me?', 'How long are files waiting at intake?'],
-    'risk_compliance': ['Files awaiting risk sign-off', 'Overdue risk reviews', 'Which files look unusual?'],
-    'legal_officer': ['Legal clearance queue', 'Overdue legal clearances'],
-    'finance_manager': ['What is waiting on me?', 'Portfolio summary'],
-    'ceo': ['Portfolio summary', 'Where do loans slow down?', 'Escalated files', 'Management committee queue'],
-    'vp': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
-    'vp_operations': ['Where do loans slow down?', 'Escalated files', 'Portfolio summary'],
-    'board_member': ['Portfolio summary', 'Management committee queue'],
-    'credit_head': ['What is waiting on me?', 'Committee queue', 'Overdue files', 'Which files look unusual?'],
-    'engineering_head': ['Overdue valuations', 'What is waiting on me?'],
-    'engineer': ['What is waiting on me?'],
+    'loan_officer': [gettext_noop('What is waiting on me?'), gettext_noop('Which of my files are overdue?'), gettext_noop('What is missing on my newest file?')],
+    'credit_loan_officer': [gettext_noop('What is waiting on me?'), gettext_noop('Which of my files are overdue?')],
+    'branch_manager': [gettext_noop('What is waiting on me?'), gettext_noop('Which branch files are late?'), gettext_noop('How long do our loans take?')],
+    'district_manager': [gettext_noop('What is waiting on me?'), gettext_noop('Escalated files in my district'), gettext_noop('Which branches are slow?')],
+    'cooperative_manager': [gettext_noop('What is waiting on me?'), gettext_noop('How long are files waiting at intake?')],
+    'risk_compliance': [gettext_noop('Files awaiting risk sign-off'), gettext_noop('Overdue risk reviews'), gettext_noop('Which files look unusual?')],
+    'legal_officer': [gettext_noop('Legal clearance queue'), gettext_noop('Overdue legal clearances')],
+    'finance_manager': [gettext_noop('What is waiting on me?'), gettext_noop('Portfolio summary')],
+    'ceo': [gettext_noop('Portfolio summary'), gettext_noop('Where do loans slow down?'), gettext_noop('Escalated files'), gettext_noop('Management committee queue')],
+    'vp': [gettext_noop('Portfolio summary'), gettext_noop('Escalated files'), gettext_noop('Management committee queue')],
+    'vp_operations': [gettext_noop('Where do loans slow down?'), gettext_noop('Escalated files'), gettext_noop('Portfolio summary')],
+    'board_member': [gettext_noop('Portfolio summary'), gettext_noop('Management committee queue')],
+    'credit_head': [gettext_noop('What is waiting on me?'), gettext_noop('Committee queue'), gettext_noop('Overdue files'), gettext_noop('Which files look unusual?')],
+    'engineering_head': [gettext_noop('Overdue valuations'), gettext_noop('What is waiting on me?')],
+    'engineer': [gettext_noop('What is waiting on me?')],
 }
-DEFAULT_SUGGESTIONS = ['What is waiting on me?', 'How does loan approval escalate?', 'Find a loan']
+DEFAULT_SUGGESTIONS = [gettext_noop('What is waiting on me?'), gettext_noop('How does loan approval escalate?'), gettext_noop('Find a loan')]
 
 
 def _role(user) -> str:
@@ -108,7 +109,7 @@ def allowed_tools(user) -> Set[str]:
 
 
 def role_brief(user) -> str:
-    return ROLE_BRIEF.get(_role(user), 'Help with loan file status, process rules and what is waiting on them.')
+    return ROLE_BRIEF.get(_role(user), gettext_noop('Help with loan file status, process rules and what is waiting on them.'))
 
 
 def suggestions_for(user) -> List[str]:

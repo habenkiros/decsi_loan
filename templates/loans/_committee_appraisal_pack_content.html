@@ -1,36 +1,36 @@
-{# Shared appraisal pack body (HTML view + WeasyPrint PDF). Expects pack context. #}
+{% load i18n %}{# Shared appraisal pack body (HTML view + WeasyPrint PDF). Expects pack context. #}
 {% if for_pdf %}
-<p class="pack-banner"><strong>Appraisal pack</strong> — Sheets 1–7
-  {% if mode_label %} · Mode: <strong>{{ mode_label }}</strong>{% endif %}
+<p class="pack-banner"><strong>{% trans "Appraisal pack" %}</strong> — {% trans "Sheets 1–7" %}
+  {% if mode_label %} · {% trans "Mode" %}: <strong>{{ mode_label }}</strong>{% endif %}
   · {{ loan_request.loan_request_id }} — {{ loan_request.applicant_name }}
 </p>
 {% else %}
-<p class="pack-banner"><strong>Read-only appraisal pack</strong> — Sheets 1–7 as completed by the loan officer. Committee members cannot edit this data here.
-  {% if mode_label %} · Mode: <strong>{{ mode_label }}</strong>{% endif %}
+<p class="pack-banner"><strong>{% trans "Read-only appraisal pack" %}</strong> — {% trans "Sheets 1–7 as completed by the loan officer. Committee members cannot edit this data here." %}
+  {% if mode_label %} · {% trans "Mode" %}: <strong>{{ mode_label }}</strong>{% endif %}
 </p>
 {% endif %}
 
 <div class="pack-section" style="background:#e8f4ec; border-color:#064420;">
-  <h2 style="margin-top:0;">Decision snapshot</h2>
+  <h2 style="margin-top:0;">{% trans "Decision snapshot" %}</h2>
   <div class="pack-grid">
-    <span class="lbl">Recommendation</span>
-    <span><strong>{{ appraisal.get_recommendation_display|default:"—" }}</strong></span>
-    <span class="lbl">Recommended amount</span>
+    <span class="lbl">{% trans "Recommendation" %}</span>
+    <span><strong>{% if appraisal.get_recommendation_display %}{% trans appraisal.get_recommendation_display %}{% else %}—{% endif %}</strong></span>
+    <span class="lbl">{% trans "Recommended amount" %}</span>
     <span><strong>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</strong>
-      <small>(requested {{ loan_request.amount_requested|floatformat:"2g" }})</small></span>
-    <span class="lbl">Term / rate</span>
-    <span>{{ appraisal.term_approved_months|default:"—" }} months · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</span>
-    <span class="lbl">Basis / grace / interest-only</span>
+      <small>({% trans "requested" %} {{ loan_request.amount_requested|floatformat:"2g" }})</small></span>
+    <span class="lbl">{% trans "Term / rate" %}</span>
+    <span>{{ appraisal.term_approved_months|default:"—" }} {% trans "months" %} · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</span>
+    <span class="lbl">{% trans "Basis / grace / interest-only" %}</span>
     <span>{{ appraisal.interest_basis_approved|default:"as requested" }} ·
-      {% if appraisal.grace_approved_months is not None %}{{ appraisal.grace_approved_months }} months grace{% else %}grace as requested{% endif %} ·
-      {% if appraisal.interest_only_approved_months is not None %}{{ appraisal.interest_only_approved_months }} months interest-only{% else %}interest-only as requested{% endif %}</span>
+      {% if appraisal.grace_approved_months is not None %}{{ appraisal.grace_approved_months }} {% trans "months grace" %}{% else %}{% trans "grace as requested" %}{% endif %} ·
+      {% if appraisal.interest_only_approved_months is not None %}{{ appraisal.interest_only_approved_months }} {% trans "months interest-only" %}{% else %}{% trans "interest-only as requested" %}{% endif %}</span>
     {% if excel_decision %}
-    <span class="lbl">Excel decision (Sheet 6)</span>
+    <span class="lbl">{% trans "Excel decision (Sheet 6" %})</span>
     <span><strong class="pack-verdict {% if excel_decision.decision == 'ACCEPT' %}is-ok{% else %}is-bad{% endif %}">{{ excel_decision.decision }}</strong>
-      {% if excel_decision.failed %}<small>— not met: {{ excel_decision.failed|join:"; " }}</small>{% endif %}</span>
+      {% if excel_decision.failed %}<small>— {% trans "not met" %}: {{ excel_decision.failed|join:"; " }}</small>{% endif %}</span>
     {% endif %}
     {% if scorecard %}
-    <span class="lbl">Credit score</span>
+    <span class="lbl">{% trans "Credit score" %}</span>
     <span><strong>{{ scorecard.total|floatformat:"1g" }}/100</strong> — {{ scorecard.band_label }}</span>
     {% endif %}
   </div>
@@ -43,24 +43,24 @@
   {% endif %}
   {% if analysis_blocks or analysis_warnings %}
   <div class="pack-warnings" id="pack-warnings">
-    <h3 style="margin:0.6rem 0 0.3rem;">Checks raised during the appraisal</h3>
+    <h3 style="margin:0.6rem 0 0.3rem;">{% trans "Checks raised during the appraisal" %}</h3>
     <ul>
-      {% for b in analysis_blocks %}<li class="is-bad"><strong>Block:</strong> {{ b }}</li>{% endfor %}
+      {% for b in analysis_blocks %}<li class="is-bad"><strong>{% trans "Block" %}:</strong> {{ b }}</li>{% endfor %}
       {% for w in analysis_warnings %}<li>{{ w }}</li>{% endfor %}
     </ul>
   </div>
   {% endif %}
   {% if documents %}
-  <h3 style="margin-top:0.85rem;">Application documents ({{ documents|length }})</h3>
+  <h3 style="margin-top:0.85rem;">{% trans "Application documents" %} ({{ documents|length }})</h3>
   <ul style="margin:0.25rem 0 0 1.1rem; font-size:0.9rem;">
     {% for doc in documents %}
     <li>
       {{ doc.document_type.name }}
-      — {{ doc.get_auth_status_display|default:doc.auth_status|default:"—" }}
+      — {% if doc.get_auth_status_display %}{% trans doc.get_auth_status_display %}{% else %}{{ doc.auth_status|default:"—" }}{% endif %}
       {% if doc.file and not for_pdf %}
       <span class="no-print list-actions">
       {% url 'view_loan_document' loan_request.id doc.id as doc_url %}
-      {% include "includes/list_action.html" with href=doc_url icon="open" label="View document" tone="blue" only %}
+      {% include "includes/list_action.html" with href=doc_url icon="open" label=_("View document") tone="blue" only %}
       </span>
       {% endif %}
     </li>
@@ -72,79 +72,79 @@
 {% if not for_pdf %}
 <p>
   <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
-  &nbsp;|&nbsp; Branch: {{ loan_request.branch.name }}
-  &nbsp;|&nbsp; Requested: {{ loan_request.amount_requested|floatformat:"2g" }}
-  {% if appraisal.created_by %}&nbsp;|&nbsp; Officer: {{ appraisal.created_by.username }}{% endif %}
+  | {% trans "Branch" %}: {{ loan_request.branch.name }}
+  | {% trans "Requested" %}: {{ loan_request.amount_requested|floatformat:"2g" }}
+  {% if appraisal.created_by %}| {% trans "Officer" %}: {{ appraisal.created_by.username }}{% endif %}
 </p>
 <p class="pack-nav no-print">
-  <a href="#sheet1">Sheet 1</a><a href="#sheet2">Sheet 2</a><a href="#sheet3">Sheet 3</a>
-  <a href="#sheet4">Sheet 4</a><a href="#sheet5">Sheet 5</a><a href="#sheet6">Sheet 6</a><a href="#sheet7">Sheet 7</a>
-  &nbsp;|&nbsp;<a href="{% url 'loan_request_detail_manager' loan_request.id %}">← Committee review</a>
+  <a href="#sheet1">{% trans "Sheet 1" %}</a><a href="#sheet2">{% trans "Sheet 2" %}</a><a href="#sheet3">{% trans "Sheet 3" %}</a>
+  <a href="#sheet4">{% trans "Sheet 4" %}</a><a href="#sheet5">{% trans "Sheet 5" %}</a><a href="#sheet6">{% trans "Sheet 6" %}</a><a href="#sheet7">{% trans "Sheet 7" %}</a>
+  &nbsp;|&nbsp;<a href="{% url 'loan_request_detail_manager' loan_request.id %}">{% trans "← Committee review" %}</a>
   {% if loan_request.committee_status == 'committee_approved' %}
-  &nbsp;|&nbsp;<a href="{% url 'post_approval_detail' loan_request.id %}">Post-approval track</a>
+  &nbsp;|&nbsp;<a href="{% url 'post_approval_detail' loan_request.id %}">{% trans "Post-approval track" %}</a>
   {% endif %}
 </p>
 {% else %}
 <p>
   <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
-  | Branch: {{ loan_request.branch.name }}
-  | Requested: {{ loan_request.amount_requested|floatformat:"2g" }}
-  {% if appraisal.created_by %}| Officer: {{ appraisal.created_by.username }}{% endif %}
+  | {% trans "Branch" %}: {{ loan_request.branch.name }}
+  | {% trans "Requested" %}: {{ loan_request.amount_requested|floatformat:"2g" }}
+  {% if appraisal.created_by %}| {% trans "Officer" %}: {{ appraisal.created_by.username }}{% endif %}
 </p>
 {% endif %}
 
 <div id="sheet1" class="pack-section">
-  <h2>Sheet 1 — Basic information</h2>
+  <h2>{% trans "Sheet 1 — Basic information" %}</h2>
   {% if basic_info %}
-  <h3>Personal &amp; business</h3>
+  <h3>{% trans "Personal & business" %}</h3>
   <div class="pack-grid">
-    <span class="lbl">TIN</span><span>{{ basic_info.tin_number|default:"—" }}</span>
-    <span class="lbl">Gender / age</span><span>{{ basic_info.gender|default:"—" }} / {{ basic_info.age|default:"—" }}</span>
-    <span class="lbl">Marital / education</span><span>{{ basic_info.marital_status|default:"—" }} / {{ basic_info.education_level|default:"—" }}</span>
-    <span class="lbl">Home address</span><span>{{ basic_info.home_address|default:"—" }}</span>
-    <span class="lbl">Business</span><span>{{ basic_info.business_name|default:"—" }} — {{ basic_info.economic_sector|default:"—" }}</span>
-    <span class="lbl">Business address</span><span>{{ basic_info.business_address|default:"—" }}</span>
-    <span class="lbl">Description</span><span>{{ basic_info.business_description|default:"—"|linebreaksbr }}</span>
-    <span class="lbl">Term / rate</span><span>{{ basic_info.term_months|default:"—" }} months @ {{ basic_info.interest_rate|default:"—" }}%</span>
-    <span class="lbl">Basis / grace / interest-only</span><span>{{ basic_info.interest_basis|default:"—" }} · {{ basic_info.grace_period_months|default:"0" }} months grace · {{ basic_info.interest_only_months|default:"0" }} months interest-only</span>
+    <span class="lbl">{% trans "TIN" %}</span><span>{{ basic_info.tin_number|default:"—" }}</span>
+    <span class="lbl">{% trans "Gender / age" %}</span><span>{{ basic_info.gender|default:"—" }} / {{ basic_info.age|default:"—" }}</span>
+    <span class="lbl">{% trans "Marital / education" %}</span><span>{{ basic_info.marital_status|default:"—" }} / {{ basic_info.education_level|default:"—" }}</span>
+    <span class="lbl">{% trans "Home address" %}</span><span>{{ basic_info.home_address|default:"—" }}</span>
+    <span class="lbl">{% trans "Business" %}</span><span>{{ basic_info.business_name|default:"—" }} — {{ basic_info.economic_sector|default:"—" }}</span>
+    <span class="lbl">{% trans "Business address" %}</span><span>{{ basic_info.business_address|default:"—" }}</span>
+    <span class="lbl">{% trans "Description" %}</span><span>{{ basic_info.business_description|default:"—"|linebreaksbr }}</span>
+    <span class="lbl">{% trans "Term / rate" %}</span><span>{{ basic_info.term_months|default:"—" }} {% trans "months @" %} {{ basic_info.interest_rate|default:"—" }}%</span>
+    <span class="lbl">{% trans "Basis / grace / interest-only" %}</span><span>{{ basic_info.interest_basis|default:"—" }} · {{ basic_info.grace_period_months|default:"0" }} {% trans "months grace" %} · {{ basic_info.interest_only_months|default:"0" }} {% trans "months interest-only" %}</span>
   </div>
   {% with c=sheet1_checks %}{% if c %}
-  <h3>Owners, staff and loan use</h3>
+  <h3>{% trans "Owners, staff and loan use" %}</h3>
   <div class="pack-grid">
-    <span class="lbl">Owners / women owners</span><span>{{ basic_info.number_business_owners|default:"—" }} / {{ basic_info.women_owners|default:"—" }}{% if c.women_owners_pct is not None %} ({% widthratio c.women_owners_pct 1 100 %}%){% endif %}</span>
-    <span class="lbl">Dependants</span><span>{{ basic_info.number_of_dependants|default:"—" }}</span>
-    <span class="lbl">Cash contribution</span><span>{{ c.contribution|floatformat:"2g" }}{% if c.contribution_pct is not None %} ({% widthratio c.contribution_pct 1 100 %}% of the loan){% endif %}</span>
-    <span class="lbl">Purpose split</span><span>{% if c.wc_purpose is None and c.inv_purpose is None %}—{% else %}Working capital {{ c.wc_purpose|default:0|floatformat:"2g" }} · Investment {{ c.inv_purpose|default:0|floatformat:"2g" }} of {{ c.total|floatformat:"2g" }}{% if c.split_ok is not None %} — {% if c.split_ok %}OK{% else %}<strong class="is-bad">ERROR</strong>{% endif %}{% endif %}{% endif %}</span>
+    <span class="lbl">{% trans "Owners / women owners" %}</span><span>{{ basic_info.number_business_owners|default:"—" }} / {{ basic_info.women_owners|default:"—" }}{% if c.women_owners_pct is not None %} ({% widthratio c.women_owners_pct 1 100 %}%){% endif %}</span>
+    <span class="lbl">{% trans "Dependants" %}</span><span>{{ basic_info.number_of_dependants|default:"—" }}</span>
+    <span class="lbl">{% trans "Cash contribution" %}</span><span>{{ c.contribution|floatformat:"2g" }}{% if c.contribution_pct is not None %} ({% widthratio c.contribution_pct 1 100 %}{% trans "% of the loan" %}){% endif %}</span>
+    <span class="lbl">{% trans "Purpose split" %}</span><span>{% if c.wc_purpose is None and c.inv_purpose is None %}—{% else %}{% trans "Working capital" %} {{ c.wc_purpose|default:0|floatformat:"2g" }} · {% trans "Investment" %} {{ c.inv_purpose|default:0|floatformat:"2g" }} {% trans "of" %} {{ c.total|floatformat:"2g" }}{% if c.split_ok is not None %} — {% if c.split_ok %}{% trans "OK" %}{% else %}<strong class="is-bad">{% trans "ERROR" %}</strong>{% endif %}{% endif %}{% endif %}</span>
     {% if c.has_items %}
-    <span class="lbl">Project cost items</span><span>Working capital {{ c.wc_items|floatformat:"2g" }} · Investment {{ c.inv_items|floatformat:"2g" }} · cash left {{ c.cash|floatformat:"2g" }}{% if c.excess_cash %} — <strong class="is-bad">EXCESS CASH</strong>{% elif c.negative_cash %} — <strong class="is-bad">NEGATIVE CASH</strong>{% endif %}</span>
+    <span class="lbl">{% trans "Project cost items" %}</span><span>{% trans "Working capital" %} {{ c.wc_items|floatformat:"2g" }} · {% trans "Investment" %} {{ c.inv_items|floatformat:"2g" }} · {% trans "cash left" %} {{ c.cash|floatformat:"2g" }}{% if c.excess_cash %} — <strong class="is-bad">{% trans "EXCESS CASH" %}</strong>{% elif c.negative_cash %} — <strong class="is-bad">{% trans "NEGATIVE CASH" %}</strong>{% endif %}</span>
     {% endif %}
-    {% if c.ft_equivalent is not None %}<span class="lbl">Part-time FT equivalent</span><span>{{ c.ft_equivalent }}</span>{% endif %}
+    {% if c.ft_equivalent is not None %}<span class="lbl">{% trans "Part-time FT equivalent" %}</span><span>{{ c.ft_equivalent }}</span>{% endif %}
   </div>
-  <table><tr><th>Staff</th><th>Current</th><th>Women</th><th>Planned</th></tr>
+  <table><tr><th>{% trans "Staff" %}</th><th>{% trans "Current" %}</th><th>{% trans "Women" %}</th><th>{% trans "Planned" %}</th></tr>
   {% for r in c.staff %}<tr><td>{{ r.label }}</td><td>{{ r.current|default:"—" }}</td><td>{{ r.women|default:"—" }}</td><td>{{ r.planned|default:"—" }}</td></tr>{% endfor %}
   </table>
   {% endif %}{% endwith %}
-  {% else %}<p>No Sheet 1 data.</p>{% endif %}
+  {% else %}<p>{% trans "No Sheet 1 data." %}</p>{% endif %}
 </div>
 
 <div id="sheet2" class="pack-section">
-  <h2>Sheet 2 — Business &amp; character</h2>
+  <h2>{% trans "Sheet 2 — Business & character" %}</h2>
   <div class="pack-grid">
-    <span class="lbl">NBE report</span><span>{% if appraisal.nbe_credit_report_obtained %}Yes{% elif appraisal.nbe_credit_report_obtained is False %}No{% else %}—{% endif %}</span>
-    <span class="lbl">Qualitative</span><span>{{ appraisal.qualitative_total_score|default:"—" }}{% if appraisal.qualitative_passed is not None %} ({% if appraisal.qualitative_passed %}Pass{% else %}Fail{% endif %}){% endif %}</span>
-    <span class="lbl">Business assessment</span><span>{{ appraisal.business_assessment|default:"—"|linebreaksbr }}</span>
-    <span class="lbl">Character assessment</span><span>{{ appraisal.character_assessment|default:"—"|linebreaksbr }}</span>
+    <span class="lbl">{% trans "NBE report" %}</span><span>{% if appraisal.nbe_credit_report_obtained %}{% trans "Yes" %}{% elif appraisal.nbe_credit_report_obtained is False %}{% trans "No" %}{% else %}—{% endif %}</span>
+    <span class="lbl">{% trans "Qualitative" %}</span><span>{{ appraisal.qualitative_total_score|default:"—" }}{% if appraisal.qualitative_passed is not None %} ({% if appraisal.qualitative_passed %}{% trans "Pass" %}{% else %}{% trans "Fail" %}{% endif %}){% endif %}</span>
+    <span class="lbl">{% trans "Business assessment" %}</span><span>{{ appraisal.business_assessment|default:"—"|linebreaksbr }}</span>
+    <span class="lbl">{% trans "Character assessment" %}</span><span>{{ appraisal.character_assessment|default:"—"|linebreaksbr }}</span>
   </div>
   {% if credit_entries %}
-  <h3>Credit history</h3>
-  <table><tr><th>Lender</th><th>Received</th><th>Amount</th><th>Balance</th><th>Maturity</th><th>Status</th><th>Score</th></tr>
+  <h3>{% trans "Credit history" %}</h3>
+  <table><tr><th>{% trans "Lender" %}</th><th>{% trans "Received" %}</th><th>{% trans "Amount" %}</th><th>{% trans "Balance" %}</th><th>{% trans "Maturity" %}</th><th>{% trans "Status" %}</th><th>{% trans "Score" %}</th></tr>
   {% for e in credit_entries %}
   <tr><td>{{ e.lender|default:"—" }}</td><td>{{ e.date_received|date:"Y-m-d"|default:"—" }}</td><td>{{ e.loan_amount|floatformat:"2g"|default:"—" }}</td><td>{{ e.current_balance|floatformat:"2g"|default:"—" }}</td><td>{{ e.maturity_date|date:"Y-m-d"|default:"—" }}</td><td>{{ e.get_status_display|default:e.status|default:"—" }}</td><td>{{ e.score|default:"—" }}</td></tr>
   {% endfor %}</table>
   {% endif %}
   {% if qualitative %}
-  <h3>Qualitative factors</h3>
-  <table><tr><th>Factor</th><th>Rating</th><th>Points</th><th>Earned</th><th>Justification</th></tr>
+  <h3>{% trans "Qualitative factors" %}</h3>
+  <table><tr><th>{% trans "Factor" %}</th><th>{% trans "Rating" %}</th><th>{% trans "Points" %}</th><th>{% trans "Earned" %}</th><th>{% trans "Justification" %}</th></tr>
   {% for q in qualitative %}
   <tr><td>{{ q.label }}</td><td>{{ q.rating|default:"—" }}</td><td>{{ q.weight|default:"—" }}</td><td>{{ q.earned_score|default:"—" }}</td><td>{{ q.notes|default:"—"|linebreaksbr }}</td></tr>
   {% endfor %}</table>
@@ -152,99 +152,99 @@
 </div>
 
 <div id="sheet3" class="pack-section">
-  <h2>Sheet 3 — Cashflow &amp; bureau</h2>
+  <h2>{% trans "Sheet 3 — Cashflow & bureau" %}</h2>
   <div class="pack-grid">
-    <span class="lbl">Monthly sales</span><span>{{ appraisal.cf_monthly_sales|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Annual net CF / DSCR</span><span>{{ appraisal.cf_annual_net_cashflow|floatformat:"2g"|default:"—" }} / {{ appraisal.dscr_annual|default:"—" }}</span>
-    <span class="lbl">Bureau score</span><span>{{ appraisal.bureau_score|default:"—" }} ({{ appraisal.get_bureau_score_band_display|default:"—" }})</span>
-    <span class="lbl">Stress test DSCR</span><span>{{ appraisal.stressed_dscr|default:"—" }}</span>
+    <span class="lbl">{% trans "Monthly sales" %}</span><span>{{ appraisal.cf_monthly_sales|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Annual net CF / DSCR" %}</span><span>{{ appraisal.cf_annual_net_cashflow|floatformat:"2g"|default:"—" }} / {{ appraisal.dscr_annual|default:"—" }}</span>
+    <span class="lbl">{% trans "Bureau score" %}</span><span>{{ appraisal.bureau_score|default:"—" }} ({{ appraisal.get_bureau_score_band_display|default:"—" }})</span>
+    <span class="lbl">{% trans "Stress test DSCR" %}</span><span>{{ appraisal.stressed_dscr|default:"—" }}</span>
   </div>
   {% with p=projection_ctx %}{% if p %}
   {% if p.buildup.active %}
-  <h3>Income statement (from the sales and purchase items)</h3>
+  <h3>{% trans "Income statement (from the sales and purchase items" %})</h3>
   <table>
-    <tr><th></th><th>Historical (accrual)</th><th>Historical (cash)</th><th>Projected (accrual)</th></tr>
-    <tr><td>Net sales</td><td>{{ p.buildup.accrual.net_sales|floatformat:"2g" }}</td><td>{{ p.buildup.cash.net_sales|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.net_sales|floatformat:"2g" }}</td></tr>
-    <tr><td>Cost of goods sold</td><td>{{ p.buildup.accrual.cogs|floatformat:"2g" }}</td><td>{{ p.buildup.cash.cogs|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.cogs|floatformat:"2g" }}</td></tr>
-    <tr><td>Total expenses</td><td>{{ p.buildup.accrual.total_expenses|floatformat:"2g" }}</td><td>{{ p.buildup.cash.total_expenses|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.total_expenses|floatformat:"2g" }}</td></tr>
-    <tr><td>{{ p.buildup.accrual.vat_label|default:"VAT / TOT" }} · profit tax</td><td>{{ p.buildup.accrual.vat|floatformat:"2g" }} · {{ p.buildup.accrual.profit_tax|floatformat:"2g" }}</td><td>{{ p.buildup.cash.vat|floatformat:"2g" }} · {{ p.buildup.cash.profit_tax|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.vat|floatformat:"2g" }} · {{ p.buildup.accrual_projected.profit_tax|floatformat:"2g" }}</td></tr>
-    <tr><th>Net profit after tax</th><th>{{ p.buildup.accrual.net_profit|floatformat:"2g" }}</th><th>{{ p.buildup.cash.net_profit|floatformat:"2g" }}</th><th>{{ p.buildup.accrual_projected.net_profit|floatformat:"2g" }}</th></tr>
+    <tr><th></th><th>{% trans "Historical (accrual" %})</th><th>{% trans "Historical (cash" %})</th><th>{% trans "Projected (accrual" %})</th></tr>
+    <tr><td>{% trans "Net sales" %}</td><td>{{ p.buildup.accrual.net_sales|floatformat:"2g" }}</td><td>{{ p.buildup.cash.net_sales|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.net_sales|floatformat:"2g" }}</td></tr>
+    <tr><td>{% trans "Cost of goods sold" %}</td><td>{{ p.buildup.accrual.cogs|floatformat:"2g" }}</td><td>{{ p.buildup.cash.cogs|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.cogs|floatformat:"2g" }}</td></tr>
+    <tr><td>{% trans "Total expenses" %}</td><td>{{ p.buildup.accrual.total_expenses|floatformat:"2g" }}</td><td>{{ p.buildup.cash.total_expenses|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.total_expenses|floatformat:"2g" }}</td></tr>
+    <tr><td>{{ p.buildup.accrual.vat_label|default:"VAT / TOT" }} · {% trans "profit tax" %}</td><td>{{ p.buildup.accrual.vat|floatformat:"2g" }} · {{ p.buildup.accrual.profit_tax|floatformat:"2g" }}</td><td>{{ p.buildup.cash.vat|floatformat:"2g" }} · {{ p.buildup.cash.profit_tax|floatformat:"2g" }}</td><td>{{ p.buildup.accrual_projected.vat|floatformat:"2g" }} · {{ p.buildup.accrual_projected.profit_tax|floatformat:"2g" }}</td></tr>
+    <tr><th>{% trans "Net profit after tax" %}</th><th>{{ p.buildup.accrual.net_profit|floatformat:"2g" }}</th><th>{{ p.buildup.cash.net_profit|floatformat:"2g" }}</th><th>{{ p.buildup.accrual_projected.net_profit|floatformat:"2g" }}</th></tr>
   </table>
   {% endif %}
-  <h3>Balance sheet{% if appraisal.bs_record_type %} <small>({{ appraisal.get_bs_record_type_display }})</small>{% endif %}</h3>
+  <h3>{% trans "Balance sheet" %}{% if appraisal.bs_record_type %} <small>({{ appraisal.get_bs_record_type_display }})</small>{% endif %}</h3>
   <div class="pack-grid">
-    <span class="lbl">Current assets / liabilities</span><span>{{ p.balance_sheet.totals.bs_current_assets|floatformat:"2g"|default:"—" }} / {{ p.balance_sheet.totals.bs_current_liabilities|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Total assets / liabilities</span><span>{{ p.balance_sheet.totals.bs_total_assets|floatformat:"2g"|default:"—" }} / {{ p.balance_sheet.totals.bs_total_liabilities|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Owner's equity</span><span>{{ p.balance_sheet.totals.bs_equity|floatformat:"2g"|default:"—" }}{% if p.balance_sheet.itemised %} <small>(from the line items)</small>{% endif %}</span>
-    {% if appraisal.bs_lease_value %}<span class="lbl">Off-balance-sheet lease</span><span>{{ appraisal.bs_lease_value|floatformat:"2g" }} · {{ appraisal.bs_lease_term_years|default:"—" }} years · {{ appraisal.bs_lease_rate_pct|default:"—" }}%</span>{% endif %}
-    {% if p.other_sources.filled %}<span class="lbl">Other cash sources (annual)</span><span>{{ p.other_sources.total|floatformat:"2g" }}</span>{% endif %}
+    <span class="lbl">{% trans "Current assets / liabilities" %}</span><span>{{ p.balance_sheet.totals.bs_current_assets|floatformat:"2g"|default:"—" }} / {{ p.balance_sheet.totals.bs_current_liabilities|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Total assets / liabilities" %}</span><span>{{ p.balance_sheet.totals.bs_total_assets|floatformat:"2g"|default:"—" }} / {{ p.balance_sheet.totals.bs_total_liabilities|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Owner's equity" %}</span><span>{{ p.balance_sheet.totals.bs_equity|floatformat:"2g"|default:"—" }}{% if p.balance_sheet.itemised %} <small>({% trans "from the line items" %})</small>{% endif %}</span>
+    {% if appraisal.bs_lease_value %}<span class="lbl">{% trans "Off-balance-sheet lease" %}</span><span>{{ appraisal.bs_lease_value|floatformat:"2g" }} · {{ appraisal.bs_lease_term_years|default:"—" }} {% trans "years" %} · {{ appraisal.bs_lease_rate_pct|default:"—" }}%</span>{% endif %}
+    {% if p.other_sources.filled %}<span class="lbl">{% trans "Other cash sources (annual" %})</span><span>{{ p.other_sources.total|floatformat:"2g" }}</span>{% endif %}
   </div>
   {% if p.projection %}
-  <h3>12-month projection</h3>
+  <h3>{% trans "12-month projection" %}</h3>
   <div class="pack-grid">
-    <span class="lbl">Opening / ending cash</span><span>{{ p.projection.opening_cash|floatformat:"2g" }} / {{ p.projection.ending_cash|floatformat:"2g" }}</span>
-    <span class="lbl">Net from operations</span><span>{{ p.projection.operations_total|floatformat:"2g" }}</span>
-    <span class="lbl">Months with negative cash flow</span><span>{% if p.projection.negative_months %}<strong class="is-bad">{{ p.projection.negative_months }}</strong>{% else %}0{% endif %}</span>
+    <span class="lbl">{% trans "Opening / ending cash" %}</span><span>{{ p.projection.opening_cash|floatformat:"2g" }} / {{ p.projection.ending_cash|floatformat:"2g" }}</span>
+    <span class="lbl">{% trans "Net from operations" %}</span><span>{{ p.projection.operations_total|floatformat:"2g" }}</span>
+    <span class="lbl">{% trans "Months with negative cash flow" %}</span><span>{% if p.projection.negative_months %}<strong class="is-bad">{{ p.projection.negative_months }}</strong>{% else %}0{% endif %}</span>
   </div>
   {% endif %}
   {% endif %}{% endwith %}
 </div>
 
 <div id="sheet4" class="pack-section">
-  <h2>Sheet 4 — E&amp;S</h2>
+  <h2>{% trans "Sheet 4 — E&S" %}</h2>
   <div class="pack-grid">
-    <span class="lbl">Risk / decision</span><span>{{ appraisal.get_es_risk_category_display|default:"—" }} / {{ appraisal.get_es_eligibility_decision_display|default:"—" }}</span>
-    {% if appraisal.es_risk_justification %}<span class="lbl">Risk justification</span><span>{{ appraisal.es_risk_justification|linebreaksbr }}</span>{% endif %}
+    <span class="lbl">{% trans "Risk / decision" %}</span><span>{{ appraisal.get_es_risk_category_display|default:"—" }} / {{ appraisal.get_es_eligibility_decision_display|default:"—" }}</span>
+    {% if appraisal.es_risk_justification %}<span class="lbl">{% trans "Risk justification" %}</span><span>{{ appraisal.es_risk_justification|linebreaksbr }}</span>{% endif %}
     {% with e=es_shares %}{% if e and e.answered %}
-    <span class="lbl">Desired answers</span><span>Yes questions {{ e.yes_hits }}/{{ e.yes_rated }} · No questions {{ e.no_hits }}/{{ e.no_rated }} · lowest share {% if e.lowest is not None %}{% widthratio e.lowest 1 100 %}%{% else %}—{% endif %}</span>
-    <span class="lbl">Worked-out result</span><span><strong>{{ e.recommendation }}</strong>{% if e.excluded %} — excluded activity{% endif %}</span>
+    <span class="lbl">{% trans "Desired answers" %}</span><span>{% trans "Yes questions" %} {{ e.yes_hits }}/{{ e.yes_rated }} · {% trans "No questions" %} {{ e.no_hits }}/{{ e.no_rated }} · {% trans "lowest share" %} {% if e.lowest is not None %}{% widthratio e.lowest 1 100 %}%{% else %}—{% endif %}</span>
+    <span class="lbl">{% trans "Worked-out result" %}</span><span><strong>{{ e.recommendation }}</strong>{% if e.excluded %} — {% trans "excluded activity" %}{% endif %}</span>
     {% endif %}{% endwith %}
-    <span class="lbl">Notes</span><span>{{ appraisal.es_notes|default:"—"|linebreaksbr }}</span>
+    <span class="lbl">{% trans "Notes" %}</span><span>{{ appraisal.es_notes|default:"—"|linebreaksbr }}</span>
   </div>
-  {% if es_items %}<p><small>{{ es_items|length }} checklist items on file.</small></p>{% endif %}
+  {% if es_items %}<p><small>{{ es_items|length }} {% trans "checklist items on file." %}</small></p>{% endif %}
 </div>
 
 <div id="sheet5" class="pack-section">
-  <h2>Sheet 5 — Collateral</h2>
+  <h2>{% trans "Sheet 5 — Collateral" %}</h2>
   <div class="pack-grid">
-    <span class="lbl">Total value</span><span>{{ appraisal.collateral_total_value|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">{% if collateral_ws %}Gross value ÷ amount requested{% else %}Coverage{% endif %}</span><span>{{ appraisal.collateral_coverage_ratio|default:"—" }}</span>
+    <span class="lbl">{% trans "Total value" %}</span><span>{{ appraisal.collateral_total_value|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% if collateral_ws %}{% trans "Gross value ÷ amount requested" %}{% else %}{% trans "Coverage" %}{% endif %}</span><span>{{ appraisal.collateral_coverage_ratio|default:"—" }}</span>
   </div>
   {% with w=collateral_ws %}{% if w %}
-  <h3>Lending value (Excel Sheet 5)</h3>
+  <h3>{% trans "Lending value (Excel Sheet 5" %})</h3>
   <table>
-    <tr><th>Collateral</th><th>Value</th><th>Counts at {{ w.lending_pct|floatformat:"0" }}%</th></tr>
+    <tr><th>{% trans "Collateral" %}</th><th>{% trans "Value" %}</th><th>{% trans "Counts at" %} {{ w.lending_pct|floatformat:"0" }}%</th></tr>
     {% for c in w.categories %}{% if c.gross %}<tr><td>{{ c.label }}</td><td>{{ c.gross|floatformat:"2g" }}</td><td>{{ c.lending|floatformat:"2g" }}</td></tr>{% endif %}{% endfor %}
-    {% if w.guarantor_value %}<tr><td>Guarantors (salary × 33% × term)</td><td></td><td>{{ w.guarantor_value|floatformat:"2g" }}</td></tr>{% endif %}
-    <tr><th>Total lending value</th><th>{{ w.gross_total|floatformat:"2g"|default:"—" }}</th><th>{{ w.lending_total|floatformat:"2g" }}</th></tr>
+    {% if w.guarantor_value %}<tr><td>{% trans "Guarantors (salary × 33% × term" %})</td><td></td><td>{{ w.guarantor_value|floatformat:"2g" }}</td></tr>{% endif %}
+    <tr><th>{% trans "Total lending value" %}</th><th>{{ w.gross_total|floatformat:"2g"|default:"—" }}</th><th>{{ w.lending_total|floatformat:"2g" }}</th></tr>
   </table>
   <div class="pack-grid" style="margin-top:0.4rem;">
-    <span class="lbl">Loan plus interest</span><span>{{ w.total_due|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Coverage (norm {{ w.norm|floatformat:2 }})</span><span>{% if w.coverage is None %}—{% else %}<strong class="{% if w.ok %}is-ok{% else %}is-bad{% endif %}">{{ w.coverage|floatformat:2 }}</strong>{% endif %}</span>
+    <span class="lbl">{% trans "Loan plus interest" %}</span><span>{{ w.total_due|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Coverage (norm" %} {{ w.norm|floatformat:2 }})</span><span>{% if w.coverage is None %}—{% else %}<strong class="{% if w.ok %}is-ok{% else %}is-bad{% endif %}">{{ w.coverage|floatformat:2 }}</strong>{% endif %}</span>
   </div>
   {% endif %}{% endwith %}
 </div>
 
 <div id="sheet6" class="pack-section">
-  <h2>Sheet 6 — Summary &amp; decision</h2>
+  <h2>{% trans "Sheet 6 — Summary & decision" %}</h2>
   {% if excel_decision %}
-  <h3>Proposed credit decision (Excel): <span class="pack-verdict {% if excel_decision.decision == 'ACCEPT' %}is-ok{% else %}is-bad{% endif %}">{{ excel_decision.decision }}</span></h3>
+  <h3>{% trans "Proposed credit decision (Excel" %}): <span class="pack-verdict {% if excel_decision.decision == 'ACCEPT' %}is-ok{% else %}is-bad{% endif %}">{{ excel_decision.decision }}</span></h3>
   <table>
-    <tr><th>Decision factor</th><th>Actual</th><th>Norm</th><th>Pass</th><th>Remark</th></tr>
+    <tr><th>{% trans "Decision factor" %}</th><th>{% trans "Actual" %}</th><th>{% trans "Norm" %}</th><th>{% trans "Pass" %}</th><th>{% trans "Remark" %}</th></tr>
     {% for f in excel_decision.factors %}
     <tr><td>{{ f.label }}</td>
-      <td>{% if f.actual is None %}{% if f.required %}—{% else %}Not required{% endif %}{% else %}{{ f.actual|floatformat:2 }}{% endif %}</td>
+      <td>{% if f.actual is None %}{% if f.required %}—{% else %}{% trans "Not required" %}{% endif %}{% else %}{{ f.actual|floatformat:2 }}{% endif %}</td>
       <td>{% if f.required %}{{ f.norm|floatformat:2 }}{% else %}—{% endif %}</td>
       <td class="{% if f.ok %}is-ok{% else %}is-bad{% endif %}">{% if f.ok %}✓{% else %}✗{% endif %}</td>
       <td>{{ f.remark }}</td></tr>
     {% endfor %}
   </table>
-  <h3>Key financial indicators ({{ excel_decision.financial.earned|floatformat:"1g" }} / 100)</h3>
+  <h3>{% trans "Key financial indicators" %} ({{ excel_decision.financial.earned|floatformat:"1g" }} / 100)</h3>
   <table>
-    <tr><th>Indicator</th><th>Before loan</th><th>After loan</th><th>Average × 0.95</th><th>Weight</th><th>Earned</th></tr>
+    <tr><th>{% trans "Indicator" %}</th><th>{% trans "Before loan" %}</th><th>{% trans "After loan" %}</th><th>{% trans "Average × 0.95" %}</th><th>{% trans "Weight" %}</th><th>{% trans "Earned" %}</th></tr>
     {% for r in excel_decision.financial.rows %}
     <tr><td>{{ r.label }}</td>
-      {% if r.missing %}<td colspan="3"><em>missing</em></td>{% else %}
+      {% if r.missing %}<td colspan="3"><em>{% trans "missing" %}</em></td>{% else %}
       <td>{% if r.before is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.before 1 100 %}%{% else %}{{ r.before|floatformat:2 }}{% endif %}</td>
       <td>{% if r.after is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.after 1 100 %}%{% elif r.key == 'negative_months' %}{{ r.after|floatformat:0 }}{% else %}{{ r.after|floatformat:2 }}{% endif %}</td>
       <td>{% if r.key == 'negative_months' %}{{ r.value|floatformat:0 }}{% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
@@ -253,39 +253,39 @@
     {% endfor %}
   </table>
   {% with c=excel_decision.capacity %}{% if c and c.capacity is not None %}
-  <h3>Repayment capacity</h3>
+  <h3>{% trans "Repayment capacity" %}</h3>
   <div class="pack-grid">
-    <span class="lbl">Operating / all-sources cash flow</span><span>{{ c.operating|floatformat:"2g" }} / {{ c.all_sources|floatformat:"2g" }} <small>(annual × 0.95)</small></span>
-    <span class="lbl">Max loan capacity</span><span><strong>{{ c.capacity|floatformat:"2g" }}</strong> <small>(70% × lower figure × {{ c.term_months }} / 12)</small></span>
-    <span class="lbl">Principal / interest / total due</span><span>{{ c.principal|floatformat:"2g" }} / {{ c.interest|floatformat:"2g"|default:"—" }} / {{ c.total_due|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Covers loan plus interest</span><span>{% if c.ok %}<strong class="is-ok">Yes</strong>{% elif c.ok is False %}<strong class="is-bad">No</strong>{% else %}—{% endif %}</span>
+    <span class="lbl">{% trans "Operating / all-sources cash flow" %}</span><span>{{ c.operating|floatformat:"2g" }} / {{ c.all_sources|floatformat:"2g" }} <small>({% trans "annual × 0.95" %})</small></span>
+    <span class="lbl">{% trans "Max loan capacity" %}</span><span><strong>{{ c.capacity|floatformat:"2g" }}</strong> <small>({% trans "70% × lower figure ×" %} {{ c.term_months }} / 12)</small></span>
+    <span class="lbl">{% trans "Principal / interest / total due" %}</span><span>{{ c.principal|floatformat:"2g" }} / {{ c.interest|floatformat:"2g"|default:"—" }} / {{ c.total_due|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Covers loan plus interest" %}</span><span>{% if c.ok %}<strong class="is-ok">{% trans "Yes" %}</strong>{% elif c.ok is False %}<strong class="is-bad">{% trans "No" %}</strong>{% else %}—{% endif %}</span>
   </div>
   {% endif %}{% endwith %}
   {% endif %}
   {% if scorecard %}
-  <h3>Explainable credit scorecard</h3>
+  <h3>{% trans "Explainable credit scorecard" %}</h3>
   <div class="pack-grid">
-    <span class="lbl">Total</span><span>{{ scorecard.total }} / 100 ({{ scorecard.band_label }})</span>
+    <span class="lbl">{% trans "Total" %}</span><span>{{ scorecard.total }} / 100 ({{ scorecard.band_label }})</span>
   </div>
   <ul>{% for p in scorecard.pillars %}<li>{{ p.label }}: {{ p.earned }}/{{ p.max }} — {{ p.remark }}</li>{% endfor %}</ul>
   {% endif %}
   <div class="pack-grid">
-    <span class="lbl">Recommendation</span><span>{{ appraisal.get_recommendation_display|default:"—" }}</span>
-    <span class="lbl">Recommended amount</span><span>{{ appraisal.amount_approved|floatformat:"2g"|default:"—" }}</span>
-    <span class="lbl">Strengths / weaknesses</span><span>{{ appraisal.strengths|default:"—"|linebreaksbr }}<br><em>Weaknesses:</em> {{ appraisal.weaknesses|default:"—"|linebreaksbr }}</span>
+    <span class="lbl">{% trans "Recommendation" %}</span><span>{% if appraisal.get_recommendation_display %}{% trans appraisal.get_recommendation_display %}{% else %}—{% endif %}</span>
+    <span class="lbl">{% trans "Recommended amount" %}</span><span>{{ appraisal.amount_approved|floatformat:"2g"|default:"—" }}</span>
+    <span class="lbl">{% trans "Strengths / weaknesses" %}</span><span>{{ appraisal.strengths|default:"—"|linebreaksbr }}<br><em>{% trans "Weaknesses" %}:</em> {{ appraisal.weaknesses|default:"—"|linebreaksbr }}</span>
   </div>
-  {% if risks %}<h3>Risks</h3><ul>{% for r in risks %}<li><strong>{{ r.risk }}</strong> — {{ r.mitigation|default:"—" }}</li>{% endfor %}</ul>{% endif %}
-  {% if conditions %}<h3>Conditions</h3><ul>{% for c in conditions %}<li>{{ c.description }}</li>{% endfor %}</ul>{% endif %}
+  {% if risks %}<h3>{% trans "Risks" %}</h3><ul>{% for r in risks %}<li><strong>{{ r.risk }}</strong> — {{ r.mitigation|default:"—" }}</li>{% endfor %}</ul>{% endif %}
+  {% if conditions %}<h3>{% trans "Conditions" %}</h3><ul>{% for c in conditions %}<li>{{ c.description }}</li>{% endfor %}</ul>{% endif %}
   {% if not for_pdf %}
-  <p><a href="{% url 'appraisal_features_json' loan_request.id %}">Download features JSON</a></p>
+  <p><a href="{% url 'appraisal_features_json' loan_request.id %}">{% trans "Download features JSON" %}</a></p>
   {% endif %}
 </div>
 
 <div id="sheet7" class="pack-section">
-  <h2>Sheet 7 — Amortization</h2>
+  <h2>{% trans "Sheet 7 — Amortization" %}</h2>
   {% if amortization %}
   <table>
-    <tr><th>#</th><th>Date</th><th>Payment</th><th>Principal</th><th>Interest</th><th>Balance</th></tr>
+    <tr><th>#</th><th>{% trans "Date" %}</th><th>{% trans "Payment" %}</th><th>{% trans "Principal" %}</th><th>{% trans "Interest" %}</th><th>{% trans "Balance" %}</th></tr>
     {% for row in amortization %}
     <tr>
       <td>{{ row.period_number }}</td>
@@ -297,5 +297,5 @@
     </tr>
     {% endfor %}
   </table>
-  {% else %}<p>No schedule generated.</p>{% endif %}
+  {% else %}<p>{% trans "No schedule generated." %}</p>{% endif %}
 </div>

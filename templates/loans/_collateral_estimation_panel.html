@@ -1,4 +1,4 @@
-{% comment %}Collateral field-work readiness + handoff strip. Expects: collateral_readiness, collateral_totals, collateral_blockers, coverage, optional pipeline_label / pipeline_stage {% endcomment %}
+{% load i18n %}{% comment %}Collateral field-work readiness + handoff strip. Expects: collateral_readiness, collateral_totals, collateral_blockers, coverage, optional pipeline_label / pipeline_stage {% endcomment %}
 {% if collateral_readiness %}
 <style>
 .collateral-status-badge { display:inline-block; padding:0.15rem 0.45rem; border-radius:4px; font-size:0.8rem; font-weight:600; }
@@ -11,37 +11,37 @@
 <div class="collateral-readiness-panel" style="margin:0.75rem 0; padding:0.85rem 1.1rem; border-radius:8px; {% if collateral_readiness.locked %}background:#eceff1; border:1px solid #607d8b;{% elif collateral_readiness.all_ready %}background:#e8f5e9; border:1px solid #2e7d32;{% else %}background:#fff8e1; border:1px solid #f9a825;{% endif %}">
   <div style="display:flex; flex-wrap:wrap; gap:0.5rem 1rem; align-items:center; justify-content:space-between;">
     <div>
-      <strong>Collateral estimation</strong>
+      <strong>{% trans "Collateral estimation" %}</strong>
       {% if pipeline_label %}
       · <span class="collateral-status-badge {% if pipeline_stage == 'engineering_approved' or pipeline_stage == 'ready_to_submit' %}collateral-status-ok{% elif pipeline_stage == 'returned' %}collateral-status-bad{% elif pipeline_stage == 'engineering_pending' or pipeline_stage == 'in_progress' %}collateral-status-warn{% else %}collateral-status-info{% endif %}">{{ pipeline_label }}</span>
       {% endif %}
       <br>
       {% if collateral_readiness.locked %}
-      <small>Submitted{% if loan_request.collateral_submitted_at %} {{ loan_request.collateral_submitted_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
-        {% if loan_request.collateral_submitted_by %} by {{ loan_request.collateral_submitted_by.get_full_name|default:loan_request.collateral_submitted_by.username }}{% endif %} — locked for audit.</small>
+      <small>{% trans "Submitted" %}{% if loan_request.collateral_submitted_at %} {{ loan_request.collateral_submitted_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
+        {% if loan_request.collateral_submitted_by %} {% trans "by" %} {{ loan_request.collateral_submitted_by.get_full_name|default:loan_request.collateral_submitted_by.username }}{% endif %} — {% trans "locked for audit." %}</small>
       {% elif collateral_readiness.all_ready %}
-      <small>Field work complete — submit from collateral summary.</small>
+      <small>{% trans "Field work complete — submit from collateral summary." %}</small>
       {% else %}
-      <small>Field work in progress.</small>
+      <small>{% trans "Field work in progress." %}</small>
       {% endif %}
     </div>
     <div class="list-actions">
       {% url 'collateral:summary' loan_request.id as sum_url %}
-      {% include "includes/list_action.html" with href=sum_url icon="summary" label="Summary" tone="blue" only %}
+      {% include "includes/list_action.html" with href=sum_url icon="summary" label=_("Summary") tone="blue" only %}
       {% url 'collateral:dashboard' as dash_url %}
-      {% include "includes/list_action.html" with href=dash_url icon="dashboard" label="Dashboard" tone="gray" only %}
+      {% include "includes/list_action.html" with href=dash_url icon="dashboard" label=_("Dashboard") tone="gray" only %}
       {% if loan_request.collateral_engineering_status == 'pending_review' %}
       {% url 'collateral:engineering_qa_review' loan_request.id as qa_url %}
-      {% include "includes/list_action.html" with href=qa_url icon="vote" label="Engineering QA" tone="green" only %}
+      {% include "includes/list_action.html" with href=qa_url icon="vote" label=_("Engineering QA") tone="green" only %}
       {% endif %}
     </div>
   </div>
 
   {% if loan_request.collateral_engineering_status == 'returned' %}
   <div style="margin-top:0.75rem; padding:0.65rem 0.75rem; background:#fff3cd; border:1px solid #e0b84a; border-radius:6px;">
-    <strong>Returned by engineering</strong>
+    <strong>{% trans "Returned by engineering" %}</strong>
     {% if not loan_request.collateral_submitted_at %}
-    — you may edit and resubmit from summary.
+    — {% trans "you may edit and resubmit from summary." %}
     {% endif %}
     {% if loan_request.collateral_engineering_return_note %}
     <br>{{ loan_request.collateral_engineering_return_note|linebreaksbr }}
@@ -50,8 +50,8 @@
   {% endif %}
 
   {% if collateral_totals and collateral_totals.grand_total %}
-  <p style="margin:0.5rem 0 0;" class="help">Estimated value: <strong>{{ collateral_totals.grand_total|floatformat:"2g" }}</strong>
-    {% if coverage and coverage.coverage_pct %} · Coverage <strong>{{ coverage.coverage_pct }}%</strong>{% endif %}
+  <p style="margin:0.5rem 0 0;" class="help">{% trans "Estimated value" %}: <strong>{{ collateral_totals.grand_total|floatformat:"2g" }}</strong>
+    {% if coverage and coverage.coverage_pct %} · {% trans "Coverage" %} <strong>{{ coverage.coverage_pct }}%</strong>{% endif %}
   </p>
   {% endif %}
 
@@ -60,27 +60,27 @@
     {% for row in collateral_readiness.buildings %}
     <li>
       <a href="{% url 'collateral:field_visit' row.building.id %}">{{ row.building.name }}</a>
-      — {% if row.readiness.ready %}ready{% else %}{{ row.readiness.image_count }}/{{ row.readiness.min_images }} photos{% endif %}
+      — {% if row.readiness.ready %}{% trans "ready" %}{% else %}{{ row.readiness.image_count }}/{{ row.readiness.min_images }} {% trans "photos" %}{% endif %}
     </li>
     {% endfor %}
   </ul>
   {% endif %}
   {% if collateral_readiness.land %}
-  <p style="margin:0.35rem 0 0;"><a href="{% url 'collateral:land_field_visit' loan_request.id %}">Land field visit</a>
-    — {% if collateral_readiness.land.readiness.ready %}ready{% else %}incomplete{% endif %}</p>
+  <p style="margin:0.35rem 0 0;"><a href="{% url 'collateral:land_field_visit' loan_request.id %}">{% trans "Land field visit" %}</a>
+    — {% if collateral_readiness.land.readiness.ready %}{% trans "ready" %}{% else %}{% trans "incomplete" %}{% endif %}</p>
   {% endif %}
   {% for row in collateral_readiness.other_items %}
   <p style="margin:0.35rem 0 0;"><a href="{% url 'collateral:other_field_visit' row.item.id %}">{{ row.item.name }}</a>
-    — {% if row.readiness.ready %}ready{% else %}incomplete{% endif %}</p>
+    — {% if row.readiness.ready %}{% trans "ready" %}{% else %}{% trans "incomplete" %}{% endif %}</p>
   {% endfor %}
 
   {% if collateral_blockers %}
-  <p style="margin:0.5rem 0 0;" class="help"><span style="color:#c62828;">Submit blockers:</span> {{ collateral_blockers|join:"; " }}</p>
+  <p style="margin:0.5rem 0 0;" class="help"><span style="color:#c62828;">{% trans "Submit blockers" %}:</span> {{ collateral_blockers|join:"; " }}</p>
   {% endif %}
 
   <p style="margin:0.65rem 0 0;" class="help">
-    <a href="{% url 'collateral:evidence_pack' loan_request.id %}">Evidence pack</a>
-    · <a href="{% url 'collateral:dossier_json' loan_request.id %}">Dossier JSON</a>
+    <a href="{% url 'collateral:evidence_pack' loan_request.id %}">{% trans "Evidence pack" %}</a>
+    · <a href="{% url 'collateral:dossier_json' loan_request.id %}">{% trans "Dossier JSON" %}</a>
   </p>
 </div>
 {% endif %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{% if is_create %}Add approval level{% else %}Edit {{ level.name }}{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if is_create %}{% trans "Add approval level" %}{% else %}{% trans "Edit" %} {{ level.name }}{% endif %}{% endblock %}
 {% block content %}
 <style>
 .committee-edit fieldset { border:1px solid #ddd; border-radius:8px; padding:1rem 1.25rem; margin:1rem 0; }
@@ -13,17 +14,17 @@
 </style>
 
 <div class="committee-edit">
-  <p class="help"><a href="{% url 'manage_approval_committees' %}">← Approval committees</a></p>
-  <h1>{% if is_create %}Add approval level{% else %}Edit — {{ level.name }}{% endif %}</h1>
+  <p class="help"><a href="{% url 'manage_approval_committees' %}">{% trans "← Approval committees" %}</a></p>
+  <h1>{% if is_create %}{% trans "Add approval level" %}{% else %}{% trans "Edit" %} — {{ level.name }}{% endif %}</h1>
   {% if scope_help %}<p class="help">{{ scope_help }}</p>{% endif %}
-  <p class="help">Configure the level settings and who may vote, then save.</p>
+  <p class="help">{% trans "Configure the level settings and who may vote, then save." %}</p>
 
   <form method="post">
     {% csrf_token %}
     {{ formset.management_form }}
 
     <fieldset>
-      <legend>Level settings</legend>
+      <legend>{% trans "Level settings" %}</legend>
       {% if form.non_field_errors %}<div class="err">{{ form.non_field_errors }}</div>{% endif %}
       {% if is_create %}
       <p>{{ form.name.label_tag }} {{ form.name }}
@@ -34,12 +35,12 @@
         {% if form.key.errors %}<br><span class="err">{{ form.key.errors|striptags }}</span>{% endif %}
       </p>
       {% else %}
-      <p><strong>Key:</strong> <code>{{ level.key }}</code> <small>(stable id — not editable)</small></p>
+      <p><strong>{% trans "Key" %}:</strong> <code>{{ level.key }}</code> <small>({% trans "stable id — not editable" %})</small></p>
       <p>{{ form.name.label_tag }} {{ form.name }}</p>
       {% endif %}
       <p>{{ form.voter_scope.label_tag }} {{ form.voter_scope }}</p>
       <p>{% if form.sequence_order %}{{ form.sequence_order.label_tag }} {{ form.sequence_order }}
-         &nbsp; {% else %}<strong>Order:</strong> set automatically (last in the chain; change it later from Edit). &nbsp; {% endif %}<label>{{ form.is_active }} Active</label></p>
+         &nbsp; {% else %}<strong>{% trans "Order" %}:</strong> {% trans "set automatically (last in the chain; change it later from Edit)." %} {% endif %}<label>{{ form.is_active }} {% trans "Active" %}</label></p>
       <p>{{ form.min_approvals_required.label_tag }} {{ form.min_approvals_required }}
          &nbsp; {{ form.min_declines_required.label_tag }} {{ form.min_declines_required }}</p>
       <p>{{ form.tiebreaker_role.label_tag }} {{ form.tiebreaker_role }}</p>
@@ -50,42 +51,42 @@
       </p>
       <p class="help">{{ form.min_loan_amount.help_text }}</p>
       <p class="help">{{ form.max_loan_amount.help_text }}</p>
-      <p class="help">The amount is the Sheet 6 recommended amount when set, otherwise the requested amount.</p>
-      <p class="help">If approve and reject votes are equal, the tiebreaker role’s vote decides for that amount level (Branch Manager, District Manager, Credit Head, CEO / Board).</p>
+      <p class="help">{% trans "The amount is the Sheet 6 recommended amount when set, otherwise the requested amount." %}</p>
+      <p class="help">{% trans "If approve and reject votes are equal, the tiebreaker role’s vote decides for that amount level (Branch Manager, District Manager, Credit Head, CEO / Board)." %}</p>
     </fieldset>
 
     <fieldset>
-      <legend>Who may vote at this level</legend>
+      <legend>{% trans "Who may vote at this level" %}</legend>
       {% if formset.non_form_errors %}<div class="err">{{ formset.non_form_errors }}</div>{% endif %}
       {% for rf in formset %}
       <div class="rule-row">
         {{ rf.id }}
         <div>
-          <label>Type</label>
+          <label>{% trans "Type" %}</label>
           {{ rf.participant_type }}
           {% if rf.participant_type.errors %}<div class="err">{{ rf.participant_type.errors }}</div>{% endif %}
         </div>
         <div>
-          <label>Role</label>
+          <label>{% trans "Role" %}</label>
           {{ rf.role }}
           {% if rf.role.errors %}<div class="err">{{ rf.role.errors }}</div>{% endif %}
         </div>
         <div>
-          <label>User</label>
+          <label>{% trans "User" %}</label>
           {{ rf.user }}
           {% if rf.user.errors %}<div class="err">{{ rf.user.errors }}</div>{% endif %}
         </div>
         <div>
-          <label>Label</label>
+          <label>{% trans "Label" %}</label>
           {{ rf.label }}
         </div>
         <div>
-          <label>Active</label>
+          <label>{% trans "Active" %}</label>
           {{ rf.is_active }}
         </div>
         <div>
           {% if rf.instance.pk %}
-          <label>Delete</label>
+          <label>{% trans "Delete" %}</label>
           {{ rf.DELETE }}
           {% endif %}
         </div>
@@ -94,12 +95,12 @@
         {% endif %}
       </div>
       {% endfor %}
-      <p class="help">Add rows for roles or named users. For branch/district scope, prefer roles so the right staff are included automatically.</p>
+      <p class="help">{% trans "Add rows for roles or named users. For branch/district scope, prefer roles so the right staff are included automatically." %}</p>
     </fieldset>
 
     <p>
-      <button type="submit" class="btn btn-green">{% if is_create %}Create level{% else %}Save{% endif %}</button>
-      <a href="{% url 'manage_approval_committees' %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" class="btn btn-green">{% if is_create %}{% trans "Create level" %}{% else %}{% trans "Save" %}{% endif %}</button>
+      <a href="{% url 'manage_approval_committees' %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </p>
   </form>
 
@@ -108,8 +109,8 @@
         style="margin-top:1.5rem; padding-top:1rem; border-top:1px dashed #ccc;"
         onsubmit="return confirm('Delete this approval level permanently? Only works if unused.');">
     {% csrf_token %}
-    <button type="submit" class="btn btn-gray">Delete level</button>
-    <span class="help">If the level has votes or loans in progress, deactivate it instead.</span>
+    <button type="submit" class="btn btn-gray">{% trans "Delete level" %}</button>
+    <span class="help">{% trans "If the level has votes or loans in progress, deactivate it instead." %}</span>
   </form>
   {% endif %}
 </div>

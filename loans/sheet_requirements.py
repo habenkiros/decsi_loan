@@ -7,6 +7,8 @@ Used for completeness panels, step-7 gate, and AI snapshots (must match workbook
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+from django.utils.translation import gettext as _, gettext_noop
 from typing import Any, Callable, Dict, List, Optional
 
 
@@ -66,24 +68,24 @@ def _ctx(loan_request, appraisal, basic_info) -> dict:
 
 SHEET_1 = SheetRequirementSpec(
     step=1,
-    title='Basic Info & loan request',
+    title=gettext_noop('Basic Info & loan request'),
     excel_sheet_name='(1) Basic Info and loan request',
     required=(
-        SheetFieldRequirement('Applicant name', lambda c: _filled(c['loan_request'].applicant_name)),
-        SheetFieldRequirement('Phone number', lambda c: _filled(c['loan_request'].phone_number)),
-        SheetFieldRequirement('Loan amount requested', lambda c: _filled(c['loan_request'].amount_requested)),
-        SheetFieldRequirement('Business name', lambda c: _filled(c['basic_info'].business_name)),
-        SheetFieldRequirement('Economic sector', lambda c: _filled(c['basic_info'].economic_sector)),
-        SheetFieldRequirement('Term (months)', lambda c: _filled(c['basic_info'].term_months)),
-        SheetFieldRequirement('Repayment frequency', lambda c: _filled(c['basic_info'].repayment_frequency)),
-        SheetFieldRequirement('Interest rate', lambda c: _filled(c['basic_info'].interest_rate)),
+        SheetFieldRequirement(gettext_noop('Applicant name'), lambda c: _filled(c['loan_request'].applicant_name)),
+        SheetFieldRequirement(gettext_noop('Phone number'), lambda c: _filled(c['loan_request'].phone_number)),
+        SheetFieldRequirement(gettext_noop('Loan amount requested'), lambda c: _filled(c['loan_request'].amount_requested)),
+        SheetFieldRequirement(gettext_noop('Business name'), lambda c: _filled(c['basic_info'].business_name)),
+        SheetFieldRequirement(gettext_noop('Economic sector'), lambda c: _filled(c['basic_info'].economic_sector)),
+        SheetFieldRequirement(gettext_noop('Term (months)'), lambda c: _filled(c['basic_info'].term_months)),
+        SheetFieldRequirement(gettext_noop('Repayment frequency'), lambda c: _filled(c['basic_info'].repayment_frequency)),
+        SheetFieldRequirement(gettext_noop('Interest rate'), lambda c: _filled(c['basic_info'].interest_rate)),
     ),
     excel_only_notes=(),
 )
 
 SHEET_2 = SheetRequirementSpec(
     step=2,
-    title='Business & character assessment',
+    title=gettext_noop('Business & character assessment'),
     excel_sheet_name='(2) Bus. and Character Assess.',
     required=(
         SheetFieldRequirement(
@@ -110,7 +112,7 @@ SHEET_2 = SheetRequirementSpec(
 
 SHEET_3 = SheetRequirementSpec(
     step=3,
-    title='Cashflow analysis',
+    title=gettext_noop('Cashflow analysis'),
     excel_sheet_name='(3) Cashflow Analysis',
     required=(
         SheetFieldRequirement(
@@ -149,7 +151,7 @@ SHEET_3 = SheetRequirementSpec(
 
 SHEET_4 = SheetRequirementSpec(
     step=4,
-    title='E&S assessment',
+    title=gettext_noop('E&S assessment'),
     excel_sheet_name='(4) E&S Assessment',
     required=(
         SheetFieldRequirement(
@@ -174,7 +176,7 @@ SHEET_4 = SheetRequirementSpec(
 
 SHEET_5 = SheetRequirementSpec(
     step=5,
-    title='Collateral worksheet',
+    title=gettext_noop('Collateral worksheet'),
     excel_sheet_name='(5) Collateral Worksheet',
     required=(
         SheetFieldRequirement(
@@ -195,22 +197,22 @@ SHEET_5 = SheetRequirementSpec(
 
 SHEET_6 = SheetRequirementSpec(
     step=6,
-    title='Summary & decision',
+    title=gettext_noop('Summary & decision'),
     excel_sheet_name='(6) Summary and Decision Sheet',
     required=(
         SheetFieldRequirement(
             'Credit recommendation (approve / decline / escalate)',
             lambda c: _filled(c['appraisal'].recommendation),
         ),
-        SheetFieldRequirement('Strengths', lambda c: _filled(c['appraisal'].strengths)),
-        SheetFieldRequirement('Weaknesses', lambda c: _filled(c['appraisal'].weaknesses)),
+        SheetFieldRequirement(gettext_noop('Strengths'), lambda c: _filled(c['appraisal'].strengths)),
+        SheetFieldRequirement(gettext_noop('Weaknesses'), lambda c: _filled(c['appraisal'].weaknesses)),
     ),
     excel_only_notes=(),
 )
 
 SHEET_7 = SheetRequirementSpec(
     step=7,
-    title='Repayment & amortization',
+    title=gettext_noop('Repayment & amortization'),
     excel_sheet_name='(7) Repayment Schedule / Loan Amortization Schedule',
     required=(
         SheetFieldRequirement(
@@ -245,9 +247,9 @@ def _collateral_boq_status(loan_request) -> Dict[str, Any]:
         rows = BuildingValuation.objects.filter(building=b).count()
         total_rows += rows
         if not b.city_id:
-            missing.append(f'Building "{b.name}": city/woreda not set (required for unit prices)')
+            missing.append(_('Building "%(name)s": city/woreda not set (required for unit prices)') % {'name': b.name})
         if rows == 0:
-            missing.append(f'Building "{b.name}": no valuation line items')
+            missing.append(_('Building "%(name)s": no valuation line items') % {'name': b.name})
 
     if buildings:
         return {
@@ -272,7 +274,7 @@ def _collateral_boq_status(loan_request) -> Dict[str, Any]:
     return {
         'complete': False,
         'missing': [
-            'Register at least one building valuation, land valuation, or other collateral item',
+            _('Register at least one building valuation, land valuation, or other collateral item'),
         ],
         'building_count': 0,
         'valuation_row_count': 0,
@@ -282,10 +284,10 @@ def _collateral_boq_status(loan_request) -> Dict[str, Any]:
 
 
 def evaluate_sheet(spec: SheetRequirementSpec, ctx: dict) -> Dict[str, Any]:
-    missing = [req.label for req in spec.required if not req.check(ctx)]
+    missing = [_(req.label) for req in spec.required if not req.check(ctx)]
     return {
         'step': spec.step,
-        'title': spec.title,
+        'title': _(spec.title),
         'excel_sheet_name': spec.excel_sheet_name,
         'complete': len(missing) == 0,
         'missing': missing,
@@ -310,10 +312,10 @@ def get_appraisal_sheet_status(
         if not _filled(getattr(basic_info, 'legal_registration_number', None)):
             status[1]['complete'] = False
             status[1]['missing'] = list(status[1]['missing']) + [
-                'Legal registration / CR number (corporate)',
+                _('Legal registration / CR number (corporate)'),
             ]
         if status[1].get('title'):
-            status[1]['title'] = 'Entity & loan request (corporate)'
+            status[1]['title'] = _('Entity & loan request (corporate)')
 
     # Attach collateral BOQ detail under sheet 5. The officer's own form is
     # judged before the engineer's estimate is added (sheet order gate).
@@ -324,7 +326,7 @@ def get_appraisal_sheet_status(
     if not boq['complete']:
         status[5]['complete'] = False
         status[5]['missing'] = list(status[5]['missing']) + [
-            f'Collateral estimation: {m}' for m in boq['missing']
+            _('Collateral estimation: %(m)s') % {'m': m} for m in boq['missing']
         ]
     return status
 

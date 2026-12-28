@@ -16,6 +16,7 @@ from loans.compliance.case_engine import (
 )
 from loans.compliance_desk import QUEUE_CHOICES, compliance_desk_counts, compliance_queue_queryset
 from loans.models import ComplianceCase, CustomUser, LoanRequest
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -70,30 +71,30 @@ def compliance_case_action(request, case_id):
     try:
         if action == 'investigate':
             transition_case(case, request.user, ComplianceCase.STATUS_INVESTIGATING, note=note)
-            messages.success(request, 'Case marked investigating.')
+            messages.success(request, _('Case marked investigating.'))
         elif action == 'escalate':
             transition_case(case, request.user, ComplianceCase.STATUS_ESCALATED, note=note)
-            messages.success(request, 'Case escalated.')
+            messages.success(request, _('Case escalated.'))
         elif action == 'close':
             if len(note) < 10:
                 raise ValueError('Resolution note required (min 10 characters).')
             transition_case(case, request.user, ComplianceCase.STATUS_CLOSED, note=note)
-            messages.success(request, 'Case closed.')
+            messages.success(request, _('Case closed.'))
         elif action == 'false_positive':
             if len(note) < 10:
                 raise ValueError('Explain why this is a false positive (min 10 characters).')
             transition_case(case, request.user, ComplianceCase.STATUS_FALSE_POSITIVE, note=note)
-            messages.success(request, 'Case closed as false positive.')
+            messages.success(request, _('Case closed as false positive.'))
         elif action == 'note':
             add_case_note(case, request.user, note)
-            messages.success(request, 'Note added.')
+            messages.success(request, _('Note added.'))
         elif action == 'assign':
             uid = request.POST.get('assignee_id')
             assignee = get_object_or_404(CustomUser, pk=uid, role='risk_compliance')
             assign_case(case, request.user, assignee)
-            messages.success(request, f'Assigned to {assignee.username}.')
+            messages.success(request, _('Assigned to %(username)s.') % {'username': assignee.username})
         else:
-            messages.warning(request, 'Unknown action.')
+            messages.warning(request, _('Unknown action.'))
     except ValueError as exc:
         messages.error(request, str(exc))
 
@@ -112,7 +113,7 @@ def compliance_open_manual_case(request):
     if case_type not in valid_types:
         case_type = ComplianceCase.TYPE_FRAUD
     if len(summary) < 10:
-        messages.error(request, 'Enter a case summary (min 10 characters).')
+        messages.error(request, _('Enter a case summary (min 10 characters).'))
         if loan:
             return redirect('loan_request_detail', loan_request_id=loan.pk)
         return redirect('compliance_desk')
@@ -127,9 +128,9 @@ def compliance_open_manual_case(request):
         fingerprint=f'manual:{loan.pk if loan else "none"}',
     )
     if case:
-        messages.success(request, f'Case {case.case_number} opened.')
+        messages.success(request, _('Case %(case_number)s opened.') % {'case_number': case.case_number})
         return redirect('compliance_case_detail', case_id=case.pk)
-    messages.warning(request, 'Case engine disabled or duplicate.')
+    messages.warning(request, _('Case engine disabled or duplicate.'))
     return redirect('compliance_desk')
 
 
@@ -146,7 +147,7 @@ def compliance_rescreen_loan(request, loan_request_id):
         source=ComplianceCase.SOURCE_NAME_SCREEN,
     )
     if case:
-        messages.warning(request, f'Sanctions/PEP hit — case {case.case_number} opened.')
+        messages.warning(request, _('Sanctions/PEP hit — case %(case_number)s opened.') % {'case_number': case.case_number})
         return redirect('compliance_case_detail', case_id=case.pk)
-    messages.success(request, 'Sanctions/PEP screen clear (or provider off).')
+    messages.success(request, _('Sanctions/PEP screen clear (or provider off).'))
     return redirect('loan_request_detail', loan_request_id=loan.pk)

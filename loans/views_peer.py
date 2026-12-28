@@ -6,6 +6,7 @@ from django.shortcuts import redirect, render
 from .loan_age import open_loans_queryset
 from .peer_checks import PeerIndex, findings_for_row, officer_patterns, user_can_see_peer_report
 from .reporting import reporting_base_queryset, report_scope_label
+from django.utils.translation import gettext as _
 
 
 def peer_checks_data(user, params) -> dict:
@@ -39,7 +40,7 @@ def peer_checks_data(user, params) -> dict:
 @login_required
 def peer_checks_report(request):
     if not user_can_see_peer_report(request.user):
-        messages.warning(request, 'The unusual files report is for Risk & Compliance, credit and management.')
+        messages.warning(request, _('The unusual files report is for Risk & Compliance, credit and management.'))
         return redirect('home')
     ctx = peer_checks_data(request.user, request.GET)
     return render(request, 'loans/peer_checks_report.html', ctx)

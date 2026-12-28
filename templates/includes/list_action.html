@@ -1,4 +1,4 @@
-{# Icon-only list action. Params: href, icon, label, tone, onclick, target (optional) #}
+{% load i18n %}{# Icon-only list action. Params: href, icon, label, tone, onclick, target (optional) #}
 <a href="{{ href }}"
    class="btn-icon btn-icon-{{ tone|default:'blue' }}"
    title="{{ label }}"

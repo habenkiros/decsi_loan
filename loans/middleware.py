@@ -11,6 +11,7 @@ from django.urls import reverse
 
 from .models import SecurityAuditLog
 from .security import log_security_event, mfa_required_for
+from django.utils.translation import gettext as _
 
 SESSION_LAST_ACTIVITY = 'security_last_activity'
 
@@ -93,7 +94,7 @@ class DelegationPrincipalLockoutMiddleware:
                 principal_locked_out_by_delegation,
                 principal_lockout_message,
             )
-            locked, ends_at, _ = principal_locked_out_by_delegation(user)
+            locked, ends_at, _x = principal_locked_out_by_delegation(user)
             if locked:
                 logout(request)
                 messages.warning(request, principal_lockout_message(ends_at))
@@ -189,7 +190,7 @@ class IdleSessionMiddleware:
                     logout(request)
                     messages.warning(
                         request,
-                        'Your session ended due to inactivity. Please sign in again.',
+                        _('Your session ended due to inactivity. Please sign in again.'),
                     )
                     return redirect(reverse('login'))
             request.session[SESSION_LAST_ACTIVITY] = now

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Appraisal Step 3 – {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Appraisal Step 3" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 {% include "loans/_appraisal_stepper.html" %}
 
@@ -26,16 +27,16 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
 
 {% if not is_corporate %}
 <div class="s3-import" id="s3-import">
-  <span><strong>Fill from Excel:</strong> download the template (with what this sheet has now), fill it from the records or audited accounts, then upload it.</span>
-  <a class="btn btn-secondary btn-sm" href="{% url 'sheet3_template_download' loan_request.id %}">Download template</a>
+  <span><strong>{% trans "Fill from Excel" %}:</strong> {% trans "download the template (with what this sheet has now), fill it from the records or audited accounts, then upload it." %}</span>
+  <a class="btn btn-secondary btn-sm" href="{% url 'sheet3_template_download' loan_request.id %}">{% trans "Download template" %}</a>
   {% if not appraisal_locked %}
   <form method="post" action="{% url 'sheet3_import_upload' loan_request.id %}" enctype="multipart/form-data">
     {% csrf_token %}
-    <label class="visually-hidden" for="sheet3_file">Filled-in Sheet 3 template</label>
+    <label class="visually-hidden" for="sheet3_file">{% trans "Filled-in Sheet 3 template" %}</label>
     <input type="file" id="sheet3_file" name="sheet3_file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
-    <button type="submit" class="btn btn-primary btn-sm">Upload and fill</button>
+    <button type="submit" class="btn btn-primary btn-sm">{% trans "Upload and fill" %}</button>
   </form>
-  <span class="s3-note">Blank cells keep what is here; item rows replace that table. Nothing changes if the file has a problem.</span>
+  <span class="s3-note">{% trans "Blank cells keep what is here; item rows replace that table. Nothing changes if the file has a problem." %}</span>
   {% endif %}
 </div>
 {% endif %}
@@ -43,27 +44,27 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
 <form method="post">
   {% csrf_token %}
   {# Enter in a field saves a draft (the first submit button is the default one). #}
-  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">{% trans "Save draft" %}</button>
   <div class="appraisal-card">
-    <h2>Sheet 3: {{ step_title }}</h2>
+    <h2>{% trans "Sheet 3" %}: {{ step_title }}</h2>
 
     <div class="sheet3-ref">
-      <strong>From Sheet 1 / loan request (reference):</strong>
-      Amount requested: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
-      {% if basic_info.term_months %} · Term: {{ basic_info.term_months }} mo{% endif %}
-      {% if basic_info.interest_rate %} · Rate: {{ basic_info.interest_rate }}%{% endif %}
-      {% if basic_info.repayment_frequency %} · Repayment: {{ basic_info.repayment_frequency }}{% endif %}
+      <strong>{% trans "From Sheet 1 / loan request (reference" %}):</strong>
+      {% trans "Amount requested" %}: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
+      {% if basic_info.term_months %} · {% trans "Term" %}: {{ basic_info.term_months }} {% trans "mo" %}{% endif %}
+      {% if basic_info.interest_rate %} · {% trans "Rate" %}: {{ basic_info.interest_rate }}%{% endif %}
+      {% if basic_info.repayment_frequency %} · {% trans "Repayment" %}: {{ basic_info.repayment_frequency }}{% endif %}
       <br>
-      <span class="sheet3-hint" style="margin-top:0.35rem;display:inline-block;">Annual debt service uses <strong>{{ payments_per_year }}</strong> payment(s) per year from repayment frequency (installment × payments/year).</span>
+      <span class="sheet3-hint" style="margin-top:0.35rem;display:inline-block;">{% trans "Annual debt service uses" %} <strong>{{ payments_per_year }}</strong> {% trans "payment(s) per year from repayment frequency (installment × payments/year)." %}</span>
     </div>
 
     {% if not is_corporate %}
     <details class="lw-fold" id="s3-buildup"{% if buildup.active %} open{% endif %}>
-      <summary>Sales &amp; purchases build-up (Excel Sheet 3) <span class="lw-fold-hint">{% if buildup.active %}sales {{ buildup.sales|floatformat:"0g" }} a year{% else %}items × price{% endif %}</span></summary>
+      <summary>{% trans "Sales & purchases build-up (Excel Sheet 3" %}) <span class="lw-fold-hint">{% if buildup.active %}{% trans "sales" %} {{ buildup.sales|floatformat:"0g" }} {% trans "a year" %}{% else %}{% trans "items × price" %}{% endif %}</span></summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">List the main items. Annual value = units per period × unit price × periods a year (day 360, week 52, month 12). When sales items are filled, monthly sales, cost of goods sold and taxes below come from here (cash basis, ÷ 12).</p>
+      <p class="sheet3-hint">{% trans "List the main items. Annual value = units per period × unit price × periods a year (day 360, week 52, month 12). When sales items are filled, monthly sales, cost of goods sold and taxes below come from here (cash basis, ÷ 12)." %}</p>
 
-      <h4 class="s3-sub">Sales</h4>
+      <h4 class="s3-sub">{% trans "Sales" %}</h4>
       <div class="sheet3-grid">
         <div class="field">{{ form.cf_sales_period.label_tag }}{{ form.cf_sales_period }}</div>
         <div class="field">{{ form.cf_sales_cash_pct.label_tag }}{{ form.cf_sales_cash_pct }}{{ form.cf_sales_cash_pct.errors }}</div>
@@ -71,17 +72,17 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
       {{ sale_formset.management_form }}
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th>Item</th><th>Units per period</th><th>Unit price</th><th>Stock (units)</th><th class="num">Annual value</th><th>Delete</th></tr></thead>
+        <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Units per period" %}</th><th>{% trans "Unit price" %}</th><th>{% trans "Stock (units" %})</th><th class="num">{% trans "Annual value" %}</th><th>{% trans "Delete" %}</th></tr></thead>
         <tbody>
           {% for f in sale_formset %}
           <tr><td>{{ f.id }}{{ f.display_order }}{{ f.description }}{% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}</td><td>{{ f.quantity }}</td><td>{{ f.unit_price }}</td><td>{{ f.stock_units }}</td><td class="num">{% if f.annual_value is not None %}{{ f.annual_value|floatformat:"2g" }}{% endif %}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th colspan="4">Total sales · cash {{ buildup.cash_sales|floatformat:"2g" }} · credit {{ buildup.credit_sales|floatformat:"2g" }}</th><th class="num">{{ buildup.sales|floatformat:"2g" }}</th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="4">{% trans "Total sales · cash" %} {{ buildup.cash_sales|floatformat:"2g" }} · {% trans "credit" %} {{ buildup.credit_sales|floatformat:"2g" }}</th><th class="num">{{ buildup.sales|floatformat:"2g" }}</th><th></th></tr></tfoot>
       </table>
       </div>
 
-      <h4 class="s3-sub">Purchases</h4>
+      <h4 class="s3-sub">{% trans "Purchases" %}</h4>
       <div class="sheet3-grid">
         <div class="field">{{ form.cf_purchase_period.label_tag }}{{ form.cf_purchase_period }}</div>
         <div class="field">{{ form.cf_purchase_cash_pct.label_tag }}{{ form.cf_purchase_cash_pct }}{{ form.cf_purchase_cash_pct.errors }}</div>
@@ -91,28 +92,28 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
       {{ purchase_formset.management_form }}
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th>Item</th><th>Units per period</th><th>Unit price</th><th>Stock (units)</th><th class="num">Annual value</th><th>Delete</th></tr></thead>
+        <thead><tr><th>{% trans "Item" %}</th><th>{% trans "Units per period" %}</th><th>{% trans "Unit price" %}</th><th>{% trans "Stock (units" %})</th><th class="num">{% trans "Annual value" %}</th><th>{% trans "Delete" %}</th></tr></thead>
         <tbody>
           {% for f in purchase_formset %}
           <tr><td>{{ f.id }}{{ f.display_order }}{{ f.description }}{% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}</td><td>{{ f.quantity }}</td><td>{{ f.unit_price }}</td><td>{{ f.stock_units }}</td><td class="num">{% if f.annual_value is not None %}{{ f.annual_value|floatformat:"2g" }}{% endif %}</td><td>{% if f.instance.pk %}{{ f.DELETE }}{% endif %}</td></tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th colspan="4">Total purchases · cash {{ buildup.cash_purchases|floatformat:"2g" }} · credit {{ buildup.credit_purchases|floatformat:"2g" }}</th><th class="num">{{ buildup.purchases|floatformat:"2g" }}</th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="4">{% trans "Total purchases · cash" %} {{ buildup.cash_purchases|floatformat:"2g" }} · {% trans "credit" %} {{ buildup.credit_purchases|floatformat:"2g" }}</th><th class="num">{{ buildup.purchases|floatformat:"2g" }}</th><th></th></tr></tfoot>
       </table>
       </div>
-      <p class="s3-note">Closing stock {{ buildup.closing_stock|floatformat:"2g" }} = sales stock {{ buildup.sales_stock|floatformat:"2g" }} + purchase stock {{ buildup.purchase_stock|floatformat:"2g" }} + WIP {{ buildup.wip|floatformat:"2g" }}. COGS = opening inventory + purchases − closing stock. Stock is units × unit price (sales stock at the selling price, as in the Excel). Fills the balance sheet inventory when that is empty.</p>
+      <p class="s3-note">{% trans "Closing stock" %} {{ buildup.closing_stock|floatformat:"2g" }} {% trans "= sales stock" %} {{ buildup.sales_stock|floatformat:"2g" }} {% trans "+ purchase stock" %} {{ buildup.purchase_stock|floatformat:"2g" }} {% trans "+ WIP" %} {{ buildup.wip|floatformat:"2g" }}{% trans ". COGS = opening inventory + purchases − closing stock. Stock is units × unit price (sales stock at the selling price, as in the Excel). Fills the balance sheet inventory when that is empty." %}</p>
 
-      <h4 class="s3-sub">Taxes</h4>
+      <h4 class="s3-sub">{% trans "Taxes" %}</h4>
       <div class="sheet3-grid">
         <div class="field">{{ form.cf_tax_regime.label_tag }}{{ form.cf_tax_regime }}</div>
         <div class="field">{{ form.cf_tot_rate_pct.label_tag }}{{ form.cf_tot_rate_pct }}{{ form.cf_tot_rate_pct.errors }}<small class="sheet3-hint">{{ form.cf_tot_rate_pct.help_text }}</small></div>
       </div>
-      <p class="s3-note">VAT = sales ÷ 1.15 × 15% − purchases ÷ 1.15 × 15% (not below zero). TOT = sales ÷ (1 + rate) × rate. Profit tax 30% of profit before tax, only when there is a profit.</p>
+      <p class="s3-note">{% trans "VAT = sales ÷ 1.15 × 15% − purchases ÷ 1.15 × 15% (not below zero). TOT = sales ÷ (1 + rate) × rate. Profit tax 30% of profit before tax, only when there is a profit." %}</p>
 
-      <h4 class="s3-sub">Income statement <span class="s3-note">(from the last save; per year)</span></h4>
+      <h4 class="s3-sub">{% trans "Income statement" %} <span class="s3-note">({% trans "from the last save; per year" %})</span></h4>
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th></th><th class="num">Accrual — historical</th><th class="num">Accrual — projected</th><th class="num">Cash — historical</th><th class="num">Cash — projected</th></tr></thead>
+        <thead><tr><th></th><th class="num">{% trans "Accrual — historical" %}</th><th class="num">{% trans "Accrual — projected" %}</th><th class="num">{% trans "Cash — historical" %}</th><th class="num">{% trans "Cash — projected" %}</th></tr></thead>
         <tbody>
           {% for label, cells, total in buildup.statement_rows %}
           <tr{% if total %} class="s3-total"{% endif %}><td>{{ label }}</td>{% for v in cells %}<td class="num">{{ v|floatformat:"2g" }}</td>{% endfor %}</tr>
@@ -120,12 +121,12 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
         </tbody>
       </table>
       </div>
-      <p class="s3-note">Expense lines are the monthly figures below × 12. The cash-basis historical year feeds the monthly figures and the DSCR, as the Excel's debt service ratio does.</p>
+      <p class="s3-note">{% trans "Expense lines are the monthly figures below × 12. The cash-basis historical year feeds the monthly figures and the DSCR, as the Excel's debt service ratio does." %}</p>
 
-      <h4 class="s3-sub">Growth rates after the loan</h4>
+      <h4 class="s3-sub">{% trans "Growth rates after the loan" %}</h4>
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th>Line</th><th>Expected growth %</th><th>Basis / justification</th></tr></thead>
+        <thead><tr><th>{% trans "Line" %}</th><th>{% trans "Expected growth %" %}</th><th>{% trans "Basis / justification" %}</th></tr></thead>
         <tbody>
           {% for label, pct, why in form.growth_rows %}
           <tr><td>{{ label }}</td><td>{{ pct }}{{ pct.errors }}</td><td>{{ why }}{{ why.errors }}</td></tr>
@@ -138,12 +139,12 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
     {% endif %}
 
     <details class="lw-fold"{% if buildup.active %} open{% endif %}>
-      <summary>Phase 1 – Monthly P&amp;L breakdown <span class="lw-fold-hint">optional</span></summary>
+      <summary>{% trans "Phase 1 – Monthly P&L breakdown" %} <span class="lw-fold-hint">{% trans "optional" %}</span></summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">If any expense line below is filled, their <strong>sum</strong> becomes <em>Monthly business expenses</em>. If <em>Monthly business income</em> is empty, <strong>Monthly sales</strong> is used as business income.</p>
+      <p class="sheet3-hint">{% trans "If any expense line below is filled, their" %} <strong>{% trans "sum" %}</strong> {% trans "becomes" %} <em>{% trans "Monthly business expenses" %}</em>{% trans ". If" %} <em>{% trans "Monthly business income" %}</em> {% trans "is empty," %} <strong>{% trans "Monthly sales" %}</strong> {% trans "is used as business income." %}</p>
       <div class="sheet3-grid">
-        <div class="field">{{ form.cf_monthly_sales.label_tag }}{{ form.cf_monthly_sales }}{% if buildup.active %}<small class="sheet3-hint">From the build-up</small>{% endif %}</div>
-        <div class="field">{{ form.cf_monthly_cogs.label_tag }}{{ form.cf_monthly_cogs }}{% if buildup.active %}<small class="sheet3-hint">From the build-up</small>{% endif %}</div>
+        <div class="field">{{ form.cf_monthly_sales.label_tag }}{{ form.cf_monthly_sales }}{% if buildup.active %}<small class="sheet3-hint">{% trans "From the build-up" %}</small>{% endif %}</div>
+        <div class="field">{{ form.cf_monthly_cogs.label_tag }}{{ form.cf_monthly_cogs }}{% if buildup.active %}<small class="sheet3-hint">{% trans "From the build-up" %}</small>{% endif %}</div>
         <div class="field">{{ form.cf_monthly_salaries.label_tag }}{{ form.cf_monthly_salaries }}</div>
         <div class="field">{{ form.cf_monthly_rent.label_tag }}{{ form.cf_monthly_rent }}</div>
         <div class="field">{{ form.cf_monthly_utilities.label_tag }}{{ form.cf_monthly_utilities }}</div>
@@ -152,13 +153,13 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
         <div class="field">{{ form.cf_monthly_interest.label_tag }}{{ form.cf_monthly_interest }}</div>
         <div class="field">{{ form.cf_monthly_lease.label_tag }}{{ form.cf_monthly_lease }}</div>
         <div class="field">{{ form.cf_monthly_other_operating.label_tag }}{{ form.cf_monthly_other_operating }}</div>
-        <div class="field">{{ form.cf_monthly_taxes.label_tag }}{{ form.cf_monthly_taxes }}{% if buildup.active %}<small class="sheet3-hint">VAT / TOT + profit tax, from the build-up</small>{% endif %}</div>
+        <div class="field">{{ form.cf_monthly_taxes.label_tag }}{{ form.cf_monthly_taxes }}{% if buildup.active %}<small class="sheet3-hint">{% trans "VAT / TOT + profit tax, from the build-up" %}</small>{% endif %}</div>
       </div>
       </div>
     </details>
 
     <div class="sheet3-section">
-      <h3>Phase 0 – Monthly totals (aggregate)</h3>
+      <h3>{% trans "Phase 0 – Monthly totals (aggregate" %})</h3>
       <div class="sheet3-grid">
         <div class="field">{{ form.monthly_business_income.label_tag }}{{ form.monthly_business_income }}{% if form.monthly_business_income.help_text %}<small class="sheet3-hint">{{ form.monthly_business_income.help_text }}</small>{% endif %}</div>
         <div class="field">{{ form.monthly_business_expenses.label_tag }}{{ form.monthly_business_expenses }}{% if form.monthly_business_expenses.help_text %}<small class="sheet3-hint">{{ form.monthly_business_expenses.help_text }}</small>{% endif %}</div>
@@ -170,9 +171,9 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
 
     {% if not is_corporate %}
     <details class="lw-fold"{% if projection_ctx.other_sources.filled %} open{% endif %}>
-      <summary>Other cash sources <span class="lw-fold-hint">{% if projection_ctx.other_sources.filled %}{{ projection_ctx.other_sources.total|floatformat:"2g" }} a year{% else %}by type, per year{% endif %}</span></summary>
+      <summary>{% trans "Other cash sources" %} <span class="lw-fold-hint">{% if projection_ctx.other_sources.filled %}{{ projection_ctx.other_sources.total|floatformat:"2g" }} {% trans "a year" %}{% else %}{% trans "by type, per year" %}{% endif %}</span></summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">Excel Sheet 3 rows 62–67: annual amounts, inflows positive and outflows negative (e.g. −24000 for iqqub payments). When any is filled, they replace other monthly income and expenses above (÷ 12).</p>
+      <p class="sheet3-hint">{% trans "Excel Sheet 3 rows 62–67: annual amounts, inflows positive and outflows negative (e.g. −24000 for iqqub payments). When any is filled, they replace other monthly income and expenses above (÷ 12)." %}</p>
       <div class="sheet3-grid">
         {% for f in form.other_rows %}<div class="field">{{ f.label_tag }}{{ f }}</div>{% endfor %}
       </div>
@@ -181,39 +182,39 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
     {% endif %}
 
     <details class="lw-fold" open>
-      <summary>Computed cashflow &amp; annual capacity <span class="lw-fold-hint">after save</span></summary>
+      <summary>{% trans "Computed cashflow & annual capacity" %} <span class="lw-fold-hint">{% trans "after save" %}</span></summary>
       <div class="lw-fold-body">
-      <div class="kpi-figures" aria-label="Computed cashflow results">
-        <div class="kpi-figure{% if appraisal.net_monthly_cashflow is not None and appraisal.net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Net monthly cashflow</span><span class="kpi-figure-value">{% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
-        <div class="kpi-figure{% if appraisal.dscr is not None and appraisal.dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">Monthly DSCR</span><span class="kpi-figure-value">{% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Below 1.00 cannot cover the installment</span></div>
-        <div class="kpi-figure{% if appraisal.cf_annual_net_cashflow is not None and appraisal.cf_annual_net_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Annual net cashflow</span><span class="kpi-figure-value">{% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
-        <div class="kpi-figure"><span class="kpi-figure-label">Annual debt service</span><span class="kpi-figure-value">{% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
-        <div class="kpi-figure{% if appraisal.dscr_annual is not None and appraisal.dscr_annual < 1 %} bad{% endif %}"><span class="kpi-figure-label">Annual DSCR</span><span class="kpi-figure-value">{% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
-        <div class="kpi-figure"><span class="kpi-figure-label">Suggested installment</span><span class="kpi-figure-value">{% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Per repayment, ETB</span></div>
-        <div class="kpi-figure"><span class="kpi-figure-label">Max loan capacity</span><span class="kpi-figure-value">{% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
+      <div class="kpi-figures" aria-label="{% trans "Computed cashflow results" %}">
+        <div class="kpi-figure{% if appraisal.net_monthly_cashflow is not None and appraisal.net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Net monthly cashflow" %}</span><span class="kpi-figure-value">{% if appraisal.net_monthly_cashflow is not None %}{{ appraisal.net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "ETB" %}</span></div>
+        <div class="kpi-figure{% if appraisal.dscr is not None and appraisal.dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Monthly DSCR" %}</span><span class="kpi-figure-value">{% if appraisal.dscr is not None %}{{ appraisal.dscr|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "Below 1.00 cannot cover the installment" %}</span></div>
+        <div class="kpi-figure{% if appraisal.cf_annual_net_cashflow is not None and appraisal.cf_annual_net_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Annual net cashflow" %}</span><span class="kpi-figure-value">{% if appraisal.cf_annual_net_cashflow is not None %}{{ appraisal.cf_annual_net_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "ETB" %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Annual debt service" %}</span><span class="kpi-figure-value">{% if appraisal.cf_annual_debt_service is not None %}{{ appraisal.cf_annual_debt_service|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "ETB" %}</span></div>
+        <div class="kpi-figure{% if appraisal.dscr_annual is not None and appraisal.dscr_annual < 1 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Annual DSCR" %}</span><span class="kpi-figure-value">{% if appraisal.dscr_annual is not None %}{{ appraisal.dscr_annual|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Suggested installment" %}</span><span class="kpi-figure-value">{% if appraisal.suggested_monthly_installment is not None %}{{ appraisal.suggested_monthly_installment|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "Per repayment, ETB" %}</span></div>
+        <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Max loan capacity" %}</span><span class="kpi-figure-value">{% if appraisal.max_loan_capacity is not None %}{{ appraisal.max_loan_capacity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "ETB" %}</span></div>
       </div>
       </div>
     </details>
 
     <details class="lw-fold">
-      <summary>Stress test <span class="lw-fold-hint">sensitivity</span></summary>
+      <summary>{% trans "Stress test" %} <span class="lw-fold-hint">{% trans "sensitivity" %}</span></summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">Applies a % drop to income and a % increase to expenses, then recomputes stressed DSCR.</p>
+      <p class="sheet3-hint">{% trans "Applies a % drop to income and a % increase to expenses, then recomputes stressed DSCR." %}</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.stress_sales_drop_pct.label_tag }}{{ form.stress_sales_drop_pct }}</div>
         <div class="field">{{ form.stress_cost_increase_pct.label_tag }}{{ form.stress_cost_increase_pct }}</div>
       </div>
-      <div class="kpi-figures" aria-label="Stress test results">
-        <div class="kpi-figure{% if appraisal.stressed_net_monthly_cashflow is not None and appraisal.stressed_net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">Stressed net monthly cashflow</span><span class="kpi-figure-value">{% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">ETB</span></div>
-        <div class="kpi-figure{% if appraisal.stressed_dscr is not None and appraisal.stressed_dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">Stressed DSCR</span><span class="kpi-figure-value">{% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
+      <div class="kpi-figures" aria-label="{% trans "Stress test results" %}">
+        <div class="kpi-figure{% if appraisal.stressed_net_monthly_cashflow is not None and appraisal.stressed_net_monthly_cashflow < 0 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Stressed net monthly cashflow" %}</span><span class="kpi-figure-value">{% if appraisal.stressed_net_monthly_cashflow is not None %}{{ appraisal.stressed_net_monthly_cashflow|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "ETB" %}</span></div>
+        <div class="kpi-figure{% if appraisal.stressed_dscr is not None and appraisal.stressed_dscr < 1 %} bad{% endif %}"><span class="kpi-figure-label">{% trans "Stressed DSCR" %}</span><span class="kpi-figure-value">{% if appraisal.stressed_dscr is not None %}{{ appraisal.stressed_dscr|floatformat:"2g" }}{% else %}—{% endif %}</span></div>
       </div>
       </div>
     </details>
 
     <details class="lw-fold">
-      <summary>{% if is_corporate %}Corporate statement highlights{% else %}Statement highlights{% endif %} <span class="lw-fold-hint">{% if is_corporate %}accounts{% else %}optional{% endif %}</span></summary>
+      <summary>{% if is_corporate %}{% trans "Corporate statement highlights" %}{% else %}{% trans "Statement highlights" %}{% endif %} <span class="lw-fold-hint">{% if is_corporate %}{% trans "accounts" %}{% else %}{% trans "optional" %}{% endif %}</span></summary>
       <div class="lw-fold-body">
-      <p class="sheet3-hint">{% if is_corporate %}Enter annual revenue and operating profit from audited / management accounts, then complete balance sheet and DSCR below.{% else %}Optional annual figures when available.{% endif %}</p>
+      <p class="sheet3-hint">{% if is_corporate %}{% trans "Enter annual revenue and operating profit from audited / management accounts, then complete balance sheet and DSCR below." %}{% else %}{% trans "Optional annual figures when available." %}{% endif %}</p>
       <div class="sheet3-grid">
         <div class="field">{{ form.corp_annual_revenue.label_tag }}{{ form.corp_annual_revenue }}</div>
         <div class="field">{{ form.corp_operating_profit.label_tag }}{{ form.corp_operating_profit }}</div>
@@ -222,42 +223,42 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
     </details>
 
     <details class="lw-fold">
-      <summary>Balance sheet &amp; key ratios</summary>
+      <summary>{% trans "Balance sheet & key ratios" %}</summary>
       <div class="lw-fold-body">
       {% with bs=projection_ctx.balance_sheet %}
       {% if not is_corporate %}
-      <p class="sheet3-hint">Excel Sheet 3 rows 75–91. Fill the line items, or just the totals further down. With line items the totals are worked out on save and equity is the balancing figure.{% if buildup.active %} Blank receivables, inventory and payables take credit sales, closing stock and credit purchases from the build-up, as the Excel does.{% endif %}</p>
+      <p class="sheet3-hint">{% trans "Excel Sheet 3 rows 75–91. Fill the line items, or just the totals further down. With line items the totals are worked out on save and equity is the balancing figure." %}{% if buildup.active %} {% trans "Blank receivables, inventory and payables take credit sales, closing stock and credit purchases from the build-up, as the Excel does." %}{% endif %}</p>
       <div class="sheet3-grid" style="margin-bottom:0.5rem;">
         <div class="field">{{ form.bs_record_type.label_tag }}{{ form.bs_record_type }}</div>
       </div>
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th>Assets</th><th></th><th>Liabilities and equity</th><th></th></tr></thead>
+        <thead><tr><th>{% trans "Assets" %}</th><th></th><th>{% trans "Liabilities and equity" %}</th><th></th></tr></thead>
         <tbody>
-          <tr><th colspan="2">Current assets</th><th colspan="2">Current liabilities</th></tr>
-          <tr><td>Cash</td><td>{{ form.bs_cash }}</td><td>Accounts payable{% if 'bs_payables' in bs.suggested %} <span class="s3-note">(credit purchases)</span>{% endif %}</td><td>{{ form.bs_payables }}</td></tr>
-          <tr><td>Cash in MFI / bank</td><td>{{ form.bs_bank }}</td><td>Short-term loans</td><td>{{ form.bs_short_term_loans }}</td></tr>
-          <tr><td>Accounts receivable{% if 'bs_receivables' in bs.suggested %} <span class="s3-note">(credit sales)</span>{% endif %}</td><td>{{ form.bs_receivables }}</td><td>Iqqub payables</td><td>{{ form.bs_iqqub_payables }}</td></tr>
-          <tr><td>Iqqub receivable</td><td>{{ form.bs_iqqub_receivable }}</td><td>Current portion of long-term debt</td><td>{{ form.bs_current_ltd }}</td></tr>
-          <tr><td>Inventory (all){% if 'bs_inventory' in bs.suggested %} <span class="s3-note">(closing stock)</span>{% endif %}</td><td>{{ form.bs_inventory }}</td><th colspan="2">Long-term liabilities</th></tr>
-          <tr><td>Prepaid expenses</td><td>{{ form.bs_prepaid }}</td><td>Long-term debt</td><td>{{ form.bs_long_term_debt }}</td></tr>
-          <tr><td>Other assets</td><td>{{ form.bs_other_current }}</td><td>Other long-term debt</td><td>{{ form.bs_other_long_term }}</td></tr>
-          <tr><th colspan="2">Fixed assets</th><th colspan="2">Owner's equity</th></tr>
-          <tr><td>Furniture</td><td>{{ form.bs_furniture }}</td><td colspan="2" rowspan="3" class="s3-note">{% if bs.itemised %}Equity = total assets {{ bs.totals.bs_total_assets|floatformat:"2g" }} − total liabilities {{ bs.totals.bs_total_liabilities|floatformat:"2g" }} = <strong>{{ bs.totals.bs_equity|floatformat:"2g" }}</strong>{% else %}Worked out from the line items on save.{% endif %}</td></tr>
-          <tr><td>Machines, vehicles and equipment</td><td>{{ form.bs_machines }}</td></tr>
-          <tr><td>Buildings / land</td><td>{{ form.bs_buildings_land }}</td></tr>
+          <tr><th colspan="2">{% trans "Current assets" %}</th><th colspan="2">{% trans "Current liabilities" %}</th></tr>
+          <tr><td>{% trans "Cash" %}</td><td>{{ form.bs_cash }}</td><td>{% trans "Accounts payable" %}{% if 'bs_payables' in bs.suggested %} <span class="s3-note">({% trans "credit purchases" %})</span>{% endif %}</td><td>{{ form.bs_payables }}</td></tr>
+          <tr><td>{% trans "Cash in MFI / bank" %}</td><td>{{ form.bs_bank }}</td><td>{% trans "Short-term loans" %}</td><td>{{ form.bs_short_term_loans }}</td></tr>
+          <tr><td>{% trans "Accounts receivable" %}{% if 'bs_receivables' in bs.suggested %} <span class="s3-note">({% trans "credit sales" %})</span>{% endif %}</td><td>{{ form.bs_receivables }}</td><td>{% trans "Iqqub payables" %}</td><td>{{ form.bs_iqqub_payables }}</td></tr>
+          <tr><td>{% trans "Iqqub receivable" %}</td><td>{{ form.bs_iqqub_receivable }}</td><td>{% trans "Current portion of long-term debt" %}</td><td>{{ form.bs_current_ltd }}</td></tr>
+          <tr><td>{% trans "Inventory (all" %}){% if 'bs_inventory' in bs.suggested %} <span class="s3-note">({% trans "closing stock" %})</span>{% endif %}</td><td>{{ form.bs_inventory }}</td><th colspan="2">{% trans "Long-term liabilities" %}</th></tr>
+          <tr><td>{% trans "Prepaid expenses" %}</td><td>{{ form.bs_prepaid }}</td><td>{% trans "Long-term debt" %}</td><td>{{ form.bs_long_term_debt }}</td></tr>
+          <tr><td>{% trans "Other assets" %}</td><td>{{ form.bs_other_current }}</td><td>{% trans "Other long-term debt" %}</td><td>{{ form.bs_other_long_term }}</td></tr>
+          <tr><th colspan="2">{% trans "Fixed assets" %}</th><th colspan="2">{% trans "Owner's equity" %}</th></tr>
+          <tr><td>{% trans "Furniture" %}</td><td>{{ form.bs_furniture }}</td><td colspan="2" rowspan="3" class="s3-note">{% if bs.itemised %}{% trans "Equity = total assets" %} {{ bs.totals.bs_total_assets|floatformat:"2g" }} {% trans "− total liabilities" %} {{ bs.totals.bs_total_liabilities|floatformat:"2g" }} = <strong>{{ bs.totals.bs_equity|floatformat:"2g" }}</strong>{% else %}{% trans "Worked out from the line items on save." %}{% endif %}</td></tr>
+          <tr><td>{% trans "Machines, vehicles and equipment" %}</td><td>{{ form.bs_machines }}</td></tr>
+          <tr><td>{% trans "Buildings / land" %}</td><td>{{ form.bs_buildings_land }}</td></tr>
         </tbody>
       </table>
       </div>
-      <h4 class="s3-sub">Off-balance-sheet: lease</h4>
+      <h4 class="s3-sub">{% trans "Off-balance-sheet: lease" %}</h4>
       <div class="sheet3-grid">
         <div class="field">{{ form.bs_lease_value.label_tag }}{{ form.bs_lease_value }}</div>
         <div class="field">{{ form.bs_lease_term_years.label_tag }}{{ form.bs_lease_term_years }}</div>
         <div class="field">{{ form.bs_lease_rate_pct.label_tag }}{{ form.bs_lease_rate_pct }}</div>
       </div>
-      <h4 class="s3-sub">Totals</h4>
+      <h4 class="s3-sub">{% trans "Totals" %}</h4>
       {% endif %}
-      <p class="sheet3-hint">{% if bs.itemised %}From the line items (last save).{% else %}Enter statement totals.{% endif %} The ratios update as you type and are stored when you save.</p>
+      <p class="sheet3-hint">{% if bs.itemised %}{% trans "From the line items (last save)." %}{% else %}{% trans "Enter statement totals." %}{% endif %} {% trans "The ratios update as you type and are stored when you save." %}</p>
       {% endwith %}
       <div class="sheet3-grid">
         <div class="field">{{ form.bs_current_assets.label_tag }}{{ form.bs_current_assets }}</div>
@@ -267,58 +268,58 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
         <div class="field">{{ form.bs_total_liabilities.label_tag }}{{ form.bs_total_liabilities }}</div>
         <div class="field">{{ form.bs_equity.label_tag }}{{ form.bs_equity }}</div>
       </div>
-      <div class="kpi-figures" aria-label="Key ratios" aria-live="polite">
-        <div class="kpi-figure" id="bs-ratio-current"><span class="kpi-figure-label">Current ratio</span><span class="kpi-figure-value">{% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Current assets ÷ current liabilities</span></div>
-        <div class="kpi-figure" id="bs-ratio-acid"><span class="kpi-figure-label">Acid test</span><span class="kpi-figure-value">{% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">(Current assets − inventory) ÷ current liabilities</span></div>
-        <div class="kpi-figure" id="bs-ratio-de"><span class="kpi-figure-label">Debt / equity</span><span class="kpi-figure-value">{% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">Total liabilities ÷ equity</span></div>
+      <div class="kpi-figures" aria-label="{% trans "Key ratios" %}" aria-live="polite">
+        <div class="kpi-figure" id="bs-ratio-current"><span class="kpi-figure-label">{% trans "Current ratio" %}</span><span class="kpi-figure-value">{% if appraisal.ratio_current is not None %}{{ appraisal.ratio_current|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "Current assets ÷ current liabilities" %}</span></div>
+        <div class="kpi-figure" id="bs-ratio-acid"><span class="kpi-figure-label">{% trans "Acid test" %}</span><span class="kpi-figure-value">{% if appraisal.ratio_acid_test is not None %}{{ appraisal.ratio_acid_test|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">({% trans "Current assets − inventory) ÷ current liabilities" %}</span></div>
+        <div class="kpi-figure" id="bs-ratio-de"><span class="kpi-figure-label">{% trans "Debt / equity" %}</span><span class="kpi-figure-value">{% if appraisal.ratio_debt_equity is not None %}{{ appraisal.ratio_debt_equity|floatformat:"2g" }}{% else %}—{% endif %}</span><span class="kpi-figure-note">{% trans "Total liabilities ÷ equity" %}</span></div>
       </div>
       </div>
     </details>
 
     <details class="lw-fold">
-      <summary>12-month cashflow grid <span class="lw-fold-hint">seasonality</span></summary>
+      <summary>{% trans "12-month cashflow grid" %} <span class="lw-fold-hint">{% trans "seasonality" %}</span></summary>
       <div class="lw-fold-body">
       {% if not is_corporate %}
-      <p class="sheet3-hint">Seasonality % per month (100 = an average month; use the Sheet 1 peak and low months as a guide).</p>
+      <p class="sheet3-hint">{% trans "Seasonality % per month (100 = an average month; use the Sheet 1 peak and low months as a guide)." %}</p>
       <div style="overflow-x:auto;">
       <table class="s3-table"><thead><tr>{% for f in form.season_fields %}<th>M{{ forloop.counter }}</th>{% endfor %}</tr></thead>
         <tbody><tr>{% for f in form.season_fields %}<td>{{ f }}</td>{% endfor %}</tr></tbody></table>
       </div>
       {% with p=projection_ctx.projection %}
       {% if p %}
-      <h4 class="s3-sub">12-month projection (Excel Sheet 3) <span class="s3-note">from the last save</span></h4>
+      <h4 class="s3-sub">{% trans "12-month projection (Excel Sheet 3" %}) <span class="s3-note">{% trans "from the last save" %}</span></h4>
       <div style="overflow-x:auto;">
       <table class="s3-table">
-        <thead><tr><th>Month</th><th class="num">Season</th><th class="num">Cash sales</th><th class="num">VAT / TOT</th><th class="num">Operating outflows</th><th class="num">Net from operations</th><th class="num">Other sources</th><th class="num">Net cash flow</th><th class="num">Ending cash</th></tr></thead>
+        <thead><tr><th>{% trans "Month" %}</th><th class="num">{% trans "Season" %}</th><th class="num">{% trans "Cash sales" %}</th><th class="num">{% trans "VAT / TOT" %}</th><th class="num">{% trans "Operating outflows" %}</th><th class="num">{% trans "Net from operations" %}</th><th class="num">{% trans "Other sources" %}</th><th class="num">{% trans "Net cash flow" %}</th><th class="num">{% trans "Ending cash" %}</th></tr></thead>
         <tbody>
-          <tr><td colspan="8">Opening cash (cash + bank)</td><td class="num">{{ p.opening_cash|floatformat:"2g" }}</td></tr>
+          <tr><td colspan="8">{% trans "Opening cash (cash + bank" %})</td><td class="num">{{ p.opening_cash|floatformat:"2g" }}</td></tr>
           {% for m in p.months %}
           <tr><td>{{ m.month }}</td><td class="num">{{ m.season_pct }}%</td><td class="num">{{ m.sales|floatformat:"2g" }}</td><td class="num">{{ m.vat|floatformat:"2g" }}</td><td class="num">{{ m.outflows|floatformat:"2g" }}</td><td class="num">{{ m.operations|floatformat:"2g" }}</td><td class="num">{{ m.other|floatformat:"2g" }}</td><td class="num">{% if m.net < 0 %}<span class="s1-bad" style="color:#c0392b;font-weight:700;">{{ m.net|floatformat:"2g" }}</span>{% else %}{{ m.net|floatformat:"2g" }}{% endif %}</td><td class="num">{{ m.ending_cash|floatformat:"2g" }}</td></tr>
           {% endfor %}
         </tbody>
-        <tfoot><tr><th colspan="5">12 months · {{ p.negative_months }} month{{ p.negative_months|pluralize }} with negative cash flow</th><th class="num">{{ p.operations_total|floatformat:"2g" }}</th><th></th><th class="num">{{ p.net_total|floatformat:"2g" }}</th><th class="num">{{ p.ending_cash|floatformat:"2g" }}</th></tr></tfoot>
+        <tfoot><tr><th colspan="5">{% trans "12 months" %} · {{ p.negative_months }} {% trans "month" %}{{ p.negative_months|pluralize }} {% trans "with negative cash flow" %}</th><th class="num">{{ p.operations_total|floatformat:"2g" }}</th><th></th><th class="num">{{ p.net_total|floatformat:"2g" }}</th><th class="num">{{ p.ending_cash|floatformat:"2g" }}</th></tr></tfoot>
       </table>
       </div>
-      <p class="s3-note">Each month = the average of the historical and projected cash-basis year ÷ 12 × seasonality (VAT / TOT from the projected year). The new loan's money is not counted as cash in month 1, unlike the Excel.</p>
+      <p class="s3-note">{% trans "Each month = the average of the historical and projected cash-basis year ÷ 12 × seasonality (VAT / TOT from the projected year). The new loan's money is not counted as cash in month 1, unlike the Excel." %}</p>
       {% endif %}
       {% endwith %}
       {% endif %}
       {% if not buildup.active %}
-      <h4 class="s3-sub">Monthly grid (typed)</h4>
-      <p class="sheet3-hint">Without the build-up you can still type monthly sales and expenses, or seed them from the monthly averages.</p>
+      <h4 class="s3-sub">{% trans "Monthly grid (typed" %})</h4>
+      <p class="sheet3-hint">{% trans "Without the build-up you can still type monthly sales and expenses, or seed them from the monthly averages." %}</p>
       <p style="margin:0 0 0.75rem;">
         <button type="submit" name="seed_monthly_grid" value="1" class="btn btn-blue" formnovalidate>
-          Seed grid from monthly averages
+          {% trans "Seed grid from monthly averages" %}
         </button>
       </p>
       <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:0.85rem;">
           <thead>
             <tr style="text-align:left; border-bottom:2px solid #064420;">
-              <th style="padding:0.35rem;">Month</th>
-              <th style="padding:0.35rem;">Sales</th>
-              <th style="padding:0.35rem;">Expenses</th>
-              <th style="padding:0.35rem;">Net</th>
+              <th style="padding:0.35rem;">{% trans "Month" %}</th>
+              <th style="padding:0.35rem;">{% trans "Sales" %}</th>
+              <th style="padding:0.35rem;">{% trans "Expenses" %}</th>
+              <th style="padding:0.35rem;">{% trans "Net" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -339,31 +340,31 @@ html[data-theme="dark"] .s3-note { color: #c9d1cb; }
 
     {% if not is_corporate %}
     <details class="lw-fold" open>
-      <summary>Key ratios before and after the loan <span class="lw-fold-hint">scored on Sheet 6</span></summary>
+      <summary>{% trans "Key ratios before and after the loan" %} <span class="lw-fold-hint">{% trans "scored on Sheet 6" %}</span></summary>
       <div class="lw-fold-body">
       {% with b=projection_ctx.before a=projection_ctx.after %}
       <table class="s3-table">
-        <thead><tr><th>Ratio</th><th class="num">Before loan</th><th class="num">After loan</th></tr></thead>
+        <thead><tr><th>{% trans "Ratio" %}</th><th class="num">{% trans "Before loan" %}</th><th class="num">{% trans "After loan" %}</th></tr></thead>
         <tbody>
-          <tr><td>Acid test (cash ÷ current liabilities)</td><td class="num">{{ b.acid_test|default_if_none:"—" }}</td><td class="num">{{ a.acid_test|default_if_none:"—" }}</td></tr>
-          <tr><td>Debt to equity</td><td class="num">{{ b.debt_equity|default_if_none:"—" }}</td><td class="num">{{ a.debt_equity|default_if_none:"—" }}</td></tr>
-          <tr><td>Debt service ratio (all cash flow)</td><td class="num">{{ b.dsr_aggregate|default_if_none:"—" }}</td><td class="num">{{ a.dsr_aggregate|default_if_none:"—" }}</td></tr>
-          <tr><td>Debt service ratio (operations)</td><td class="num">{{ b.dsr_operating|default_if_none:"—" }}</td><td class="num">{{ a.dsr_operating|default_if_none:"—" }}</td></tr>
-          <tr><td>Net profit margin</td><td class="num">{% if b.net_margin is not None %}{% widthratio b.net_margin 1 100 %}%{% else %}—{% endif %}</td><td class="num">{% if a.net_margin is not None %}{% widthratio a.net_margin 1 100 %}%{% else %}—{% endif %}</td></tr>
-          <tr><td>Months with negative cash flow</td><td class="num">n/a</td><td class="num">{{ a.negative_months|floatformat:0|default:"—" }}</td></tr>
+          <tr><td>{% trans "Acid test (cash ÷ current liabilities" %})</td><td class="num">{{ b.acid_test|default_if_none:"—" }}</td><td class="num">{{ a.acid_test|default_if_none:"—" }}</td></tr>
+          <tr><td>{% trans "Debt to equity" %}</td><td class="num">{{ b.debt_equity|default_if_none:"—" }}</td><td class="num">{{ a.debt_equity|default_if_none:"—" }}</td></tr>
+          <tr><td>{% trans "Debt service ratio (all cash flow" %})</td><td class="num">{{ b.dsr_aggregate|default_if_none:"—" }}</td><td class="num">{{ a.dsr_aggregate|default_if_none:"—" }}</td></tr>
+          <tr><td>{% trans "Debt service ratio (operations" %})</td><td class="num">{{ b.dsr_operating|default_if_none:"—" }}</td><td class="num">{{ a.dsr_operating|default_if_none:"—" }}</td></tr>
+          <tr><td>{% trans "Net profit margin" %}</td><td class="num">{% if b.net_margin is not None %}{% widthratio b.net_margin 1 100 %}%{% else %}—{% endif %}</td><td class="num">{% if a.net_margin is not None %}{% widthratio a.net_margin 1 100 %}%{% else %}—{% endif %}</td></tr>
+          <tr><td>{% trans "Months with negative cash flow" %}</td><td class="num">n/a</td><td class="num">{{ a.negative_months|floatformat:0|default:"—" }}</td></tr>
         </tbody>
       </table>
       {% endwith %}
-      <p class="s3-note">Debt service ratios = annual cash × {{ projection_ctx.years|floatformat:2|default:"—" }} repayment years ÷ loan plus interest {{ projection_ctx.total_due|floatformat:"2g"|default:"—" }}. After-loan figures need the build-up above. Sheet 6 averages the two, each × 0.95.</p>
+      <p class="s3-note">{% trans "Debt service ratios = annual cash ×" %} {{ projection_ctx.years|floatformat:2|default:"—" }} {% trans "repayment years ÷ loan plus interest" %} {{ projection_ctx.total_due|floatformat:"2g"|default:"—" }}{% trans ". After-loan figures need the build-up above. Sheet 6 averages the two, each × 0.95." %}</p>
       </div>
     </details>
     {% endif %}
 
     <div class="appraisal-actions">
-      <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 4</button>
-      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
-      <a href="{% url 'loan_appraisal_step' loan_request.id 2 %}" class="btn btn-blue">Back to Sheet 2</a>
-      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" class="btn btn-green">{% trans "Save & continue to Sheet 4" %}</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="{% trans "Save this sheet and stay on it" %}">{% trans "Save draft" %}</button>
+      <a href="{% url 'loan_appraisal_step' loan_request.id 2 %}" class="btn btn-blue">{% trans "Back to Sheet 2" %}</a>
+      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </div>
   </div>
 </form>

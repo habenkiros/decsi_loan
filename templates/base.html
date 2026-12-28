@@ -1,8 +1,8 @@
 <!-- templates/base.html -->
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}{% get_current_language as LANG %}<!DOCTYPE html>
+<html lang="{% if LANG == 'ti' %}ti{% else %}en{% endif %}">
 <head>
-    <title>{% block title %}AI-powered Credit Intelligence{% endblock %}</title>
+    <title>{% block title %}{% trans "AI-powered Credit Intelligence" %}{% endblock %}</title>
     {% load static %}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#064420">
@@ -23,7 +23,7 @@
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_shell.css' %}?v=hub-m10">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_foundation.css' %}?v=hub-m13">
     <link rel="stylesheet" type="text/css" href="{% static 'css/hub_dark.css' %}?v=hub-m11">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_layout.css' %}?v=hub-m26">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/hub_layout.css' %}?v=hub-m29">
     <script>try{if(localStorage.getItem('decsi-hub-sidebar')==='collapsed'){document.documentElement.classList.add('hub-sidebar-collapsed');}}catch(e){}</script>
     {% block extra_head %}{% endblock %}
     <script src="{% static 'vendor/jquery/jquery-3.6.0.min.js' %}"></script>
@@ -34,38 +34,39 @@
 <body{% if user.is_authenticated %} class="hub-shell"{% endif %}{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
     <header class="hub-top">
         <div class="hub-top-inner">
-            <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="hub-main-nav">
+            <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="{% trans "Open menu" %}" aria-expanded="false" aria-controls="hub-main-nav">
                 <span></span><span></span><span></span>
             </button>
             <a class="hub-brand" href="{% url 'home' %}">
                 <img class="hub-brand-logo" src="{% static 'brand/creditnexa_compact.png' %}" alt="CreditNexa">
                 <span class="hub-brand-text">
-                    <span class="hub-brand-product">AI-powered Credit Intelligence</span>
-                    <span class="hub-brand-line">Staff hub</span>
+                    <span class="hub-brand-product">{% trans "AI-powered Credit Intelligence" %}</span>
+                    <span class="hub-brand-line">{% trans "Staff hub" %}</span>
                 </span>
             </a>
             {% if nav_show_loan_search %}
             <form class="hub-search" role="search" method="get" action="{% url 'view_loan_requests' %}">
                 <svg class="hub-search-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
-                <input id="hub-search-q" type="search" name="q" aria-label="Search loans" placeholder="Search loans by name, ID or phone" value="{% if request.resolver_match.url_name == 'view_loan_requests' %}{{ request.GET.q }}{% endif %}" autocomplete="off">
+                <input id="hub-search-q" type="search" name="q" aria-label="{% trans "Search loans" %}" placeholder="{% trans "Search loans by name, ID or phone" %}" value="{% if request.resolver_match.url_name == 'view_loan_requests' %}{{ request.GET.q }}{% endif %}" autocomplete="off">
                 <kbd class="hub-search-key" aria-hidden="true">/</kbd>
             </form>
             {% endif %}
             <div class="hub-user">
                 {% if user.is_authenticated %}
-                    <span class="hub-identity" title="{{ user.get_full_name|default:user.username }}{% if user.role %} · {{ user.get_role_display|default:user.role }}{% endif %}">
+                    <span class="hub-identity" title="{{ user.get_full_name|default:user.username }}{% if user.role %} · {% trans user.get_role_display %}{% endif %}">
                         <span class="hub-avatar" aria-hidden="true">{% if user.first_name %}{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}{% else %}{{ user.username|slice:":1"|upper }}{% endif %}</span>
                         <span class="hub-identity-text">
                             <span class="hub-user-label">{{ user.get_full_name|default:user.username }}</span>
-                            {% if user.role %}<span class="hub-user-role">{{ user.get_role_display|default:user.role }}</span>{% endif %}
+                            {% if user.role %}<span class="hub-user-role">{% trans user.get_role_display %}</span>{% endif %}
                         </span>
                     </span>
-                    <a class="hub-notify" href="{% url 'loan_notifications_list' %}" title="Notifications" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
+                    <a class="hub-notify" href="{% url 'loan_notifications_list' %}" title="{% trans "Notifications" %}" aria-label="Notifications{% if unread_notification_count %} ({{ unread_notification_count }} unread){% endif %}">
                         <svg class="hub-top-ico hub-notify-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-                        <span class="hub-notify-label">Notifications</span>
+                        <span class="hub-notify-label">{% trans "Notifications" %}</span>
                         {% if unread_notification_count %}<span class="hub-badge">{{ unread_notification_count }}</span>{% endif %}
                     </a>
-                    <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
+                    {% get_current_language as LANG %}<form class="hub-lang" method="post" action="{% url 'applicant_portal:set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="lang" value="ti" lang="ti" aria-label="ትግርኛ"{% if LANG == 'ti' %} aria-pressed="true" class="is-on"{% endif %}>ትግ</button><button type="submit" name="lang" value="en" lang="en" aria-label="{% trans "English" %}"{% if LANG == 'en' or LANG == 'en-us' %} aria-pressed="true" class="is-on"{% endif %}>{% trans "EN" %}</button></form>
+                    <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="{% trans "Use dark theme" %}" title="{% trans "Dark theme" %}">
                         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M21 14.3A9 9 0 1 1 9.7 3 7 7 0 0 0 21 14.3z"/></svg>
                         </span>
@@ -76,22 +77,23 @@
                             </svg>
                         </span>
                     </button>
-                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="Help" aria-label="Help">
+                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="{% trans "Help" %}" aria-label="{% trans "Help" %}">
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-                        <span class="hub-top-link-label">Help</span>
+                        <span class="hub-top-link-label">{% trans "Help" %}</span>
                     </a>
-                    <a class="hub-top-link hub-top-security" href="{% url 'mfa_setup' %}" title="Two-factor sign-in" aria-label="Two-factor sign-in">
+                    <a class="hub-top-link hub-top-security" href="{% url 'mfa_setup' %}" title="{% trans "Two-factor sign-in" %}" aria-label="{% trans "Two-factor sign-in" %}">
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 6c1.4 0 2.5 1.1 2.5 2.5V11h.5v6H9v-6h.5V9.5C9.5 8.1 10.6 7 12 7zm0 1.5c-.55 0-1 .45-1 1V11h2V9.5c0-.55-.45-1-1-1z"/></svg>
-                        <span class="hub-top-link-label">Security</span>
+                        <span class="hub-top-link-label">{% trans "Security" %}</span>
                     </a>
                     <form method="post" action="{% url 'logout' %}" class="hub-logout-form">{% csrf_token %}
-                    <button type="submit" class="hub-top-link hub-logout" title="Logout" aria-label="Logout">
+                    <button type="submit" class="hub-top-link hub-logout" title="{% trans "Logout" %}" aria-label="{% trans "Logout" %}">
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3h-8v2h8v14h-8v2h8c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
-                        <span class="hub-top-link-label">Logout</span>
+                        <span class="hub-top-link-label">{% trans "Logout" %}</span>
                     </button>
                     </form>
                 {% else %}
-                    <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
+                    {% get_current_language as LANG %}<form class="hub-lang" method="post" action="{% url 'applicant_portal:set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="lang" value="ti" lang="ti" aria-label="ትግርኛ"{% if LANG == 'ti' %} aria-pressed="true" class="is-on"{% endif %}>ትግ</button><button type="submit" name="lang" value="en" lang="en" aria-label="{% trans "English" %}"{% if LANG == 'en' or LANG == 'en-us' %} aria-pressed="true" class="is-on"{% endif %}>{% trans "EN" %}</button></form>
+                    <button type="button" class="hub-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="{% trans "Use dark theme" %}" title="{% trans "Dark theme" %}">
                         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">
                             <svg viewBox="0 0 24 24"><path d="M21 14.3A9 9 0 1 1 9.7 3 7 7 0 0 0 21 14.3z"/></svg>
                         </span>
@@ -102,21 +104,21 @@
                             </svg>
                         </span>
                     </button>
-                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="Help" aria-label="Help">
+                    <a class="hub-top-link hub-top-help" href="{% url 'help_index' %}" title="{% trans "Help" %}" aria-label="{% trans "Help" %}">
                         <svg class="hub-top-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-                        <span class="hub-top-link-label">Help</span>
+                        <span class="hub-top-link-label">{% trans "Help" %}</span>
                     </a>
-                    <a class="hub-top-link" href="{% url 'login' %}">Login</a>
+                    <a class="hub-top-link" href="{% url 'login' %}">{% trans "Login" %}</a>
                 {% endif %}
             </div>
         </div>
     </header>
 
-    <nav id="hub-main-nav" class="hub-main-nav" aria-label="Main">
-        <div class="nav-section-label">Workspace</div>
+    <nav id="hub-main-nav" class="hub-main-nav" aria-label="{% trans "Main" %}">
+        <div class="nav-section-label">{% trans "Workspace" %}</div>
         <a href="{% url 'home' %}" class="nav-link">
             {% include "includes/nav_icon.html" with icon="home" only %}
-            Home
+            {% trans "Home" %}
         </a>
 
         {% if user.is_authenticated %}
@@ -124,21 +126,21 @@
                 {% if user.role == 'loan_officer' or user.role == 'credit_loan_officer' %}
                 <a href="{% url 'view_loan_requests' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Loan requests
+                    {% trans "Loan requests" %}
                 </a>
                 {% else %}
                 <div class="dropdown">
                     <button type="button" class="dropbtn">
                         {% include "includes/nav_icon.html" with icon="loan" only %}
-                        Loan requests
+                        {% trans "Loan requests" %}
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
                         {% url 'view_loan_requests' as nav_loan_list_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_loan_list_url icon="list" label="View loan requests" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_loan_list_url icon="list" label=_("View loan requests") only %}
                         {% if not user.is_superuser %}
                         {% url 'create_loan_request' as nav_create_loan_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_create_loan_url icon="add" label="Add loan request" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_create_loan_url icon="add" label=_("Add loan request") only %}
                         {% endif %}
                     </div>
                 </div>
@@ -146,335 +148,335 @@
                 {% if user.role == 'credit_loan_officer' %}
                 <a href="{% url 'create_loan_request' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="add" only %}
-                    Add HO loan
+                    {% trans "Add HO loan" %}
                 </a>
                 {% endif %}
                 <a href="{% url 'collateral:dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="building" only %}
-                    Collateral
+                    {% trans "Collateral" %}
                 </a>
                 {% if user.role == 'branch_manager' %}
                 <a href="{% url 'collateral:unlock_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="unlock" only %}
-                    Unlock queue
+                    {% trans "Unlock queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
-                    My votes
+                    {% trans "My votes" %}
                 </a>
                 {% endif %}
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Consultation queue
+                    {% trans "Consultation queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
                 <a href="{% url 'group_lending:group_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Group loans
+                    {% trans "Group loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Post-approval
+                    {% trans "Post-approval" %}
                 </a>
                 {% endif %}
                 {% if nav_show_book_ops %}
                 <a href="{% url 'monitoring_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Monitoring
+                    {% trans "Monitoring" %}
                 </a>
                 <a href="{% url 'collections_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Collections
+                    {% trans "Collections" %}
                 </a>
                 {% endif %}
                 {% if user.role == 'credit_head' %}
                 <a href="{% url 'manage_approval_committees' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Approval committees
+                    {% trans "Approval committees" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'cooperative_manager' or user.role == 'operation_manager' %}
                 <a href="{% url 'view_loan_requests_operation_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Loan intake (cooperative)
+                    {% trans "Loan intake (cooperative" %})
                 </a>
                 <a href="{% url 'cooperative_performance' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Branch performance
+                    {% trans "Branch performance" %}
                 </a>
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Consultation queue
+                    {% trans "Consultation queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
                 <a href="{% url 'group_lending:group_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Group loans
+                    {% trans "Group loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Post-approval
+                    {% trans "Post-approval" %}
                 </a>
                 {% endif %}
                 {% if nav_show_book_ops %}
                 <a href="{% url 'monitoring_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Monitoring
+                    {% trans "Monitoring" %}
                 </a>
                 <a href="{% url 'collections_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Collections
+                    {% trans "Collections" %}
                 </a>
                 {% endif %}
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
-                    My votes
+                    {% trans "My votes" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'finance_manager' %}
                 <a href="{% url 'view_loan_requests_finance_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Disbursement queue
+                    {% trans "Disbursement queue" %}
                 </a>
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
-                    My votes
+                    {% trans "My votes" %}
                 </a>
                 {% endif %}
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Consultation queue
+                    {% trans "Consultation queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
                 <a href="{% url 'group_lending:group_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Group loans
+                    {% trans "Group loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Post-approval
+                    {% trans "Post-approval" %}
                 </a>
                 {% endif %}
                 {% if nav_show_book_ops %}
                 <a href="{% url 'monitoring_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Monitoring
+                    {% trans "Monitoring" %}
                 </a>
                 <a href="{% url 'collections_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Collections
+                    {% trans "Collections" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'risk_compliance' %}
                 <a href="{% url 'risk_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
-                    Risk desk
+                    {% trans "Risk desk" %}
                 </a>
                 <a href="{% url 'compliance_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Fraud / AML
+                    {% trans "Fraud / AML" %}
                 </a>
                 {% if nav_show_book_ops %}
                 <a href="{% url 'monitoring_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Monitoring
+                    {% trans "Monitoring" %}
                 </a>
                 <a href="{% url 'collections_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Collections
+                    {% trans "Collections" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'legal_officer' %}
                 <a href="{% url 'legal_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="shield" only %}
-                    Legal desk
+                    {% trans "Legal desk" %}
                 </a>
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Consultation queue
+                    {% trans "Consultation queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
                 <a href="{% url 'group_lending:group_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Group loans
+                    {% trans "Group loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Post-approval
+                    {% trans "Post-approval" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
@@ -482,171 +484,171 @@
                 {% if user.role == 'district_manager' %}
                 <a href="{% url 'view_loan_requests' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    District loans
+                    {% trans "District loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
-                    My votes
+                    {% trans "My votes" %}
                 </a>
                 {% endif %}
                 {% if nav_show_branch_queue %}
                 <a href="{% url 'branch_queue:board' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Consultation queue
+                    {% trans "Consultation queue" %}
                 </a>
                 {% endif %}
                 {% if nav_show_group_lending %}
                 <a href="{% url 'group_lending:group_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Group loans
+                    {% trans "Group loans" %}
                 </a>
                 {% endif %}
                 {% if nav_show_post_approval %}
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Post-approval
+                    {% trans "Post-approval" %}
                 </a>
                 {% endif %}
                 {% if nav_show_book_ops %}
                 <a href="{% url 'monitoring_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Monitoring
+                    {% trans "Monitoring" %}
                 </a>
                 <a href="{% url 'collections_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Collections
+                    {% trans "Collections" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'engineering_head' or user.role == 'Engineering Head' %}
                 <a href="{% url 'collateral:catalog_index' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="catalog" only %}
-                    Catalog
+                    {% trans "Catalog" %}
                 </a>
                 <a href="{% url 'collateral:unit_price_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Unit prices
+                    {% trans "Unit prices" %}
                 </a>
                 <a href="{% url 'loans_sent_for_collateral' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Loans sent for collateral
+                    {% trans "Loans sent for collateral" %}
                 </a>
                 <a href="{% url 'collateral:engineering_qa_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="engineering" only %}
-                    Engineering QA
+                    {% trans "Engineering QA" %}
                 </a>
                 <a href="{% url 'collateral:unlock_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="unlock" only %}
-                    Unlock queue
+                    {% trans "Unlock queue" %}
                 </a>
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
             {% elif user.role == 'engineer' %}
                 <a href="{% url 'collateral:catalog_index' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="catalog" only %}
-                    Catalog
+                    {% trans "Catalog" %}
                 </a>
                 <a href="{% url 'collateral:unit_price_list' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Unit prices
+                    {% trans "Unit prices" %}
                 </a>
                 <a href="{% url 'collateral:dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="building" only %}
-                    Collateral
+                    {% trans "Collateral" %}
                 </a>
                 <a href="{% url 'collateral:engineering_qa_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="engineering" only %}
-                    Engineering QA
+                    {% trans "Engineering QA" %}
                 </a>
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Reports
+                    {% trans "Reports" %}
                 </a>
                 <a href="{% url 'my_day' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="notifications" only %}
-                    My day
+                    {% trans "My day" %}
                 </a>
                 <a href="{% url 'loan_ageing' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
-                    Loan ageing
+                    {% trans "Loan ageing" %}
                 </a>
                 <a href="{% url 'turnaround_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Turnaround
+                    {% trans "Turnaround" %}
                 </a>
                 {% if nav_show_peer_checks %}
                 <a href="{% url 'peer_checks_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Unusual files
+                    {% trans "Unusual files" %}
                 </a>
                 {% endif %}
                 {% endif %}
                 {% if nav_show_management_report %}
                 <a href="{% url 'management_report' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
-                    Management report
+                    {% trans "Management report" %}
                 </a>
                 {% endif %}
 
@@ -654,28 +656,28 @@
                 <div class="dropdown">
                     <button type="button" class="dropbtn">
                         {% include "includes/nav_icon.html" with icon="loan" only %}
-                        Checkup
+                        {% trans "Checkup" %}
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
                         {% url 'view_loan_requests' as checkup_loans_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_loans_url icon="loan" label="Loan requests" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_loans_url icon="loan" label=_("Loan requests") only %}
                         {% url 'post_approval_queue' as checkup_post_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_post_url icon="money" label="Post-approval" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_post_url icon="money" label=_("Post-approval") only %}
                         {% url 'legal_desk' as checkup_legal_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_legal_url icon="shield" label="Legal desk" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_legal_url icon="shield" label=_("Legal desk") only %}
                         {% url 'branch_report_dashboard' as checkup_reports_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_reports_url icon="report" label="Reports" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_reports_url icon="report" label=_("Reports") only %}
                         {% url 'collateral:catalog_index' as checkup_catalog_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_catalog_url icon="catalog" label="Catalog" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_catalog_url icon="catalog" label=_("Catalog") only %}
                         {% url 'collateral:unit_price_list' as checkup_prices_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_prices_url icon="money" label="Unit prices" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_prices_url icon="money" label=_("Unit prices") only %}
                         {% if user.role == 'superadmin' %}
                         {% url 'collateral:collateral_list_superadmin' as checkup_collateral_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_collateral_url icon="building" label="Collateral" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_collateral_url icon="building" label=_("Collateral") only %}
                         {% else %}
                         {% url 'collateral:dashboard' as checkup_collateral_url %}
-                        {% include "includes/dropdown_link.html" with href=checkup_collateral_url icon="building" label="Collateral" only %}
+                        {% include "includes/dropdown_link.html" with href=checkup_collateral_url icon="building" label=_("Collateral") only %}
                         {% endif %}
                     </div>
                 </div>
@@ -684,121 +686,121 @@
             {% if show_delegated_loans_nav %}
                 <a href="{% url 'view_loan_requests' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Loan requests
+                    {% trans "Loan requests" %}
                 </a>
             {% endif %}
             {% if can_cooperative_intake and user.role != 'cooperative_manager' and user.role != 'operation_manager' %}
                 <a href="{% url 'view_loan_requests_operation_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="loan" only %}
-                    Loan intake (cooperative)
+                    {% trans "Loan intake (cooperative" %})
                 </a>
             {% endif %}
             {% if can_finance_disbursement and user.role != 'finance_manager' and user.role != 'admin' and user.role != 'superadmin' %}
                 <a href="{% url 'view_loan_requests_finance_manager' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
-                    Disbursement queue
+                    {% trans "Disbursement queue" %}
                 </a>
             {% endif %}
 
             {% if can_manage_delegations %}
                 <a href="{% url 'manage_delegations' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Delegations{% if pending_delegation_count %} ({{ pending_delegation_count }}){% endif %}
+                    {% trans "Delegations" %}{% if pending_delegation_count %} ({{ pending_delegation_count }}){% endif %}
                 </a>
             {% endif %}
 
             {% if user.is_authenticated and not user.is_superuser and user.role == 'admin' %}
-                <div class="nav-section-label">Administration</div>
+                <div class="nav-section-label">{% trans "Administration" %}</div>
                 <a href="{% url 'manage_users' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Users
+                    {% trans "Users" %}
                 </a>
             {% endif %}
 
             {% if user.is_authenticated and user.is_superuser %}
-                <div class="nav-section-label">Administration</div>
+                <div class="nav-section-label">{% trans "Administration" %}</div>
                 <a href="{% url 'manage_users' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Users
+                    {% trans "Users" %}
                 </a>
                 <a href="{% url 'manage_districts' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="location" only %}
-                    Districts
+                    {% trans "Districts" %}
                 </a>
                 <a href="{% url 'manage_branches' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="building" only %}
-                    Branches
+                    {% trans "Branches" %}
                 </a>
                 <a href="{% url 'manage_departments' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}
-                    Departments
+                    {% trans "Departments" %}
                 </a>
                 <div class="dropdown">
                     <button type="button" class="dropbtn">
                         {% include "includes/nav_icon.html" with icon="location" only %}
-                        Area
+                        {% trans "Area" %}
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
                         {% url 'manage_regions' as nav_regions_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_regions_url icon="globe" label="Regions" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_regions_url icon="globe" label=_("Regions") only %}
                         {% url 'manage_geo_zones' as nav_zones_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_zones_url icon="zone" label="Zones" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_zones_url icon="zone" label=_("Zones") only %}
                         {% url 'manage_cities' as nav_cities_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_cities_url icon="city" label="Cities (Woredas)" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_cities_url icon="city" label=_("Cities (Woredas)") only %}
                     </div>
                 </div>
                 <div class="dropdown">
                     <button type="button" class="dropbtn">
                         {% include "includes/nav_icon.html" with icon="settings" only %}
-                        Settings
+                        {% trans "Settings" %}
                         <span class="dropbtn-chevron" aria-hidden="true">▾</span>
                     </button>
                     <div class="dropdown-content">
                         {% url 'manage_loan_categories' as nav_categories_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_categories_url icon="catalog" label="Loan categories" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_categories_url icon="catalog" label=_("Loan categories") only %}
                         {% url 'manage_collateral_types' as nav_collateral_types_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_collateral_types_url icon="book" label="Collateral types" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_collateral_types_url icon="book" label=_("Collateral types") only %}
                         {% url 'manage_loan_application_document_types' as nav_doc_types_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_doc_types_url icon="loan" label="Document types" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_doc_types_url icon="loan" label=_("Document types") only %}
                         {% url 'manage_applicant_portal_settings' as nav_apply_settings_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_apply_settings_url icon="settings" label="Digital apply" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_apply_settings_url icon="settings" label=_("Digital apply") only %}
                         {% url 'manage_process_policy' as nav_process_policy_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label="Process policy" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label=_("Process policy") only %}
                         {% url 'manage_access_hours' as nav_access_hours_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_access_hours_url icon="shield" label="Sign-in hours" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_access_hours_url icon="shield" label=_("Sign-in hours") only %}
                         {% url 'manage_mfa_policy' as nav_mfa_policy_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label="Two-factor sign-in" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label=_("Two-factor sign-in") only %}
                         {% url 'manage_loan_age_policy' as nav_loan_age_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_loan_age_url icon="list" label="Loan age alerts" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_loan_age_url icon="list" label=_("Loan age alerts") only %}
                         {% url 'manage_daily_digest' as nav_digest_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_digest_url icon="notifications" label="Daily digest" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_digest_url icon="notifications" label=_("Daily digest") only %}
                         {% url 'ops_go_live' as nav_ops_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label="Go-live status" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_ops_url icon="shield" label=_("Go-live status") only %}
                         {% url 'security_audit_list' as nav_audit_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_audit_url icon="report" label="Security audit" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_audit_url icon="report" label=_("Security audit") only %}
                         {% url 'online_loan_intake' as nav_online_intake_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_online_intake_url icon="loan" label="Loan intake (online)" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_online_intake_url icon="loan" label=_("Loan intake (online)") only %}
                         {% url 'manage_approval_committees' as nav_committees_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_committees_url icon="users" label="Approval committees" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_committees_url icon="users" label=_("Approval committees") only %}
                         {% url 'collateral:collateral_policy_config' as nav_policy_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_policy_url icon="shield" label="Collateral policy" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_policy_url icon="shield" label=_("Collateral policy") only %}
                         {% if user.role == 'superadmin' %}
                         {% url 'collateral_estimation_config' as nav_estimation_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_estimation_url icon="settings" label="Estimation config" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_estimation_url icon="settings" label=_("Estimation config") only %}
                         {% endif %}
                         {% if user.role == 'superadmin' or user.role == 'admin' or user.role == 'credit_head' %}
                         {% url 'collateral:unlock_queue' as nav_unlock_url %}
-                        {% include "includes/dropdown_link.html" with href=nav_unlock_url icon="unlock" label="Unlock queue" only %}
+                        {% include "includes/dropdown_link.html" with href=nav_unlock_url icon="unlock" label=_("Unlock queue") only %}
                         {% endif %}
                     </div>
                 </div>
             {% endif %}
         {% endif %}
         {% if user.is_authenticated %}
-        <button type="button" class="hub-sidebar-toggle" id="hub-sidebar-toggle" aria-pressed="false" title="Collapse menu">
+        <button type="button" class="hub-sidebar-toggle" id="hub-sidebar-toggle" aria-pressed="false" title="{% trans "Collapse menu" %}">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
-            <span class="hub-sidebar-toggle-label">Collapse menu</span>
+            <span class="hub-sidebar-toggle-label">{% trans "Collapse menu" %}</span>
         </button>
         {% endif %}
     </nav>
@@ -813,24 +815,24 @@
         {% endif %}
         {% if pending_delegation_count %}
         <div class="lw-delegation-banner lw-delegation-pending" role="status">
-          <strong>{{ pending_delegation_count }} delegation request{{ pending_delegation_count|pluralize }} awaiting approval</strong>
-          · <a href="{% url 'manage_delegations' %}">Review</a>
+          {% blocktrans count pl=pending_delegation_count %}<strong>{{ pl }} delegation request{% plural %}<strong>{{ pl }} delegation requests{% endblocktrans %} {% trans "awaiting approval" %}</strong>
+          · <a href="{% url 'manage_delegations' %}">{% trans "Review" %}</a>
         </div>
         {% endif %}
         {% if product_license_warn and product_license %}
         <div class="lw-delegation-banner lw-delegation-pending" role="status">
-          <strong>Product license:</strong> {{ product_license.message }}
-          · <a href="{% url 'product_license_status' %}">Details</a>
+          <strong>{% trans "Product license" %}:</strong> {{ product_license.message }}
+          · <a href="{% url 'product_license_status' %}">{% trans "Details" %}</a>
         </div>
         {% endif %}
         {% if active_delegations_received %}
         <div class="lw-delegation-banner" role="status">
-          <strong>Acting by delegation:</strong>
+          <strong>{% trans "Acting by delegation" %}:</strong>
           {% for d in active_delegations_received %}
             {{ d.principal.get_full_name|default:d.principal.username }}
             <small>({{ d.scope_labels|join:", " }})</small>{% if not forloop.last %}; {% endif %}
           {% endfor %}
-          · <a href="{% url 'manage_delegations' %}">Manage</a>
+          · <a href="{% url 'manage_delegations' %}">{% trans "Manage" %}</a>
         </div>
         {% endif %}
         {% block content %}
@@ -842,7 +844,7 @@
             <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">
                 <img class="hub-footer-logo" src="{% static 'brand/creditnexa_compact.png' %}" alt="CreditNexa by Seqela Technologies">
             </a>
-            <span>&copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">Seqela Technologies</a>. All rights reserved.</span>
+            <span>&copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">{% trans "Seqela Technologies" %}</a>{% trans ". All rights reserved." %}</span>
         </div>
     </footer>
 
@@ -885,8 +887,8 @@
             if (!sidebarToggle) return;
             var collapsed = root.classList.contains('hub-sidebar-collapsed');
             sidebarToggle.setAttribute('aria-pressed', collapsed ? 'true' : 'false');
-            sidebarToggle.title = collapsed ? 'Expand menu' : 'Collapse menu';
-            sidebarToggle.querySelector('.hub-sidebar-toggle-label').textContent = collapsed ? 'Expand menu' : 'Collapse menu';
+            sidebarToggle.title = collapsed ? '{% trans "Expand menu" as js_s %}{{ js_s|escapejs }}' : '{% trans "Collapse menu" as js_s %}{{ js_s|escapejs }}';
+            sidebarToggle.querySelector('.hub-sidebar-toggle-label').textContent = collapsed ? '{% trans "Expand menu" as js_s %}{{ js_s|escapejs }}' : '{% trans "Collapse menu" as js_s %}{{ js_s|escapejs }}';
         }
         if (sidebarToggle) {
             syncSidebarToggle();

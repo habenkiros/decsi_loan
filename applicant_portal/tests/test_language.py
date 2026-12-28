@@ -1,4 +1,4 @@
-"""Customer pages in Tigrinya by default, English one tap away; staff hub always English."""
+"""Customer pages in Tigrinya by default, English one tap away; staff pick their own hub language."""
 from unittest import mock
 
 from django.contrib.auth.hashers import make_password
@@ -36,11 +36,11 @@ class CustomerLanguageTests(TestCase):
         res = self.client.get(reverse('branch_queue:join'))
         self.assertContains(res, 'ናይ ልቓሕ ምኽሪ ቆጸራ ሓዙ')  # "Book a loan consultation"
 
-    def test_staff_hub_stays_english(self):
+    def test_customer_choice_does_not_change_the_staff_hub(self):
         self.client.cookies['decsi_lang'] = 'ti'
         res = self.client.get('/hub/login/')
-        self.assertEqual(res.wsgi_request.LANGUAGE_CODE, 'en-us')
-        self.assertNotContains(res, 'ትግርኛ')
+        self.assertEqual(res.wsgi_request.LANGUAGE_CODE, 'en')
+        self.assertContains(res, '<html lang="en">')
 
     def test_switch_remembers_choice_on_cookie_and_account(self):
         account = _account('0911700001', lang='ti')
@@ -140,3 +140,62 @@ class CustomerDateTests(TestCase):
         with translation.override('en'):
             self.assertEqual(customer_date(day), '01 Sep 2026')
             self.assertEqual(cdate(day, 'M j, Y'), 'Sep 1, 2026')
+
+
+@override_settings(MFA_REQUIRED=False)
+class StaffLanguageTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        self.user = get_user_model().objects.create_user(
+            username='lang_officer', password='Unused-Pass-123!', role='loan_officer')
+
+    def test_staff_default_to_english(self):
+        self.client.force_login(self.user)
+        res = self.client.get(reverse('home'))
+        self.assertContains(res, '<html lang="en">')
+
+    def test_hub_in_tigrinya_when_the_user_chose_it(self):
+        self.user.preferred_language = 'ti'
+        self.user.save(update_fields=['preferred_language'])
+        self.client.force_login(self.user)
+        res = self.client.get(reverse('home'))
+        self.assertContains(res, '<html lang="ti">')
+        self.assertContains(res, 'ሕቶታት ልቓሕ')  # "Loan requests" in the menu
+
+    def test_hub_switch_saves_on_the_user_not_the_customer_cookie(self):
+        self.client.force_login(self.user)
+        res = self.client.post(reverse('applicant_portal:set_language'), {'lang': 'ti', 'next': reverse('home')})
+        self.assertRedirects(res, reverse('home'), fetch_redirect_response=False)
+        self.assertEqual(res.cookies['decsi_hub_lang'].value, 'ti')
+        self.assertNotIn('decsi_lang', res.cookies)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_language, 'ti')
+
+    def test_choice_on_the_sign_in_page_carries_into_the_account(self):
+        from django.contrib.auth.signals import user_logged_in
+        from django.test import RequestFactory
+
+        request = RequestFactory().get('/hub/login/')
+        request.COOKIES['decsi_hub_lang'] = 'ti'
+        user_logged_in.send(sender=type(self.user), request=request, user=self.user)
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_language, 'ti')
+
+    def test_admin_stays_english(self):
+        self.user.preferred_language = 'ti'
+        self.user.save(update_fields=['preferred_language'])
+        self.client.force_login(self.user)
+        res = self.client.get('/admin/login/')
+        self.assertEqual(res.wsgi_request.LANGUAGE_CODE, 'en')
+
+    def test_daily_digest_in_the_user_language(self):
+        from loans.daily_digest import Digest
+        from django.utils import translation
+        import datetime
+
+        d = Digest(user=self.user, date=datetime.date(2026, 12, 28))
+        with translation.override('ti'):
+            self.assertNotEqual(d.headline, 'Nothing is waiting on you')
+        with translation.override('en'):
+            self.assertEqual(d.headline, 'Nothing is waiting on you')

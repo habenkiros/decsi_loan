@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from loans.guarantors import GuarantorForm
 from loans.models import LoanGuarantor, LoanRequest
+from django.utils.translation import gettext as _
 
 MAX_GUARANTORS = 5
 
@@ -36,24 +37,24 @@ def can_edit_guarantors(user, loan) -> bool:
 def loan_guarantor_add(request, loan_request_id):
     loan = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_edit_guarantors(request.user, loan):
-        messages.error(request, 'You cannot change guarantors on this loan.')
+        messages.error(request, _('You cannot change guarantors on this loan.'))
         return _back(loan)
     if loan.guarantors.count() >= MAX_GUARANTORS:
-        messages.error(request, f'A loan can have up to {MAX_GUARANTORS} guarantors.')
+        messages.error(request, _('A loan can have up to %(MAX_GUARANTORS)s guarantors.') % {'MAX_GUARANTORS': MAX_GUARANTORS})
         return _back(loan)
     form = GuarantorForm(request.POST, request.FILES, prefix='g', applicant_phone=loan.phone_number or '')
     if form.is_valid():
         if loan.guarantors.filter(phone_number=form.cleaned_data['phone_number']).exists():
-            messages.error(request, 'This guarantor is already on the loan.')
+            messages.error(request, _('This guarantor is already on the loan.'))
             return _back(loan)
         g = form.apply_to(LoanGuarantor(
             loan_request=loan, source=LoanGuarantor.SOURCE_STAFF, added_by=request.user,
         ))
-        messages.success(request, f'Guarantor {g.full_name} added.')
+        messages.success(request, _('Guarantor %(full_name)s added.') % {'full_name': g.full_name})
     else:
         errors = '; '.join(f'{form.fields[k].label if k in form.fields else k}: {" ".join(v)}'
                            for k, v in form.errors.items())
-        messages.error(request, f'Guarantor not added. {errors}')
+        messages.error(request, _('Guarantor not added. %(errors)s') % {'errors': errors})
     return _back(loan)
 
 
@@ -62,14 +63,14 @@ def loan_guarantor_add(request, loan_request_id):
 def loan_guarantor_remove(request, loan_request_id, guarantor_id):
     loan = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_edit_guarantors(request.user, loan):
-        messages.error(request, 'You cannot change guarantors on this loan.')
+        messages.error(request, _('You cannot change guarantors on this loan.'))
         return _back(loan)
     g = get_object_or_404(LoanGuarantor, pk=guarantor_id, loan_request=loan)
     name = g.full_name
     if g.guarantee_document:
         g.guarantee_document.delete(save=False)
     g.delete()
-    messages.success(request, f'Guarantor {name} removed.')
+    messages.success(request, _('Guarantor %(name)s removed.') % {'name': name})
     return _back(loan)
 
 

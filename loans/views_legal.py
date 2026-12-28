@@ -22,6 +22,7 @@ from loans.legal_desk import (
     user_can_manage_legal,
 )
 from loans.models import LoanRequest
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -75,12 +76,12 @@ def legal_loan_action(request, loan_request_id):
     try:
         if action == 'clear':
             clear_for_disbursement(loan, request.user, note=note)
-            messages.success(request, 'Legal cleared for disbursement.')
+            messages.success(request, _('Legal cleared for disbursement.'))
         elif action == 'return':
             return_to_branch(loan, request.user, note=note)
-            messages.warning(request, 'Returned to branch — Legal clearance removed.')
+            messages.warning(request, _('Returned to branch — Legal clearance removed.'))
         else:
-            messages.warning(request, 'Unknown action.')
+            messages.warning(request, _('Unknown action.'))
     except ValueError as exc:
         messages.error(request, str(exc))
     return redirect('legal_loan_detail', loan_request_id=loan.pk)
@@ -102,12 +103,11 @@ def prohibition_letter_generate(request, loan_request_id):
     loan = get_object_or_404(LoanRequest.objects.select_related('branch'), pk=loan_request_id)
     back = 'legal_loan_detail' if request.POST.get('back') == 'legal' else 'post_approval_detail'
     if not is_post_approval(loan) or not can_generate_prohibition_letter(request.user, loan):
-        messages.warning(request, 'You cannot generate a prohibition letter on this loan.')
+        messages.warning(request, _('You cannot generate a prohibition letter on this loan.'))
         return redirect(back, loan_request_id=loan.pk)
     doc = generate_prohibition_letter(loan, request.user, recipient=(request.POST.get('recipient') or '')[:200])
     messages.success(
         request,
-        f'Prohibition letter {doc.reference_number} generated and attached. Download it, sign and stamp it, '
-        'and send it to the office. Upload their restriction paper when it comes back.',
+        _('Prohibition letter %(reference_number)s generated and attached. Download it, sign and stamp it, and send it to the office. Upload their restriction paper when it comes back.') % {'reference_number': doc.reference_number},
     )
     return redirect(back, loan_request_id=loan.pk)

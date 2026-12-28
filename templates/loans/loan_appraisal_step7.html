@@ -1,30 +1,31 @@
 {% extends "base.html" %}
-{% block title %}Appraisal Step 7 – {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Appraisal Step 7" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 {% include "loans/_appraisal_stepper.html" %}
 
 <div class="appraisal-card">
-  <h2>Sheet 7: {{ step_title }}</h2>
-  <p class="meta">Optional repayment / amortization schedule for the appraisal pack. The decision and committee submission happen on <strong>Sheet 6</strong>.</p>
+  <h2>{% trans "Sheet 7" %}: {{ step_title }}</h2>
+  <p class="meta">{% trans "Optional repayment / amortization schedule for the appraisal pack. The decision and committee submission happen on" %} <strong>{% trans "Sheet 6" %}</strong>.</p>
 
   {% if loan_request.applicant_name %}
-  <p><strong>Loan amount:</strong> {{ loan_request.amount_requested|floatformat:"2g" }} &nbsp;|&nbsp;
-     <strong>Applicant:</strong> {{ loan_request.applicant_name }}</p>
+  <p><strong>{% trans "Loan amount" %}:</strong> {{ loan_request.amount_requested|floatformat:"2g" }} &nbsp;|&nbsp;
+     <strong>{% trans "Applicant" %}:</strong> {{ loan_request.applicant_name }}</p>
   {% endif %}
 
   {% if scorecard %}
   <div style="margin:1rem 0;padding:1rem;background:#f8faf8;border:1px solid #c8dcc8;border-radius:8px;">
-    <strong>Credit scorecard:</strong> {{ scorecard.total|floatformat:"1g" }}/100 — {{ scorecard.band_label }}
+    <strong>{% trans "Credit scorecard" %}:</strong> {{ scorecard.total|floatformat:"1g" }}/100 — {{ scorecard.band_label }}
     {% if feature_snapshot %}
-    <br><small>Feature snapshot <code>{{ feature_snapshot.schema_version }}</code> will refresh when you finish.</small>
+    <br><small>{% trans "Feature snapshot" %} <code>{{ feature_snapshot.schema_version }}</code> {% trans "will refresh when you finish." %}</small>
     {% endif %}
-    <br><a href="{% url 'appraisal_features_json' loan_request.id %}">Download appraisal features JSON</a>
+    <br><a href="{% url 'appraisal_features_json' loan_request.id %}">{% trans "Download appraisal features JSON" %}</a>
   </div>
   {% endif %}
 
   {% if analysis_assist and analysis_assist.blocks %}
   <div style="background:#ffecec; border:1px solid #e28b8b; padding:0.75rem 1rem; border-radius:8px; margin:1rem 0;">
-    <strong>Hard blocks still open</strong> — finish is blocked until resolved on Sheet 6.
+    <strong>{% trans "Hard blocks still open" %}</strong> — {% trans "finish is blocked until resolved on Sheet 6." %}
     <ul style="margin:0.5rem 0 0 1.25rem;">
       {% for b in analysis_assist.blocks %}<li>{{ b }}</li>{% endfor %}
     </ul>
@@ -33,7 +34,7 @@
 
   {% if officer_checklist %}
   <div style="margin:1rem 0;padding:0.85rem 1rem;background:#f4f8fc;border:1px solid #c5d4f0;border-radius:8px;font-size:0.9rem;">
-    <strong>Officer checklist ({{ mode_label }})</strong>
+    <strong>{% trans "Officer checklist" %} ({{ mode_label }})</strong>
     <ul style="margin:0.35rem 0 0 1.1rem;">
       {% for item in officer_checklist %}<li>{{ item }}</li>{% endfor %}
     </ul>
@@ -46,11 +47,11 @@
       <thead>
         <tr>
           <th>#</th>
-          <th>Payment date</th>
-          <th>Payment</th>
-          <th>Principal</th>
-          <th>Interest</th>
-          <th>Balance after</th>
+          <th>{% trans "Payment date" %}</th>
+          <th>{% trans "Payment" %}</th>
+          <th>{% trans "Principal" %}</th>
+          <th>{% trans "Interest" %}</th>
+          <th>{% trans "Balance after" %}</th>
         </tr>
       </thead>
       <tbody>
@@ -74,12 +75,12 @@
   <form method="post" style="margin-top: 1.5rem;">
     {% csrf_token %}
     <div class="appraisal-actions">
-      <button type="submit" name="generate_schedule" value="1" class="btn btn-green">Generate schedule</button>
-      <button type="submit" name="finish_and_submit" value="1" class="btn btn-green">Finish &amp; submit to committee</button>
-      <button type="submit" name="finish" value="1" class="btn btn-blue">Finish appraisal only</button>
-      <span class="help" style="display:block; margin-top:0.5rem;">Primary path is Sheet 6 → committee. This schedule is optional for the pack.</span>
-      <a href="{% url 'loan_appraisal_step' loan_request.id 6 %}" class="btn btn-gray">Back to Sheet 6</a>
-      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" name="generate_schedule" value="1" class="btn btn-green">{% trans "Generate schedule" %}</button>
+      <button type="submit" name="finish_and_submit" value="1" class="btn btn-green">{% trans "Finish & submit to committee" %}</button>
+      <button type="submit" name="finish" value="1" class="btn btn-blue">{% trans "Finish appraisal only" %}</button>
+      <span class="help" style="display:block; margin-top:0.5rem;">{% trans "Primary path is Sheet 6 → committee. This schedule is optional for the pack." %}</span>
+      <a href="{% url 'loan_appraisal_step' loan_request.id 6 %}" class="btn btn-gray">{% trans "Back to Sheet 6" %}</a>
+      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </div>
   </form>
 </div>

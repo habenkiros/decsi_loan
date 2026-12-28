@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Appraisal pack — {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Appraisal pack" %} — {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 <style>
 .pack-readonly { max-width: 960px; }
@@ -37,13 +38,13 @@ html[data-theme="dark"] .pack-warnings { background: #2a2414; border-color: #8a6
 
 <div class="pack-readonly">
   <div class="no-print list-actions" style="margin-bottom:1rem;">
-    {% if loan_request.committee_status %}{% url 'committee_memo' loan_request.id as memo_url %}{% include "includes/list_action.html" with href=memo_url icon="summary" label="One-page memo" tone="green" only %}{% endif %}
+    {% if loan_request.committee_status %}{% url 'committee_memo' loan_request.id as memo_url %}{% include "includes/list_action.html" with href=memo_url icon="summary" label=_("One-page memo") tone="green" only %}{% endif %}
     {% url 'export_appraisal_pack_pdf' loan_request.id as pdf_url %}
-    {% include "includes/list_action.html" with href=pdf_url icon="print" label="Download PDF pack" tone="blue" only %}
+    {% include "includes/list_action.html" with href=pdf_url icon="print" label=_("Download PDF pack") tone="blue" only %}
     {% url 'committee_appraisal_pack' loan_request.id as print_url %}
-    {% include "includes/list_action.html" with href=print_url|add:'?print=1' icon="open" label="Open print view" tone="gray" only %}
+    {% include "includes/list_action.html" with href=print_url|add:'?print=1' icon="open" label=_("Open print view") tone="gray" only %}
     {% url 'export_appraisal_pack_excel' loan_request.id as xlsx_url %}
-    {% include "includes/list_action.html" with href=xlsx_url icon="download" label="Download Excel pack" tone="green" only %}
+    {% include "includes/list_action.html" with href=xlsx_url icon="download" label=_("Download Excel pack") tone="green" only %}
   </div>
   {% include "loans/_committee_appraisal_pack_content.html" with for_pdf=False %}
 </div>

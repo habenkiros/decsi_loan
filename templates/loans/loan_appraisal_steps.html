@@ -1,68 +1,69 @@
 {% extends "base.html" %}
-{% block title %}Loan appraisal – Cashflow based MSME tool{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Loan appraisal – Cashflow based MSME tool" %}{% endblock %}
 {% block content %}
-<h1>Loan appraisal</h1>
-<p class="sub"><strong>Cashflow based MSME loan appraisal tool – V1.8.3 Generic (14092022-formatted)</strong></p>
-<p>Steps below are from the tool. For now they are clickable for presentation only; full implementation will follow.</p>
+<h1>{% trans "Loan appraisal" %}</h1>
+<p class="sub"><strong>{% trans "Cashflow based MSME loan appraisal tool – V1.8.3 Generic (14092022-formatted" %})</strong></p>
+<p>{% trans "Steps below are from the tool. For now they are clickable for presentation only; full implementation will follow." %}</p>
 
 <div class="table-container" style="margin-top: 1rem;">
   <table>
     <thead>
       <tr>
-        <th>Step</th>
-        <th>Description</th>
-        <th>Next step</th>
-        <th>Action</th>
+        <th>{% trans "Step" %}</th>
+        <th>{% trans "Description" %}</th>
+        <th>{% trans "Next step" %}</th>
+        <th>{% trans "Action" %}</th>
       </tr>
     </thead>
     <tbody>
       <tr id="step-1">
         <td>1</td>
-        <td><strong>Applicant and loan information</strong> — Basic info, loan type, amount, term, branch.</td>
-        <td><a href="#step-2">→ Financial / cashflow analysis</a></td>
+        <td><strong>{% trans "Applicant and loan information" %}</strong> — {% trans "Basic info, loan type, amount, term, branch." %}</td>
+        <td><a href="#step-2">{% trans "→ Financial / cashflow analysis" %}</a></td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#step-1" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#step-1" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="step-2">
         <td>2</td>
-        <td><strong>Financial / cashflow analysis</strong> — Income, expenses, repayment capacity, coverage ratios.</td>
-        <td><a href="#step-3">→ Business and character assessment</a></td>
+        <td><strong>{% trans "Financial / cashflow analysis" %}</strong> — {% trans "Income, expenses, repayment capacity, coverage ratios." %}</td>
+        <td><a href="#step-3">{% trans "→ Business and character assessment" %}</a></td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#step-2" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#step-2" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="step-3">
         <td>3</td>
-        <td><strong>Business and character assessment</strong> — Business profile, character, and E&S.</td>
-        <td><a href="#step-4">→ Collateral worksheet</a></td>
+        <td><strong>{% trans "Business and character assessment" %}</strong> — {% trans "Business profile, character, and E&S." %}</td>
+        <td><a href="#step-4">{% trans "→ Collateral worksheet" %}</a></td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#step-3" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#step-3" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="step-4">
         <td>4</td>
-        <td><strong>Collateral worksheet</strong> — Collateral inputs; values from Collateral Estimation module.</td>
-        <td><a href="#step-5">→ Summary and decision sheet</a></td>
+        <td><strong>{% trans "Collateral worksheet" %}</strong> — {% trans "Collateral inputs; values from Collateral Estimation module." %}</td>
+        <td><a href="#step-5">{% trans "→ Summary and decision sheet" %}</a></td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#step-4" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#step-4" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="step-5">
         <td>5</td>
-        <td><strong>Summary and decision sheet</strong> — Consolidated appraisal summary; recommend/decline; feeds into authorization.</td>
-        <td><a href="#next-1">→ Submit appraisal (after appraisal)</a></td>
+        <td><strong>{% trans "Summary and decision sheet" %}</strong> — {% trans "Consolidated appraisal summary; recommend/decline; feeds into authorization." %}</td>
+        <td><a href="#next-1">{% trans "→ Submit appraisal (after appraisal" %})</a></td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#step-5" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#step-5" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
@@ -70,69 +71,69 @@
   </table>
 </div>
 
-<h2 style="margin-top: 2rem;">Next steps (after appraisal)</h2>
-<p class="sub">Workflow continues as below. For now these are clickable for presentation only.</p>
+<h2 style="margin-top: 2rem;">{% trans "Next steps (after appraisal" %})</h2>
+<p class="sub">{% trans "Workflow continues as below. For now these are clickable for presentation only." %}</p>
 <div class="table-container" style="margin-top: 1rem;">
   <table>
     <thead>
       <tr>
-        <th>Step</th>
-        <th>Description</th>
-        <th>Action</th>
+        <th>{% trans "Step" %}</th>
+        <th>{% trans "Description" %}</th>
+        <th>{% trans "Action" %}</th>
       </tr>
     </thead>
     <tbody>
       <tr id="next-1">
         <td>6</td>
-        <td><strong>Submit appraisal</strong> — Send appraisal summary and recommend/decline to authorization workflow.</td>
+        <td><strong>{% trans "Submit appraisal" %}</strong> — {% trans "Send appraisal summary and recommend/decline to authorization workflow." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-1" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-1" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="next-2">
         <td>7</td>
-        <td><strong>Multi-level authorization</strong> — Branch → Zonal → Operation HO → Management HO; approve/reject or escalate.</td>
+        <td><strong>{% trans "Multi-level authorization" %}</strong> — {% trans "Branch → Zonal → Operation HO → Management HO; approve/reject or escalate." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-2" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-2" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="next-3">
         <td>8</td>
-        <td><strong>Prohibition (legal admin)</strong> — Legal/admin checks before final sign-off where applicable.</td>
+        <td><strong>{% trans "Prohibition (legal admin" %})</strong> — {% trans "Legal/admin checks before final sign-off where applicable." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-3" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-3" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="next-4">
         <td>9</td>
-        <td><strong>Processing workflow</strong> — Status updates, notifications, loan agreement preparation.</td>
+        <td><strong>{% trans "Processing workflow" %}</strong> — {% trans "Status updates, notifications, loan agreement preparation." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-4" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-4" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="next-5">
         <td>10</td>
-        <td><strong>Disbursement</strong> — After final approval and Finance approval, the loan is booked in core banking (Temenos) to the client’s account; e-signature loan agreement.</td>
+        <td><strong>{% trans "Disbursement" %}</strong> — {% trans "After final approval and Finance approval, the loan is booked in core banking (Temenos) to the client’s account; e-signature loan agreement." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-5" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-5" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
       <tr id="next-6">
         <td>11</td>
-        <td><strong>Reporting &amp; analytics</strong> — Audit trail, NBE reporting, and compliance.</td>
+        <td><strong>{% trans "Reporting & analytics" %}</strong> — {% trans "Audit trail, NBE reporting, and compliance." %}</td>
         <td>
           <div class="list-actions">
-          {% include "includes/list_action.html" with href="#next-6" icon="open" label="Go to step" tone="blue" only %}
+          {% include "includes/list_action.html" with href="#next-6" icon="open" label=_("Go to step") tone="blue" only %}
           </div>
         </td>
       </tr>
@@ -140,5 +141,5 @@
   </table>
 </div>
 
-<p style="margin-top: 1.5rem;"><a href="{% url 'view_loan_requests' %}">← Back to loan requests</a> &nbsp;|&nbsp; <a href="{% url 'collateral:dashboard' %}">Collateral dashboard</a></p>
+<p style="margin-top: 1.5rem;"><a href="{% url 'view_loan_requests' %}">{% trans "← Back to loan requests" %}</a> &nbsp;|&nbsp; <a href="{% url 'collateral:dashboard' %}">{% trans "Collateral dashboard" %}</a></p>
 {% endblock %}

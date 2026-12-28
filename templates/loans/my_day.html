@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}My day{% endblock %}
+{% load i18n customer_i18n %}
+{% block title %}{% trans "My day" %}{% endblock %}
 {% block extra_head %}
 <style>
   .md { display:grid; gap:18px; max-width:980px; }
@@ -37,45 +38,45 @@
 {% block content %}
 <div class="md">
   <div class="md-hero">
-    <div class="k">{{ weekday }} {{ d.date|date:"d M Y" }}</div>
+    <div class="k">{% trans weekday %} {{ d.date|cdate:"d M Y" }}</div>
     <h1>{{ d.headline }}</h1>
-    <p>{% if d.waiting %}Most overdue first. Open a file to act on it.{% elif d.has_area %}Nothing is waiting on you; below is your area.{% else %}You're clear for now.{% endif %}{% if policy.enabled %} This is also sent to you each working morning at {{ policy.send_hour|stringformat:"02d" }}:00.{% endif %}</p>
+    <p>{% if d.waiting %}{% trans "Most overdue first. Open a file to act on it." %}{% elif d.has_area %}{% trans "Nothing is waiting on you; below is your area." %}{% else %}{% trans "You're clear for now." %}{% endif %}{% if policy.enabled %} {% trans "This is also sent to you each working morning at" %} {{ policy.send_hour|stringformat:"02d" }}:00.{% endif %}</p>
   </div>
 
   <section class="md-card">
-    <h2>Waiting on you <small>{{ d.waiting|length }} file{{ d.waiting|length|pluralize }}{% if d.late_count %} · {{ d.late_count }} late{% endif %}</small></h2>
+    <h2>{% trans "Waiting on you" %} <small>{% blocktrans count pl=d.waiting|length %}{{ pl }} file{% plural %}{{ pl }} files{% endblocktrans %}{% if d.late_count %} · {{ d.late_count }} {% trans "late" %}{% endif %}</small></h2>
     {% for r in d.waiting %}
       <a class="md-row" href="{% url 'loan_request_detail' r.loan.pk %}">
         <div class="t">{{ r.loan.loan_request_id }}<small>{{ r.loan.applicant_name }}</small></div>
         <span class="pill {{ r.status }}">{{ r.status_label }}</span>
-        <div class="s">{{ r.label }} · day {{ r.days }} of {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %} · ETB {{ r.loan.amount_requested|floatformat:0 }}</div>
+        <div class="s">{% trans r.label %} · {% trans "day" %} {{ r.days }} {% trans "of" %} {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %} · {% trans "ETB" %} {{ r.loan.amount_requested|floatformat:0 }}</div>
         <div class="md-bar {{ r.status }}"><span style="width:{% widthratio r.days r.escalate_at 100 %}%"></span></div>
       </a>
     {% empty %}
-      <div class="md-empty">Nothing is waiting on you right now.</div>
+      <div class="md-empty">{% trans "Nothing is waiting on you right now." %}</div>
     {% endfor %}
   </section>
 
   {% if d.has_area %}
   <section class="md-card">
-    <h2>{{ d.area_label }} <small>all open files</small></h2>
+    <h2>{{ d.area_label }} <small>{% trans "all open files" %}</small></h2>
     <div class="md-tiles">
-      <div class="md-tile"><div class="n">{{ d.area_open }}</div><div class="l">Open</div></div>
-      <div class="md-tile{% if d.area_late %} bad{% endif %}"><div class="n">{{ d.area_late }}</div><div class="l">Late</div></div>
-      <div class="md-tile{% if d.area_escalated %} bad{% endif %}"><div class="n">{{ d.area_escalated }}</div><div class="l">Escalated</div></div>
-      <div class="md-tile good"><div class="n">{{ d.moved_yesterday }}</div><div class="l">Stage moves yesterday</div></div>
-      <div class="md-tile good"><div class="n">{{ d.disbursed_yesterday }}</div><div class="l">Disbursed yesterday</div></div>
+      <div class="md-tile"><div class="n">{{ d.area_open }}</div><div class="l">{% trans "Open" %}</div></div>
+      <div class="md-tile{% if d.area_late %} bad{% endif %}"><div class="n">{{ d.area_late }}</div><div class="l">{% trans "Late" %}</div></div>
+      <div class="md-tile{% if d.area_escalated %} bad{% endif %}"><div class="n">{{ d.area_escalated }}</div><div class="l">{% trans "Escalated" %}</div></div>
+      <div class="md-tile good"><div class="n">{{ d.moved_yesterday }}</div><div class="l">{% trans "Stage moves yesterday" %}</div></div>
+      <div class="md-tile good"><div class="n">{{ d.disbursed_yesterday }}</div><div class="l">{% trans "Disbursed yesterday" %}</div></div>
     </div>
     {% for r in d.area_escalated_rows %}
       <a class="md-row" href="{% url 'loan_request_detail' r.loan.pk %}">
         <div class="t">{{ r.loan.loan_request_id }}<small>{{ r.loan.applicant_name }}</small></div>
-        <span class="pill escalated">Escalated</span>
-        <div class="s">{{ r.label }} · day {{ r.days }} of {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %}</div>
+        <span class="pill escalated">{% trans "Escalated" %}</span>
+        <div class="s">{% trans r.label %} · {% trans "day" %} {{ r.days }} {% trans "of" %} {{ r.limit }}{% if r.loan.branch %} · {{ r.loan.branch.name }}{% endif %}</div>
       </a>
     {% endfor %}
     <div class="md-foot">
-      <span>{% if d.area_worst_stages %}Most late at: {% for lbl, n in d.area_worst_stages %}<strong>{{ lbl }}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Nothing late.{% endif %}</span>
-      <span><a href="{% url 'loan_ageing' %}?status=late">Loan ageing list</a> · <a href="{% url 'turnaround_report' %}">Turnaround</a></span>
+      <span>{% if d.area_worst_stages %}{% trans "Most late at" %}: {% for lbl, n in d.area_worst_stages %}<strong>{% trans lbl %}</strong> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}{% else %}{% trans "Nothing late." %}{% endif %}</span>
+      <span><a href="{% url 'loan_ageing' %}?status=late">{% trans "Loan ageing list" %}</a> · <a href="{% url 'turnaround_report' %}">{% trans "Turnaround" %}</a></span>
     </div>
   </section>
   {% endif %}

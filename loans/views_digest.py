@@ -8,6 +8,7 @@ from django.utils import timezone
 from loans.daily_digest import (
     MAX_ITEMS, WEEKDAY_NAMES, build_digest, digest_recipients, due_today, get_digest_policy, send_digest,
 )
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -33,14 +34,14 @@ def manage_daily_digest(request):
     if request.method == 'POST':
         if request.POST.get('action') == 'send_me':
             result = send_digest(request.user, force=True)
-            messages.success(request, 'Sent your digest now.' if result == 'sent' else 'Nothing to send.')
+            messages.success(request, _('Sent your digest now.') if result == 'sent' else _('Nothing to send.'))
             return redirect('manage_daily_digest')
         try:
             hour = int(request.POST.get('send_hour', '7'))
             if not 0 <= hour <= 23:
                 raise ValueError
         except ValueError:
-            messages.error(request, 'Send hour must be a whole hour from 0 to 23.')
+            messages.error(request, _('Send hour must be a whole hour from 0 to 23.'))
             return redirect('manage_daily_digest')
         days = sorted({int(x) for x in request.POST.getlist('days') if x.isdigit() and 0 <= int(x) <= 6})
         policy.enabled = request.POST.get('enabled') == 'on'
@@ -55,7 +56,7 @@ def manage_daily_digest(request):
             detail={'setting': 'daily_digest', 'enabled': policy.enabled, 'send_hour': hour, 'days': days,
                     'send_email': policy.send_email, 'skip_empty': policy.skip_empty},
         )
-        messages.success(request, 'Daily digest settings saved.')
+        messages.success(request, _('Daily digest settings saved.'))
         return redirect('manage_daily_digest')
 
     today = timezone.localdate()

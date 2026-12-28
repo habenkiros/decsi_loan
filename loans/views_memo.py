@@ -7,6 +7,7 @@ from django.utils import timezone
 from .committee import user_can_view_committee_loan
 from .committee_memo import _money, draft_memo, gather_facts, latest_memo, memo_sections
 from .models import LoanRequest
+from django.utils.translation import gettext as _
 
 # Figures worth flagging when the file has moved on since the memo was drafted.
 WATCHED = [
@@ -37,19 +38,19 @@ def _changes(old: dict, new: dict):
 def committee_memo_view(request, loan_request_id):
     loan = get_object_or_404(LoanRequest.objects.select_related('branch', 'district', 'category'), pk=loan_request_id)
     if not user_can_use_memo(request.user, loan):
-        messages.warning(request, 'You do not have access to this committee memo.')
+        messages.warning(request, _('You do not have access to this committee memo.'))
         return redirect('view_loan_requests_manager')
 
     if request.method == 'POST':
         action = request.POST.get('action')
         if action == 'redraft':
             memo = draft_memo(loan, request.user)
-            messages.success(request, 'Memo redrafted from the file as it stands now.')
+            messages.success(request, _('Memo redrafted from the file as it stands now.'))
         elif action == 'save':
             memo = latest_memo(loan)
             summary = (request.POST.get('summary') or '').strip()
             if memo is None or not summary:
-                messages.error(request, 'The summary cannot be empty.')
+                messages.error(request, _('The summary cannot be empty.'))
                 return redirect('committee_memo', loan_request_id=loan.pk)
             memo.summary = summary[:4000]
             memo.questions = [q.strip(' -•\t') for q in (request.POST.get('questions') or '').splitlines()
@@ -57,7 +58,7 @@ def committee_memo_view(request, loan_request_id):
             memo.edited_by = request.user
             memo.edited_at = timezone.now()
             memo.save(update_fields=['summary', 'questions', 'edited_by', 'edited_at'])
-            messages.success(request, 'Memo saved.')
+            messages.success(request, _('Memo saved.'))
         return redirect('committee_memo', loan_request_id=loan.pk)
 
     memo = latest_memo(loan)

@@ -1,7 +1,7 @@
-<!DOCTYPE html>
+{% load i18n %}<!DOCTYPE html>
 <html>
 <head>
-    <title>Two-factor authentication — AI-powered Credit Intelligence</title>
+    <title>{% trans "Two-factor authentication — AI-powered Credit Intelligence" %}</title>
     {% load static %}
     {% include "includes/favicon.html" %}
     <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}">
@@ -26,67 +26,63 @@
 </head>
 <body>
 <div class="login-container">
-    <h1>Two-factor authentication</h1>
-    <p class="sub">Account: <strong>{{ username }}</strong></p>
+    <h1>{% trans "Two-factor authentication" %}</h1>
+    <p class="sub">{% trans "Account" %}: <strong>{{ username }}</strong></p>
     {% if messages %}{% for m in messages %}
       <div class="{% if m.tags == 'error' %}error-message{% else %}ok{% endif %}">{{ m }}</div>
     {% endfor %}{% endif %}
     {% if error %}<div class="error-message">{{ error }}</div>{% endif %}
 
     {% if not enrolling %}
-      <p class="ok"><strong>Two-factor sign-in is on.</strong></p>
-      <p style="font-size:13px;color:#333;">Each time you sign in, enter your password and then the 6-digit
-        code shown for this account in your authenticator app. You do not need to scan anything again.</p>
+      <p class="ok"><strong>{% trans "Two-factor sign-in is on." %}</strong></p>
+      <p style="font-size:13px;color:#333;">{% trans "Each time you sign in, enter your password and then the 6-digit code shown for this account in your authenticator app. You do not need to scan anything again." %}</p>
 
-      <p style="font-size:13px;color:#333;margin-top:16px;"><strong>New phone?</strong> Set it up again; the old
-        phone's codes stop working once the new one is confirmed.</p>
+      <p style="font-size:13px;color:#333;margin-top:16px;"><strong>{% trans "New phone?" %}</strong> {% trans "Set it up again; the old phone's codes stop working once the new one is confirmed." %}</p>
       <a class="submit-button" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box;"
-         href="{% url 'mfa_setup' %}?new=1">Move to a new phone</a>
+         href="{% url 'mfa_setup' %}?new=1">{% trans "Move to a new phone" %}</a>
 
       <form method="post" action="{% url 'mfa_disable' %}" style="margin-top:20px;" onsubmit="return confirm('Turn off two-factor sign-in?');">
           {% csrf_token %}
           <div class="form-control">
-              <label for="disable_otp">Current code, to turn two-factor off</label>
+              <label for="disable_otp">{% trans "Current code, to turn two-factor off" %}</label>
               <input type="text" id="disable_otp" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required>
           </div>
-          <button type="submit" class="submit-button danger">Turn off two-factor</button>
+          <button type="submit" class="submit-button danger">{% trans "Turn off two-factor" %}</button>
       </form>
     {% else %}
       {% if mfa_enabled %}
-        <p class="sub">Setting up a new phone. Your current code keeps working until you confirm below.</p>
+        <p class="sub">{% trans "Setting up a new phone. Your current code keeps working until you confirm below." %}</p>
       {% endif %}
       <ol style="font-size:13px;color:#333;padding-left:18px;">
-        <li>Install an authenticator app (Google Authenticator, Microsoft Authenticator, or FreeOTP).</li>
-        <li>Scan this QR code once (or enter the secret manually).</li>
-        <li>Enter the 6-digit code the app shows, then press the button.</li>
+        <li>{% trans "Install an authenticator app (Google Authenticator, Microsoft Authenticator, or FreeOTP)." %}</li>
+        <li>{% trans "Scan this QR code once (or enter the secret manually)." %}</li>
+        <li>{% trans "Enter the 6-digit code the app shows, then press the button." %}</li>
       </ol>
 
       {% if qr_data_uri %}
       <div class="qr"><img src="{{ qr_data_uri }}" alt="MFA QR code"></div>
       {% endif %}
-      <p style="font-size:12px;margin:0 0 4px;">Manual secret:</p>
+      <p style="font-size:12px;margin:0 0 4px;">{% trans "Manual secret" %}:</p>
       <div class="secret">{{ secret }}</div>
 
       <form method="post" action="{% url 'mfa_setup' %}" style="margin-top:16px;">
           {% csrf_token %}
           <div class="form-control">
-              <label for="otp_code">Code from the app</label>
+              <label for="otp_code">{% trans "Code from the app" %}</label>
               <input type="text" id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
           </div>
-          <button type="submit" class="submit-button">{% if mfa_enabled %}Confirm new phone{% else %}Turn on two-factor{% endif %}</button>
+          <button type="submit" class="submit-button">{% if mfa_enabled %}{% trans "Confirm new phone" %}{% else %}{% trans "Turn on two-factor" %}{% endif %}</button>
       </form>
-      <p style="font-size:12px;color:#666;margin-top:10px;">Scanning the code again later adds a second entry
-        to the app with a different key. If the app ever shows more than one DECSI Loan Hub entry for you,
-        keep only the newest one you confirmed here.</p>
+      <p style="font-size:12px;color:#666;margin-top:10px;">{% trans "Scanning the code again later adds a second entry to the app with a different key. If the app ever shows more than one DECSI Loan Hub entry for you, keep only the newest one you confirmed here." %}</p>
     {% endif %}
 
     <p class="extra">
       {% if pending_flow %}
-        <form method="post" action="{% url 'logout' %}" class="link-form">{% csrf_token %}<button type="submit" class="link-button">Cancel</button></form>
+        <form method="post" action="{% url 'logout' %}" class="link-form">{% csrf_token %}<button type="submit" class="link-button">{% trans "Cancel" %}</button></form>
       {% else %}
-        {% if enrolling and mfa_enabled %}<a href="{% url 'mfa_setup' %}">Keep the current phone</a> · {% endif %}
-        <a href="{% url 'password_change' %}">Change password</a>
-        · <a href="{% url 'home' %}">Back to home</a>
+        {% if enrolling and mfa_enabled %}<a href="{% url 'mfa_setup' %}">{% trans "Keep the current phone" %}</a> · {% endif %}
+        <a href="{% url 'password_change' %}">{% trans "Change password" %}</a>
+        · <a href="{% url 'home' %}">{% trans "Back to home" %}</a>
       {% endif %}
     </p>
 </div>

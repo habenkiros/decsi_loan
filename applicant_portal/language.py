@@ -1,9 +1,9 @@
-"""Language for customer pages: Tigrinya by default, English one tap away.
+"""Language for customer pages (Tigrinya by default) and staff hub pages (each user's choice).
 
-Only customer pages switch language (Digital Apply and the public consultation queue);
-the staff hub, admin and partner pages always render in English. The choice is kept in
-the ``decsi_lang`` cookie and, for signed-in applicants, on their account so SMS and
-notices reach them in the same language.
+Customer pages (Digital Apply, the consultation queue, remote signing) default to Tigrinya.
+Hub pages follow the signed-in user's ``preferred_language`` (staff default to English);
+Django admin is always English. The choice is kept in the ``decsi_lang`` cookie and on the
+applicant's or staff member's account, so SMS, notices and the daily digest match.
 """
 from contextlib import contextmanager
 
@@ -17,6 +17,9 @@ CUSTOMER_URL_NAMES = {
 }
 SUPPORTED = {code for code, _ in getattr(settings, 'LANGUAGES', [])} or {'en'}
 
+
+
+HUB_COOKIE = 'decsi_hub_lang'  # staff pages; customers use settings.LANGUAGE_COOKIE_NAME
 
 def default_language() -> str:
     lang = getattr(settings, 'CUSTOMER_DEFAULT_LANGUAGE', 'ti')
@@ -34,6 +37,21 @@ def is_customer_page(match) -> bool:
     if match.namespace in CUSTOMER_NAMESPACES:
         return True
     return (match.namespace, match.url_name) in CUSTOMER_URL_NAMES
+
+
+def staff_language(request) -> str:
+    """Hub pages: the signed-in user's own choice; before sign-in, the browser's cookie.
+
+    Staff default to English. Django admin always stays English.
+    """
+    if request.path.startswith('/admin/'):
+        return 'en'
+    user = getattr(request, 'user', None)
+    if user is not None and user.is_authenticated:
+        lang = getattr(user, 'preferred_language', '') or 'en'
+    else:
+        lang = request.COOKIES.get(HUB_COOKIE) or 'en'
+    return lang if lang in SUPPORTED else 'en'
 
 
 def language_for_request(request) -> str:
@@ -54,11 +72,15 @@ class CustomerLanguageMiddleware:
         return response
 
     def process_view(self, request, view_func, view_args, view_kwargs):
-        if is_customer_page(getattr(request, 'resolver_match', None)):
+        match = getattr(request, 'resolver_match', None)
+        if is_customer_page(match):
             lang = language_for_request(request)
+            request.customer_page = True
+        else:
+            lang = staff_language(request)
+        if lang:
             translation.activate(lang)
             request.LANGUAGE_CODE = lang
-            request.customer_page = True
         return None
 
 
@@ -83,10 +105,18 @@ def set_language(request):
     if not url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
         nxt = '/'
     response = HttpResponseRedirect(nxt)
+    hub = not _is_customer_path(nxt)
     response.set_cookie(
-        settings.LANGUAGE_COOKIE_NAME, lang, max_age=settings.LANGUAGE_COOKIE_AGE,
+        HUB_COOKIE if hub else settings.LANGUAGE_COOKIE_NAME, lang, max_age=settings.LANGUAGE_COOKIE_AGE,
         samesite=settings.LANGUAGE_COOKIE_SAMESITE, secure=request.is_secure(),
     )
+    if hub:
+        user = getattr(request, 'user', None)
+        if user is not None and user.is_authenticated:
+            from django.contrib.auth import get_user_model
+
+            get_user_model().objects.filter(pk=user.pk).update(preferred_language=lang)
+        return response
     try:
         from applicant_portal.auth import SESSION_APPLICANT_KEY
         from applicant_portal.models import ApplicantAccount
@@ -96,6 +126,26 @@ def set_language(request):
     except Exception:
         pass
     return response
+
+
+def _is_customer_path(path: str) -> bool:
+    from django.urls import Resolver404, resolve
+    from urllib.parse import urlsplit
+
+    try:
+        return is_customer_page(resolve(urlsplit(path).path or '/'))
+    except Resolver404:
+        return False
+
+
+def remember_staff_language(sender, request, user, **kwargs):
+    """Staff sign-in: a language picked on the sign-in page becomes the user's hub language."""
+    lang = request.COOKIES.get(HUB_COOKIE) if request is not None else None
+    if lang in SUPPORTED and getattr(user, 'preferred_language', lang) != lang:
+        from django.contrib.auth import get_user_model
+
+        get_user_model().objects.filter(pk=user.pk).update(preferred_language=lang)
+        user.preferred_language = lang
 
 
 def remember_for_account(account, request) -> None:

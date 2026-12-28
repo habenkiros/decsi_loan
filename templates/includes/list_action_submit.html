@@ -1,4 +1,4 @@
-{# Icon-only form submit. Params: icon, label, tone, formaction, name, value, onclick, disabled (optional) #}
+{% load i18n %}{# Icon-only form submit. Params: icon, label, tone, formaction, name, value, onclick, disabled (optional) #}
 <button type="submit"
         class="btn-icon btn-icon-{{ tone|default:'blue' }}"
         title="{{ label }}"

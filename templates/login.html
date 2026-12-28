@@ -1,7 +1,7 @@
-<!DOCTYPE html>
-<html lang="en">
+{% load i18n %}{% get_current_language as LANG %}<!DOCTYPE html>
+<html lang="{% if LANG == 'ti' %}ti{% else %}en{% endif %}">
 <head>
-    <title>AI-powered Credit Intelligence — Login</title>
+    <title>{% trans "AI-powered Credit Intelligence — Login" %}</title>
     {% load static %}
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#064420">
@@ -224,12 +224,22 @@
             border-color: #3a3a3a;
         }
         html[data-theme="dark"] .submit-button:hover { background: #3a3a3a; }
+        .login-lang { position: fixed; top: 1rem; right: 3.9rem; display: inline-flex; margin: 0; height: 2.4rem;
+            border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; }
+        .login-lang button { width: auto; min-width: 2.3rem; height: 100%; margin: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 0; box-shadow: none; border: 0; background: transparent; color: var(--green); font: inherit; font-size: .82rem;
+            font-weight: 600; padding: 0 .6rem; cursor: pointer; }
+        .login-lang button + button { border-left: 1px solid var(--line); }
+        .login-lang button.is-on { background: var(--green); color: #fff; }
+        html[data-theme="dark"] .login-lang { background: #141414; }
+        html[data-theme="dark"] .login-lang button.is-on { background: #2a2a2a; }
+        html:lang(ti) * { letter-spacing: normal !important; }
     </style>
   <link rel="stylesheet" href="{% static 'css/password_toggle.css' %}?v=1">
   <script defer src="{% static 'js/password_toggle.js' %}?v=1"></script>
 </head>
 <body>
-    <button type="button" class="login-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
+    <form class="login-lang" method="post" action="{% url 'applicant_portal:set_language' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" name="lang" value="ti" lang="ti" aria-label="ትግርኛ"{% if LANG == 'ti' %} aria-pressed="true" class="is-on"{% endif %}>ትግ</button><button type="submit" name="lang" value="en" lang="en" aria-label="English"{% if LANG != 'ti' %} aria-pressed="true" class="is-on"{% endif %}>EN</button></form>
+    <button type="button" class="login-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="{% trans "Use dark theme" %}" title="{% trans "Dark theme" %}">
         <span class="hub-theme-icon hub-theme-icon-moon" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="M21 14.3A9 9 0 1 1 9.7 3 7 7 0 0 0 21 14.3z"/></svg>
         </span>
@@ -243,39 +253,39 @@
     <div class="login-shell">
         <div class="login-brand">
             <img src="{% static 'brand/creditnexa_logo.png' %}" alt="">
-            <h1 class="visually-hidden">CreditNexa — AI-powered Credit Intelligence</h1>
-            <p>Staff hub</p>
+            <h1 class="visually-hidden">{% trans "CreditNexa — AI-powered Credit Intelligence" %}</h1>
+            <p>{% trans "Staff hub" %}</p>
         </div>
         <div class="login-container">
-            <h2>Sign in</h2>
-            <p class="login-sub">Secure staff login for officers and managers.</p>
+            <h2>{% trans "Sign in" %}</h2>
+            <p class="login-sub">{% trans "Secure staff login for officers and managers." %}</p>
 
             {% if auth_error %}
                 <div class="error-message">{{ auth_error }}</div>
             {% elif form.errors %}
-                <div class="error-message">Invalid username or password.</div>
+                <div class="error-message">{% trans "Invalid username or password." %}</div>
             {% endif %}
 
             <form method="post" action="{% url 'login' %}">
                 {% csrf_token %}
                 <div class="form-control">
-                    <label for="username">Username</label>
+                    <label for="username">{% trans "Username" %}</label>
                     <input type="text" id="username" name="username"
                            value="{{ form.username.value|default:'' }}" required autocomplete="username">
                 </div>
                 <div class="form-control">
-                    <label for="password">Password</label>
+                    <label for="password">{% trans "Password" %}</label>
                     <input type="password" id="password" name="password" required autocomplete="current-password">
                 </div>
-                <button type="submit" class="submit-button">Login</button>
+                <button type="submit" class="submit-button">{% trans "Login" %}</button>
             </form>
-            <p class="hint"><a href="{% url 'password_reset' %}">Forgot password?</a></p>
+            <p class="hint"><a href="{% url 'password_reset' %}">{% trans "Forgot password?" %}</a></p>
             {% if mfa_required %}
-            <p class="hint">This deployment requires two-factor authentication (authenticator app).</p>
+            <p class="hint">{% trans "This deployment requires two-factor authentication (authenticator app)." %}</p>
             {% endif %}
         </div>
         <p class="login-foot">
-            &copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">Seqela Technologies</a>
+            &copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">{% trans "Seqela Technologies" %}</a>
         </p>
     </div>
     <script src="{% static 'js/hub_theme.js' %}"></script>

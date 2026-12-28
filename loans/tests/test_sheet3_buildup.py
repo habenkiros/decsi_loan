@@ -147,7 +147,7 @@ class Sheet3BuildupViewTests(TestCase):
         self._post()
         resp = self._client().get(self._url())
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Sales &amp; purchases build-up (Excel Sheet 3)')
+        self.assertContains(resp, 'Sales & purchases build-up (Excel Sheet 3)')
         self.assertContains(resp, 'Net profit after tax')
         self.assertContains(resp, '396,000.00')
         self.assertContains(resp, 'name="growth_sales_why"')

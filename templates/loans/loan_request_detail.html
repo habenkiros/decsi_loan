@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static kyc_tags %}
 
-{% block title %}{{ loan_request.loan_request_id }} — Loan detail{% endblock %}
+{% block title %}{{ loan_request.loan_request_id }} — {% trans "Loan detail" %}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
 {% endblock %}
@@ -9,17 +10,15 @@
 {% block content %}
 <div class="lw-wrap lw-compact">
   <p class="help lw-back">
-    {% if user.role == 'risk_compliance' %}<a href="{% url 'risk_desk' %}">← Risk desk</a>{% else %}<a href="{% url 'view_loan_requests' %}">← Loan requests</a>{% endif %}
+    {% if user.role == 'risk_compliance' %}<a href="{% url 'risk_desk' %}">{% trans "← Risk desk" %}</a>{% else %}<a href="{% url 'view_loan_requests' %}">{% trans "← Loan requests" %}</a>{% endif %}
   </p>
   {% if group_application %}
   <div class="lw-panel" style="margin:0 0 0.75rem;padding:0.6rem 0.9rem;border-left:4px solid #2f6fb0;">
     <strong>{{ group_application.category.get_lending_model_display }}</strong> —
     {% if group_application_open %}
-    group <a href="{% url 'group_lending:application_detail' group_application.pk %}">{{ group_application.group.name }} · cycle {{ group_application.cycle_number }}</a>.
-    Appraise this file with the simplified group appraisal, not Sheets 1–7.
+    {% trans "group" %} <a href="{% url 'group_lending:application_detail' group_application.pk %}">{{ group_application.group.name }} · {% trans "cycle" %} {{ group_application.cycle_number }}</a>{% trans ". Appraise this file with the simplified group appraisal, not Sheets 1–7." %}
     {% else %}
-    group {{ group_application.group.name }} · cycle {{ group_application.cycle_number }}.
-    The group request and its simplified group appraisal are handled by the branch or district manager.
+    {% trans "group" %} {{ group_application.group.name }} · {% trans "cycle" %} {{ group_application.cycle_number }}{% trans ". The group request and its simplified group appraisal are handled by the branch or district manager." %}
     {% endif %}
   </div>
   {% endif %}
@@ -36,17 +35,17 @@
           {% include "loans/_loan_status_chips.html" %}
           {% kyc_chips loan_request %}
           {% if appraisal_locked %}
-          <span class="lw-badge lw-warn">Appraisal locked</span>
+          <span class="lw-badge lw-warn">{% trans "Appraisal locked" %}</span>
           {% endif %}
         </div>
         <small>
           {% if loan_request.assigned_loan_officer %}
-            Officer: {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username }}
+            {% trans "Officer" %}: {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username }}
           {% else %}
-            No loan officer assigned
+            {% trans "No loan officer assigned" %}
           {% endif %}
           {% if appraisal and appraisal.amount_approved %}
-            · Appraisal recommended {{ appraisal.amount_approved|floatformat:"2g" }}
+            · {% trans "Appraisal recommended" %} {{ appraisal.amount_approved|floatformat:"2g" }}
           {% endif %}
         </small>
       </div>
@@ -54,20 +53,20 @@
         {% if user.role == 'loan_officer' and loan_request.assigned_loan_officer_id == user.id %}
           {% if loan_request.committee_status == 'committee_approved' %}
             {% url 'post_approval_detail' loan_request.id as pa_url %}
-            {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval track" tone="green" only %}
+            {% include "includes/list_action.html" with href=pa_url icon="money" label=_("Post-approval track") tone="green" only %}
           {% elif loan_request.committee_status == 'returned_to_officer' %}
             {% url 'loan_appraisal_edit' loan_request.id as app_url %}
-            {% include "includes/list_action.html" with href=app_url icon="edit" label="Fix appraisal" tone="green" only %}
+            {% include "includes/list_action.html" with href=app_url icon="edit" label=_("Fix appraisal") tone="green" only %}
           {% elif loan_request.committee_status == 'pending_committee' %}
             {% url 'loan_appraisal_edit' loan_request.id as app_url %}
-            {% include "includes/list_action.html" with href=app_url icon="appraisal" label="View appraisal" tone="blue" only %}
+            {% include "includes/list_action.html" with href=app_url icon="appraisal" label=_("View appraisal") tone="blue" only %}
           {% else %}
             {% url 'loan_appraisal_edit' loan_request.id as app_url %}
             {% include "includes/list_action.html" with href=app_url icon="appraisal" label=appraisal_locked|yesno:'View appraisal,Open appraisal' tone="green" only %}
           {% endif %}
         {% elif user.role == 'branch_manager' %}
           {% url 'upload_loan_request_documents' loan_request.id as docs_url %}
-          {% include "includes/list_action.html" with href=docs_url icon="list" label="Documents" tone="blue" only %}
+          {% include "includes/list_action.html" with href=docs_url icon="list" label=_("Documents") tone="blue" only %}
         {% endif %}
       </div>
     </div>
@@ -78,14 +77,14 @@
   {% include "loans/_peer_checks.html" %}
   {% if compliance_cases %}
   <a href="#compliance" class="lw-inline-alert bad" data-tab-link="compliance">
-    <strong>{{ compliance_cases|length }}</strong> fraud / AML case{{ compliance_cases|length|pluralize }} — open the Compliance tab
+    {% blocktrans count pl=compliance_cases|length %}<strong>{{ pl }}</strong> fraud / AML case{% plural %}<strong>{{ pl }}</strong> fraud / AML cases{% endblocktrans %} — {% trans "open the Compliance tab" %}
   </a>
   {% endif %}
 
-  <nav class="lw-tabs" role="tablist" aria-label="Loan sections" data-default-tab="{{ default_tab|default:'overview' }}">
-    <a href="#overview" class="lw-tab" role="tab" data-tab="overview">Overview</a>
+  <nav class="lw-tabs" role="tablist" aria-label="{% trans "Loan sections" %}" data-default-tab="{{ default_tab|default:'overview' }}">
+    <a href="#overview" class="lw-tab" role="tab" data-tab="overview">{% trans "Overview" %}</a>
     <a href="#documents" class="lw-tab" role="tab" data-tab="documents">
-      Documents
+      {% trans "Documents" %}
       {% if document_types_missing %}
       <span class="lw-tab-count warn">{{ document_types_missing|length }}</span>
       {% elif application_documents %}
@@ -94,27 +93,27 @@
     </a>
     {% if collateral_readiness %}
     <a href="#collateral" class="lw-tab" role="tab" data-tab="collateral">
-      Collateral
+      {% trans "Collateral" %}
       {% if not collateral_readiness.all_ready %}<span class="lw-tab-count warn">!</span>{% endif %}
     </a>
     {% endif %}
     {% if user.role == 'loan_officer' and loan_request.assigned_loan_officer_id == user.id %}
-    <a href="#appraisal" class="lw-tab" role="tab" data-tab="appraisal">Appraisal</a>
+    <a href="#appraisal" class="lw-tab" role="tab" data-tab="appraisal">{% trans "Appraisal" %}</a>
     <a href="#committee" class="lw-tab" role="tab" data-tab="committee">
-      Committee
+      {% trans "Committee" %}
       {% if loan_request.committee_status == 'pending_committee' %}<span class="lw-tab-count warn">•</span>{% endif %}
       {% if loan_request.committee_status == 'returned_to_officer' %}<span class="lw-tab-count warn">!</span>{% endif %}
     </a>
     {% endif %}
     {% if compliance_cases or can_open_compliance_case %}
     <a href="#compliance" class="lw-tab" role="tab" data-tab="compliance">
-      Compliance
+      {% trans "Compliance" %}
       {% if compliance_cases %}<span class="lw-tab-count warn">{{ compliance_cases|length }}</span>{% endif %}
     </a>
     {% endif %}
     {% if stage_timeline %}
     <a href="#timeline" class="lw-tab" role="tab" data-tab="timeline">
-      Timeline
+      {% trans "Timeline" %}
       {% if stage_timeline_late %}<span class="lw-tab-count warn">{{ stage_timeline_late }}</span>{% endif %}
     </a>
     {% endif %}
@@ -122,45 +121,45 @@
 
   <section id="overview" class="lw-tab-panel is-active" data-tab-panel="overview" role="tabpanel">
     <div class="lw-panel">
-      <h3>Applicant &amp; request</h3>
+      <h3>{% trans "Applicant & request" %}</h3>
       <div class="lw-facts-grid">
-        <div class="lw-fact"><span class="lbl">Phone</span><span class="val">{{ loan_request.phone_number|default:"—" }}</span></div>
-        <div class="lw-fact"><span class="lbl">Customer no.</span><span class="val">{{ loan_request.customer_number|default:"—" }}</span></div>
-        <div class="lw-fact"><span class="lbl">Category</span><span class="val">{{ loan_request.category.name }}</span></div>
-        <div class="lw-fact"><span class="lbl">Collateral type</span><span class="val">{{ loan_request.collateral.name }}</span></div>
-        <div class="lw-fact"><span class="lbl">Reason</span><span class="val">{{ loan_request.reason|default:"—" }}</span></div>
-        <div class="lw-fact"><span class="lbl">District / branch</span><span class="val">{{ loan_request.branch.district.name }} / {{ loan_request.branch.name }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Phone" %}</span><span class="val">{{ loan_request.phone_number|default:"—" }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Customer no." %}</span><span class="val">{{ loan_request.customer_number|default:"—" }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Category" %}</span><span class="val">{{ loan_request.category.name }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Collateral type" %}</span><span class="val">{{ loan_request.collateral.name }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Reason" %}</span><span class="val">{{ loan_request.reason|default:"—" }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "District / branch" %}</span><span class="val">{{ loan_request.branch.district.name }} / {{ loan_request.branch.name }}</span></div>
         <div class="lw-fact">
-          <span class="lbl">OM / Finance</span>
+          <span class="lbl">{% trans "OM / Finance" %}</span>
           <span class="val">
             {% if loan_request.origin_level == 'head_office' %}
-            <span class="lw-badge lw-ok">HO Credit</span>
-            {% elif loan_request.operation_manager_approval %}<span class="lw-badge lw-ok">Cooperative ✓</span>{% else %}<span class="lw-badge lw-warn">Cooperative pending</span>{% endif %}
-            {% if loan_request.finance_approval %}<span class="lw-badge lw-ok">Finance ✓</span>{% else %}<span class="lw-badge lw-warn">Finance pending</span>{% endif %}
+            <span class="lw-badge lw-ok">{% trans "HO Credit" %}</span>
+            {% elif loan_request.operation_manager_approval %}<span class="lw-badge lw-ok">{% trans "Cooperative ✓" %}</span>{% else %}<span class="lw-badge lw-warn">{% trans "Cooperative pending" %}</span>{% endif %}
+            {% if loan_request.finance_approval %}<span class="lw-badge lw-ok">{% trans "Finance ✓" %}</span>{% else %}<span class="lw-badge lw-warn">{% trans "Finance pending" %}</span>{% endif %}
           </span>
         </div>
-        <div class="lw-fact"><span class="lbl">Requested</span><span class="val">{{ loan_request.date_requested|date:"Y-m-d H:i"|default:loan_request.date_requested }}</span></div>
-        <div class="lw-fact"><span class="lbl">Reviewed</span><span class="val">{{ loan_request.date_reviewed|date:"Y-m-d H:i"|default:"—" }}</span></div>
-        <div class="lw-fact"><span class="lbl">Customer history</span><span class="val">{{ loan_request.customer_history|default:"—" }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Requested" %}</span><span class="val">{{ loan_request.date_requested|date:"Y-m-d H:i"|default:loan_request.date_requested }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Reviewed" %}</span><span class="val">{{ loan_request.date_reviewed|date:"Y-m-d H:i"|default:"—" }}</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Customer history" %}</span><span class="val">{{ loan_request.customer_history|default:"—" }}</span></div>
       </div>
       {% with h=loan_request.cbs_highlights %}
       {% if h %}
       <details class="lw-fold" style="margin-top:0.85rem;">
-        <summary>Core banking (party API) <span class="lw-fold-hint">{{ h.customer_number|default:h.status|default:"profile" }}</span></summary>
+        <summary>{% trans "Core banking (party API" %}) <span class="lw-fold-hint">{{ h.customer_number|default:h.status|default:"profile" }}</span></summary>
         <div class="lw-fold-body lw-facts-grid">
-          {% if h.customer_number %}<div class="lw-fact"><span class="lbl">Customer no.</span><span class="val">{{ h.customer_number }}</span></div>{% endif %}
-          {% if h.phone_number %}<div class="lw-fact"><span class="lbl">Phone on file</span><span class="val">{{ h.phone_number }}</span></div>{% endif %}
-          {% if h.status %}<div class="lw-fact"><span class="lbl">Customer type</span><span class="val">{{ h.status }}</span></div>{% endif %}
-          {% if h.customer_status %}<div class="lw-fact"><span class="lbl">Rating</span><span class="val">{{ h.customer_status }}</span></div>{% endif %}
-          {% if h.gender %}<div class="lw-fact"><span class="lbl">Gender</span><span class="val">{{ h.gender }}</span></div>{% endif %}
-          {% if h.date_of_birth %}<div class="lw-fact"><span class="lbl">Date of birth</span><span class="val">{{ h.date_of_birth }}</span></div>{% endif %}
-          {% if h.age %}<div class="lw-fact"><span class="lbl">Age</span><span class="val">{{ h.age }}</span></div>{% endif %}
-          {% if h.marital_status %}<div class="lw-fact"><span class="lbl">Marital status</span><span class="val">{{ h.marital_status }}</span></div>{% endif %}
-          {% if h.city %}<div class="lw-fact"><span class="lbl">Region / town</span><span class="val">{{ h.city }}</span></div>{% endif %}
-          {% if h.home_address %}<div class="lw-fact"><span class="lbl">Address</span><span class="val">{{ h.home_address }}</span></div>{% endif %}
-          {% if h.branch_code %}<div class="lw-fact"><span class="lbl">Account officer</span><span class="val">{{ h.branch_code }}</span></div>{% endif %}
-          {% if h.mnemonic %}<div class="lw-fact"><span class="lbl">Mnemonic</span><span class="val">{{ h.mnemonic }}</span></div>{% endif %}
-          {% if h.title %}<div class="lw-fact"><span class="lbl">Title</span><span class="val">{{ h.title }}</span></div>{% endif %}
+          {% if h.customer_number %}<div class="lw-fact"><span class="lbl">{% trans "Customer no." %}</span><span class="val">{{ h.customer_number }}</span></div>{% endif %}
+          {% if h.phone_number %}<div class="lw-fact"><span class="lbl">{% trans "Phone on file" %}</span><span class="val">{{ h.phone_number }}</span></div>{% endif %}
+          {% if h.status %}<div class="lw-fact"><span class="lbl">{% trans "Customer type" %}</span><span class="val">{{ h.status }}</span></div>{% endif %}
+          {% if h.customer_status %}<div class="lw-fact"><span class="lbl">{% trans "Rating" %}</span><span class="val">{{ h.customer_status }}</span></div>{% endif %}
+          {% if h.gender %}<div class="lw-fact"><span class="lbl">{% trans "Gender" %}</span><span class="val">{{ h.gender }}</span></div>{% endif %}
+          {% if h.date_of_birth %}<div class="lw-fact"><span class="lbl">{% trans "Date of birth" %}</span><span class="val">{{ h.date_of_birth }}</span></div>{% endif %}
+          {% if h.age %}<div class="lw-fact"><span class="lbl">{% trans "Age" %}</span><span class="val">{{ h.age }}</span></div>{% endif %}
+          {% if h.marital_status %}<div class="lw-fact"><span class="lbl">{% trans "Marital status" %}</span><span class="val">{{ h.marital_status }}</span></div>{% endif %}
+          {% if h.city %}<div class="lw-fact"><span class="lbl">{% trans "Region / town" %}</span><span class="val">{{ h.city }}</span></div>{% endif %}
+          {% if h.home_address %}<div class="lw-fact"><span class="lbl">{% trans "Address" %}</span><span class="val">{{ h.home_address }}</span></div>{% endif %}
+          {% if h.branch_code %}<div class="lw-fact"><span class="lbl">{% trans "Account officer" %}</span><span class="val">{{ h.branch_code }}</span></div>{% endif %}
+          {% if h.mnemonic %}<div class="lw-fact"><span class="lbl">{% trans "Mnemonic" %}</span><span class="val">{{ h.mnemonic }}</span></div>{% endif %}
+          {% if h.title %}<div class="lw-fact"><span class="lbl">{% trans "Title" %}</span><span class="val">{{ h.title }}</span></div>{% endif %}
         </div>
       </details>
       {% endif %}
@@ -172,15 +171,15 @@
   <section id="documents" class="lw-tab-panel" data-tab-panel="documents" role="tabpanel">
     <div class="lw-panel doc-desk">
       <div class="doc-desk-head">
-        <h3>Application documents</h3>
+        <h3>{% trans "Application documents" %}</h3>
         <div class="lw-actions-bar" style="margin:0;">
           {% if can_upload_documents %}
-          <a href="{% url 'upload_loan_request_documents' loan_request.id %}" class="btn btn-blue btn-sm">Upload / replace files</a>
+          <a href="{% url 'upload_loan_request_documents' loan_request.id %}" class="btn btn-blue btn-sm">{% trans "Upload / replace files" %}</a>
           {% endif %}
           {% if can_request_documents and doc_readiness.ready and not loan_request.documents_reviewed_at and loan_request.processing_fee_satisfied %}
           <form method="post" action="{% url 'proceed_to_collateral' loan_request.id %}">
             {% csrf_token %}
-            <button type="submit" class="btn btn-green btn-sm">Proceed to collateral</button>
+            <button type="submit" class="btn btn-green btn-sm">{% trans "Proceed to collateral" %}</button>
           </form>
           {% endif %}
         </div>
@@ -192,10 +191,10 @@
   <table class="doc-check">
     <thead>
       <tr>
-        <th>Document</th>
-        <th>Need</th>
-        <th>Status</th>
-        <th>Action</th>
+        <th>{% trans "Document" %}</th>
+        <th>{% trans "Need" %}</th>
+        <th>{% trans "Status" %}</th>
+        <th>{% trans "Action" %}</th>
       </tr>
     </thead>
     <tbody>
@@ -207,44 +206,44 @@
           {% if doc and doc.original_filename %}<span class="doc-meta">{{ doc.original_filename }}</span>{% endif %}
         </td>
         <td>
-          {% if dt.is_required %}<span class="lw-badge lw-warn">Required</span>
-          {% else %}<span class="lw-badge lw-muted">Optional</span>{% endif %}
+          {% if dt.is_required %}<span class="lw-badge lw-warn">{% trans "Required" %}</span>
+          {% else %}<span class="lw-badge lw-muted">{% trans "Optional" %}</span>{% endif %}
         </td>
         <td>
           {% if doc %}
             {% include "loans/_document_auth_status.html" %}
             {% if doc.uploaded_at %}<span class="doc-meta">{{ doc.uploaded_at|date:"SHORT_DATETIME_FORMAT" }}</span>{% endif %}
           {% elif req %}
-            <span class="lw-badge lw-info">Requested</span>
+            <span class="lw-badge lw-info">{% trans "Requested" %}</span>
             <span class="doc-meta">{{ req.requested_at|date:"SHORT_DATETIME_FORMAT" }}</span>
           {% else %}
-            <span class="lw-badge lw-muted">Not on file</span>
+            <span class="lw-badge lw-muted">{% trans "Not on file" %}</span>
           {% endif %}
         </td>
         <td>
           <div class="doc-actions">
             {% if doc %}
               {% url 'view_loan_document' loan_request.id doc.id as view_url %}
-              {% include "includes/list_action.html" with href=view_url icon="open" label="View document" tone="blue" only %}
+              {% include "includes/list_action.html" with href=view_url icon="open" label=_("View document") tone="blue" only %}
               {% if can_authenticate_documents %}
               <form method="post" action="{% url 'authenticate_loan_document' loan_request.id doc.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="auth_notes" value="">
                 <div class="list-actions">
-                {% include "includes/list_action_submit.html" with icon="check" label="Verify" tone="green" name="auth_action" value="verify" only %}
-                {% include "includes/list_action_submit.html" with icon="delete" label="Reject" tone="red" name="auth_action" value="reject" onclick="return confirm('Reject this document?');" only %}
-                {% include "includes/list_action_submit.html" with icon="update" label="Re-run checks" tone="gray" name="auth_action" value="requeue" only %}
+                {% include "includes/list_action_submit.html" with icon="check" label=_("Verify") tone="green" name="auth_action" value="verify" only %}
+                {% include "includes/list_action_submit.html" with icon="delete" label=_("Reject") tone="red" name="auth_action" value="reject" onclick="return confirm('Reject this document?');" only %}
+                {% include "includes/list_action_submit.html" with icon="update" label=_("Re-run checks") tone="gray" name="auth_action" value="requeue" only %}
                 </div>
               </form>
               {% endif %}
             {% elif can_request_documents %}
               {% if req %}
-              <span class="help">Waiting on upload</span>
+              <span class="help">{% trans "Waiting on upload" %}</span>
               {% else %}
               <form method="post" action="{% url 'request_loan_document' loan_request.id %}">
                 {% csrf_token %}
                 <input type="hidden" name="document_type_id" value="{{ dt.id }}">
-                <button type="submit" class="btn btn-gray btn-sm">Request</button>
+                <button type="submit" class="btn btn-gray btn-sm">{% trans "Request" %}</button>
               </form>
               {% endif %}
             {% endif %}
@@ -254,7 +253,7 @@
           <form method="post" action="{% url 'authenticate_loan_document' loan_request.id doc.id %}" class="doc-request-note">
             {% csrf_token %}
             <input type="hidden" name="auth_action" value="verify">
-            <label class="help" for="auth-notes-{{ doc.id }}">Notes (optional)</label>
+            <label class="help" for="auth-notes-{{ doc.id }}">{% trans "Notes (optional" %})</label>
             <textarea id="auth-notes-{{ doc.id }}" name="auth_notes" rows="2" class="form-control"></textarea>
           </form>
           {% endif %}
@@ -264,18 +263,18 @@
       </tr>
       {% endwith %}
       {% empty %}
-      <tr><td colspan="4">No document types on this checklist.</td></tr>
+      <tr><td colspan="4">{% trans "No document types on this checklist." %}</td></tr>
       {% endfor %}
     </tbody>
   </table>
 </div>
 {% if can_request_documents and loan_request.documents_reviewed_at %}
-<p class="help" style="margin:0.65rem 0 0;">Documents reviewed on {{ loan_request.documents_reviewed_at|date:"SHORT_DATETIME_FORMAT" }}{% if loan_request.documents_reviewed_by %} by {{ loan_request.documents_reviewed_by.get_full_name|default:loan_request.documents_reviewed_by.username }}{% endif %}.</p>
+<p class="help" style="margin:0.65rem 0 0;">{% trans "Documents reviewed on" %} {{ loan_request.documents_reviewed_at|date:"SHORT_DATETIME_FORMAT" }}{% if loan_request.documents_reviewed_by %} {% trans "by" %} {{ loan_request.documents_reviewed_by.get_full_name|default:loan_request.documents_reviewed_by.username }}{% endif %}.</p>
 {% elif can_request_documents and not doc_readiness.ready %}
-<p class="help" style="margin:0.65rem 0 0;">Request missing types, then upload/verify before collateral.</p>
+<p class="help" style="margin:0.65rem 0 0;">{% trans "Request missing types, then upload/verify before collateral." %}</p>
 {% endif %}
 {% else %}
-<p>No document types configured. Add them in <a href="{% url 'manage_loan_application_document_types' %}">Settings → Application document types</a>.</p>
+<p>{% trans "No document types configured. Add them in" %} <a href="{% url 'manage_loan_application_document_types' %}">{% trans "Settings → Application document types" %}</a>.</p>
 {% endif %}
     </div>
   </section>
@@ -284,7 +283,7 @@
 {% if collateral_readiness %}
   <section id="collateral" class="lw-tab-panel" data-tab-panel="collateral" role="tabpanel">
     <div class="lw-panel">
-      <h3>Collateral estimation</h3>
+      <h3>{% trans "Collateral estimation" %}</h3>
 {% include "loans/_collateral_estimation_panel.html" %}
     </div>
   </section>
@@ -293,19 +292,19 @@
 {% if user.role == 'loan_officer' and loan_request.assigned_loan_officer_id == user.id %}
   <section id="appraisal" class="lw-tab-panel" data-tab-panel="appraisal" role="tabpanel">
     <div class="lw-panel" style="border-color:#064420;">
-      <h3>Loan officer steps</h3>
-      <p style="margin-bottom:0.5rem;">Complete Sheets 1–6, then <strong>finish &amp; submit to the approval committee</strong>. Sheet 7 is optional.</p>
+      <h3>{% trans "Loan officer steps" %}</h3>
+      <p style="margin-bottom:0.5rem;">{% trans "Complete Sheets 1–6, then" %} <strong>{% trans "finish & submit to the approval committee" %}</strong>{% trans ". Sheet 7 is optional." %}</p>
       <div class="lw-actions-bar">
-          <a href="{% url 'loan_appraisal_edit' loan_request.id %}" class="btn btn-green">{% if appraisal_locked %}View appraisal (read-only){% else %}Open loan appraisal{% endif %}</a>
-          <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue">Appraisal guide</a>
+          <a href="{% url 'loan_appraisal_edit' loan_request.id %}" class="btn btn-green">{% if appraisal_locked %}{% trans "View appraisal (read-only" %}){% else %}{% trans "Open loan appraisal" %}{% endif %}</a>
+          <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue">{% trans "Appraisal guide" %}</a>
       </div>
       {% if appraisal_locked %}
       <div class="lw-panel lw-panel-warn" style="margin:0.75rem 0 0;">
-        <strong>Appraisal locked.</strong> {{ appraisal_lock_reason }}
+        <strong>{% trans "Appraisal locked." %}</strong> {{ appraisal_lock_reason }}
       </div>
       {% endif %}
       {% if loan_request.appraisal_completed_at %}
-      <p class="help" style="margin:0.5rem 0 0;">Finished {{ loan_request.appraisal_completed_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
+      <p class="help" style="margin:0.5rem 0 0;">{% trans "Finished" %} {{ loan_request.appraisal_completed_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
       {% endif %}
     </div>
     {% include "loans/_ci_decision_card.html" %}
@@ -313,60 +312,60 @@
 
   <section id="committee" class="lw-tab-panel" data-tab-panel="committee" role="tabpanel">
     <div class="lw-panel">
-      <h3>Approval committee</h3>
+      <h3>{% trans "Approval committee" %}</h3>
       <div class="lw-chip-row" style="margin-bottom:0.5rem;">
         {% if loan_request.committee_status == 'pending_committee' %}
-          <span class="lw-badge lw-warn">Pending committee</span>
+          <span class="lw-badge lw-warn">{% trans "Pending committee" %}</span>
         {% elif loan_request.committee_status == 'committee_approved' %}
-          <span class="lw-badge lw-ok">Approved</span>
+          <span class="lw-badge lw-ok">{% trans "Approved" %}</span>
         {% elif loan_request.committee_status == 'committee_declined' %}
-          <span class="lw-badge lw-bad">Declined</span>
+          <span class="lw-badge lw-bad">{% trans "Declined" %}</span>
         {% elif loan_request.committee_status == 'returned_to_officer' %}
-          <span class="lw-badge lw-info">Returned</span>
+          <span class="lw-badge lw-info">{% trans "Returned" %}</span>
         {% else %}
           <span class="lw-badge lw-muted">{{ loan_request.get_committee_status_display|default:"Not submitted" }}</span>
         {% endif %}
       </div>
       {% if appraisal and appraisal.amount_approved %}
-      <p><strong>Recommended amount (Sheet 6):</strong> {{ appraisal.amount_approved|floatformat:"2g" }}</p>
+      <p><strong>{% trans "Recommended amount (Sheet 6" %}):</strong> {{ appraisal.amount_approved|floatformat:"2g" }}</p>
       {% endif %}
       {% if loan_request.committee_status == 'pending_committee' %}
       {% if committee_tally.current_level %}
-      <p class="help">Waiting at <strong>{{ committee_tally.current_level.name }}</strong>.</p>
+      <p class="help">{% trans "Waiting at" %} <strong>{{ committee_tally.current_level.name }}</strong>.</p>
       {% endif %}
       {% if committee_tally.routing %}
       {% include "loans/_approval_routing.html" with routing=committee_tally.routing %}
       {% endif %}
       {% include "loans/_approval_pipeline.html" %}
       {% elif loan_request.committee_status == 'committee_approved' %}
-      <p><strong>Committee approved</strong>{% if loan_request.committee_final_amount %} — {{ loan_request.committee_final_amount|floatformat:"2g" }}{% endif %}
-         on {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
+      <p><strong>{% trans "Committee approved" %}</strong>{% if loan_request.committee_final_amount %} — {{ loan_request.committee_final_amount|floatformat:"2g" }}{% endif %}
+         {% trans "on" %} {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
       <div class="lw-actions-bar">
         <span class="lw-badge lw-warn">{{ loan_request.get_disbursement_status_display|default:"Not started" }}</span>
-        <a href="{% url 'post_approval_detail' loan_request.id %}" class="btn btn-green">Open post-approval track</a>
+        <a href="{% url 'post_approval_detail' loan_request.id %}" class="btn btn-green">{% trans "Open post-approval track" %}</a>
       </div>
       {% elif loan_request.committee_status == 'committee_declined' %}
-      <p><strong>Committee declined</strong> on {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
+      <p><strong>{% trans "Committee declined" %}</strong> {% trans "on" %} {{ loan_request.committee_decided_at|date:"SHORT_DATETIME_FORMAT" }}.</p>
       {% elif loan_request.committee_status == 'returned_to_officer' %}
       <div class="lw-panel lw-panel-warn" style="margin:0.5rem 0;">
-        <p style="margin:0 0 0.5rem;"><strong>Returned for corrections</strong>
-          {% if loan_request.committee_returned_at %}on {{ loan_request.committee_returned_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
-          {% if loan_request.committee_returned_by %}by {{ loan_request.committee_returned_by.username }}{% endif %}.
+        <p style="margin:0 0 0.5rem;"><strong>{% trans "Returned for corrections" %}</strong>
+          {% if loan_request.committee_returned_at %}{% trans "on" %} {{ loan_request.committee_returned_at|date:"SHORT_DATETIME_FORMAT" }}{% endif %}
+          {% if loan_request.committee_returned_by %}{% trans "by" %} {{ loan_request.committee_returned_by.username }}{% endif %}.
         </p>
         {% if loan_request.committee_return_notes %}
-        <p style="margin:0 0 0.75rem;"><strong>Committee feedback:</strong><br>{{ loan_request.committee_return_notes|linebreaksbr }}</p>
+        <p style="margin:0 0 0.75rem;"><strong>{% trans "Committee feedback" %}:</strong><br>{{ loan_request.committee_return_notes|linebreaksbr }}</p>
         {% endif %}
-        <a href="{% url 'loan_appraisal_edit' loan_request.id %}" class="btn btn-green">Open appraisal to fix</a>
+        <a href="{% url 'loan_appraisal_edit' loan_request.id %}" class="btn btn-green">{% trans "Open appraisal to fix" %}</a>
       </div>
       {% if committee_submit and committee_submit.ok %}
       <form method="post" action="{% url 'submit_to_committee' loan_request.id %}" style="margin-top:0.75rem;">
           {% csrf_token %}
-          <label><strong>Notes for committee</strong> (optional — mention what you fixed)</label><br>
-          <textarea name="committee_submission_notes" rows="2" class="form-control" style="max-width:480px;" placeholder="e.g. Updated DSCR and collateral coverage per feedback…"></textarea>
-          <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-green">Resubmit to approval committee</button></p>
+          <label><strong>{% trans "Notes for committee" %}</strong> ({% trans "optional — mention what you fixed" %})</label><br>
+          <textarea name="committee_submission_notes" rows="2" class="form-control" style="max-width:480px;" placeholder="{% trans "e.g. Updated DSCR and collateral coverage per feedback…" %}"></textarea>
+          <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-green">{% trans "Resubmit to approval committee" %}</button></p>
       </form>
       {% elif committee_submit %}
-      <p><strong>Cannot resubmit yet:</strong></p>
+      <p><strong>{% trans "Cannot resubmit yet" %}:</strong></p>
       <ul style="margin:0.5rem 0 0 1.1rem;">{% for err in committee_submit.errors %}<li>{{ err }}</li>{% endfor %}</ul>
       {% endif %}
       {% elif committee_submit and committee_submit.ok %}
@@ -375,9 +374,9 @@
       {% endif %}
       <form method="post" action="{% url 'submit_to_committee' loan_request.id %}">
           {% csrf_token %}
-          <label>Notes for committee (optional)</label><br>
+          <label>{% trans "Notes for committee (optional" %})</label><br>
           <textarea name="committee_submission_notes" rows="2" class="form-control" style="max-width:480px;"></textarea>
-          <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-green">Submit to approval committee</button></p>
+          <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-green">{% trans "Submit to approval committee" %}</button></p>
       </form>
       {% elif committee_submit %}
       <ul style="margin:0.5rem 0 0 1.1rem;">
@@ -402,17 +401,17 @@
 
   <div class="lw-footer-actions list-actions list-actions-lg">
     {% url 'view_loan_requests' as list_url %}
-    {% include "includes/list_action.html" with href=list_url icon="list" label="Back to list" tone="gray" only %}
+    {% include "includes/list_action.html" with href=list_url icon="list" label=_("Back to list") tone="gray" only %}
 {% if user.role == 'branch_manager' or user.is_superuser or user.role == 'engineering_head' or user.role == 'admin' or user.role == 'superadmin' or can_assign_loan_officer %}
 {% if loan_request.status|default:''|lower == 'approved' or loan_request.queue_approved %}
 {% if can_assign_loan_officer %}
 {% if collateral_estimation_mode == 'loan_officer' or collateral_estimation_mode == 'both' %}
     {% url 'assign_loan_officer' loan_request.id as assign_lo_url %}
     {% if not loan_request.assigned_loan_officer %}
-    {% include "includes/list_action.html" with href=assign_lo_url icon="assign" label="Assign loan officer" tone="green" only %}
+    {% include "includes/list_action.html" with href=assign_lo_url icon="assign" label=_("Assign loan officer") tone="green" only %}
     {% else %}
-    {% include "includes/list_action.html" with href=assign_lo_url icon="assign" label="Reassign loan officer" tone="green" only %}
-    <span class="help">Current: {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username }}</span>
+    {% include "includes/list_action.html" with href=assign_lo_url icon="assign" label=_("Reassign loan officer") tone="green" only %}
+    <span class="help">{% trans "Current" %}: {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username }}</span>
     {% endif %}
 {% endif %}
 {% endif %}
@@ -420,9 +419,9 @@
 {% if collateral_estimation_mode == 'engineering_team' or collateral_estimation_mode == 'both' %}
  {% if not loan_request.sent_to_engineering_at %}
     {% url 'send_to_engineering_head' loan_request.id as eng_url %}
-    {% include "includes/list_action.html" with href=eng_url icon="engineering" label="Send to engineering head" tone="green" only %}
+    {% include "includes/list_action.html" with href=eng_url icon="engineering" label=_("Send to engineering head") tone="green" only %}
  {% else %}
-    <span class="help">Sent {{ loan_request.sent_to_engineering_at|date:"SHORT_DATETIME_FORMAT" }}</span>
+    <span class="help">{% trans "Sent" %} {{ loan_request.sent_to_engineering_at|date:"SHORT_DATETIME_FORMAT" }}</span>
  {% endif %}
 {% endif %}
 {% endif %}
@@ -431,13 +430,13 @@
   {% if user.role == 'engineering_head' or user.role == 'admin' or user.role == 'superadmin' or user.is_superuser %}
     {% url 'assign_engineer' loan_request.id as assign_eng_url %}
     {% if loan_request.assigned_engineer %}
-    {% include "includes/list_action.html" with href=assign_eng_url icon="assign" label="Reassign engineer" tone="blue" only %}
+    {% include "includes/list_action.html" with href=assign_eng_url icon="assign" label=_("Reassign engineer") tone="blue" only %}
     {% else %}
-    {% include "includes/list_action.html" with href=assign_eng_url icon="assign" label="Assign engineer" tone="blue" only %}
+    {% include "includes/list_action.html" with href=assign_eng_url icon="assign" label=_("Assign engineer") tone="blue" only %}
     {% endif %}
   {% endif %}
   {% if loan_request.assigned_engineer %}
-    <span class="help">Engineer: {{ loan_request.assigned_engineer.get_full_name|default:loan_request.assigned_engineer.username }}</span>
+    <span class="help">{% trans "Engineer" %}: {{ loan_request.assigned_engineer.get_full_name|default:loan_request.assigned_engineer.username }}</span>
   {% endif %}
  {% endif %}
 {% endif %}

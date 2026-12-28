@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Dashboard{% endblock %}
+{% block title %}{% trans "Dashboard" %}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
@@ -12,124 +13,124 @@
 
   {% if user.role == 'loan_officer' or user.role == 'branch_manager' %}
   <div class="dash-quicklinks">
-    <h3>{% if user.role == 'loan_officer' %}Your workbench{% else %}Branch workbench{% endif %}</h3>
-    <p>Jump to the next queue — appraisal, committee votes, or post-approval disbursement.</p>
+    <h3>{% if user.role == 'loan_officer' %}{% trans "Your workbench" %}{% else %}{% trans "Branch workbench" %}{% endif %}</h3>
+    <p>{% trans "Jump to the next queue — appraisal, committee votes, or post-approval disbursement." %}</p>
     <div class="dash-actions list-actions list-actions-lg" style="margin:0;">
       {% url 'view_loan_requests' as loans_url %}
-      {% include "includes/list_action.html" with href=loans_url icon="list" label="Loan requests" tone="green" only %}
+      {% include "includes/list_action.html" with href=loans_url icon="list" label=_("Loan requests") tone="green" only %}
       {% url 'view_loan_requests_manager' as queue_url %}
-      {% include "includes/list_action.html" with href=queue_url|add:'?queue=my_votes' icon="vote" label="Approval queue" tone="blue" only %}
+      {% include "includes/list_action.html" with href=queue_url|add:'?queue=my_votes' icon="vote" label=_("Approval queue") tone="blue" only %}
       {% url 'post_approval_queue' as pa_url %}
-      {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
+      {% include "includes/list_action.html" with href=pa_url icon="money" label=_("Post-approval") tone="orange" only %}
     </div>
   </div>
   {% endif %}
 
   {% if user.role == 'engineer' or user.role == 'engineering_head' or user.role == 'Engineering Head' %}
   <div class="dash-quicklinks">
-    <h3>Engineering &amp; Collateral</h3>
-    <p>Use <strong>Field visit</strong> on a tablet at the property (GPS + camera). Desktop: Buildings → Valuation / Images.</p>
+    <h3>{% trans "Engineering & Collateral" %}</h3>
+    <p>{% trans "Use" %} <strong>{% trans "Field visit" %}</strong> {% trans "on a tablet at the property (GPS + camera). Desktop: Buildings → Valuation / Images." %}</p>
     <div class="dash-actions list-actions list-actions-lg" style="margin:0;">
       {% url 'collateral:catalog_index' as cat_url %}
-      {% include "includes/list_action.html" with href=cat_url icon="list" label="Catalog" tone="green" only %}
+      {% include "includes/list_action.html" with href=cat_url icon="list" label=_("Catalog") tone="green" only %}
       {% url 'collateral:unit_price_list' as up_url %}
-      {% include "includes/list_action.html" with href=up_url icon="money" label="Unit prices" tone="blue" only %}
+      {% include "includes/list_action.html" with href=up_url icon="money" label=_("Unit prices") tone="blue" only %}
       {% url 'collateral:dashboard' as dash_url %}
-      {% include "includes/list_action.html" with href=dash_url icon="building" label="Collateral loans" tone="orange" only %}
+      {% include "includes/list_action.html" with href=dash_url icon="building" label=_("Collateral loans") tone="orange" only %}
     </div>
   </div>
   {% endif %}
 
   <section class="dash-hero">
     <div>
-      <h1>Loan Dashboard</h1>
-      <p>Classic pipeline counts — prefer <a href="{% url 'credit_intelligence_overview' %}" style="color:#fff;text-decoration:underline;">Credit Intelligence</a> for risk KPIs.</p>
+      <h1>{% trans "Loan Dashboard" %}</h1>
+      <p>{% trans "Classic pipeline counts — prefer" %} <a href="{% url 'credit_intelligence_overview' %}" style="color:#fff;text-decoration:underline;">{% trans "Credit Intelligence" %}</a> {% trans "for risk KPIs." %}</p>
     </div>
     <div class="dash-hero-meta">
-      <span class="dash-pill">Scope: {{ scope_label }}</span>
-      <span class="dash-pill">{{ user.get_role_display|default:user.role }}</span>
+      <span class="dash-pill">{% trans "Scope" %}: {{ scope_label }}</span>
+      <span class="dash-pill">{% trans user.get_role_display %}</span>
     </div>
   </section>
 
   <section class="dash-kpis">
     <article class="dash-kpi kpi-total">
-      <p class="dash-kpi-label">Total loans</p>
+      <p class="dash-kpi-label">{% trans "Total loans" %}</p>
       <p class="dash-kpi-value">{{ total_loans }}</p>
-      <p class="dash-kpi-hint">In your current scope</p>
+      <p class="dash-kpi-hint">{% trans "In your current scope" %}</p>
     </article>
     <article class="dash-kpi kpi-approved">
-      <p class="dash-kpi-label">Approved</p>
+      <p class="dash-kpi-label">{% trans "Approved" %}</p>
       <p class="dash-kpi-value">{{ approved_loans }}</p>
-      <p class="dash-kpi-hint">Queue / manager approved</p>
+      <p class="dash-kpi-hint">{% trans "Queue / manager approved" %}</p>
     </article>
     <article class="dash-kpi kpi-pending">
-      <p class="dash-kpi-label">Pending</p>
+      <p class="dash-kpi-label">{% trans "Pending" %}</p>
       <p class="dash-kpi-value">{{ pending_loans }}</p>
-      <p class="dash-kpi-hint">Awaiting decision</p>
+      <p class="dash-kpi-hint">{% trans "Awaiting decision" %}</p>
     </article>
     <article class="dash-kpi kpi-rejected">
-      <p class="dash-kpi-label">Rejected</p>
+      <p class="dash-kpi-label">{% trans "Rejected" %}</p>
       <p class="dash-kpi-value">{{ rejected_loans }}</p>
-      <p class="dash-kpi-hint">Closed applications</p>
+      <p class="dash-kpi-hint">{% trans "Closed applications" %}</p>
     </article>
     <article class="dash-kpi kpi-amount">
-      <p class="dash-kpi-label">Requested amount</p>
+      <p class="dash-kpi-label">{% trans "Requested amount" %}</p>
       <p class="dash-kpi-value">{{ total_amount|floatformat:"0g" }}</p>
-      <p class="dash-kpi-hint">ETB across visible loans</p>
+      <p class="dash-kpi-hint">{% trans "ETB across visible loans" %}</p>
     </article>
     <article class="dash-kpi kpi-rate">
-      <p class="dash-kpi-label">Approval rate</p>
+      <p class="dash-kpi-label">{% trans "Approval rate" %}</p>
       <p class="dash-kpi-value">{{ approval_rate }}%</p>
-      <p class="dash-kpi-hint">{{ queue_approved }} queue-ready · {{ in_appraisal }} in appraisal</p>
+      <p class="dash-kpi-hint">{{ queue_approved }} {% trans "queue-ready" %} · {{ in_appraisal }} {% trans "in appraisal" %}</p>
     </article>
   </section>
 
   <section class="dash-actions list-actions list-actions-lg">
     {% if user.role == 'loan_officer' or user.role == 'branch_manager' %}
     {% url 'view_loan_requests' as loans_url %}
-    {% include "includes/list_action.html" with href=loans_url icon="list" label="View loan requests" tone="green" only %}
+    {% include "includes/list_action.html" with href=loans_url icon="list" label=_("View loan requests") tone="green" only %}
     {% url 'branch_report_dashboard' as reports_url %}
-    {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
+    {% include "includes/list_action.html" with href=reports_url icon="summary" label=_("Reports") tone="blue" only %}
     {% endif %}
     {% if user.role == 'branch_manager' or user.role == 'credit_head' or user.role == 'credit_loan_officer' %}
     {% url 'create_loan_request' as create_url %}
-    {% include "includes/list_action.html" with href=create_url icon="add" label="New loan request" tone="blue" only %}
+    {% include "includes/list_action.html" with href=create_url icon="add" label=_("New loan request") tone="blue" only %}
     {% endif %}
     {% if user.role == 'cooperative_manager' or user.role == 'operation_manager' %}
     {% url 'view_loan_requests_operation_manager' as op_url %}
-    {% include "includes/list_action.html" with href=op_url icon="list" label="Cooperative queue" tone="green" only %}
+    {% include "includes/list_action.html" with href=op_url icon="list" label=_("Cooperative queue") tone="green" only %}
     {% url 'post_approval_queue' as pa_url %}
-    {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
+    {% include "includes/list_action.html" with href=pa_url icon="money" label=_("Post-approval") tone="orange" only %}
     {% url 'branch_report_dashboard' as reports_url %}
-    {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
+    {% include "includes/list_action.html" with href=reports_url icon="summary" label=_("Reports") tone="blue" only %}
     {% endif %}
     {% if user.role == 'finance_manager' %}
     {% url 'view_loan_requests_finance_manager' as fin_url %}
-    {% include "includes/list_action.html" with href=fin_url icon="money" label="Disbursement queue" tone="green" only %}
+    {% include "includes/list_action.html" with href=fin_url icon="money" label=_("Disbursement queue") tone="green" only %}
     {% url 'post_approval_queue' as pa_url %}
-    {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
+    {% include "includes/list_action.html" with href=pa_url icon="money" label=_("Post-approval") tone="orange" only %}
     {% url 'branch_report_dashboard' as reports_url %}
-    {% include "includes/list_action.html" with href=reports_url icon="summary" label="Reports" tone="blue" only %}
+    {% include "includes/list_action.html" with href=reports_url icon="summary" label=_("Reports") tone="blue" only %}
     {% endif %}
     {% if user.role == 'credit_head' %}
     {% url 'manage_approval_committees' as committees_url %}
-    {% include "includes/list_action.html" with href=committees_url icon="users" label="Approval committees" tone="green" only %}
+    {% include "includes/list_action.html" with href=committees_url icon="users" label=_("Approval committees") tone="green" only %}
     {% endif %}
     {% if user.role == 'loan_officer' or user.role == 'credit_loan_officer' or user.role == 'credit_head' or user.role == 'branch_manager' or user.role == 'engineer' or user.role == 'engineering_head' %}
     {% url 'collateral:dashboard' as coll_url %}
-    {% include "includes/list_action.html" with href=coll_url icon="building" label="Collateral" tone="orange" only %}
+    {% include "includes/list_action.html" with href=coll_url icon="building" label=_("Collateral") tone="orange" only %}
     {% endif %}
   </section>
 
   <section class="dash-grid">
     <div class="dash-panel">
-      <h2>Status distribution</h2>
+      <h2>{% trans "Status distribution" %}</h2>
       <div class="dash-chart-wrap">
         <canvas id="statusDonut"></canvas>
       </div>
     </div>
     <div class="dash-panel">
-      <h2>Loans by branch</h2>
+      <h2>{% trans "Loans by branch" %}</h2>
       <div class="dash-chart-wrap">
         <canvas id="branchChart"></canvas>
       </div>
@@ -137,17 +138,17 @@
   </section>
 
   <section class="dash-panel">
-    <h2>Recent loan requests</h2>
+    <h2>{% trans "Recent loan requests" %}</h2>
     <div class="dash-table-wrap">
       <table class="dash-table">
         <thead>
           <tr>
-            <th>Loan ID</th>
-            <th>Applicant</th>
-            <th>Branch</th>
-            <th>Amount</th>
-            <th>Status / stage</th>
-            <th>Requested</th>
+            <th>{% trans "Loan ID" %}</th>
+            <th>{% trans "Applicant" %}</th>
+            <th>{% trans "Branch" %}</th>
+            <th>{% trans "Amount" %}</th>
+            <th>{% trans "Status / stage" %}</th>
+            <th>{% trans "Requested" %}</th>
             <th></th>
           </tr>
         </thead>
@@ -173,13 +174,13 @@
               {% else %}
               {% url 'loan_request_detail' loan.id as recent_url %}
               {% endif %}
-              {% include "includes/list_action.html" with href=recent_url icon="open" label="Open details" tone="blue" only %}
+              {% include "includes/list_action.html" with href=recent_url icon="open" label=_("Open details") tone="blue" only %}
               </div>
             </td>
           </tr>
         {% empty %}
           <tr>
-            <td colspan="7"><div class="dash-empty">No loan requests in your scope yet.</div></td>
+            <td colspan="7"><div class="dash-empty">{% trans "No loan requests in your scope yet." %}</div></td>
           </tr>
         {% endfor %}
         </tbody>

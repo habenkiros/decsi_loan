@@ -64,7 +64,7 @@ class CompactLoanWorkbenchTests(TestCase):
         self.assertContains(res, 'data-tab="appraisal"')
         self.assertContains(res, 'data-tab="committee"')
         self.assertContains(res, 'data-default-tab="documents"')
-        self.assertContains(res, 'Applicant &amp; request')
+        self.assertContains(res, 'Applicant & request')
         self.assertContains(res, 'Application documents')
         self.assertContains(res, 'Open loan appraisal')
 
@@ -107,7 +107,7 @@ class CompactLoanWorkbenchTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Existing loans / leases')
         self.assertContains(res, 'Live account transactions')
-        self.assertContains(res, 'Business &amp; character notes')
+        self.assertContains(res, 'Business & character notes')
         self.assertContains(res, '9 qualitative factors + credit history = 100')
 
     def test_other_appraisal_sheets_render(self):

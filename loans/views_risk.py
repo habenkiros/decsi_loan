@@ -16,6 +16,7 @@ from loans.risk_desk import (
     risk_queue_queryset,
     user_can_access_risk_desk,
 )
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -35,7 +36,7 @@ def risk_desk(request):
         paginator = Paginator(qs, 10)
         page_obj = paginator.get_page(request.GET.get('page'))
     else:
-        _, scope_label = risk_queue_queryset(request.user, 'unreviewed')
+        _x, scope_label = risk_queue_queryset(request.user, 'unreviewed')
 
     return render(request, 'loans/risk_desk.html', {
         'queue': queue,
@@ -58,7 +59,7 @@ def save_risk_review(request, loan_request_id):
     action = (request.POST.get('action') or 'clear').strip()
     if action == 'return':
         if len(note) < 10:
-            messages.error(request, 'Explain why the file is returned (at least 10 characters).')
+            messages.error(request, _('Explain why the file is returned (at least 10 characters).'))
             next_url = request.POST.get('next') or request.GET.get('next')
             if next_url:
                 return redirect(next_url)
@@ -70,10 +71,10 @@ def save_risk_review(request, loan_request_id):
         if loan.committee_status == loan.COMMITTEE_PENDING:
             from loans.committee import return_loan_to_officer
             return_loan_to_officer(loan, request.user, note)
-        messages.success(request, 'Returned to the officer — committee submit stays blocked until Risk signs off again.')
+        messages.success(request, _('Returned to the officer — committee submit stays blocked until Risk signs off again.'))
     else:
         if len(note) < 3:
-            messages.error(request, 'Add a short risk review note before clearing the file.')
+            messages.error(request, _('Add a short risk review note before clearing the file.'))
             next_url = request.POST.get('next') or request.GET.get('next')
             if next_url:
                 return redirect(next_url)
@@ -82,7 +83,7 @@ def save_risk_review(request, loan_request_id):
         loan.risk_reviewed_at = timezone.now()
         loan.risk_reviewed_by = request.user
         loan.save(update_fields=['risk_review_note', 'risk_reviewed_at', 'risk_reviewed_by'])
-        messages.success(request, 'Risk review cleared — officer may submit to committee.')
+        messages.success(request, _('Risk review cleared — officer may submit to committee.'))
     next_url = request.POST.get('next') or request.GET.get('next')
     if next_url:
         return redirect(next_url)

@@ -1,4 +1,4 @@
-{# Renders a Django form as labelled fields in a .form-grid. Params: form #}
+{% load i18n %}{# Renders a Django form as labelled fields in a .form-grid. Params: form #}
 {% if form.non_field_errors %}
 <div class="lw-inline-alert bad" role="alert">{{ form.non_field_errors }}</div>
 {% endif %}

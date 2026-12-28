@@ -7,6 +7,7 @@ from django.shortcuts import redirect, render
 
 from loans.loan_age import ageing_rows, all_stage_defs, get_age_policy, stage_rules
 from loans.reporting import reporting_base_queryset, user_can_access_reports
+from django.utils.translation import gettext as _
 
 STATUS_LABELS = {
     'escalated': 'Escalated',
@@ -61,7 +62,7 @@ def manage_loan_age_policy(request):
 
     policy = get_age_policy()
     rules = stage_rules(policy)
-    valid_roles = {code for code, _ in ACTIVE_USER_ROLE_CHOICES}
+    valid_roles = {code for code, _x in ACTIVE_USER_ROLE_CHOICES}
     errors = []
     if request.method == 'POST':
         limits = {}
@@ -94,7 +95,7 @@ def manage_loan_age_policy(request):
                 detail={'setting': 'loan_age_policy', 'enabled': policy.enabled,
                         'escalate_after_multiple': str(multiple), 'limits': limits},
             )
-            messages.success(request, 'Loan age alert limits saved. They apply from the next hourly check.')
+            messages.success(request, _('Loan age alert limits saved. They apply from the next hourly check.'))
             return redirect('manage_loan_age_policy')
         for e in errors:
             messages.error(request, e)

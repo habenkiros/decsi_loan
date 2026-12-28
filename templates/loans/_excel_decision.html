@@ -1,21 +1,21 @@
-{% comment %}Sheet 6 Excel "Proposed Credit Decision" (loans/excel_decision.py). Expects excel_decision and form.{% endcomment %}
+{% load i18n %}{% comment %}Sheet 6 Excel "Proposed Credit Decision" (loans/excel_decision.py). Expects excel_decision and form.{% endcomment %}
 <div class="lw-panel excel-decision {% if excel_decision.decision == 'ACCEPT' %}excel-accept{% else %}excel-reject{% endif %}" id="sheet6-excel-decision">
   <div class="excel-decision-head">
-    <h3>Proposed credit decision (Excel Sheet 6)</h3>
+    <h3>{% trans "Proposed credit decision (Excel Sheet 6" %})</h3>
     <span class="excel-verdict">{{ excel_decision.decision }}</span>
   </div>
   <p class="help" style="margin:0 0 0.5rem;">
-    All four factors must pass for ACCEPT. Scores use the Excel's 95% confidence level. Advisory: your recommendation below still decides.
+    {% trans "All four factors must pass for ACCEPT. Scores use the Excel's 95% confidence level. Advisory: your recommendation below still decides." %}
   </p>
   <table class="sheet6-table excel-factors">
     <thead>
-      <tr><th>Decision factor</th><th>Actual</th><th>Norm</th><th>Rating</th><th>Remark</th></tr>
+      <tr><th>{% trans "Decision factor" %}</th><th>{% trans "Actual" %}</th><th>{% trans "Norm" %}</th><th>{% trans "Rating" %}</th><th>{% trans "Remark" %}</th></tr>
     </thead>
     <tbody>
       {% for f in excel_decision.factors %}
       <tr>
         <td>{{ f.label }}</td>
-        <td>{% if f.actual is None %}{% if f.required %}—{% else %}Not required{% endif %}{% else %}{{ f.actual|floatformat:2 }}{% endif %}</td>
+        <td>{% if f.actual is None %}{% if f.required %}—{% else %}{% trans "Not required" %}{% endif %}{% else %}{{ f.actual|floatformat:2 }}{% endif %}</td>
         <td>{% if f.required %}{{ f.norm|floatformat:2 }}{% else %}—{% endif %}</td>
         <td class="excel-mark {% if f.ok %}is-ok{% else %}is-bad{% endif %}" aria-label="{% if f.ok %}Pass{% else %}Fail{% endif %}">{% if f.ok %}✓{% else %}✗{% endif %}</td>
         <td>{{ f.remark }}</td>
@@ -27,24 +27,24 @@
   <div class="excel-collateral-choice">
     <label for="{{ form.excel_collateral_consideration.id_for_label }}">{{ form.excel_collateral_consideration.label }}</label>
     {{ form.excel_collateral_consideration }}
-    <small class="help">{{ form.excel_collateral_consideration.help_text }} Save draft to apply.</small>
+    <small class="help">{{ form.excel_collateral_consideration.help_text }} {% trans "Save draft to apply." %}</small>
   </div>
 
   <details class="lw-fold" style="margin-top:0.75rem;">
-    <summary>Key financial indicators <span class="lw-fold-hint">{{ excel_decision.financial.earned|floatformat:"1g" }} / 100</span></summary>
+    <summary>{% trans "Key financial indicators" %} <span class="lw-fold-hint">{{ excel_decision.financial.earned|floatformat:"1g" }} / 100</span></summary>
     <div class="lw-fold-body">
       <table class="sheet6-table">
         <thead>
-          <tr><th>Indicator</th><th>Before loan</th><th>After loan</th><th>Average × 0.95</th><th>Weight</th><th>Earned</th><th>Rating</th><th>Risk bands</th></tr>
+          <tr><th>{% trans "Indicator" %}</th><th>{% trans "Before loan" %}</th><th>{% trans "After loan" %}</th><th>{% trans "Average × 0.95" %}</th><th>{% trans "Weight" %}</th><th>{% trans "Earned" %}</th><th>{% trans "Rating" %}</th><th>{% trans "Risk bands" %}</th></tr>
         </thead>
         <tbody>
           {% for r in excel_decision.financial.rows %}
           <tr>
             <td>{{ r.label }}</td>
-            {% if r.missing %}<td colspan="3"><em>missing</em></td>{% else %}
+            {% if r.missing %}<td colspan="3"><em>{% trans "missing" %}</em></td>{% else %}
             <td>{% if r.before is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.before 1 100 %}%{% else %}{{ r.before|floatformat:2 }}{% endif %}</td>
             <td>{% if r.after is None %}—{% elif r.key == 'net_margin' %}{% widthratio r.after 1 100 %}%{% elif r.key == 'negative_months' %}{{ r.after|floatformat:0 }}{% else %}{{ r.after|floatformat:2 }}{% endif %}</td>
-            <td>{% if r.key == 'negative_months' %}{{ r.value|floatformat:0 }} (not scaled){% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
+            <td>{% if r.key == 'negative_months' %}{{ r.value|floatformat:0 }} ({% trans "not scaled" %}){% elif r.key == 'net_margin' %}{% widthratio r.adjusted 1 100 %}%{% else %}{{ r.adjusted|floatformat:2 }}{% endif %}</td>
             {% endif %}
             <td>{{ r.weight|floatformat:0 }}</td>
             <td>{{ r.earned|floatformat:"1g" }}</td>
@@ -54,32 +54,32 @@
           {% endfor %}
         </tbody>
       </table>
-      <p class="meta" style="margin:0.5rem 0 0;">As the Excel: before-loan values from the Sheet 3 balance sheet and historical year, after-loan values from the projected year and the 12-month projection. Without the Sheet 3 build-up there is no after-loan year, and the before-loan value is scored alone.</p>
+      <p class="meta" style="margin:0.5rem 0 0;">{% trans "As the Excel: before-loan values from the Sheet 3 balance sheet and historical year, after-loan values from the projected year and the 12-month projection. Without the Sheet 3 build-up there is no after-loan year, and the before-loan value is scored alone." %}</p>
     </div>
   </details>
 
   {% with c=excel_decision.capacity %}{% if c %}
   <details class="lw-fold" id="sheet6-capacity" style="margin-top:0.5rem;">
-    <summary>Repayment capacity
-      <span class="lw-fold-hint">{% if c.ok is None %}incomplete{% elif c.ok %}✓ capacity covers loan plus interest{% else %}✗ capacity below loan plus interest{% endif %}</span>
+    <summary>{% trans "Repayment capacity" %}
+      <span class="lw-fold-hint">{% if c.ok is None %}{% trans "incomplete" %}{% elif c.ok %}{% trans "✓ capacity covers loan plus interest" %}{% else %}{% trans "✗ capacity below loan plus interest" %}{% endif %}</span>
     </summary>
     <div class="lw-fold-body">
       {% if c.capacity is None %}
-        <p class="help" style="margin:0;">Needs Sheet 3 cash flow and the loan term on Sheet 1.</p>
+        <p class="help" style="margin:0;">{% trans "Needs Sheet 3 cash flow and the loan term on Sheet 1." %}</p>
       {% else %}
       <table class="sheet6-table">
         <tbody>
-          <tr><td>Net cash flow from operations (annual × 0.95)</td><td class="num">{{ c.operating|floatformat:"2g" }}</td>
-              <td>Total principal</td><td class="num">{{ c.principal|floatformat:"2g" }}</td></tr>
-          <tr><td>Net cash flow from other sources (× 0.95)</td><td class="num">{{ c.other|floatformat:"2g" }}</td>
-              <td>Total interest</td><td class="num">{% if c.interest is None %}—{% else %}{{ c.interest|floatformat:"2g" }}{% endif %}</td></tr>
-          <tr><td>Net cash flow from all sources</td><td class="num">{{ c.all_sources|floatformat:"2g" }}</td>
-              <td><strong>Total due</strong></td><td class="num"><strong>{% if c.total_due is None %}—{% else %}{{ c.total_due|floatformat:"2g" }}{% endif %}</strong></td></tr>
-          <tr><td><strong>Max loan capacity</strong></td><td class="num"><strong>{{ c.capacity|floatformat:"2g" }}</strong></td>
-              <td>Loan term</td><td class="num">{{ c.term_months }} months</td></tr>
+          <tr><td>{% trans "Net cash flow from operations (annual × 0.95" %})</td><td class="num">{{ c.operating|floatformat:"2g" }}</td>
+              <td>{% trans "Total principal" %}</td><td class="num">{{ c.principal|floatformat:"2g" }}</td></tr>
+          <tr><td>{% trans "Net cash flow from other sources (× 0.95" %})</td><td class="num">{{ c.other|floatformat:"2g" }}</td>
+              <td>{% trans "Total interest" %}</td><td class="num">{% if c.interest is None %}—{% else %}{{ c.interest|floatformat:"2g" }}{% endif %}</td></tr>
+          <tr><td>{% trans "Net cash flow from all sources" %}</td><td class="num">{{ c.all_sources|floatformat:"2g" }}</td>
+              <td><strong>{% trans "Total due" %}</strong></td><td class="num"><strong>{% if c.total_due is None %}—{% else %}{{ c.total_due|floatformat:"2g" }}{% endif %}</strong></td></tr>
+          <tr><td><strong>{% trans "Max loan capacity" %}</strong></td><td class="num"><strong>{{ c.capacity|floatformat:"2g" }}</strong></td>
+              <td>{% trans "Loan term" %}</td><td class="num">{{ c.term_months }} {% trans "months" %}</td></tr>
         </tbody>
       </table>
-      <p class="meta" style="margin:0.5rem 0 0;">As the Excel: 70% of the lower of operating and all-sources cash flow × term ÷ 12, from {{ c.source }}. {% if c.ok %}Covers{% elif c.ok is False %}Does not cover{% endif %} loan plus interest{% if c.flag %} (Excel flag {{ c.flag }}){% endif %}. Shown for information; it is not one of the four decision factors.</p>
+      <p class="meta" style="margin:0.5rem 0 0;">{% trans "As the Excel: 70% of the lower of operating and all-sources cash flow × term ÷ 12, from" %} {{ c.source }}. {% if c.ok %}{% trans "Covers" %}{% elif c.ok is False %}{% trans "Does not cover" %}{% endif %} {% trans "loan plus interest" %}{% if c.flag %} ({% trans "Excel flag" %} {{ c.flag }}){% endif %}{% trans ". Shown for information; it is not one of the four decision factors." %}</p>
       {% endif %}
     </div>
   </details>

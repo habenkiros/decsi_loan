@@ -1,15 +1,15 @@
-{% comment %}Document fulfilment readiness before collateral. Expects: doc_readiness {% endcomment %}
+{% load i18n %}{% comment %}Document fulfilment readiness before collateral. Expects: doc_readiness {% endcomment %}
 {% if doc_readiness %}
 <div class="doc-readiness-panel lw-inline-alert {% if doc_readiness.ready %}ok{% else %}risk{% endif %}" style="margin:0 0 0.65rem;">
-  <strong>Fulfilment</strong>
+  <strong>{% trans "Fulfilment" %}</strong>
   {% if doc_readiness.ready %}
-  Required documents are on file and verified.
+  {% trans "Required documents are on file and verified." %}
   {% else %}
-  Not ready for collateral.
-  {% if doc_readiness.missing_required %}<span class="help">Missing: {{ doc_readiness.missing_required|join:", " }}</span>{% endif %}
-  {% if doc_readiness.not_authenticated %}<span class="help">Not verified: {{ doc_readiness.not_authenticated|join:", " }}</span>{% endif %}
-  {% if doc_readiness.pending_review %}<span class="help">Pending review: {{ doc_readiness.pending_review|join:", " }}</span>{% endif %}
-  {% if doc_readiness.rejected %}<span class="help">Rejected: {{ doc_readiness.rejected|join:", " }}</span>{% endif %}
+  {% trans "Not ready for collateral." %}
+  {% if doc_readiness.missing_required %}<span class="help">{% trans "Missing" %}: {{ doc_readiness.missing_required|join:", " }}</span>{% endif %}
+  {% if doc_readiness.not_authenticated %}<span class="help">{% trans "Not verified" %}: {{ doc_readiness.not_authenticated|join:", " }}</span>{% endif %}
+  {% if doc_readiness.pending_review %}<span class="help">{% trans "Pending review" %}: {{ doc_readiness.pending_review|join:", " }}</span>{% endif %}
+  {% if doc_readiness.rejected %}<span class="help">{% trans "Rejected" %}: {{ doc_readiness.rejected|join:", " }}</span>{% endif %}
   {% endif %}
 </div>
 {% endif %}

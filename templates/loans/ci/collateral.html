@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}Collateral Intelligence{% endblock %}
+{% block title %}{% trans "Collateral Intelligence" %}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
@@ -10,32 +11,32 @@
   {% include "loans/ci/_subnav.html" %}
   <section class="dash-hero ci-hero">
     <div>
-      <p class="ci-eyebrow">Collateral intelligence</p>
-      <h1>Coverage &amp; valuation overview</h1>
-      <p>Engineering valuations and appraisal coverage — not an external market AVM.</p>
+      <p class="ci-eyebrow">{% trans "Collateral intelligence" %}</p>
+      <h1>{% trans "Coverage & valuation overview" %}</h1>
+      <p>{% trans "Engineering valuations and appraisal coverage — not an external market AVM." %}</p>
     </div>
     <div class="dash-hero-meta">
-      <span class="dash-pill">Scope: {{ scope_label }}</span>
-      <span class="dash-pill">Policy min {{ kpis.policy_min_ratio|floatformat:"0g" }}×</span>
+      <span class="dash-pill">{% trans "Scope" %}: {{ scope_label }}</span>
+      <span class="dash-pill">{% trans "Policy min" %} {{ kpis.policy_min_ratio|floatformat:"0g" }}×</span>
     </div>
   </section>
   <p class="ci-disclaimer">{{ disclaimer }}</p>
 
   <section class="dash-kpis">
-    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Total collateral (ETB)</p><p class="dash-kpi-value">{{ kpis.total_collateral_value|floatformat:"0g" }}</p></article>
-    <article class="dash-kpi"><p class="dash-kpi-label">Immovable</p><p class="dash-kpi-value">{{ kpis.immovable_value|floatformat:"0g" }}</p></article>
-    <article class="dash-kpi"><p class="dash-kpi-label">Moveable</p><p class="dash-kpi-value">{{ kpis.moveable_value|floatformat:"0g" }}</p></article>
-    <article class="dash-kpi kpi-rate"><p class="dash-kpi-label">Avg coverage</p><p class="dash-kpi-value">{% if kpis.avg_coverage_ratio %}{{ kpis.avg_coverage_ratio }}×{% else %}—{% endif %}</p></article>
-    <article class="dash-kpi kpi-rejected"><p class="dash-kpi-label">Below policy</p><p class="dash-kpi-value">{{ kpis.below_policy_count }}</p></article>
-    <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">Missing value</p><p class="dash-kpi-value">{{ kpis.missing_value_count }}</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">{% trans "Total collateral (ETB" %})</p><p class="dash-kpi-value">{{ kpis.total_collateral_value|floatformat:"0g" }}</p></article>
+    <article class="dash-kpi"><p class="dash-kpi-label">{% trans "Immovable" %}</p><p class="dash-kpi-value">{{ kpis.immovable_value|floatformat:"0g" }}</p></article>
+    <article class="dash-kpi"><p class="dash-kpi-label">{% trans "Moveable" %}</p><p class="dash-kpi-value">{{ kpis.moveable_value|floatformat:"0g" }}</p></article>
+    <article class="dash-kpi kpi-rate"><p class="dash-kpi-label">{% trans "Avg coverage" %}</p><p class="dash-kpi-value">{% if kpis.avg_coverage_ratio %}{{ kpis.avg_coverage_ratio }}×{% else %}—{% endif %}</p></article>
+    <article class="dash-kpi kpi-rejected"><p class="dash-kpi-label">{% trans "Below policy" %}</p><p class="dash-kpi-value">{{ kpis.below_policy_count }}</p></article>
+    <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">{% trans "Missing value" %}</p><p class="dash-kpi-value">{{ kpis.missing_value_count }}</p></article>
   </section>
 
   <section class="ci-grid">
     <div class="dash-panel">
-      <h2>Below-policy coverage</h2>
+      <h2>{% trans "Below-policy coverage" %}</h2>
       <div class="dash-table-wrap">
         <table class="dash-table">
-          <thead><tr><th>Loan</th><th>Applicant</th><th>Coverage</th><th>Collateral</th><th></th></tr></thead>
+          <thead><tr><th>{% trans "Loan" %}</th><th>{% trans "Applicant" %}</th><th>{% trans "Coverage" %}</th><th>{% trans "Collateral" %}</th><th></th></tr></thead>
           <tbody>
           {% for row in high_risk %}
             <tr>
@@ -46,19 +47,19 @@
               <td>
                 <div class="list-actions">
                 {% url 'loan_request_detail' row.id as url %}
-                {% include "includes/list_action.html" with href=url icon="open" label="Open" tone="blue" only %}
+                {% include "includes/list_action.html" with href=url icon="open" label=_("Open") tone="blue" only %}
                 </div>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="5"><div class="dash-empty">No below-policy coverage in scope.</div></td></tr>
+            <tr><td colspan="5"><div class="dash-empty">{% trans "No below-policy coverage in scope." %}</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
     <div class="dash-panel">
-      <h2>Value by collateral type</h2>
+      <h2>{% trans "Value by collateral type" %}</h2>
       <div class="dash-chart-wrap"><canvas id="ciCollateralTypes"></canvas></div>
     </div>
   </section>

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load kyc_tags %}
-{% block title %}Committee review – {{ loan_request.loan_request_id }}{% endblock %}
+{% block title %}{% trans "Committee review" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 <style>
 .committee-wrap { max-width: 1120px; }
@@ -28,18 +29,18 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
 
 <div class="committee-wrap">
   <p class="help" style="margin:0 0 0.5rem;">
-    <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes">← My approval queue</a>
+    <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes">{% trans "← My approval queue" %}</a>
     &nbsp;|&nbsp;
-    <a href="{% url 'view_loan_requests_manager' %}">Loans in my scope</a>
+    <a href="{% url 'view_loan_requests_manager' %}">{% trans "Loans in my scope" %}</a>
   </p>
 
-  <h1 style="margin-bottom:0.35rem;">Committee review</h1>
+  <h1 style="margin-bottom:0.35rem;">{% trans "Committee review" %}</h1>
   <p style="margin-top:0;">
     <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
     &nbsp;|&nbsp; {{ loan_request.branch.name }}
-    &nbsp;|&nbsp; Requested: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
+    | {% trans "Requested" %}: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
     {% if appraisal and appraisal.amount_approved %}
-    &nbsp;|&nbsp; Recommended: <strong>{{ appraisal.amount_approved|floatformat:"2g" }}</strong>
+    | {% trans "Recommended" %}: <strong>{{ appraisal.amount_approved|floatformat:"2g" }}</strong>
     {% endif %}
   </p>
 
@@ -48,49 +49,49 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
     <div class="row">
       <div class="meta">
         {% if loan_request.committee_status == 'pending_committee' %}
-          <span class="committee-badge committee-pending">Pending committee</span>
+          <span class="committee-badge committee-pending">{% trans "Pending committee" %}</span>
         {% elif loan_request.committee_status == 'committee_approved' %}
-          <span class="committee-badge committee-ok">Approved</span>
+          <span class="committee-badge committee-ok">{% trans "Approved" %}</span>
         {% elif loan_request.committee_status == 'committee_declined' %}
-          <span class="committee-badge committee-bad">Declined</span>
+          <span class="committee-badge committee-bad">{% trans "Declined" %}</span>
         {% elif loan_request.committee_status == 'returned_to_officer' %}
-          <span class="committee-badge committee-info">Returned to officer</span>
+          <span class="committee-badge committee-info">{% trans "Returned to officer" %}</span>
         {% else %}
-          <span class="committee-badge">{{ loan_request.get_committee_status_display|default:"—" }}</span>
+          <span class="committee-badge">{% if loan_request.get_committee_status_display %}{% trans loan_request.get_committee_status_display %}{% else %}—{% endif %}</span>
         {% endif %}
         {% if committee_tally.current_level %}
-          &nbsp;· Current: <strong>{{ committee_tally.current_level.name }}</strong>
+          · {% trans "Current" %}: <strong>{{ committee_tally.current_level.name }}</strong>
         {% endif %}
         {% if committee_tally.current_tally %}
-          &nbsp;· Votes {{ committee_tally.current_tally.approve_count }}✓ / {{ committee_tally.current_tally.decline_count }}✗
+          · {% trans "Votes" %} {{ committee_tally.current_tally.approve_count }}✓ / {{ committee_tally.current_tally.decline_count }}✗
           {% if committee_tally.current_tally.approvals_needed %}
-            · Need {{ committee_tally.current_tally.approvals_needed }} more approval{{ committee_tally.current_tally.approvals_needed|pluralize }}
+            · {% trans "Need" %} {{ committee_tally.current_tally.approvals_needed }} {% trans "more approval" %}{{ committee_tally.current_tally.approvals_needed|pluralize }}
           {% endif %}
         {% endif %}
         {% if scorecard %}
-          <br><small>Credit score: <strong>{{ scorecard.total|floatformat:"1g" }}/100</strong> ({{ scorecard.band_label }})</small>
+          <br><small>{% trans "Credit score" %}: <strong>{{ scorecard.total|floatformat:"1g" }}/100</strong> ({{ scorecard.band_label }})</small>
         {% endif %}
       </div>
       <div class="ctas list-actions list-actions-lg">
-        {% include "includes/list_action.html" with href="#evidence" icon="list" label="Review evidence" tone="blue" only %}
+        {% include "includes/list_action.html" with href="#evidence" icon="list" label=_("Review evidence") tone="blue" only %}
         {% if committee_tally.can_vote %}
-          {% include "includes/list_action.html" with href="#cast-vote" icon="vote" label="Cast your vote" tone="green" only %}
+          {% include "includes/list_action.html" with href="#cast-vote" icon="vote" label=_("Cast your vote") tone="green" only %}
         {% endif %}
         {% if loan_request.committee_status %}
           {% url 'committee_memo' loan_request.id as memo_url %}
-          {% include "includes/list_action.html" with href=memo_url icon="summary" label="Committee memo" tone="blue" only %}
+          {% include "includes/list_action.html" with href=memo_url icon="summary" label=_("Committee memo") tone="blue" only %}
         {% endif %}
         {% if appraisal %}
           {% url 'committee_appraisal_pack' loan_request.id as pack_url %}
-          {% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Open appraisal pack" tone="gray" only %}
+          {% include "includes/list_action.html" with href=pack_url icon="appraisal" label=_("Open appraisal pack") tone="gray" only %}
           {% url 'export_appraisal_pack_pdf' loan_request.id as pdf_url %}
-          {% include "includes/list_action.html" with href=pdf_url icon="print" label="Download PDF" tone="green" only %}
+          {% include "includes/list_action.html" with href=pdf_url icon="print" label=_("Download PDF") tone="green" only %}
         {% endif %}
         {% if can_return_to_officer %}
-          {% include "includes/list_action.html" with href="#return-officer" icon="update" label="Return to officer" tone="gray" only %}
+          {% include "includes/list_action.html" with href="#return-officer" icon="update" label=_("Return to officer") tone="gray" only %}
         {% endif %}
         {% url 'loan_audit_pack_zip' loan_request.id as audit_url %}
-        {% include "includes/list_action.html" with href=audit_url icon="download" label="Audit pack ZIP" tone="gray" only %}
+        {% include "includes/list_action.html" with href=audit_url icon="download" label=_("Audit pack ZIP") tone="gray" only %}
       </div>
     </div>
   </div>
@@ -98,15 +99,15 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
   {% if loan_request.submitted_to_committee_at or loan_request.committee_submission_notes %}
   <div class="committee-panel">
     {% if loan_request.submitted_to_committee_at %}
-    <p style="margin:0;">Submitted {{ loan_request.submitted_to_committee_at|date:"SHORT_DATETIME_FORMAT" }}
-      {% if loan_request.submitted_to_committee_by %}by {{ loan_request.submitted_to_committee_by.username }}{% endif %}
+    <p style="margin:0;">{% trans "Submitted" %} {{ loan_request.submitted_to_committee_at|date:"SHORT_DATETIME_FORMAT" }}
+      {% if loan_request.submitted_to_committee_by %}{% trans "by" %} {{ loan_request.submitted_to_committee_by.username }}{% endif %}
     </p>
     {% endif %}
     {% if loan_request.committee_submission_notes %}
-    <p style="margin:0.5rem 0 0;"><strong>Officer notes:</strong> {{ loan_request.committee_submission_notes|linebreaksbr }}</p>
+    <p style="margin:0.5rem 0 0;"><strong>{% trans "Officer notes" %}:</strong> {{ loan_request.committee_submission_notes|linebreaksbr }}</p>
     {% endif %}
     {% if loan_request.committee_final_amount %}
-    <p style="margin:0.5rem 0 0;"><strong>Final approved amount:</strong> {{ loan_request.committee_final_amount|floatformat:"2g" }}</p>
+    <p style="margin:0.5rem 0 0;"><strong>{% trans "Final approved amount" %}:</strong> {{ loan_request.committee_final_amount|floatformat:"2g" }}</p>
     {% endif %}
   </div>
   {% endif %}
@@ -118,15 +119,15 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
 
   {% if committee_tally.can_vote %}
   <div id="cast-vote" class="vote-needed-callout">
-    <strong>Your vote is needed</strong> at {{ committee_tally.current_level.name }}.
+    <strong>{% trans "Your vote is needed" %}</strong> {% trans "at" %} {{ committee_tally.current_level.name }}.
     {% if committee_tally.current_tally and committee_tally.current_tally.approvals_needed %}
-      Still need <strong>{{ committee_tally.current_tally.approvals_needed }}</strong> approval{{ committee_tally.current_tally.approvals_needed|pluralize }}
-      ({{ committee_tally.current_tally.approve_count }} of {{ committee_tally.current_tally.min_approvals }} so far).
+      {% trans "Still need" %} <strong>{{ committee_tally.current_tally.approvals_needed }}</strong> {% trans "approval" %}{{ committee_tally.current_tally.approvals_needed|pluralize }}
+      ({{ committee_tally.current_tally.approve_count }} {% trans "of" %} {{ committee_tally.current_tally.min_approvals }} {% trans "so far)." %}
     {% endif %}
-    Review the evidence above, then cast your vote.
+    {% trans "Review the evidence above, then cast your vote." %}
   </div>
   <div class="committee-panel" style="border-color:#064420;">
-    <h2 style="margin-top:0; color:#064420; font-size:1.15rem;">Cast your vote — {{ committee_tally.current_level.name }}</h2>
+    <h2 style="margin-top:0; color:#064420; font-size:1.15rem;">{% trans "Cast your vote" %} — {{ committee_tally.current_level.name }}</h2>
     <form method="post" action="{% url 'cast_committee_vote' loan_request.id %}">
       {% csrf_token %}
       <div class="vote-form-grid">
@@ -140,14 +141,14 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
         <div>{{ vote_form.comments }}</div>
       </div>
       <p style="margin-top:1rem;">
-        <button type="submit" class="btn btn-green">Submit vote</button>
+        <button type="submit" class="btn btn-green">{% trans "Submit vote" %}</button>
       </p>
     </form>
   </div>
   {% elif committee_tally.user_vote %}
   <div class="committee-panel">
-    <p style="margin:0;">You already voted <strong>{{ committee_tally.user_vote.get_vote_display }}</strong>
-      at {{ committee_tally.user_vote.approval_level.name }}
+    <p style="margin:0;">{% trans "You already voted" %} <strong>{{ committee_tally.user_vote.get_vote_display }}</strong>
+      {% trans "at" %} {{ committee_tally.user_vote.approval_level.name }}
       {% if committee_tally.user_vote.amount_supported %}
         ({{ committee_tally.user_vote.amount_supported|floatformat:"2g" }})
       {% endif %}.
@@ -155,50 +156,50 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
   </div>
   {% elif loan_request.committee_status == 'pending_committee' %}
   <div class="committee-panel">
-    <p style="margin:0;"><em>You cannot vote at the current level (not an eligible voter for this step).</em></p>
+    <p style="margin:0;"><em>{% trans "You cannot vote at the current level (not an eligible voter for this step)." %}</em></p>
   </div>
   {% endif %}
 
   {% if appraisal %}
   <details class="committee-details committee-panel">
-    <summary>Officer recommendation detail (Sheet 6)</summary>
+    <summary>{% trans "Officer recommendation detail (Sheet 6" %})</summary>
     <table style="width:100%; border-collapse:collapse; margin-top:0.65rem;">
-      <tr><th style="text-align:left; width:180px;">Recommendation</th><td>{{ appraisal.get_recommendation_display|default:"—" }}</td></tr>
-      <tr><th style="text-align:left;">Recommended amount</th><td>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
-      <tr><th style="text-align:left;">Term / rate</th><td>{{ appraisal.term_approved_months|default:"—" }} months · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</td></tr>
-      <tr><th style="text-align:left;">Strengths</th><td>{{ appraisal.strengths|default:"—"|linebreaksbr }}</td></tr>
-      <tr><th style="text-align:left;">Weaknesses</th><td>{{ appraisal.weaknesses|default:"—"|linebreaksbr }}</td></tr>
+      <tr><th style="text-align:left; width:180px;">{% trans "Recommendation" %}</th><td>{{ appraisal.get_recommendation_display|default:"—" }}</td></tr>
+      <tr><th style="text-align:left;">{% trans "Recommended amount" %}</th><td>{% if appraisal.amount_approved %}{{ appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td></tr>
+      <tr><th style="text-align:left;">{% trans "Term / rate" %}</th><td>{{ appraisal.term_approved_months|default:"—" }} {% trans "months" %} · {% if appraisal.rate_approved %}{{ appraisal.rate_approved }}%{% else %}—{% endif %}</td></tr>
+      <tr><th style="text-align:left;">{% trans "Strengths" %}</th><td>{{ appraisal.strengths|default:"—"|linebreaksbr }}</td></tr>
+      <tr><th style="text-align:left;">{% trans "Weaknesses" %}</th><td>{{ appraisal.weaknesses|default:"—"|linebreaksbr }}</td></tr>
     </table>
   </details>
   {% endif %}
 
   <details class="committee-details committee-panel" open>
-    <summary>Approval pipeline</summary>
+    <summary>{% trans "Approval pipeline" %}</summary>
     {% include "loans/_approval_pipeline.html" %}
   </details>
 
   {% if committee_tally.routing %}
   <details class="committee-details committee-panel">
-    <summary>Why these levels? (routing)</summary>
+    <summary>{% trans "Why these levels? (routing" %})</summary>
     {% include "loans/_approval_routing.html" with routing=committee_tally.routing %}
   </details>
   {% endif %}
 
   {% if can_return_to_officer %}
   <div id="return-officer" class="committee-panel return-box">
-    <h3 style="margin-top:0;">Return to loan officer</h3>
-    <p class="help">Send back for corrections without declining. The officer is notified and can resubmit after fixes.</p>
+    <h3 style="margin-top:0;">{% trans "Return to loan officer" %}</h3>
+    <p class="help">{% trans "Send back for corrections without declining. The officer is notified and can resubmit after fixes." %}</p>
     <form method="post" action="{% url 'return_loan_to_officer' loan_request.id %}" onsubmit="return confirm('Return this loan to the loan officer for corrections?');">
       {% csrf_token %}
-      <label for="id_return_notes"><strong>Feedback for loan officer (required)</strong></label><br>
-      <textarea id="id_return_notes" name="return_notes" rows="3" class="form-control" style="max-width:560px;" required minlength="10" placeholder="Describe what must be corrected in the appraisal or documents…"></textarea>
-      <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-gray">Return to loan officer</button></p>
+      <label for="id_return_notes"><strong>{% trans "Feedback for loan officer (required" %})</strong></label><br>
+      <textarea id="id_return_notes" name="return_notes" rows="3" class="form-control" style="max-width:560px;" required minlength="10" placeholder="{% trans "Describe what must be corrected in the appraisal or documents…" %}"></textarea>
+      <p style="margin-top:0.5rem;"><button type="submit" class="btn btn-gray">{% trans "Return to loan officer" %}</button></p>
     </form>
   </div>
   {% endif %}
 
   {% if user.is_superuser or user.role == 'superadmin' or user.role == 'admin' %}
-  <p class="help" style="margin-top:1.25rem;">Committee membership is configured in <a href="{% url 'manage_approval_committees' %}"><strong>Settings → Approval committees</strong></a>.</p>
+  <p class="help" style="margin-top:1.25rem;">{% trans "Committee membership is configured in" %} <a href="{% url 'manage_approval_committees' %}"><strong>{% trans "Settings → Approval committees" %}</strong></a>.</p>
   {% endif %}
 </div>
 {% endblock %}

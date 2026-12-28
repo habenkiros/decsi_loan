@@ -1228,3 +1228,20 @@ body.hub-shell form.intake-csv-form .list-toolbar-fields { display: flex; flex-w
 body.hub-shell form.intake-csv-form .form-field { margin: 0; min-width: 10rem; }
 body.hub-shell form.intake-csv-form label { display: block; margin-bottom: 4px; font-size: 0.8125rem; font-weight: 600; }
 body.hub-shell form.intake-csv-form .form-control { width: auto; margin: 0; }
+
+/* Language switch (ትግ | EN) in the hub header. !important: the sitewide submit-button rule is more specific. */
+.hub-top .hub-lang { display: inline-flex; align-items: stretch; flex-shrink: 0; margin: 0; padding: 0;
+  height: 2.1rem; width: auto; background: transparent; box-shadow: none;
+  border: 1px solid rgba(255,255,255,.3); border-radius: 8px; overflow: hidden; }
+.hub-top .hub-lang button { display: inline-flex !important; align-items: center; justify-content: center;
+  height: auto !important; min-width: 2.2rem; width: auto !important; margin: 0 !important; padding: 0 .5rem !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: transparent !important; color: inherit !important; font: inherit; font-size: .8rem !important;
+  font-weight: 600; line-height: 1; cursor: pointer; }
+.hub-top .hub-lang button + button { border-left: 1px solid rgba(255,255,255,.3) !important; }
+.hub-top .hub-lang button:hover { background: rgba(255,255,255,.14) !important; }
+.hub-top .hub-lang button.is-on { background: #e8f6ee !important; color: #064420 !important; }
+html[data-theme="dark"] .hub-top .hub-lang button.is-on { background: #2a2a2a !important; color: #f0f0f0 !important; }
+/* Ethiopic script: no wide letter-spacing or forced capitals */
+html:lang(ti) body.hub-shell * { letter-spacing: normal !important; }
+html:lang(ti) body.hub-shell .hub-nav-section, html:lang(ti) body.hub-shell .hub-kicker { text-transform: none !important; }

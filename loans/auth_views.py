@@ -50,6 +50,7 @@ from .security import (
 )
 from .user_admin import can_manage_account, can_manage_users
 from .security_export import audit_csv_response, audit_xlsx_response, parse_audit_filters
+from django.utils.translation import gettext as _
 
 
 def _qr_data_uri(otpauth_uri: str) -> str:
@@ -141,7 +142,7 @@ class StaffLoginView(LoginView):
             return redirect('login')
 
         from loans.delegation import principal_locked_out_by_delegation, principal_lockout_message
-        locked, ends_at, _ = principal_locked_out_by_delegation(user)
+        locked, ends_at, _x = principal_locked_out_by_delegation(user)
         if locked:
             request.session['auth_error'] = principal_lockout_message(ends_at)
             log_security_event(
@@ -218,7 +219,7 @@ def _pending_mfa_user(request):
 def mfa_verify(request):
     user = _pending_mfa_user(request)
     if not user:
-        messages.error(request, 'Your login session expired. Please sign in again.')
+        messages.error(request, _('Your login session expired. Please sign in again.'))
         return redirect('login')
 
     if not user.mfa_enabled:
@@ -226,7 +227,7 @@ def mfa_verify(request):
         # password step: do not ask for a code that no longer exists.
         request.session.pop(SESSION_MFA_USER_ID, None)
         request.session.pop(SESSION_MFA_BACKEND, None)
-        messages.info(request, 'Two-factor sign-in is off for this account. Please sign in again.')
+        messages.info(request, _('Two-factor sign-in is off for this account. Please sign in again.'))
         return redirect('login')
 
     error = ''
@@ -235,7 +236,7 @@ def mfa_verify(request):
         secret = user_mfa_secret(user)
         if secret and verify_totp(secret, code):
             from loans.delegation import principal_locked_out_by_delegation, principal_lockout_message
-            locked, ends_at, _ = principal_locked_out_by_delegation(user)
+            locked, ends_at, _x = principal_locked_out_by_delegation(user)
             if locked:
                 request.session.pop(SESSION_MFA_USER_ID, None)
                 request.session.pop(SESSION_MFA_BACKEND, None)
@@ -285,7 +286,7 @@ def mfa_setup(request):
         user = pending
         pending_flow = True
     else:
-        messages.error(request, 'Please sign in first.')
+        messages.error(request, _('Please sign in first.'))
         return redirect('login')
 
     # Once MFA is on, show its status only. A fresh QR code is shown only when the user
@@ -337,13 +338,11 @@ def mfa_setup(request):
                     username=user.username,
                     detail={'via': 'mfa_enroll'},
                 )
-                messages.success(request, 'Two-factor authentication is now enabled.')
+                messages.success(request, _('Two-factor authentication is now enabled.'))
                 return redirect(settings.LOGIN_REDIRECT_URL)
             messages.success(
                 request,
-                'Two-factor authentication is now on. From now on, sign in with your password '
-                'and the 6-digit code from the authenticator app. If the app shows more than '
-                'one DECSI Loan Hub entry for you, delete the older ones.',
+                _('Two-factor authentication is now on. From now on, sign in with your password and the 6-digit code from the authenticator app. If the app shows more than one DECSI Loan Hub entry for you, delete the older ones.'),
             )
             return redirect('mfa_setup')
         error = 'Invalid code — scan the QR again and enter a fresh 6-digit code.'
@@ -371,12 +370,12 @@ def mfa_setup(request):
 @require_http_methods(['POST'])
 def mfa_disable(request):
     if mfa_required_for(request.user):
-        messages.error(request, 'MFA is required by policy and cannot be disabled.')
+        messages.error(request, _('MFA is required by policy and cannot be disabled.'))
         return redirect('mfa_setup')
     code = request.POST.get('otp_code') or ''
     secret = user_mfa_secret(request.user)
     if not (secret and verify_totp(secret, code)):
-        messages.error(request, 'Enter a valid authenticator code to disable MFA.')
+        messages.error(request, _('Enter a valid authenticator code to disable MFA.'))
         return redirect('mfa_setup')
     reset_mfa(request.user)
     log_security_event(
@@ -385,7 +384,7 @@ def mfa_disable(request):
         user=request.user,
         username=request.user.username,
     )
-    messages.success(request, 'Two-factor authentication disabled.')
+    messages.success(request, _('Two-factor authentication disabled.'))
     return redirect('mfa_setup')
 
 
@@ -461,7 +460,7 @@ class StaffPasswordChangeView(LoginRequiredMixin, PasswordChangeView):
             user=self.request.user,
             username=self.request.user.username,
         )
-        messages.success(self.request, 'Your password was changed successfully.')
+        messages.success(self.request, _('Your password was changed successfully.'))
         return response
 
 
@@ -544,10 +543,10 @@ def reset_user_mfa(request, user_id):
     """Super / System Administrator: reset another user's authenticator (lost or removed phone app)."""
     target = get_object_or_404(CustomUser, pk=user_id)
     if not can_manage_account(request.user, target):
-        messages.error(request, 'Only a Super Administrator can reset a Super Administrator’s sign-in.')
+        messages.error(request, _('Only a Super Administrator can reset a Super Administrator’s sign-in.'))
         return redirect('manage_users')
     if target.pk == request.user.pk:
-        messages.error(request, 'Use “Disable MFA” on your own two-factor page to turn yours off.')
+        messages.error(request, _('Use “Disable MFA” on your own two-factor page to turn yours off.'))
         return redirect('edit_user', user_id=target.pk)
     reset_mfa(target)
     log_security_event(
@@ -561,7 +560,7 @@ def reset_user_mfa(request, user_id):
         note = 'They will be asked to set up a new authenticator at their next sign-in.'
     else:
         note = 'They can sign in with their password and set up a new authenticator if they want one.'
-    messages.success(request, f'Two-factor sign-in reset for “{target.username}”. {note}')
+    messages.success(request, _('Two-factor sign-in reset for “%(username)s”. %(note)s') % {'username': target.username, 'note': note})
     return redirect('edit_user', user_id=target.pk)
 
 
@@ -578,5 +577,5 @@ def unlock_user(request, user_id):
         username=request.user.username,
         detail={'unlocked_user': target.username, 'unlocked_user_id': target.pk},
     )
-    messages.success(request, f'Unlocked account “{target.username}”.')
+    messages.success(request, _('Unlocked account “%(username)s”.') % {'username': target.username})
     return redirect('edit_user', user_id=target.pk)

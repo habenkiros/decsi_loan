@@ -15,6 +15,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from django.db.models import Avg, Count, Q, QuerySet, Sum, Value
 from django.db.models.functions import Coalesce
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 from loans.reporting import reporting_base_queryset
 
@@ -178,87 +179,85 @@ def build_overview(user) -> Dict[str, Any]:
     kpis = [
         _kpi(
             'approved_book',
-            'Approved book (ETB)',
+            _('Approved book (ETB)'),
             approved_book,
             'currency',
             growth_pct,
             _explain_book(approved_book, growth_pct, approved_count),
             'low' if growth_pct is None or growth_pct >= 0 else 'medium',
-            'Origination — committee/approved amounts (not CBS outstanding)',
+            _('Origination — committee/approved amounts (not CBS outstanding)'),
         ),
         _kpi(
             'pipeline',
-            'Pipeline applications',
+            _('Pipeline applications'),
             float(total),
             'count',
             None,
-            f'{pending_count} pending · {in_appraisal} in appraisal · {pending_committee} in committee',
+            _('%(pending_count)s pending · %(in_appraisal)s in appraisal · %(pending_committee)s in committee') % {'pending_count': pending_count, 'in_appraisal': in_appraisal, 'pending_committee': pending_committee},
             'low',
-            'All loans in your scope',
+            _('All loans in your scope'),
         ),
         _kpi(
             'approval_rate',
-            'Approval rate',
+            _('Approval rate'),
             approval_rate,
             'percent',
             None,
-            f'{approved_count} approved of {total} in scope',
+            _('%(approved_count)s approved of %(total)s in scope') % {'approved_count': approved_count, 'total': total},
             'low' if approval_rate >= 40 else 'medium',
-            'Status=Approved or committee-approved',
+            _('Status=Approved or committee-approved'),
         ),
         _kpi(
             'avg_score',
-            'Avg credit score',
+            _('Avg credit score'),
             avg_score_f if avg_score_f is not None else 0.0,
             'score',
             None,
             (
-                f'{scored_count} scored apps · UI scale {int((avg_score_f or 0) * 10)}/1000'
-                if scored_count
-                else 'No scorecards yet — complete Sheet 6'
+                _('%(scored_count)s scored apps · UI scale %(or)s/1000') % {'scored_count': scored_count, 'or': int((avg_score_f or 0) * 10)} if scored_count else _('No scorecards yet — complete Sheet 6')
             ),
             'low' if (avg_score_f or 0) >= 70 else ('medium' if (avg_score_f or 0) >= 55 else 'high'),
-            'Explainable 0–100 scorecard (shown ×10 as 0–1000)',
+            _('Explainable 0–100 scorecard (shown ×10 as 0–1000)'),
         ),
         _kpi(
             'risk_flagged',
-            'Risk-flagged share',
+            _('Risk-flagged share'),
             risk_flagged_share,
             'percent',
             None,
-            f'{weak_count} Weak/Unacceptable of {scored_count} scored',
+            _('%(weak_count)s Weak/Unacceptable of %(scored_count)s scored') % {'weak_count': weak_count, 'scored_count': scored_count},
             'high' if risk_flagged_share >= 25 else ('medium' if risk_flagged_share >= 12 else 'low'),
-            'Proxy — not true NPL (no repayment ledger)',
+            _('Proxy — not true NPL (no repayment ledger)'),
         ),
         _kpi(
             'high_risk_exposure',
-            'High-risk exposure (ETB)',
+            _('High-risk exposure (ETB)'),
             high_risk_exposure,
             'currency',
             None,
-            f'{high_exposure_share}% of approved book in Weak/Unacceptable bands',
+            _('%(high_exposure_share)s%% of approved book in Weak/Unacceptable bands') % {'high_exposure_share': high_exposure_share},
             'high' if high_exposure_share >= 30 else ('medium' if high_exposure_share >= 15 else 'low'),
-            'Approved amounts on weak score bands',
+            _('Approved amounts on weak score bands'),
         ),
         _kpi(
             'bureau_outstanding',
-            'Bureau outstanding (ETB)',
+            _('Bureau outstanding (ETB)'),
             bureau_outstanding,
             'currency',
             None,
-            f'Known on {bureau_coverage}% of apps (Sheet 3 bureau fields)',
+            _('Known on %(bureau_coverage)s%% of apps (Sheet 3 bureau fields)') % {'bureau_coverage': bureau_coverage},
             'medium' if bureau_coverage < 40 else 'low',
-            'Where bureau_total_outstanding is captured',
+            _('Where bureau_total_outstanding is captured'),
         ),
         _kpi(
             'disbursement',
-            'Post-approval track',
+            _('Post-approval track'),
             float(disbursed),
             'count',
             None,
-            f'{disbursed} disbursed · {awaiting_disburse} in post-approval',
+            _('%(disbursed)s disbursed · %(awaiting_disburse)s in post-approval') % {'disbursed': disbursed, 'awaiting_disburse': awaiting_disburse},
             'low',
-            'Disbursement status on committee-approved loans',
+            _('Disbursement status on committee-approved loans'),
         ),
     ]
 
@@ -276,33 +275,34 @@ def build_overview(user) -> Dict[str, Any]:
         ledger_meta['customers'] = snap.get('customers')
         ledger_meta['unanswered'] = snap.get('unanswered') or 0
         coverage = (
-            f' · CBS had no figure for {snap["unanswered"]} of {snap["customers"]} customers'
+            ' · ' + _('CBS had no figure for %(n)s of %(total)s customers') % {
+                'n': snap['unanswered'], 'total': snap['customers']}
             if snap.get('unanswered') else ''
         )
         kpis.insert(1, _kpi(
             'cbs_outstanding',
-            'CBS outstanding (ETB)',
+            _('CBS outstanding (ETB)'),
             float(cbs_out) if cbs_out is not None else 0.0,
             'currency',
             None,
             (
-                f'{cbs_borrowers or 0} active borrowers in scope · '
-                + (f'NPL {(cbs_npl * 100):.1f}%' if cbs_npl is not None else 'No NPL data')
+                _('%(n)s active borrowers in scope') % {'n': cbs_borrowers or 0} + ' · '
+                + (_('NPL %(pct)s%%') % {'pct': f'{(cbs_npl * 100):.1f}'} if cbs_npl is not None else _('No NPL data'))
                 + coverage
             ),
             'medium' if (cbs_npl or 0) >= 0.05 else 'low',
-            ledger.connection_label(),
+            _(ledger.connection_label()),
         ))
         if cbs_npl is not None:
             kpis.insert(2, _kpi(
                 'cbs_npl',
-                'CBS NPL ratio',
+                _('CBS NPL ratio'),
                 round(cbs_npl * 100.0, 2),
                 'percent',
                 None,
-                'From core-banking outstanding / NPL amounts by customer number',
+                _('From core-banking outstanding / NPL amounts by customer number'),
                 'high' if cbs_npl >= 0.1 else ('medium' if cbs_npl >= 0.05 else 'low'),
-                ledger.connection_label(),
+                _(ledger.connection_label()),
             ))
     else:
         ledger_meta['note'] = 'Set DECSI_BASE_URL or DECSI_CBS_USE_MOCK_LEDGER for CBS KPIs'
@@ -324,10 +324,10 @@ def build_overview(user) -> Dict[str, Any]:
 
     # Score band chart
     score_bands = [
-        {'band': 'strong', 'label': 'Strong', 'count': band_dist.get('strong', 0)},
-        {'band': 'acceptable', 'label': 'Acceptable', 'count': band_dist.get('acceptable', 0)},
-        {'band': 'weak', 'label': 'Weak', 'count': band_dist.get('weak', 0)},
-        {'band': 'unacceptable', 'label': 'Unacceptable', 'count': band_dist.get('unacceptable', 0)},
+        {'band': 'strong', 'label': _('Strong'), 'count': band_dist.get('strong', 0)},
+        {'band': 'acceptable', 'label': _('Acceptable'), 'count': band_dist.get('acceptable', 0)},
+        {'band': 'weak', 'label': _('Weak'), 'count': band_dist.get('weak', 0)},
+        {'band': 'unacceptable', 'label': _('Unacceptable'), 'count': band_dist.get('unacceptable', 0)},
     ]
 
     insights = build_insights(qs, {
@@ -367,11 +367,11 @@ def build_overview(user) -> Dict[str, Any]:
         'watchlist': watchlist,
         'ledger': ledger_meta,
         'disclaimer': (
-            'Origination KPIs from applications, appraisals, committee and disbursement. '
+            _('Origination KPIs from applications, appraisals, committee and disbursement.') + ' '
             + (
-                f'CBS ledger connected ({ledger_meta["label"]}).'
+                _('CBS ledger connected (%(label)s).') % {'label': _(ledger_meta['label'])}
                 if ledger_meta.get('connected')
-                else 'CBS outstanding/NPL unavailable — using origination proxies.'
+                else _('CBS outstanding/NPL unavailable — using origination proxies.')
             )
         ),
     }
@@ -391,13 +391,14 @@ def _kpi(key, label, value, fmt, delta_pct, explanation, risk, note) -> Dict[str
 
 
 def _explain_book(book: float, growth: Optional[float], count: int) -> str:
+    amount = f'{book:,.0f}'
     if growth is None:
-        return f'{count} approved loans · ETB {book:,.0f} book'
-    direction = 'up' if growth >= 0 else 'down'
-    return (
-        f'Approved book {direction} {abs(growth)}% MoM across {count} loans '
-        f'(ETB {book:,.0f}).'
-    )
+        return _('%(count)s approved loans · %(amount)s ETB book') % {'count': count, 'amount': amount}
+    if growth >= 0:
+        return _('Approved book up %(pct)s%% MoM across %(count)s loans (%(amount)s ETB).') % {
+            'pct': abs(growth), 'count': count, 'amount': amount}
+    return _('Approved book down %(pct)s%% MoM across %(count)s loans (%(amount)s ETB).') % {
+        'pct': abs(growth), 'count': count, 'amount': amount}
 
 
 def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -408,10 +409,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'high',
             'confidence': 0.82,
-            'title': 'Elevated weak-band concentration',
+            'title': _('Elevated weak-band concentration'),
             'body': (
-                f"{ctx['risk_flagged_share']}% of scored applications sit in Weak/Unacceptable. "
-                'Review collateral coverage and DSCR before more approvals.'
+                _('%(risk_flagged_share)s%% of scored applications sit in Weak/Unacceptable. Review collateral coverage and DSCR before more approvals.') % {'risk_flagged_share': ctx['risk_flagged_share']}
             ),
             'action_label': 'Open pipeline',
             'action_url_name': 'view_report',
@@ -421,10 +421,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'medium',
             'confidence': 0.75,
-            'title': 'High-risk approved exposure',
+            'title': _('High-risk approved exposure'),
             'body': (
-                f"ETB {ctx['high_risk_exposure']:,.0f} of approved book is on weak score bands. "
-                'Prioritize monitoring and condition fulfillment.'
+                _('ETB %(high_risk_exposure)s of approved book is on weak score bands. Prioritize monitoring and condition fulfillment.') % {'high_risk_exposure': format(ctx['high_risk_exposure'], ',.0f')}
             ),
             'action_label': 'Post-approval queue',
             'action_url_name': 'post_approval_queue',
@@ -434,10 +433,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'info',
             'confidence': 0.7,
-            'title': 'Appraisal backlog',
+            'title': _('Appraisal backlog'),
             'body': (
-                f"{ctx['in_appraisal']} assigned loans still lack a completed appraisal. "
-                'Clear Sheet 6 finish to unblock committee.'
+                _('%(in_appraisal)s assigned loans still lack a completed appraisal. Clear Sheet 6 finish to unblock committee.') % {'in_appraisal': ctx['in_appraisal']}
             ),
             'action_label': 'Loan requests',
             'action_url_name': 'view_loan_requests',
@@ -447,10 +445,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'medium',
             'confidence': 0.78,
-            'title': 'Committee queue pressure',
+            'title': _('Committee queue pressure'),
             'body': (
-                f"{ctx['pending_committee']} loans await committee votes. "
-                'Managers should clear My votes needed first.'
+                _('%(pending_committee)s loans await committee votes. Managers should clear My votes needed first.') % {'pending_committee': ctx['pending_committee']}
             ),
             'action_label': 'Approval queue',
             'action_url_name': 'view_loan_requests_manager',
@@ -460,10 +457,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'info',
             'confidence': 0.8,
-            'title': 'Disbursement pipeline active',
+            'title': _('Disbursement pipeline active'),
             'body': (
-                f"{ctx['awaiting_disburse']} committee-approved loans are in post-approval "
-                '(conditions / schedule / ready).'
+                _('%(awaiting_disburse)s committee-approved loans are in post-approval (conditions / schedule / ready).') % {'awaiting_disburse': ctx['awaiting_disburse']}
             ),
             'action_label': 'Post-approval',
             'action_url_name': 'post_approval_queue',
@@ -474,8 +470,8 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'medium',
             'confidence': 0.65,
-            'title': 'Approved book contracting',
-            'body': f'MoM approved book is down {abs(growth)}%. Check branch pipeline intake.',
+            'title': _('Approved book contracting'),
+            'body': _('MoM approved book is down %(growth)s%%. Check branch pipeline intake.') % {'growth': abs(growth)},
             'action_label': 'Reports',
             'action_url_name': 'branch_report_dashboard',
         })
@@ -483,9 +479,9 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'info',
             'confidence': 0.68,
-            'title': 'Strong MoM origination growth',
+            'title': _('Strong MoM origination growth'),
             'body': (
-                f'Approved book up {growth}% this month. Watch risk-flagged share as volume rises.'
+                _('Approved book up %(growth)s%% this month. Watch risk-flagged share as volume rises.') % {'growth': growth}
             ),
             'action_label': 'Credit Intelligence',
             'action_url_name': 'credit_intelligence_overview',
@@ -495,8 +491,8 @@ def build_insights(qs: QuerySet, ctx: Dict[str, Any]) -> List[Dict[str, Any]]:
         insights.append({
             'severity': 'info',
             'confidence': 0.6,
-            'title': 'Portfolio calm',
-            'body': 'No elevated risk rules fired in scope. Continue monitoring score bands and committee TAT.',
+            'title': _('Portfolio calm'),
+            'body': _('No elevated risk rules fired in scope. Continue monitoring score bands and committee TAT.'),
             'action_label': 'Reports',
             'action_url_name': 'branch_report_dashboard',
         })

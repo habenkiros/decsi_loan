@@ -20,6 +20,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from django.conf import settings
 from django.utils import timezone
+from django.utils.translation import gettext_noop
 
 ENGINEERING = 'engineering'
 DEDUPE_HOURS = 24
@@ -48,15 +49,15 @@ class StageDef:
 def base_stages() -> List[StageDef]:
     """Fixed stages in workflow order (committee levels are added from the committee setup)."""
     return [
-        StageDef('intake', 'Cooperative intake', 3, ('vp_operations',), 'Branch Cooperative Manager'),
-        StageDef('assign', 'Assign a loan officer', 2, ('district_manager',), 'Branch manager'),
-        StageDef('appraisal', 'Appraisal', _env_days('CI_AGING_APPRAISAL_DAYS', 7), ('branch_manager',), 'Loan officer'),
-        StageDef(ENGINEERING, 'Collateral valuation', 5, ('engineering_head',), 'Engineer'),
-        StageDef('risk', 'Risk sign-off', 3, ('ceo',), 'Risk & Compliance'),
-        StageDef('returned', 'Returned to officer', 3, ('branch_manager',), 'Loan officer'),
-        StageDef('post_approval', 'Conditions and agreement', 7, ('branch_manager',), 'Loan officer'),
-        StageDef('legal', 'Legal clearance', 5, ('credit_head',), 'Legal officer'),
-        StageDef('disbursement', 'Disbursement', 2, ('vp_operations',), 'Finance manager'),
+        StageDef('intake', gettext_noop('Cooperative intake'), 3, ('vp_operations',), 'Branch Cooperative Manager'),
+        StageDef('assign', gettext_noop('Assign a loan officer'), 2, ('district_manager',), 'Branch manager'),
+        StageDef('appraisal', gettext_noop('Appraisal'), _env_days('CI_AGING_APPRAISAL_DAYS', 7), ('branch_manager',), 'Loan officer'),
+        StageDef(ENGINEERING, gettext_noop('Collateral valuation'), 5, ('engineering_head',), 'Engineer'),
+        StageDef('risk', gettext_noop('Risk sign-off'), 3, ('ceo',), 'Risk & Compliance'),
+        StageDef('returned', gettext_noop('Returned to officer'), 3, ('branch_manager',), 'Loan officer'),
+        StageDef('post_approval', gettext_noop('Conditions and agreement'), 7, ('branch_manager',), 'Loan officer'),
+        StageDef('legal', gettext_noop('Legal clearance'), 5, ('credit_head',), 'Legal officer'),
+        StageDef('disbursement', gettext_noop('Disbursement'), 2, ('vp_operations',), 'Finance manager'),
     ]
 
 

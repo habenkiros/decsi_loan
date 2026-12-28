@@ -1,7 +1,8 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}Credit Intelligence{% endblock %}
+{% block title %}{% trans "Credit Intelligence" %}{% endblock %}
 
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
@@ -14,14 +15,14 @@
 
   <section class="dash-hero ci-hero">
     <div>
-      <p class="ci-eyebrow">AI Credit Intelligence</p>
-      <h1>Executive overview</h1>
-      <p>Origination portfolio risk and pipeline — explainable KPIs from appraisals and committee, not a CBS ledger.</p>
+      <p class="ci-eyebrow">{% trans "AI Credit Intelligence" %}</p>
+      <h1>{% trans "Executive overview" %}</h1>
+      <p>{% trans "Origination portfolio risk and pipeline — explainable KPIs from appraisals and committee, not a CBS ledger." %}</p>
     </div>
     <div class="dash-hero-meta">
-      <span class="dash-pill">Scope: {{ scope_label }}</span>
-      <span class="dash-pill ci-risk-pill risk-{{ portfolio_risk_level }}">Portfolio risk: {{ portfolio_risk_level|upper }}</span>
-      <span class="dash-pill">{% if ledger_connected %}Ledger on{% else %}Ledger stub{% endif %}</span>
+      <span class="dash-pill">{% trans "Scope" %}: {{ scope_label }}</span>
+      <span class="dash-pill ci-risk-pill risk-{{ portfolio_risk_level }}">{% trans "Portfolio risk" %}: {{ portfolio_risk_level|upper }}</span>
+      <span class="dash-pill">{% if ledger_connected %}{% trans "Ledger on" %}{% else %}{% trans "Ledger stub" %}{% endif %}</span>
       <span class="dash-pill">{{ user.get_role_display|default:user.role }}</span>
     </div>
   </section>
@@ -30,21 +31,21 @@
 
   {% if user.role == 'loan_officer' or user.role == 'branch_manager' %}
   <div class="dash-quicklinks">
-    <h3>{% if user.role == 'loan_officer' %}Your workbench{% else %}Branch workbench{% endif %}</h3>
+    <h3>{% if user.role == 'loan_officer' %}{% trans "Your workbench" %}{% else %}{% trans "Branch workbench" %}{% endif %}</h3>
     <div class="dash-actions list-actions list-actions-lg" style="margin:0;">
       {% url 'view_loan_requests' as loans_url %}
-      {% include "includes/list_action.html" with href=loans_url icon="list" label="Loan requests" tone="green" only %}
+      {% include "includes/list_action.html" with href=loans_url icon="list" label=_("Loan requests") tone="green" only %}
       {% if nav_show_approval_votes %}
       {% url 'view_loan_requests_manager' as queue_url %}
-      {% include "includes/list_action.html" with href=queue_url|add:'?queue=my_votes' icon="vote" label="My votes" tone="blue" only %}
+      {% include "includes/list_action.html" with href=queue_url|add:'?queue=my_votes' icon="vote" label=_("My votes") tone="blue" only %}
       {% endif %}
       {% if nav_show_post_approval %}
       {% url 'post_approval_queue' as pa_url %}
-      {% include "includes/list_action.html" with href=pa_url icon="money" label="Post-approval" tone="orange" only %}
+      {% include "includes/list_action.html" with href=pa_url icon="money" label=_("Post-approval") tone="orange" only %}
       {% endif %}
       {% if nav_show_reports %}
       {% url 'branch_report_dashboard' as br_url %}
-      {% include "includes/list_action.html" with href=br_url icon="summary" label="Reports" tone="blue" only %}
+      {% include "includes/list_action.html" with href=br_url icon="summary" label=_("Reports") tone="blue" only %}
       {% endif %}
     </div>
   </div>
@@ -62,7 +63,7 @@
       </p>
       {% if kpi.delta_pct != None %}
       <p class="ci-delta {% if kpi.delta_pct >= 0 %}up{% else %}down{% endif %}">
-        {% if kpi.delta_pct >= 0 %}+{% endif %}{{ kpi.delta_pct }}% MoM
+        {% if kpi.delta_pct >= 0 %}+{% endif %}{{ kpi.delta_pct }}{% trans "% MoM" %}
       </p>
       {% endif %}
       <p class="dash-kpi-hint">{{ kpi.explanation }}</p>
@@ -73,13 +74,13 @@
 
   <section class="ci-grid">
     <div class="dash-panel">
-      <h2>AI insights</h2>
+      <h2>{% trans "AI insights" %}</h2>
       <div class="ci-insights">
         {% for insight in insights %}
         <article class="ci-insight sev-{{ insight.severity }}">
           <div class="ci-insight-head">
             <strong>{{ insight.title }}</strong>
-            <span class="ci-conf">{{ insight.confidence|floatformat:"0g" }}% conf.</span>
+            <span class="ci-conf">{{ insight.confidence|floatformat:"0g" }}{% trans "% conf." %}</span>
           </div>
           <p>{{ insight.body }}</p>
           {% if insight.action_url and insight.action_url != '#' %}
@@ -87,22 +88,22 @@
           {% endif %}
         </article>
         {% empty %}
-        <p class="dash-empty">No insights yet.</p>
+        <p class="dash-empty">{% trans "No insights yet." %}</p>
         {% endfor %}
       </div>
     </div>
 
     <div class="dash-panel">
-      <h2>Risk watchlist</h2>
+      <h2>{% trans "Risk watchlist" %}</h2>
       <div class="dash-table-wrap">
         <table class="dash-table">
           <thead>
             <tr>
-              <th>Loan</th>
-              <th>Applicant</th>
-              <th>Score</th>
-              <th>Band</th>
-              <th>Amount</th>
+              <th>{% trans "Loan" %}</th>
+              <th>{% trans "Applicant" %}</th>
+              <th>{% trans "Score" %}</th>
+              <th>{% trans "Band" %}</th>
+              <th>{% trans "Amount" %}</th>
               <th></th>
             </tr>
           </thead>
@@ -117,12 +118,12 @@
               <td>
                 <div class="list-actions">
                 {% url 'loan_request_detail' row.id as wl_url %}
-                {% include "includes/list_action.html" with href=wl_url icon="open" label="Open" tone="blue" only %}
+                {% include "includes/list_action.html" with href=wl_url icon="open" label=_("Open") tone="blue" only %}
                 </div>
               </td>
             </tr>
           {% empty %}
-            <tr><td colspan="6"><div class="dash-empty">No weak-band scored loans in scope.</div></td></tr>
+            <tr><td colspan="6"><div class="dash-empty">{% trans "No weak-band scored loans in scope." %}</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
@@ -132,19 +133,19 @@
 
   <section class="dash-grid">
     <div class="dash-panel">
-      <h2>Pipeline status</h2>
+      <h2>{% trans "Pipeline status" %}</h2>
       <div class="dash-chart-wrap">
         <canvas id="ciStatusDonut"></canvas>
       </div>
     </div>
     <div class="dash-panel">
-      <h2>Score band distribution</h2>
+      <h2>{% trans "Score band distribution" %}</h2>
       <div class="dash-chart-wrap">
         <canvas id="ciScoreBands"></canvas>
       </div>
     </div>
     <div class="dash-panel">
-      <h2>Loans by branch</h2>
+      <h2>{% trans "Loans by branch" %}</h2>
       <div class="dash-chart-wrap">
         <canvas id="ciBranchChart"></canvas>
       </div>
@@ -153,15 +154,15 @@
 
   <section class="dash-actions list-actions list-actions-lg">
     {% url 'ci_officer' as off_url %}
-    {% include "includes/list_action.html" with href=off_url icon="list" label="Officer workspace" tone="green" only %}
+    {% include "includes/list_action.html" with href=off_url icon="list" label=_("Officer workspace") tone="green" only %}
     {% url 'ci_manager' as mgr_url %}
-    {% include "includes/list_action.html" with href=mgr_url icon="vote" label="Manager workspace" tone="blue" only %}
+    {% include "includes/list_action.html" with href=mgr_url icon="vote" label=_("Manager workspace") tone="blue" only %}
     {% url 'ci_portfolio' as port_url %}
-    {% include "includes/list_action.html" with href=port_url icon="summary" label="Portfolio" tone="orange" only %}
+    {% include "includes/list_action.html" with href=port_url icon="summary" label=_("Portfolio") tone="orange" only %}
     {% url 'ci_assistant' as asst_url %}
-    {% include "includes/list_action.html" with href=asst_url icon="open" label="Assistant" tone="blue" only %}
+    {% include "includes/list_action.html" with href=asst_url icon="open" label=_("Assistant") tone="blue" only %}
     {% url 'classic_home' as classic_url %}
-    {% include "includes/list_action.html" with href=classic_url icon="dashboard" label="Classic counts" tone="green" only %}
+    {% include "includes/list_action.html" with href=classic_url icon="dashboard" label=_("Classic counts") tone="green" only %}
   </section>
 
 </div>

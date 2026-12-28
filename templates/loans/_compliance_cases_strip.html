@@ -1,47 +1,47 @@
-{% if compliance_cases %}
+{% load i18n %}{% if compliance_cases %}
 <div class="lw-panel" style="border-color:#9a3412;margin-bottom:1rem;">
-  <h3 style="margin-top:0;color:#9a3412;">Fraud / AML cases</h3>
+  <h3 style="margin-top:0;color:#9a3412;">{% trans "Fraud / AML cases" %}</h3>
   <ul style="margin:0;padding-left:1.1rem;">
     {% for c in compliance_cases %}
     <li style="margin-bottom:0.35rem;">
       <a href="{% url 'compliance_case_detail' c.id %}"><strong>{{ c.case_number }}</strong></a>
       · {{ c.get_case_type_display }} · {{ c.get_status_display }}
-      {% if c.is_open %}<span class="lw-badge lw-warn">Open</span>{% endif %}
+      {% if c.is_open %}<span class="lw-badge lw-warn">{% trans "Open" %}</span>{% endif %}
       — {{ c.summary|truncatechars:90 }}
     </li>
     {% endfor %}
   </ul>
   <p style="margin:0.75rem 0 0;display:flex;flex-wrap:wrap;gap:0.5rem;">
-    <a class="btn btn-gray" href="{% url 'compliance_desk' %}">Fraud / AML desk</a>
+    <a class="btn btn-gray" href="{% url 'compliance_desk' %}">{% trans "Fraud / AML desk" %}</a>
     {% if can_open_compliance_case %}
     <form method="post" action="{% url 'compliance_rescreen_loan' loan_request.id %}" style="display:inline;">
       {% csrf_token %}
-      <button type="submit" class="btn btn-blue">Re-run sanctions / PEP screen</button>
+      <button type="submit" class="btn btn-blue">{% trans "Re-run sanctions / PEP screen" %}</button>
     </form>
     {% endif %}
   </p>
 </div>
 {% elif can_open_compliance_case %}
 <div class="lw-panel" style="margin-bottom:1rem;">
-  <h3 style="margin-top:0;">Fraud / AML referral</h3>
+  <h3 style="margin-top:0;">{% trans "Fraud / AML referral" %}</h3>
   <form method="post" action="{% url 'compliance_open_manual_case' %}">
     {% csrf_token %}
     <input type="hidden" name="loan_request_id" value="{{ loan_request.id }}">
-    <label for="compliance-case-type">Case type</label>
+    <label for="compliance-case-type">{% trans "Case type" %}</label>
     <select name="case_type" id="compliance-case-type" class="form-control" style="max-width:16rem;margin-bottom:0.5rem;">
-      <option value="fraud">Fraud</option>
-      <option value="aml">AML / transaction monitoring</option>
-      <option value="sanctions">Sanctions / PEP</option>
+      <option value="fraud">{% trans "Fraud" %}</option>
+      <option value="aml">{% trans "AML / transaction monitoring" %}</option>
+      <option value="sanctions">{% trans "Sanctions / PEP" %}</option>
     </select>
-    <label for="compliance-summary">Open investigation case</label>
-    <textarea name="summary" id="compliance-summary" rows="2" class="form-control" required placeholder="Describe suspected fraud, AML, or sanctions/PEP concern (min 10 characters)"></textarea>
+    <label for="compliance-summary">{% trans "Open investigation case" %}</label>
+    <textarea name="summary" id="compliance-summary" rows="2" class="form-control" required placeholder="{% trans "Describe suspected fraud, AML, or sanctions/PEP concern (min 10 characters)" %}"></textarea>
     <p style="margin-top:0.5rem;display:flex;flex-wrap:wrap;gap:0.5rem;">
-      <button type="submit" class="btn btn-blue">Open case</button>
+      <button type="submit" class="btn btn-blue">{% trans "Open case" %}</button>
     </p>
   </form>
   <form method="post" action="{% url 'compliance_rescreen_loan' loan_request.id %}" style="margin-top:0.75rem;">
     {% csrf_token %}
-    <button type="submit" class="btn btn-gray">Run sanctions / PEP screen</button>
+    <button type="submit" class="btn btn-gray">{% trans "Run sanctions / PEP screen" %}</button>
   </form>
 </div>
 {% endif %}

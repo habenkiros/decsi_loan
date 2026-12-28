@@ -1,68 +1,68 @@
-{% comment %}Progress stepper for page-based loan appraisal. Expects: loan_request, step, total_steps, steps. {% endcomment %}
+{% load i18n %}{% comment %}Progress stepper for page-based loan appraisal. Expects: loan_request, step, total_steps, steps. {% endcomment %}
 <div class="appraisal-sticky">
 <div class="appraisal-header">
   <div>
-    <h1>Loan appraisal – {{ loan_request.loan_request_id }}
+    <h1>{% trans "Loan appraisal" %} – {{ loan_request.loan_request_id }}
       {% if mode_label %}
       <span style="font-size:0.75rem; font-weight:600; vertical-align:middle; margin-left:0.4rem; padding:0.12rem 0.45rem; border-radius:999px; border:1px solid {% if is_corporate %}#1e40af{% else %}#064420{% endif %}; color:{% if is_corporate %}#1e40af{% else %}#064420{% endif %}; background:{% if is_corporate %}#eff6ff{% else %}#e8f4ec{% endif %};">{{ mode_label }}</span>
       {% endif %}
       {% if appraisal_locked %}
-      <span style="font-size:0.72rem; font-weight:600; vertical-align:middle; margin-left:0.3rem; padding:0.12rem 0.45rem; border-radius:999px; background:#5c4500; color:#fff;">LOCKED</span>
+      <span style="font-size:0.72rem; font-weight:600; vertical-align:middle; margin-left:0.3rem; padding:0.12rem 0.45rem; border-radius:999px; background:#5c4500; color:#fff;">{% trans "LOCKED" %}</span>
       {% endif %}
     </h1>
     <p class="meta">{{ loan_request.applicant_name }} · {{ loan_request.phone_number }} · <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
-      {% if is_corporate %} · Entity / corporate{% endif %}
-      · <a href="{% url 'loan_request_detail' loan_request.id %}">Loan detail</a>
+      {% if is_corporate %} · {% trans "Entity / corporate" %}{% endif %}
+      · <a href="{% url 'loan_request_detail' loan_request.id %}">{% trans "Loan detail" %}</a>
     </p>
   </div>
-  <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue" style="flex-shrink:0; font-size:0.85rem;">Guide</a>
+  <a href="{% url 'loan_appraisal_steps' %}" class="btn btn-blue" style="flex-shrink:0; font-size:0.85rem;">{% trans "Guide" %}</a>
 </div>
 {% if appraisal_locked %}
 <div class="appraisal-lock-banner {% if appraisal_lock_code == 'committee_approved' %}final{% endif %}">
-  <strong>Read-only.</strong> {{ appraisal_lock_reason }}
+  <strong>{% trans "Read-only." %}</strong> {{ appraisal_lock_reason }}
 </div>
 {% elif appraisal_lock_code == 'returned' and appraisal_lock_reason %}
 <div class="appraisal-lock-banner" style="background:#eef6ff;border-color:#6b9bd1;color:#1e3a5f;">
-  <strong>Unlocked for corrections.</strong> {{ appraisal_lock_reason }}
+  <strong>{% trans "Unlocked for corrections." %}</strong> {{ appraisal_lock_reason }}
 </div>
 {% endif %}
 <div class="appraisal-stepper">
   {% for s in steps %}
   <div class="step-item {% if s.0 == step %}current{% elif s.0 < step or appraisal_locked %}done{% endif %}{% if max_open_step and s.0 > max_open_step %} step-blocked{% endif %}">
     {% if max_open_step and s.0 > max_open_step %}
-      <span title="Complete Sheet {{ max_open_step }} first — sheets are filled in order." aria-disabled="true">
+      <span title="{% blocktrans with n=max_open_step %}Complete Sheet {{ n }} first — sheets are filled in order.{% endblocktrans %}" aria-disabled="true">
         <span class="step-num">{{ s.0 }}</span>
-        {% if s.0 == 1 %}Basic
-        {% elif s.0 == 2 %}Character
-        {% elif s.0 == 3 %}Cashflow
+        {% if s.0 == 1 %}{% trans "Basic" %}
+        {% elif s.0 == 2 %}{% trans "Character" %}
+        {% elif s.0 == 3 %}{% trans "Cashflow" %}
         {% elif s.0 == 4 %}E&amp;S
-        {% elif s.0 == 5 %}Collateral
-        {% elif s.0 == 6 %}Decision
-        {% elif s.0 == 7 %}Schedule
+        {% elif s.0 == 5 %}{% trans "Collateral" %}
+        {% elif s.0 == 6 %}{% trans "Decision" %}
+        {% elif s.0 == 7 %}{% trans "Schedule" %}
         {% else %}{{ s.1 }}{% endif %}
       </span>
     {% elif s.0 != step %}
       <a href="{% url 'loan_appraisal_step' loan_request.id s.0 %}">
         <span class="step-num">{{ s.0 }}</span>
-        {% if s.0 == 1 %}Basic
-        {% elif s.0 == 2 %}Character
-        {% elif s.0 == 3 %}Cashflow
+        {% if s.0 == 1 %}{% trans "Basic" %}
+        {% elif s.0 == 2 %}{% trans "Character" %}
+        {% elif s.0 == 3 %}{% trans "Cashflow" %}
         {% elif s.0 == 4 %}E&amp;S
-        {% elif s.0 == 5 %}Collateral
-        {% elif s.0 == 6 %}Decision
-        {% elif s.0 == 7 %}Schedule
+        {% elif s.0 == 5 %}{% trans "Collateral" %}
+        {% elif s.0 == 6 %}{% trans "Decision" %}
+        {% elif s.0 == 7 %}{% trans "Schedule" %}
         {% else %}{{ s.1 }}{% endif %}
       </a>
     {% else %}
       <span>
         <span class="step-num">{{ s.0 }}</span>
-        {% if s.0 == 1 %}Basic
-        {% elif s.0 == 2 %}Character
-        {% elif s.0 == 3 %}Cashflow
+        {% if s.0 == 1 %}{% trans "Basic" %}
+        {% elif s.0 == 2 %}{% trans "Character" %}
+        {% elif s.0 == 3 %}{% trans "Cashflow" %}
         {% elif s.0 == 4 %}E&amp;S
-        {% elif s.0 == 5 %}Collateral
-        {% elif s.0 == 6 %}Decision
-        {% elif s.0 == 7 %}Schedule
+        {% elif s.0 == 5 %}{% trans "Collateral" %}
+        {% elif s.0 == 6 %}{% trans "Decision" %}
+        {% elif s.0 == 7 %}{% trans "Schedule" %}
         {% else %}{{ s.1 }}{% endif %}
       </span>
     {% endif %}

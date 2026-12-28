@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Committee memo · {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Committee memo" %} · {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
 <style>
   .cm { display:grid; gap:16px; max-width:920px; }
@@ -45,61 +46,61 @@
 {% block content %}
 <div class="cm">
   <div class="cm-top no-print">
-    <a href="{% url 'loan_request_detail_manager' loan_request.id %}">← Back to the loan</a>
+    <a href="{% url 'loan_request_detail_manager' loan_request.id %}">{% trans "← Back to the loan" %}</a>
     <div class="list-actions">
       {% url 'committee_memo' loan_request.id as memo_url %}
-      {% if not editing %}{% include "includes/list_action.html" with href=memo_url|add:'?edit=1' icon="update" label="Edit" tone="gray" only %}{% endif %}
-      {% include "includes/list_action.html" with href=memo_url|add:'?print=1' icon="print" label="Print" tone="blue" only %}
-      {% if loan_request.appraisal %}{% url 'committee_appraisal_pack' loan_request.id as pack_url %}{% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Full appraisal pack" tone="gray" only %}{% endif %}
-      <form method="post" style="display:inline;">{% csrf_token %}<button type="submit" name="action" value="redraft" class="btn btn-green" style="font-size:.85rem;">Redraft from the file</button></form>
+      {% if not editing %}{% include "includes/list_action.html" with href=memo_url|add:'?edit=1' icon="update" label=_("Edit") tone="gray" only %}{% endif %}
+      {% include "includes/list_action.html" with href=memo_url|add:'?print=1' icon="print" label=_("Print") tone="blue" only %}
+      {% if loan_request.appraisal %}{% url 'committee_appraisal_pack' loan_request.id as pack_url %}{% include "includes/list_action.html" with href=pack_url icon="appraisal" label=_("Full appraisal pack") tone="gray" only %}{% endif %}
+      <form method="post" style="display:inline;">{% csrf_token %}<button type="submit" name="action" value="redraft" class="btn btn-green" style="font-size:.85rem;">{% trans "Redraft from the file" %}</button></form>
     </div>
   </div>
 
   {% if changed %}
   <div class="cm-stale no-print">
-    <span><strong>The file has changed since this memo was drafted:</strong> {{ changed|join:", " }}.</span>
-    <form method="post">{% csrf_token %}<button type="submit" name="action" value="redraft" class="btn btn-green" style="font-size:.85rem;">Redraft now</button></form>
+    <span><strong>{% trans "The file has changed since this memo was drafted" %}:</strong> {{ changed|join:", " }}.</span>
+    <form method="post">{% csrf_token %}<button type="submit" name="action" value="redraft" class="btn btn-green" style="font-size:.85rem;">{% trans "Redraft now" %}</button></form>
   </div>
   {% endif %}
 
   <article class="cm-paper">
     <div class="cm-head">
-      <div class="k">Credit committee memo{% if memo.level_name %} · {{ memo.level_name }}{% endif %}</div>
+      <div class="k">{% trans "Credit committee memo" %}{% if memo.level_name %} · {{ memo.level_name }}{% endif %}</div>
       <h1>{{ f.applicant_name }}</h1>
-      <div class="meta">{{ f.loan_request_id }} · {{ f.branch }}{% if f.district %}, {{ f.district }}{% endif %} · requested {{ f.date_requested }}{% if f.days_open != None %} ({{ f.days_open }} day{{ f.days_open|pluralize }} open){% endif %}</div>
-      <div class="amt"><span class="meta">Requested</span><b>{{ amount_text }}</b>{% if f.recommendation %}<span class="cm-tag {% if f.recommendation == 'Approve' %}green{% elif f.recommendation == 'Decline' %}red{% endif %}">Officer: {{ f.recommendation }}</span>{% endif %}</div>
+      <div class="meta">{{ f.loan_request_id }} · {{ f.branch }}{% if f.district %}, {{ f.district }}{% endif %} · {% trans "requested" %} {{ f.date_requested }}{% if f.days_open != None %} ({{ f.days_open }} {% trans "day" %}{{ f.days_open|pluralize }} {% trans "open" %}){% endif %}</div>
+      <div class="amt"><span class="meta">{% trans "Requested" %}</span><b>{{ amount_text }}</b>{% if f.recommendation %}<span class="cm-tag {% if f.recommendation == 'Approve' %}green{% elif f.recommendation == 'Decline' %}red{% endif %}">{% trans "Officer" %}: {{ f.recommendation }}</span>{% endif %}</div>
     </div>
 
     {% if editing %}
     <section class="cm-sec cm-edit no-print"><form method="post">
       {% csrf_token %}
-      <h2>Summary</h2>
+      <h2>{% trans "Summary" %}</h2>
       <textarea name="summary" rows="8" class="form-control" required>{{ memo.summary }}</textarea>
-      <h2 style="margin-top:14px;">Points for the committee to check <small style="text-transform:none;letter-spacing:0;font-weight:400;">one per line</small></h2>
+      <h2 style="margin-top:14px;">{% trans "Points for the committee to check" %} <small style="text-transform:none;letter-spacing:0;font-weight:400;">{% trans "one per line" %}</small></h2>
       <textarea name="questions" rows="6" class="form-control">{{ questions_text }}</textarea>
       <div class="list-actions" style="margin-top:10px;">
-        <button type="submit" name="action" value="save" class="btn btn-green">Save memo</button>
-        <a href="{% url 'committee_memo' loan_request.id %}" class="btn btn-gray">Cancel</a>
+        <button type="submit" name="action" value="save" class="btn btn-green">{% trans "Save memo" %}</button>
+        <a href="{% url 'committee_memo' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
       </div>
     </form></section>
     {% else %}
     <section class="cm-sec">
-      <h2>Summary</h2>
+      <h2>{% trans "Summary" %}</h2>
       <p class="cm-summary">{{ memo.summary }}</p>
     </section>
 
     <section class="cm-sec">
-      <h2>Points for the committee to check</h2>
+      <h2>{% trans "Points for the committee to check" %}</h2>
       {% if memo.questions %}
       <ol class="cm-list cm-qs">{% for q in memo.questions %}<li>{{ q }}</li>{% endfor %}</ol>
       {% else %}
-      <p style="margin:0;">Nothing in the file stands out. Members should still confirm the figures against the appraisal.</p>
+      <p style="margin:0;">{% trans "Nothing in the file stands out. Members should still confirm the figures against the appraisal." %}</p>
       {% endif %}
     </section>
     {% endif %}
 
     <section class="cm-sec">
-      <h2>Key figures</h2>
+      <h2>{% trans "Key figures" %}</h2>
       <div class="cm-grid">
         {% for s in sections %}
         <div class="cm-fig">
@@ -112,62 +113,61 @@
 
     {% if f.peer_group %}
     <section class="cm-sec">
-      <h2>Compared with similar loans</h2>
+      <h2>{% trans "Compared with similar loans" %}</h2>
       {% if f.peer_findings %}
-      <ul class="cm-list">{% for p in f.peer_findings %}<li><strong>{{ p.title }}</strong>{% if p.severity == 'high' %}<span class="cm-tag red">check</span>{% endif %} — {{ p.detail }}</li>{% endfor %}</ul>
+      <ul class="cm-list">{% for p in f.peer_findings %}<li><strong>{{ p.title }}</strong>{% if p.severity == 'high' %}<span class="cm-tag red">{% trans "check" %}</span>{% endif %} — {{ p.detail }}</li>{% endfor %}</ul>
       {% else %}
-      <p style="margin:0;">Nothing unusual against {{ f.peer_group }}.</p>
+      <p style="margin:0;">{% trans "Nothing unusual against" %} {{ f.peer_group }}.</p>
       {% endif %}
     </section>
     {% endif %}
 
     {% if f.recommendation_comment or f.strengths or f.weaknesses %}
     <section class="cm-sec">
-      <h2>The loan officer's view</h2>
+      <h2>{% trans "The loan officer's view" %}</h2>
       {% if f.recommendation_comment %}<div class="cm-quote">{{ f.recommendation_comment }}</div>{% endif %}
       <div class="cm-grid" style="margin-top:6px;">
-        {% if f.strengths %}<div><strong>Strengths</strong><div class="cm-quote">{{ f.strengths }}</div></div>{% endif %}
-        {% if f.weaknesses %}<div><strong>Weaknesses</strong><div class="cm-quote">{{ f.weaknesses }}</div></div>{% endif %}
+        {% if f.strengths %}<div><strong>{% trans "Strengths" %}</strong><div class="cm-quote">{{ f.strengths }}</div></div>{% endif %}
+        {% if f.weaknesses %}<div><strong>{% trans "Weaknesses" %}</strong><div class="cm-quote">{{ f.weaknesses }}</div></div>{% endif %}
       </div>
     </section>
     {% endif %}
 
     {% if f.risks or f.risk_flags or f.risk_note %}
     <section class="cm-sec">
-      <h2>Risks and how they are handled</h2>
+      <h2>{% trans "Risks and how they are handled" %}</h2>
       {% if f.risk_flags %}<p style="margin:0 0 6px;">{% for fl in f.risk_flags %}<span class="cm-tag red" style="margin:0 6px 0 0;">{{ fl }}</span>{% endfor %}</p>{% endif %}
       {% if f.risks %}
       <ul class="cm-list">{% for r in f.risks %}<li><strong>{{ r.risk }}</strong>{% if r.severity %}<span class="cm-tag">{{ r.severity }}</span>{% endif %}{% if r.mitigation %} — {{ r.mitigation }}{% endif %}</li>{% endfor %}</ul>
       {% endif %}
-      {% if f.risk_note %}<div class="cm-quote"><strong>Risk desk:</strong> {{ f.risk_note }}</div>{% endif %}
+      {% if f.risk_note %}<div class="cm-quote"><strong>{% trans "Risk desk" %}:</strong> {{ f.risk_note }}</div>{% endif %}
     </section>
     {% endif %}
 
     {% if f.conditions or f.open_items %}
     <section class="cm-sec">
-      <h2>Conditions and open items</h2>
+      <h2>{% trans "Conditions and open items" %}</h2>
       {% if f.conditions %}
-      <ul class="cm-list">{% for c in f.conditions %}<li>{{ c.text }}{% if c.before_disbursement %}<span class="cm-tag{% if not c.fulfilled %} red{% else %} green{% endif %}">{% if c.fulfilled %}met{% else %}before disbursement{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
+      <ul class="cm-list">{% for c in f.conditions %}<li>{{ c.text }}{% if c.before_disbursement %}<span class="cm-tag{% if not c.fulfilled %} red{% else %} green{% endif %}">{% if c.fulfilled %}{% trans "met" %}{% else %}{% trans "before disbursement" %}{% endif %}</span>{% endif %}</li>{% endfor %}</ul>
       {% endif %}
       {% if f.open_items %}
-      <p style="margin:8px 0 2px;"><strong>Still open on the file</strong></p>
-      <ul class="cm-list">{% for o in f.open_items %}<li>{{ o.title }}{% if o.severity == 'high' %}<span class="cm-tag red">high</span>{% endif %}</li>{% endfor %}</ul>
+      <p style="margin:8px 0 2px;"><strong>{% trans "Still open on the file" %}</strong></p>
+      <ul class="cm-list">{% for o in f.open_items %}<li>{{ o.title }}{% if o.severity == 'high' %}<span class="cm-tag red">{% trans "high" %}</span>{% endif %}</li>{% endfor %}</ul>
       {% endif %}
     </section>
     {% endif %}
 
     <section class="cm-sec">
-      <h2>Approval path</h2>
+      <h2>{% trans "Approval path" %}</h2>
       <div class="cm-vote">
-        <span>Status: <strong>{{ f.committee_status }}</strong></span>
-        {% if f.current_level %}<span>Now at: <strong>{{ f.current_level }}</strong> · {{ f.votes_at_level.approve }} approve, {{ f.votes_at_level.decline }} decline so far</span>{% endif %}
-        {% if f.approval_chain %}<span>Levels for this amount: {{ f.approval_chain|join:" → " }}</span>{% endif %}
+        <span>{% trans "Status" %}: <strong>{{ f.committee_status }}</strong></span>
+        {% if f.current_level %}<span>{% trans "Now at" %}: <strong>{{ f.current_level }}</strong> · {{ f.votes_at_level.approve }} {% trans "approve," %} {{ f.votes_at_level.decline }} {% trans "decline so far" %}</span>{% endif %}
+        {% if f.approval_chain %}<span>{% trans "Levels for this amount" %}: {{ f.approval_chain|join:" → " }}</span>{% endif %}
       </div>
     </section>
 
     <div class="cm-foot">
-      {{ memo.get_source_display }} on {{ memo.drafted_at|date:"d M Y H:i" }}{% if memo.drafted_by %} for {{ memo.drafted_by.get_full_name|default:memo.drafted_by.username }}{% endif %}{% if memo.edited_at %} · edited {{ memo.edited_at|date:"d M Y H:i" }} by {{ memo.edited_by.get_full_name|default:memo.edited_by.username }}{% endif %}{% if drafts > 1 %} · draft {{ drafts }}{% endif %}.
-      A draft to help the committee read the file: check it against the appraisal before you vote. It does not recommend a decision.
+      {{ memo.get_source_display }} {% trans "on" %} {{ memo.drafted_at|date:"d M Y H:i" }}{% if memo.drafted_by %} {% trans "for" %} {{ memo.drafted_by.get_full_name|default:memo.drafted_by.username }}{% endif %}{% if memo.edited_at %} · {% trans "edited" %} {{ memo.edited_at|date:"d M Y H:i" }} {% trans "by" %} {{ memo.edited_by.get_full_name|default:memo.edited_by.username }}{% endif %}{% if drafts > 1 %} · {% trans "draft" %} {{ drafts }}{% endif %}{% trans ". A draft to help the committee read the file: check it against the appraisal before you vote. It does not recommend a decision." %}
     </div>
   </article>
 </div>

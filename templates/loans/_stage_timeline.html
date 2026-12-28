@@ -1,21 +1,21 @@
-<div class="lw-panel">
-  <h3>Stage timeline</h3>
-  <p class="form-hint">Each stage this loan has been through, how long it took, and the stage limit.{% if loan_request.date_requested %} Applied {{ loan_request.date_requested|date:"d M Y" }}.{% endif %}</p>
+{% load i18n %}<div class="lw-panel">
+  <h3>{% trans "Stage timeline" %}</h3>
+  <p class="form-hint">{% trans "Each stage this loan has been through, how long it took, and the stage limit." %}{% if loan_request.date_requested %} {% trans "Applied" %} {{ loan_request.date_requested|date:"d M Y" }}.{% endif %}</p>
   <ol class="st-line">
     {% for ev in stage_timeline %}
     <li class="st-item{% if not ev.ended_at %} is-now{% endif %}{% if ev.late %} is-late{% endif %}">
       <span class="st-dot" aria-hidden="true"></span>
       <div class="st-body">
         <div class="st-head">
-          <strong>{{ ev.stage_label|default:ev.stage }}</strong>
-          {% if not ev.ended_at %}<span class="st-tag now">Now</span>{% endif %}
-          {% if ev.late %}<span class="st-tag late">Over limit</span>{% elif ev.ended_at and ev.shown_limit %}<span class="st-tag ok">On time</span>{% endif %}
-          {% if ev.estimated %}<span class="st-tag est" title="Worked out from dates recorded before stage history started">Estimated</span>{% endif %}
+          <strong>{% with sl=ev.stage_label|default:ev.stage %}{% trans sl %}{% endwith %}</strong>
+          {% if not ev.ended_at %}<span class="st-tag now">{% trans "Now" %}</span>{% endif %}
+          {% if ev.late %}<span class="st-tag late">{% trans "Over limit" %}</span>{% elif ev.ended_at and ev.shown_limit %}<span class="st-tag ok">{% trans "On time" %}</span>{% endif %}
+          {% if ev.estimated %}<span class="st-tag est" title="{% trans "Worked out from dates recorded before stage history started" %}">{% trans "Estimated" %}</span>{% endif %}
         </div>
         <div class="st-meta">
-          {{ ev.started_at|date:"d M Y" }} → {% if ev.ended_at %}{{ ev.ended_at|date:"d M Y" }}{% else %}today{% endif %}
-          · <b>{{ ev.shown_days|floatformat:"-1" }} day{{ ev.shown_days|pluralize }}</b>{% if ev.shown_limit %} of {{ ev.shown_limit }}{% endif %}
-          {% if ev.ended_by %} · moved on by {% firstof ev.ended_by.get_full_name ev.ended_by.username %}{% endif %}
+          {{ ev.started_at|date:"d M Y" }} → {% if ev.ended_at %}{{ ev.ended_at|date:"d M Y" }}{% else %}{% trans "today" %}{% endif %}
+          · <b>{{ ev.shown_days|floatformat:"-1" }} {% if ev.shown_days == 1 %}{% trans "day" %}{% else %}{% trans "days" %}{% endif %}</b>{% if ev.shown_limit %} {% trans "of" %} {{ ev.shown_limit }}{% endif %}
+          {% if ev.ended_by %} · {% trans "moved on by" %} {% firstof ev.ended_by.get_full_name ev.ended_by.username %}{% endif %}
         </div>
       </div>
     </li>

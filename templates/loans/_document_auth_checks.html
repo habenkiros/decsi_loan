@@ -1,53 +1,53 @@
-{% comment %}Automated check summary. Expects: doc {% endcomment %}
+{% load i18n %}{% comment %}Automated check summary. Expects: doc {% endcomment %}
 {% if doc.automated_checks %}
 <details style="margin-top:0.35rem; font-size:0.85rem;">
-  <summary>Automated checks</summary>
+  <summary>{% trans "Automated checks" %}</summary>
   <ul style="margin:0.35rem 0 0 1rem;">
     {% for msg in doc.automated_checks.messages %}
     <li>{{ msg }}</li>
     {% empty %}
-    <li>No issues reported.</li>
+    <li>{% trans "No issues reported." %}</li>
     {% endfor %}
   </ul>
   {% if doc.automated_checks.extracted_fields %}
   <p style="margin:0.35rem 0 0;">
-    <strong>Extracted for appraisal:</strong>
+    <strong>{% trans "Extracted for appraisal" %}:</strong>
     {% for k,v in doc.automated_checks.extracted_fields.items %}{{ k }}={{ v|truncatechars:40 }}{% if not forloop.last %}; {% endif %}{% endfor %}
   </p>
   {% endif %}
   {% if doc.automated_checks.content_validation.reference_match %}
   {% if doc.automated_checks.content_validation.reference_match.enabled %}
   <p style="margin:0.35rem 0 0;">
-    <strong>Reference sample match:</strong>
-    {% if doc.automated_checks.content_validation.reference_match.passed %}✓ passed{% else %}✗ failed{% endif %}
-    — similarity {{ doc.automated_checks.content_validation.reference_match.text_similarity }}
-    (min {{ doc.automated_checks.content_validation.reference_match.min_similarity }})
+    <strong>{% trans "Reference sample match" %}:</strong>
+    {% if doc.automated_checks.content_validation.reference_match.passed %}{% trans "✓ passed" %}{% else %}{% trans "✗ failed" %}{% endif %}
+    — {% trans "similarity" %} {{ doc.automated_checks.content_validation.reference_match.text_similarity }}
+    ({% trans "min" %} {{ doc.automated_checks.content_validation.reference_match.min_similarity }})
     {% if doc.automated_checks.content_validation.reference_match.reference_filename %}
-    vs {{ doc.automated_checks.content_validation.reference_match.reference_filename }}
+    {% trans "vs" %} {{ doc.automated_checks.content_validation.reference_match.reference_filename }}
     {% endif %}
   </p>
   {% endif %}
   {% endif %}
   {% if doc.automated_checks.content_validation.phrase_match %}
   <p style="margin:0.35rem 0 0;">
-    <strong>Content validation:</strong>
-    {{ doc.automated_checks.content_validation.phrase_match.match_count }}/{{ doc.automated_checks.content_validation.phrase_match.min_matches }} phrases matched
+    <strong>{% trans "Content validation" %}:</strong>
+    {{ doc.automated_checks.content_validation.phrase_match.match_count }}/{{ doc.automated_checks.content_validation.phrase_match.min_matches }} {% trans "phrases matched" %}
     {% if doc.automated_checks.content_validation.phrase_match.matched %}
-    — found: {{ doc.automated_checks.content_validation.phrase_match.matched|join:", " }}
+    — {% trans "found" %}: {{ doc.automated_checks.content_validation.phrase_match.matched|join:", " }}
     {% endif %}
   </p>
   {% endif %}
   {% if doc.automated_checks.identity_match %}
   {% with identity=doc.automated_checks.identity_match %}
   <p style="margin:0.35rem 0 0;">
-    <strong>Identity match (loan vs document):</strong>
-    {% if identity.passed %}✓ passed{% else %}✗ failed{% endif %}
+    <strong>{% trans "Identity match (loan vs document" %}):</strong>
+    {% if identity.passed %}{% trans "✓ passed" %}{% else %}{% trans "✗ failed" %}{% endif %}
     — {{ identity.summary }}
     {% if identity.checks %}
     <br>
     {% for field, check in identity.checks.items %}
     {{ field }}
-    {% if check.skipped %}(skipped){% elif check.matched %}✓{% else %}✗{% endif %}
+    {% if check.skipped %}({% trans "skipped" %}){% elif check.matched %}✓{% else %}✗{% endif %}
     {% if not forloop.last %}; {% endif %}
     {% endfor %}
     {% endif %}
@@ -56,28 +56,27 @@
   {% elif doc.automated_checks.ocr_match_sheet1 %}
   {% with identity=doc.automated_checks.ocr_match_sheet1 %}
   <p style="margin:0.35rem 0 0;">
-    <strong>Identity match (loan vs document):</strong>
-    {% if identity.passed %}✓ passed{% else %}✗ failed{% endif %}
+    <strong>{% trans "Identity match (loan vs document" %}):</strong>
+    {% if identity.passed %}{% trans "✓ passed" %}{% else %}{% trans "✗ failed" %}{% endif %}
     {% if identity.summary %}— {{ identity.summary }}{% else %}
-    — score {{ identity.match_score }}/{{ identity.min_score }}
+    — {% trans "score" %} {{ identity.match_score }}/{{ identity.min_score }}
     {% endif %}
     {% if identity.checks %}
     <br>
     {% for field, check in identity.checks.items %}
     {{ field }}
-    {% if check.skipped %}(skipped){% elif check.matched %}✓{% else %}✗{% endif %}
+    {% if check.skipped %}({% trans "skipped" %}){% elif check.matched %}✓{% else %}✗{% endif %}
     {% if not forloop.last %}; {% endif %}
     {% endfor %}
     {% else %}
-    — name {% if identity.name_match %}✓{% else %}✗{% endif %},
-    TIN {% if identity.tin_match %}✓{% else %}✗{% endif %}
+    — {% trans "name" %} {% if identity.name_match %}✓{% else %}✗{% endif %}{% trans ", TIN" %} {% if identity.tin_match %}✓{% else %}✗{% endif %}
     {% endif %}
   </p>
   {% endwith %}
   {% endif %}
   {% if doc.automated_checks.llm_bank_statement %}
   {% if doc.automated_checks.llm_bank_statement.plausible is not None %}
-  <p><strong>LLM (bank statement):</strong> plausible={{ doc.automated_checks.llm_bank_statement.plausible }}
+  <p><strong>{% trans "LLM (bank statement" %}):</strong> {% trans "plausible=" %}{{ doc.automated_checks.llm_bank_statement.plausible }}
     {% if doc.automated_checks.llm_bank_statement.summary %} — {{ doc.automated_checks.llm_bank_statement.summary|truncatewords:25 }}{% endif %}
   </p>
   {% endif %}

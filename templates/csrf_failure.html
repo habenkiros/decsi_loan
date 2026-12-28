@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Page out of date{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Page out of date" %}{% endblock %}
 {% block content %}
 <div class="card" style="max-width:36rem;margin:2rem auto;padding:1.5rem;">
-  <h2 style="margin-top:0;">This page was out of date</h2>
+  <h2 style="margin-top:0;">{% trans "This page was out of date" %}</h2>
   <p>
-    Nothing was saved. The form was opened before you last signed in
-    (for example in another tab), so its security check had expired.
+    {% trans "Nothing was saved. The form was opened before you last signed in (for example in another tab), so its security check had expired." %}
   </p>
-  <p>Open the form again and submit it once more.</p>
+  <p>{% trans "Open the form again and submit it once more." %}</p>
   <p style="margin-bottom:0;">
-    {% if back_url %}<a class="btn" href="{{ back_url }}">Open the form again</a>{% endif %}
-    <a class="btn btn-secondary" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}/{% endif %}">Home</a>
+    {% if back_url %}<a class="btn" href="{{ back_url }}">{% trans "Open the form again" %}</a>{% endif %}
+    <a class="btn btn-secondary" href="{% if user.is_authenticated %}{% url 'home' %}{% else %}/{% endif %}">{% trans "Home" %}</a>
   </p>
 </div>
 {% endblock %}

@@ -1,23 +1,24 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
 
-{% block title %}{% if is_credit_origin %}Create Head Office Credit Loan{% else %}Register loan request{% endif %}{% endblock %}
+{% block title %}{% if is_credit_origin %}{% trans "Create Head Office Credit Loan" %}{% else %}{% trans "Register loan request" %}{% endif %}{% endblock %}
 
 {% block content %}
 <div class="lw-wrap lw-compact reg-desk">
-  <p class="help lw-back"><a href="{% url 'view_loan_requests' %}">← Loan requests</a></p>
-  <h1 class="lw-identity">{% if is_credit_origin %}Head Office Credit loan{% else %}Register loan request{% endif %}</h1>
+  <p class="help lw-back"><a href="{% url 'view_loan_requests' %}">{% trans "← Loan requests" %}</a></p>
+  <h1 class="lw-identity">{% if is_credit_origin %}{% trans "Head Office Credit loan" %}{% else %}{% trans "Register loan request" %}{% endif %}</h1>
   <p class="lw-identity-sub">
-    Look up the <strong>customer number</strong>, then confirm identity with <strong>Fayda National ID</strong>.
+    {% trans "Look up the" %} <strong>{% trans "customer number" %}</strong>{% trans ", then confirm identity with" %} <strong>{% trans "Fayda National ID" %}</strong>.
     {% if customer_api_live %}
-    <span class="lw-badge lw-ok">Core banking live</span>
+    <span class="lw-badge lw-ok">{% trans "Core banking live" %}</span>
     {% else %}
-    <span class="lw-badge lw-muted">Demo lookup</span>
+    <span class="lw-badge lw-muted">{% trans "Demo lookup" %}</span>
     {% endif %}
     {% if fayda_api_live %}
-    <span class="lw-badge lw-ok">Fayda live</span>
+    <span class="lw-badge lw-ok">{% trans "Fayda live" %}</span>
     {% else %}
-    <span class="lw-badge lw-muted">Demo Fayda</span>
+    <span class="lw-badge lw-muted">{% trans "Demo Fayda" %}</span>
     {% endif %}
   </p>
 
@@ -28,60 +29,60 @@
   <form method="post" id="staff-loan-create-form" class="lw-panel" novalidate>
     {% csrf_token %}
     {% if queue_ticket %}<input type="hidden" name="queue_ticket" value="{{ queue_ticket.pk }}">
-    <p class="lw-hint">From branch queue ticket <strong>{{ queue_ticket.ticket_code }}</strong> ({{ queue_ticket.customer_name }}).</p>{% endif %}
+    <p class="lw-hint">{% trans "From branch queue ticket" %} <strong>{{ queue_ticket.ticket_code }}</strong> ({{ queue_ticket.customer_name }}).</p>{% endif %}
 
-    <h2 class="reg-h">Customer</h2>
+    <h2 class="reg-h">{% trans "Customer" %}</h2>
     <div class="reg-lookup">
       <div class="reg-field" style="flex:1; min-width:12rem;">
         <label for="{{ form.customer_number.id_for_label }}">{{ form.customer_number.label }}</label>
         {{ form.customer_number }}
         {{ form.customer_number.errors }}
       </div>
-      <button type="button" class="btn btn-blue" id="staff-customer-lookup-btn">Look up</button>
+      <button type="button" class="btn btn-blue" id="staff-customer-lookup-btn">{% trans "Look up" %}</button>
     </div>
     <p class="help" id="staff-lookup-status" style="min-height:1.15em;margin:0.3rem 0 0;"></p>
 
-    <h2 class="reg-h">Fayda National ID</h2>
+    <h2 class="reg-h">{% trans "Fayda National ID" %}</h2>
     <div class="reg-lookup">
       <div class="reg-field" style="flex:1; min-width:12rem;">
         <label for="{{ form.fayda_fin.id_for_label }}">{{ form.fayda_fin.label }}</label>
         {{ form.fayda_fin }}
         {{ form.fayda_fin.errors }}
       </div>
-      <button type="button" class="btn btn-blue" id="staff-fayda-lookup-btn">Verify Fayda</button>
+      <button type="button" class="btn btn-blue" id="staff-fayda-lookup-btn">{% trans "Verify Fayda" %}</button>
     </div>
     <p class="help" id="staff-fayda-status" style="min-height:1.15em;margin:0.3rem 0 0;">
-      {% if not fayda_api_live %}Demo FIN 214365870041 (Tekeste){% if fayda_otp_required %} · OTP 123456{% endif %}.{% endif %}
+      {% if not fayda_api_live %}{% trans "Demo FIN 214365870041 (Tekeste" %}){% if fayda_otp_required %} · {% trans "OTP 123456" %}{% endif %}.{% endif %}
     </p>
     <div id="staff-fayda-otp" class="reg-lookup" hidden>
       <div class="reg-field" style="flex:1; min-width:10rem;">
-        <label for="staff-fayda-otp-input">OTP</label>
-        <input type="text" id="staff-fayda-otp-input" class="form-control" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP from Fayda">
+        <label for="staff-fayda-otp-input">{% trans "OTP" %}</label>
+        <input type="text" id="staff-fayda-otp-input" class="form-control" inputmode="numeric" autocomplete="one-time-code" placeholder="{% trans "OTP from Fayda" %}">
       </div>
-      <button type="button" class="btn btn-green" id="staff-fayda-otp-btn">Confirm OTP</button>
-      <button type="button" class="btn btn-gray" id="staff-fayda-send-otp-btn">Send OTP</button>
+      <button type="button" class="btn btn-green" id="staff-fayda-otp-btn">{% trans "Confirm OTP" %}</button>
+      <button type="button" class="btn btn-gray" id="staff-fayda-send-otp-btn">{% trans "Send OTP" %}</button>
     </div>
     <div id="staff-fayda-card" class="reg-profile" hidden>
-      <strong>Fayda eKYC</strong>
+      <strong>{% trans "Fayda eKYC" %}</strong>
       <div class="lw-facts-grid" style="margin-top:0.45rem;">
-        <div class="lw-fact"><span class="lbl">Name</span><span class="val" id="sf-name">—</span></div>
-        <div class="lw-fact"><span class="lbl">Phone</span><span class="val" id="sf-phone">—</span></div>
-        <div class="lw-fact"><span class="lbl">Gender / DOB</span><span class="val" id="sf-demo">—</span></div>
-        <div class="lw-fact"><span class="lbl">Address</span><span class="val" id="sf-addr">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Name" %}</span><span class="val" id="sf-name">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Phone" %}</span><span class="val" id="sf-phone">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Gender / DOB" %}</span><span class="val" id="sf-demo">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Address" %}</span><span class="val" id="sf-addr">—</span></div>
       </div>
       <p class="help" id="staff-fayda-compare" hidden style="margin:0.45rem 0 0;"></p>
     </div>
 
     <div id="staff-profile-card" class="reg-profile" hidden>
-      <strong>Customer record</strong>
+      <strong>{% trans "Customer record" %}</strong>
       <span id="sp-source-badge" class="lw-badge lw-muted" hidden></span>
       <div class="lw-facts-grid" style="margin-top:0.45rem;">
-        <div class="lw-fact"><span class="lbl">Name</span><span class="val" id="sp-name">—</span></div>
-        <div class="lw-fact"><span class="lbl">Phone</span><span class="val" id="sp-phone">—</span></div>
-        <div class="lw-fact"><span class="lbl">Type / rating</span><span class="val" id="sp-status">—</span></div>
-        <div class="lw-fact"><span class="lbl">Address</span><span class="val" id="sp-addr">—</span></div>
-        <div class="lw-fact"><span class="lbl">Gender / age</span><span class="val" id="sp-demo">—</span></div>
-        <div class="lw-fact"><span class="lbl">Town / AO</span><span class="val" id="sp-geo">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Name" %}</span><span class="val" id="sp-name">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Phone" %}</span><span class="val" id="sp-phone">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Type / rating" %}</span><span class="val" id="sp-status">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Address" %}</span><span class="val" id="sp-addr">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Gender / age" %}</span><span class="val" id="sp-demo">—</span></div>
+        <div class="lw-fact"><span class="lbl">{% trans "Town / AO" %}</span><span class="val" id="sp-geo">—</span></div>
       </div>
     </div>
 
@@ -103,7 +104,7 @@
       </div>
     </div>
 
-    <h2 class="reg-h">Loan</h2>
+    <h2 class="reg-h">{% trans "Loan" %}</h2>
     <div class="reg-grid">
       {% if form.branch %}
       <div class="reg-field">
@@ -135,8 +136,8 @@
     </div>
 
     <div class="lw-actions-bar" style="margin-top:1rem;">
-      <button type="submit" class="btn btn-green">Create loan request</button>
-      <a class="btn btn-gray" href="{% url 'view_loan_requests' %}">Cancel</a>
+      <button type="submit" class="btn btn-green">{% trans "Create loan request" %}</button>
+      <a class="btn btn-gray" href="{% url 'view_loan_requests' %}">{% trans "Cancel" %}</a>
     </div>
   </form>
 </div>

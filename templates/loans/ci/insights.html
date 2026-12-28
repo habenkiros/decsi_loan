@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}CI Insights{% endblock %}
+{% block title %}{% trans "CI Insights" %}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
@@ -10,12 +11,12 @@
   {% include "loans/ci/_subnav.html" %}
   <section class="dash-hero ci-hero">
     <div>
-      <p class="ci-eyebrow">AI Credit Intelligence</p>
-      <h1>Risk alerts &amp; recommendations</h1>
-      <p>Operational alerts: aging files, missing docs, committee SLA, coverage below policy — plus score/DSCR signals.</p>
+      <p class="ci-eyebrow">{% trans "AI Credit Intelligence" %}</p>
+      <h1>{% trans "Risk alerts & recommendations" %}</h1>
+      <p>{% trans "Operational alerts: aging files, missing docs, committee SLA, coverage below policy — plus score/DSCR signals." %}</p>
     </div>
     <div class="dash-hero-meta">
-      <span class="dash-pill">Scope: {{ scope_label }}</span>
+      <span class="dash-pill">{% trans "Scope" %}: {{ scope_label }}</span>
     </div>
   </section>
 
@@ -24,7 +25,7 @@
     <article class="ci-insight sev-{{ alert.severity }}">
       <div class="ci-insight-head">
         <strong>{{ alert.title }}</strong>
-        <span class="ci-conf">{% if alert.kind == 'aging_file' %}Aging file{% elif alert.kind == 'missing_docs' %}Missing docs{% elif alert.kind == 'committee_sla' %}Committee SLA{% elif alert.kind == 'collateral_coverage' %}Coverage{% elif alert.kind == 'high_risk_borrower' %}High risk{% elif alert.kind == 'repayment_capacity' %}DSCR{% elif alert.kind == 'committee_queue' %}Queue{% else %}{{ alert.kind }}{% endif %}</span>
+        <span class="ci-conf">{% if alert.kind == 'aging_file' %}{% trans "Aging file" %}{% elif alert.kind == 'missing_docs' %}{% trans "Missing docs" %}{% elif alert.kind == 'committee_sla' %}{% trans "Committee SLA" %}{% elif alert.kind == 'collateral_coverage' %}{% trans "Coverage" %}{% elif alert.kind == 'high_risk_borrower' %}{% trans "High risk" %}{% elif alert.kind == 'repayment_capacity' %}{% trans "DSCR" %}{% elif alert.kind == 'committee_queue' %}{% trans "Queue" %}{% else %}{{ alert.kind }}{% endif %}</span>
       </div>
       <p>{{ alert.body }}</p>
       {% if alert.action_url and alert.action_url != '#' %}
@@ -32,7 +33,7 @@
       {% endif %}
     </article>
     {% empty %}
-    <p class="dash-empty">No elevated alerts in your scope.</p>
+    <p class="dash-empty">{% trans "No elevated alerts in your scope." %}</p>
     {% endfor %}
   </div>
 </div>

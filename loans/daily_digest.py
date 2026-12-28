@@ -16,6 +16,8 @@ from django.conf import settings
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils import translation
+from django.utils.translation import gettext as _, gettext_noop, ngettext
 
 logger = logging.getLogger(__name__)
 
@@ -37,7 +39,7 @@ AREA_ROLES = {
     'superadmin',
 }
 MAX_ITEMS = 10
-WEEKDAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+WEEKDAY_NAMES = [gettext_noop('Monday'), gettext_noop('Tuesday'), gettext_noop('Wednesday'), gettext_noop('Thursday'), gettext_noop('Friday'), gettext_noop('Saturday'), gettext_noop('Sunday')]
 
 
 # --------------------------------------------------------------------------- what is waiting
@@ -96,34 +98,40 @@ class Digest:
     @property
     def headline(self) -> str:
         if self.waiting:
-            h = f'{len(self.waiting)} file{"s" if len(self.waiting) != 1 else ""} waiting on you'
+            n = len(self.waiting)
+            h = ngettext('%(n)s file waiting on you', '%(n)s files waiting on you', n) % {'n': n}
             if self.late_count:
-                h += f', {self.late_count} late'
+                h += ', ' + _('%(n)s late') % {'n': self.late_count}
             return h
         if self.has_area and (self.area_late or self.area_escalated):
-            return f'{self.area_label}: {self.area_late} late file{"s" if self.area_late != 1 else ""}'
-        return 'Nothing is waiting on you'
+            return ngettext('%(area)s: %(n)s late file', '%(area)s: %(n)s late files', self.area_late) % {
+                'area': self.area_label, 'n': self.area_late}
+        return _('Nothing is waiting on you')
 
     def lines(self) -> List[str]:
         """Plain-text body (in-app notification and the email's text part)."""
         out = []
         if self.waiting:
-            out.append(f'Waiting on you ({len(self.waiting)}), most overdue first:')
+            out.append(_('Waiting on you (%(n)s), most overdue first:') % {'n': len(self.waiting)})
             for r in self.waiting[:MAX_ITEMS]:
-                status = {'escalated': 'ESCALATED', 'overdue': 'overdue', 'due_soon': 'due soon'}.get(r.status, 'on time')
-                out.append(f'- {r.loan.loan_request_id} {r.loan.applicant_name}: {r.label}, '
-                           f'day {r.days} of {r.limit} ({status})')
+                status = {'escalated': _('ESCALATED'), 'overdue': _('overdue'), 'due_soon': _('due soon')}.get(
+                    r.status, _('on time'))
+                out.append('- ' + _('%(id)s %(name)s: %(stage)s, day %(days)s of %(limit)s (%(status)s)') % {
+                    'id': r.loan.loan_request_id, 'name': r.loan.applicant_name, 'stage': _(r.label),
+                    'days': r.days, 'limit': r.limit, 'status': status})
             if len(self.waiting) > MAX_ITEMS:
-                out.append(f'… and {len(self.waiting) - MAX_ITEMS} more.')
+                out.append(_('… and %(n)s more.') % {'n': len(self.waiting) - MAX_ITEMS})
         else:
-            out.append('Nothing is waiting on you right now.')
+            out.append(_('Nothing is waiting on you right now.'))
         if self.has_area:
             out.append('')
-            out.append(f'{self.area_label}: {self.area_open} open, {self.area_late} late, '
-                       f'{self.area_escalated} escalated.')
+            out.append(_('%(area)s: %(open)s open, %(late)s late, %(esc)s escalated.') % {
+                'area': self.area_label, 'open': self.area_open, 'late': self.area_late, 'esc': self.area_escalated})
             if self.area_worst_stages:
-                out.append('Most late at: ' + ', '.join(f'{lbl} ({n})' for lbl, n in self.area_worst_stages) + '.')
-            out.append(f'Yesterday: {self.moved_yesterday} stage moves, {self.disbursed_yesterday} disbursed.')
+                out.append(_('Most late at: %(stages)s.') % {
+                    'stages': ', '.join(f'{_(lbl)} ({n})' for lbl, n in self.area_worst_stages)})
+            out.append(_('Yesterday: %(moves)s stage moves, %(paid)s disbursed.') % {
+                'moves': self.moved_yesterday, 'paid': self.disbursed_yesterday})
         return out
 
 
@@ -183,6 +191,17 @@ def send_digest(user, *, today=None, policy=None, force: bool = False) -> Option
     today = today or timezone.localdate()
     if not force and DailyDigestLog.objects.filter(user=user, date=today).exists():
         return None
+    # Each person's digest is written in their own hub language.
+    with translation.override(getattr(user, 'preferred_language', '') or 'en'):
+        return _send_digest(user, today=today, policy=policy, force=force)
+
+
+def _send_digest(user, *, today, policy, force) -> Optional[str]:
+    from django.core.mail import EmailMultiAlternatives
+    from django.template.loader import render_to_string
+
+    from loans.models import DailyDigestLog, LoanNotification
+
     digest = build_digest(user, today=today)
     if digest.is_empty and policy.skip_empty and not force:
         DailyDigestLog.objects.update_or_create(user=user, date=today, defaults={'items': 0, 'skipped': True})
@@ -192,15 +211,15 @@ def send_digest(user, *, today=None, policy=None, force: bool = False) -> Option
     body = '\n'.join(digest.lines())
     LoanNotification.objects.create(
         user=user, kind=LoanNotification.KIND_DAILY_DIGEST, url=url,
-        title=f'Your day: {digest.headline}', message=body,
+        title=_('Your day: %(headline)s') % {'headline': digest.headline}, message=body,
     )
     emailed = False
     if policy.send_email and user.email:
         ctx = {'d': digest, 'my_day_url': _site(url), 'site': _site(''), 'max_items': MAX_ITEMS,
-               'weekday': WEEKDAY_NAMES[today.weekday()]}
+               'weekday': _(WEEKDAY_NAMES[today.weekday()])}
         try:
             msg = EmailMultiAlternatives(
-                subject=f'DECSI Loan Hub — {digest.headline}',
+                subject=_('DECSI Loan Hub — %(headline)s') % {'headline': digest.headline},
                 body=render_to_string('emails/daily_digest.txt', ctx),
                 from_email=getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@decsi.local'),
                 to=[user.email],

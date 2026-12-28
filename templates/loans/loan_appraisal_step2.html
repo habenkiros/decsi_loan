@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Appraisal Step 2 – {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Appraisal Step 2" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 {% include "loans/_appraisal_stepper.html" %}
 
@@ -49,48 +50,48 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
 <form method="post">
   {% csrf_token %}
   {# Enter in a field saves a draft (the first submit button is the default one). #}
-  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">{% trans "Save draft" %}</button>
   <div class="appraisal-card">
-    <h2>Sheet 2: {{ step_title }}</h2>
+    <h2>{% trans "Sheet 2" %}: {{ step_title }}</h2>
 
     {% if form.errors or credit_formset.non_form_errors or qual_formset.non_form_errors %}
     <div class="form-errors" style="background:#fee; border:1px solid #c00; padding:0.75rem; margin-bottom:1rem; border-radius:6px;">
-      {% if form.errors %}<p><strong>Form:</strong> {{ form.errors }}</p>{% endif %}
-      {% if credit_formset.non_form_errors %}<p><strong>Credit table:</strong> {{ credit_formset.non_form_errors }}</p>{% endif %}
-      {% if qual_formset.non_form_errors %}<p><strong>Qualitative table:</strong> {{ qual_formset.non_form_errors }}</p>{% endif %}
+      {% if form.errors %}<p><strong>{% trans "Form" %}:</strong> {{ form.errors }}</p>{% endif %}
+      {% if credit_formset.non_form_errors %}<p><strong>{% trans "Credit table" %}:</strong> {{ credit_formset.non_form_errors }}</p>{% endif %}
+      {% if qual_formset.non_form_errors %}<p><strong>{% trans "Qualitative table" %}:</strong> {{ qual_formset.non_form_errors }}</p>{% endif %}
     </div>
     {% endif %}
 
     <details class="lw-fold">
-      <summary>Client &amp; business (reference) <span class="lw-fold-hint">from Sheet 1</span></summary>
+      <summary>{% trans "Client & business (reference" %}) <span class="lw-fold-hint">{% trans "from Sheet 1" %}</span></summary>
       <div class="lw-fold-body">
-      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">Read-only reference from Sheet 1 (matches the Excel header on Sheet 2).</p>
+      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">{% trans "Read-only reference from Sheet 1 (matches the Excel header on Sheet 2)." %}</p>
       <div class="table-container">
         <table class="sheet2-summary">
           <tr>
-            <td class="label">Loan request ID</td>
+            <td class="label">{% trans "Loan request ID" %}</td>
             <td>{{ loan_request.loan_request_id }}</td>
-            <td class="label">Applicant name</td>
+            <td class="label">{% trans "Applicant name" %}</td>
             <td>{{ loan_request.applicant_name }}</td>
           </tr>
           <tr>
-            <td class="label">Business name</td>
+            <td class="label">{% trans "Business name" %}</td>
             <td>{{ basic_info.business_name }}</td>
-            <td class="label">Business address</td>
+            <td class="label">{% trans "Business address" %}</td>
             <td>{{ basic_info.business_address }}</td>
           </tr>
           <tr>
-            <td class="label">Business description</td>
+            <td class="label">{% trans "Business description" %}</td>
             <td colspan="3">{{ basic_info.business_description }}</td>
           </tr>
           <tr>
-            <td class="label">Date business started</td>
+            <td class="label">{% trans "Date business started" %}</td>
             <td>{{ basic_info.date_business_started }}</td>
-            <td class="label">Repayment frequency</td>
+            <td class="label">{% trans "Repayment frequency" %}</td>
             <td>{{ basic_info.repayment_frequency }}</td>
           </tr>
           <tr>
-            <td class="label">Loan purpose</td>
+            <td class="label">{% trans "Loan purpose" %}</td>
             <td colspan="3">{{ loan_request.reason }}</td>
           </tr>
         </table>
@@ -99,40 +100,40 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <div class="sheet2-section">
-      <h3>NBE credit</h3>
+      <h3>{% trans "NBE credit" %}</h3>
       <div class="sheet2-grid">
         <div class="field">
-          <label for="id_nbe_credit_report_obtained">NBE Credit Report obtained</label>
+          <label for="id_nbe_credit_report_obtained">{% trans "NBE Credit Report obtained" %}</label>
           {{ form.nbe_credit_report_obtained }}
         </div>
         <div class="field">{{ form.nbe_report_date_received.label_tag }}{{ form.nbe_report_date_received }}</div>
         <div class="field">{{ form.total_number_repaid_loans.label_tag }}{{ form.total_number_repaid_loans }}</div>
         <div class="field">
-          <label>Credit history score (of {{ qual_credit_max|floatformat:"0" }}) <span class="lw-fold-hint">worked out for you</span></label>
+          <label>{% trans "Credit history score (of" %} {{ qual_credit_max|floatformat:"0" }}) <span class="lw-fold-hint">{% trans "worked out for you" %}</span></label>
           <div style="padding:0.45rem 0; font-size:1.15rem;"><strong id="credit-history-live">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</strong></div>
-          <small class="help">Not typed in: it comes from the NBE report's loans you list under <a href="#existing-loans" onclick="var d=document.getElementById('existing-loans'); if (d) d.open = true;">Existing loans / leases</a> below. Regular 3, Settled on time 5, Settled late 0, Irregular −5, Defaulted −15; capped at 10, counts in the 100.</small>
+          <small class="help">{% trans "Not typed in: it comes from the NBE report's loans you list under" %} <a href="#existing-loans" onclick="var d=document.getElementById('existing-loans'); if (d) d.open = true;">{% trans "Existing loans / leases" %}</a> {% trans "below. Regular 3, Settled on time 5, Settled late 0, Irregular −5, Defaulted −15; capped at 10, counts in the 100." %}</small>
         </div>
       </div>
     </div>
 
     <details class="lw-fold">
-      <summary>Live account transactions <span class="lw-fold-hint">banking conduct</span></summary>
+      <summary>{% trans "Live account transactions" %} <span class="lw-fold-hint">{% trans "banking conduct" %}</span></summary>
       <div class="lw-fold-body">
-      <p class="help" style="margin:0 0 0.5rem;">Feeds the Banking &amp; bureau pillar on Sheet 6. Uses core banking when configured.</p>
+      <p class="help" style="margin:0 0 0.5rem;">{% trans "Feeds the Banking & bureau pillar on Sheet 6. Uses core banking when configured." %}</p>
       <div id="banking-figures" aria-live="polite">
       {% include "loans/_appraisal_banking_figures.html" %}
       </div>
       <p style="margin-top:0.75rem;">
-        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue btn-sm" id="btn-refresh-banking" formnovalidate>Refresh banking transactions</button>
+        <button type="submit" name="refresh_banking" value="1" class="btn btn-blue btn-sm" id="btn-refresh-banking" formnovalidate>{% trans "Refresh banking transactions" %}</button>
         <span id="banking-refresh-msg" class="help" role="status" style="margin-left:0.5rem;"></span>
       </p>
       </div>
     </details>
 
     <details class="lw-fold">
-      <summary>Credit score / bureau summary <span class="lw-fold-hint">optional</span></summary>
+      <summary>{% trans "Credit score / bureau summary" %} <span class="lw-fold-hint">{% trans "optional" %}</span></summary>
       <div class="lw-fold-body">
-      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">Use this section when you have a bureau report or internal score. It supports banding, thin-file cases, and key bureau flags.</p>
+      <p style="margin:0 0 0.5rem 0; font-size:0.9rem;">{% trans "Use this section when you have a bureau report or internal score. It supports banding, thin-file cases, and key bureau flags." %}</p>
       <div class="sheet2-grid">
         <div class="field">{{ form.bureau_score.label_tag }}{{ form.bureau_score }}</div>
         <div class="field">{{ form.bureau_score_band.label_tag }}{{ form.bureau_score_band }}</div>
@@ -142,15 +143,15 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
         <div class="field">{{ form.bureau_total_monthly_debt_service.label_tag }}{{ form.bureau_total_monthly_debt_service }}</div>
         <div class="field">{{ form.bureau_inquiries_6m.label_tag }}{{ form.bureau_inquiries_6m }}</div>
         <div class="field">
-          <label for="id_bureau_defaults_ever">Any defaults (ever)</label>
+          <label for="id_bureau_defaults_ever">{% trans "Any defaults (ever" %})</label>
           {{ form.bureau_defaults_ever }}
         </div>
         <div class="field">
-          <label for="id_bureau_restructured_ever">Any restructures (ever)</label>
+          <label for="id_bureau_restructured_ever">{% trans "Any restructures (ever" %})</label>
           {{ form.bureau_restructured_ever }}
         </div>
         <div class="field">
-          <label for="id_bureau_thin_file">Thin file / no bureau</label>
+          <label for="id_bureau_thin_file">{% trans "Thin file / no bureau" %}</label>
           {{ form.bureau_thin_file }}
         </div>
       </div>
@@ -158,25 +159,25 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <details class="lw-fold" id="existing-loans">
-      <summary>Existing loans / leases <span class="lw-fold-hint">scores credit history</span></summary>
+      <summary>{% trans "Existing loans / leases" %} <span class="lw-fold-hint">{% trans "scores credit history" %}</span></summary>
       <div class="lw-fold-body">
       {{ credit_formset.management_form }}
-      <p class="help" style="margin:0 0 0.5rem;">Score is set from Status. A Defaulted loan means do not proceed.</p>
+      <p class="help" style="margin:0 0 0.5rem;">{% trans "Score is set from Status. A Defaulted loan means do not proceed." %}</p>
       <div class="table-container">
         <table class="sheet2-table" id="credit-history-table">
           <thead>
             <tr>
-              <th>Lender</th>
-              <th>Date received</th>
-              <th>Loan amount</th>
-              <th>Current balance</th>
-              <th>Maturity date</th>
-              <th>Purpose</th>
-              <th>Status</th>
-              <th>Repayment</th>
-              <th>Letter from lender</th>
-              <th>Score</th>
-              <th class="col-delete">Del.</th>
+              <th>{% trans "Lender" %}</th>
+              <th>{% trans "Date received" %}</th>
+              <th>{% trans "Loan amount" %}</th>
+              <th>{% trans "Current balance" %}</th>
+              <th>{% trans "Maturity date" %}</th>
+              <th>{% trans "Purpose" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th>{% trans "Repayment" %}</th>
+              <th>{% trans "Letter from lender" %}</th>
+              <th>{% trans "Score" %}</th>
+              <th class="col-delete">{% trans "Del." %}</th>
             </tr>
           </thead>
           <tbody>
@@ -202,18 +203,18 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <div class="sheet2-section">
-      <h3>{% if qual_result.corporate %}10 qualitative factors{% else %}9 qualitative factors + credit history = 100{% endif %}</h3>
-      <p class="help" style="margin:0 0 0.5rem;">{% if qual_result.corporate %}Rate each factor. Earned score updates live.{% else %}Rate every factor and write why. Points follow the Excel appraisal sheet; a factor without a justification makes the assessment invalid.{% endif %}</p>
+      <h3>{% if qual_result.corporate %}{% trans "10 qualitative factors" %}{% else %}{% trans "9 qualitative factors + credit history = 100" %}{% endif %}</h3>
+      <p class="help" style="margin:0 0 0.5rem;">{% if qual_result.corporate %}{% trans "Rate each factor. Earned score updates live." %}{% else %}{% trans "Rate every factor and write why. Points follow the Excel appraisal sheet; a factor without a justification makes the assessment invalid." %}{% endif %}</p>
       {{ qual_formset.management_form }}
       <div class="table-container">
         <table class="sheet2-table" id="qual-factors-table">
           <thead>
             <tr>
-              <th>Factor</th>
-              <th>Rating</th>
-              <th>Weight (max)</th>
-              <th>Earned score</th>
-              <th>{% if qual_result.corporate %}Notes / observation{% else %}Justification (required){% endif %}</th>
+              <th>{% trans "Factor" %}</th>
+              <th>{% trans "Rating" %}</th>
+              <th>{% trans "Weight (max" %})</th>
+              <th>{% trans "Earned score" %}</th>
+              <th>{% if qual_result.corporate %}{% trans "Notes / observation" %}{% else %}{% trans "Justification (required" %}){% endif %}</th>
             </tr>
           </thead>
           <tbody>
@@ -229,21 +230,21 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
               <td class="earned-cell">
                 <strong class="earned-value">{% if f.instance.earned_score is not None %}{{ f.instance.earned_score|floatformat:"2g" }}{% else %}—{% endif %}</strong>
               </td>
-              <td class="notes-cell">{{ f.notes }}<small class="text-danger justification-missing" hidden>Write a justification.</small></td>
+              <td class="notes-cell">{{ f.notes }}<small class="text-danger justification-missing" hidden>{% trans "Write a justification." %}</small></td>
             </tr>
             {% empty %}
-            <tr><td colspan="5">No qualitative factors seeded yet. Re-open this step to generate them.</td></tr>
+            <tr><td colspan="5">{% trans "No qualitative factors seeded yet. Re-open this step to generate them." %}</td></tr>
             {% endfor %}
           </tbody>
           <tfoot>
             {% if not qual_result.corporate %}
             <tr>
-              <td colspan="3" style="text-align:right;">Credit history (of {{ qual_credit_max|floatformat:"0" }})</td>
+              <td colspan="3" style="text-align:right;">{% trans "Credit history (of" %} {{ qual_credit_max|floatformat:"0" }})</td>
               <td colspan="2"><span id="qual-credit-in-total">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</span></td>
             </tr>
             {% endif %}
             <tr>
-              <td colspan="3" style="text-align:right;font-weight:700;">Live total (of 100)</td>
+              <td colspan="3" style="text-align:right;font-weight:700;">{% trans "Live total (of 100" %})</td>
               <td colspan="2"><strong id="qual-live-total">{{ appraisal.qualitative_total_score|default:"—" }}</strong></td>
             </tr>
           </tfoot>
@@ -255,23 +256,23 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </div>
 
     <div class="sheet2-section">
-      <h3>Business and Character – Maximum score (out of 100)</h3>
+      <h3>{% trans "Business and Character – Maximum score (out of 100" %})</h3>
       <div class="sheet2-grid">
         <div class="field">{{ form.qualitative_total_score.label_tag }}{{ form.qualitative_total_score }}</div>
       </div>
       <div class="sheet2-pass-box{% if not qual_result.passed %} is-fail{% endif %}">
-        <label for="id_qualitative_passed">Passed qualitative ({% if qual_result.corporate %}75 or more{% else %}above 75, every factor justified{% endif %})</label>
+        <label for="id_qualitative_passed">{% trans "Passed qualitative" %} ({% if qual_result.corporate %}{% trans "75 or more" %}{% else %}{% trans "above 75, every factor justified" %}{% endif %})</label>
         {{ form.qualitative_passed }}
-        <small class="help">Set automatically: Yes means proceed to cashflow, No means do not proceed.</small>
+        <small class="help">{% trans "Set automatically: Yes means proceed to cashflow, No means do not proceed." %}</small>
       </div>
       <div id="qual-reasons" class="sheet2-reasons" role="status" aria-live="polite"{% if qual_result.passed %} hidden{% endif %}>
-        <strong>Why it does not pass:</strong>
+        <strong>{% trans "Why it does not pass" %}:</strong>
         <ul id="qual-reasons-list">{% for r in qual_result.reasons %}<li>{{ r }}</li>{% endfor %}</ul>
       </div>
     </div>
 
     <details class="lw-fold">
-      <summary>Business &amp; character notes <span class="lw-fold-hint">narrative</span></summary>
+      <summary>{% trans "Business & character notes" %} <span class="lw-fold-hint">{% trans "narrative" %}</span></summary>
       <div class="lw-fold-body">
       <div style="display:grid; gap:0.65rem;">
         <div class="field">{{ form.business_assessment.label_tag }}{{ form.business_assessment }}</div>
@@ -281,10 +282,10 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
     </details>
 
     <div class="appraisal-actions">
-      <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 3</button>
-      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
-      <a href="{% url 'loan_appraisal_step' loan_request.id 1 %}" class="btn btn-blue">Back to Sheet 1</a>
-      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" class="btn btn-green">{% trans "Save & continue to Sheet 3" %}</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="{% trans "Save this sheet and stay on it" %}">{% trans "Save draft" %}</button>
+      <a href="{% url 'loan_appraisal_step' loan_request.id 1 %}" class="btn btn-blue">{% trans "Back to Sheet 1" %}</a>
+      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </div>
   </div>
 </form>

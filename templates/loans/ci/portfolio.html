@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}Portfolio analytics{% endblock %}
+{% block title %}{% trans "Portfolio analytics" %}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/dashboard.css' %}?v=3">
 <link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
@@ -10,19 +11,19 @@
   {% include "loans/ci/_subnav.html" %}
   <section class="dash-hero ci-hero">
     <div>
-      <p class="ci-eyebrow">Portfolio monitoring</p>
-      <h1>Filtered origination analytics</h1>
-      <p>Branch, product, score band, and DSCR proxies — not CBS repayment performance.</p>
+      <p class="ci-eyebrow">{% trans "Portfolio monitoring" %}</p>
+      <h1>{% trans "Filtered origination analytics" %}</h1>
+      <p>{% trans "Branch, product, score band, and DSCR proxies — not CBS repayment performance." %}</p>
     </div>
     <div class="dash-hero-meta">
-      <span class="dash-pill">Scope: {{ scope_label }}</span>
+      <span class="dash-pill">{% trans "Scope" %}: {{ scope_label }}</span>
     </div>
   </section>
   <p class="ci-disclaimer">{{ disclaimer }}</p>
 
   <form method="get" class="dash-quicklinks ci-filters">
     <div>
-      <label for="status"><strong>Status</strong></label><br>
+      <label for="status"><strong>{% trans "Status" %}</strong></label><br>
       <select name="status" id="status" class="form-control">
         {% for val, label in status_choices %}
         <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
@@ -30,20 +31,20 @@
       </select>
     </div>
     <div>
-      <label for="score_band"><strong>Score band</strong></label><br>
+      <label for="score_band"><strong>{% trans "Score band" %}</strong></label><br>
       <select name="score_band" id="score_band" class="form-control">
-        <option value="">All bands</option>
-        <option value="strong" {% if filters.score_band == 'strong' %}selected{% endif %}>Strong</option>
-        <option value="acceptable" {% if filters.score_band == 'acceptable' %}selected{% endif %}>Acceptable</option>
-        <option value="weak" {% if filters.score_band == 'weak' %}selected{% endif %}>Weak</option>
-        <option value="unacceptable" {% if filters.score_band == 'unacceptable' %}selected{% endif %}>Unacceptable</option>
+        <option value="">{% trans "All bands" %}</option>
+        <option value="strong" {% if filters.score_band == 'strong' %}selected{% endif %}>{% trans "Strong" %}</option>
+        <option value="acceptable" {% if filters.score_band == 'acceptable' %}selected{% endif %}>{% trans "Acceptable" %}</option>
+        <option value="weak" {% if filters.score_band == 'weak' %}selected{% endif %}>{% trans "Weak" %}</option>
+        <option value="unacceptable" {% if filters.score_band == 'unacceptable' %}selected{% endif %}>{% trans "Unacceptable" %}</option>
       </select>
     </div>
     {% if can_pick_geo %}
     <div>
-      <label for="branch_id"><strong>Branch</strong></label><br>
+      <label for="branch_id"><strong>{% trans "Branch" %}</strong></label><br>
       <select name="branch_id" id="branch_id" class="form-control">
-        <option value="">All in scope</option>
+        <option value="">{% trans "All in scope" %}</option>
         {% for b in branches %}
         <option value="{{ b.id }}" {% if filters.branch_id == b.id|stringformat:"s" %}selected{% endif %}>{{ b.name }}</option>
         {% endfor %}
@@ -51,56 +52,56 @@
     </div>
     {% endif %}
     <div>
-      <label for="category_id"><strong>Product</strong></label><br>
+      <label for="category_id"><strong>{% trans "Product" %}</strong></label><br>
       <select name="category_id" id="category_id" class="form-control">
-        <option value="">All products</option>
+        <option value="">{% trans "All products" %}</option>
         {% for c in categories %}
         <option value="{{ c.id }}" {% if filters.category_id == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
         {% endfor %}
       </select>
     </div>
     <div>
-      <label for="date_from"><strong>From</strong></label><br>
+      <label for="date_from"><strong>{% trans "From" %}</strong></label><br>
       <input type="date" name="date_from" class="form-control" value="{{ filters.date_from }}">
     </div>
     <div>
-      <label for="date_to"><strong>To</strong></label><br>
+      <label for="date_to"><strong>{% trans "To" %}</strong></label><br>
       <input type="date" name="date_to" class="form-control" value="{{ filters.date_to }}">
     </div>
     <div class="list-actions list-actions-lg">
-      {% include "includes/list_action_submit.html" with icon="filter" label="Apply" tone="blue" only %}
+      {% include "includes/list_action_submit.html" with icon="filter" label=_("Apply") tone="blue" only %}
     </div>
   </form>
 
   <section class="dash-kpis" style="margin-top:1rem;">
-    <article class="dash-kpi"><p class="dash-kpi-label">Loans</p><p class="dash-kpi-value">{{ summary.total }}</p></article>
-    <article class="dash-kpi kpi-rate"><p class="dash-kpi-label">Approval rate</p><p class="dash-kpi-value">{{ summary.approval_rate }}%</p></article>
-    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">Avg DSCR</p><p class="dash-kpi-value">{% if summary.avg_dscr_annual %}{{ summary.avg_dscr_annual }}{% else %}—{% endif %}</p></article>
-    <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">Low DSCR count</p><p class="dash-kpi-value">{{ summary.low_dscr_count }}</p></article>
-    <article class="dash-kpi kpi-approved"><p class="dash-kpi-label">Avg coverage</p><p class="dash-kpi-value">{% if summary.avg_coverage_ratio %}{{ summary.avg_coverage_ratio }}×{% else %}—{% endif %}</p></article>
+    <article class="dash-kpi"><p class="dash-kpi-label">{% trans "Loans" %}</p><p class="dash-kpi-value">{{ summary.total }}</p></article>
+    <article class="dash-kpi kpi-rate"><p class="dash-kpi-label">{% trans "Approval rate" %}</p><p class="dash-kpi-value">{{ summary.approval_rate }}%</p></article>
+    <article class="dash-kpi kpi-amount"><p class="dash-kpi-label">{% trans "Avg DSCR" %}</p><p class="dash-kpi-value">{% if summary.avg_dscr_annual %}{{ summary.avg_dscr_annual }}{% else %}—{% endif %}</p></article>
+    <article class="dash-kpi kpi-pending"><p class="dash-kpi-label">{% trans "Low DSCR count" %}</p><p class="dash-kpi-value">{{ summary.low_dscr_count }}</p></article>
+    <article class="dash-kpi kpi-approved"><p class="dash-kpi-label">{% trans "Avg coverage" %}</p><p class="dash-kpi-value">{% if summary.avg_coverage_ratio %}{{ summary.avg_coverage_ratio }}×{% else %}—{% endif %}</p></article>
   </section>
 
   <section class="dash-grid">
     <div class="dash-panel">
-      <h2>Approve / reject mix</h2>
+      <h2>{% trans "Approve / reject mix" %}</h2>
       <div class="dash-chart-wrap"><canvas id="ciStatusDonut"></canvas></div>
     </div>
     <div class="dash-panel">
-      <h2>Score bands</h2>
+      <h2>{% trans "Score bands" %}</h2>
       <div class="dash-chart-wrap"><canvas id="ciScoreBands"></canvas></div>
     </div>
     <div class="dash-panel">
-      <h2>By branch</h2>
+      <h2>{% trans "By branch" %}</h2>
       <div class="dash-chart-wrap"><canvas id="ciBranchChart"></canvas></div>
     </div>
   </section>
 
   <section class="ci-grid">
     <div class="dash-panel">
-      <h2>By product</h2>
+      <h2>{% trans "By product" %}</h2>
       <div class="dash-table-wrap">
         <table class="dash-table">
-          <thead><tr><th>Category</th><th>Loans</th><th>Requested</th><th>Avg score</th></tr></thead>
+          <thead><tr><th>{% trans "Category" %}</th><th>{% trans "Loans" %}</th><th>{% trans "Requested" %}</th><th>{% trans "Avg score" %}</th></tr></thead>
           <tbody>
           {% for r in by_category %}
             <tr>
@@ -110,22 +111,22 @@
               <td>{% if r.avg_score %}{{ r.avg_score }}{% else %}—{% endif %}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="4"><div class="dash-empty">No data.</div></td></tr>
+            <tr><td colspan="4"><div class="dash-empty">{% trans "No data." %}</div></td></tr>
           {% endfor %}
           </tbody>
         </table>
       </div>
     </div>
     <div class="dash-panel">
-      <h2>By collateral type</h2>
+      <h2>{% trans "By collateral type" %}</h2>
       <div class="dash-table-wrap">
         <table class="dash-table">
-          <thead><tr><th>Type</th><th>Loans</th><th>Requested</th></tr></thead>
+          <thead><tr><th>{% trans "Type" %}</th><th>{% trans "Loans" %}</th><th>{% trans "Requested" %}</th></tr></thead>
           <tbody>
           {% for r in by_collateral %}
             <tr><td>{{ r.name }}</td><td>{{ r.count }}</td><td>{{ r.amount|floatformat:"0g" }}</td></tr>
           {% empty %}
-            <tr><td colspan="3"><div class="dash-empty">No data.</div></td></tr>
+            <tr><td colspan="3"><div class="dash-empty">{% trans "No data." %}</div></td></tr>
           {% endfor %}
           </tbody>
         </table>

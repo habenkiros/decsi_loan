@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
+{% load i18n %}
 
-{% block title %}Approval committee{% endblock %}
+{% block title %}{% trans "Approval committee" %}{% endblock %}
 
 {% block content %}
 <style>
@@ -15,60 +16,60 @@
 <div class="table-container">
     <header class="page-header">
       <div class="page-header-main">
-        <h1>Approval committee</h1>
-        <p class="page-header-sub">Loans waiting for a committee decision</p>
+        <h1>{% trans "Approval committee" %}</h1>
+        <p class="page-header-sub">{% trans "Loans waiting for a committee decision" %}</p>
       </div>
     </header>
     {% if is_participant %}
-    <nav class="view-tabs" aria-label="Committee queues">
-      <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes"{% if request.GET.queue == 'my_votes' %} aria-current="page"{% endif %}>My votes needed</a>
-      <a href="{% url 'view_loan_requests_manager' %}"{% if request.GET.queue != 'my_votes' %} aria-current="page"{% endif %}>{% if scope_limited %}Loans in my scope{% else %}All committee loans{% endif %}</a>
+    <nav class="view-tabs" aria-label="{% trans "Committee queues" %}">
+      <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes"{% if request.GET.queue == 'my_votes' %} aria-current="page"{% endif %}>{% trans "My votes needed" %}</a>
+      <a href="{% url 'view_loan_requests_manager' %}"{% if request.GET.queue != 'my_votes' %} aria-current="page"{% endif %}>{% if scope_limited %}{% trans "Loans in my scope" %}{% else %}{% trans "All committee loans" %}{% endif %}</a>
     </nav>
     {% endif %}
     {% if queue_my_votes %}
-    <p><strong>Showing loans where you can vote at the current approval level.</strong></p>
+    <p><strong>{% trans "Showing loans where you can vote at the current approval level." %}</strong></p>
     {% elif scope_limited %}
-    <p class="help"><strong>In my scope:</strong> branch committee — your branch; district — your district; head office / management — only while the loan is at that level.</p>
+    <p class="help"><strong>{% trans "In my scope" %}:</strong> {% trans "branch committee — your branch; district — your district; head office / management — only while the loan is at that level." %}</p>
     {% endif %}
 
     <form method="get" class="form-inline" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px;">
         {% if queue_my_votes %}<input type="hidden" name="queue" value="my_votes">{% endif %}
         <div class="form-group">
-            <label for="id_district">District:</label>
+            <label for="id_district">{% trans "District" %}:</label>
             <select id="id_district" name="district" class="form-control" style="width: 150px;">
-                <option value="">— All —</option>
+                <option value="">— {% trans "All" %} —</option>
                 {% for district in districts %}
                     <option value="{{ district.id }}" {% if selected_district == district.id|stringformat:"s" %}selected{% endif %}>{{ district.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label for="id_branch">Branch:</label>
+            <label for="id_branch">{% trans "Branch" %}:</label>
             <select id="id_branch" name="branch" class="form-control" style="width: 150px;">
-                <option value="">— All —</option>
+                <option value="">— {% trans "All" %} —</option>
                 {% for branch in branches %}
                     <option value="{{ branch.id }}" {% if selected_branch == branch.id|stringformat:"s" %}selected{% endif %}>{{ branch.name }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label for="id_q">Search:</label>
-            <input type="text" id="id_q" name="q" placeholder="Name, ID, phone" value="{{ query }}" class="form-control" style="width: 200px;">
+            <label for="id_q">{% trans "Search" %}:</label>
+            <input type="text" id="id_q" name="q" placeholder="{% trans "Name, ID, phone" %}" value="{{ query }}" class="form-control" style="width: 200px;">
         </div>
         <div class="form-group">
-            <label for="id_committee_status">Committee:</label>
+            <label for="id_committee_status">{% trans "Committee" %}:</label>
             <select id="id_committee_status" name="committee_status" class="form-control" style="width: 180px;">
-                <option value="">All</option>
+                <option value="">{% trans "All" %}</option>
                 {% for val, label in committee_status_choices %}
                 <option value="{{ val }}" {% if selected_committee_status == val %}selected{% endif %}>{{ label }}</option>
                 {% endfor %}
             </select>
         </div>
         <div class="form-group">
-            <label for="id_date_requested">Date:</label>
+            <label for="id_date_requested">{% trans "Date" %}:</label>
             <input type="date" id="id_date_requested" name="date_requested" value="{{ selected_date_requested }}" class="form-control" style="width: 150px;">
         </div>
-        <button type="submit" class="btn btn-blue">Filter</button>
+        <button type="submit" class="btn btn-blue">{% trans "Filter" %}</button>
     </form>
 
     <div class="table-container">
@@ -76,14 +77,14 @@
             <table class="table table-striped">
                 <thead>
                     <tr>
-                        <th>Loan ID</th>
-                        <th>Applicant</th>
-                        <th>Requested</th>
-                        <th>Approved</th>
-                        <th>Recommended</th>
-                        <th>Committee</th>
-                        <th>Current level</th>
-                        <th>Submitted</th>
+                        <th>{% trans "Loan ID" %}</th>
+                        <th>{% trans "Applicant" %}</th>
+                        <th>{% trans "Requested" %}</th>
+                        <th>{% trans "Approved" %}</th>
+                        <th>{% trans "Recommended" %}</th>
+                        <th>{% trans "Committee" %}</th>
+                        <th>{% trans "Current level" %}</th>
+                        <th>{% trans "Submitted" %}</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -92,7 +93,7 @@
                         <tr>
                             <td>
                               {{ loan_request.loan_request_id }}
-                              {% if queue_my_votes %}<span class="vote-pill">Vote</span>{% endif %}
+                              {% if queue_my_votes %}<span class="vote-pill">{% trans "Vote" %}</span>{% endif %}
                             </td>
                             <td>
                               {{ loan_request.applicant_name }}<br><small>{{ loan_request.branch.name }}</small>
@@ -103,15 +104,15 @@
                             <td>{% if loan_request.appraisal.amount_approved %}{{ loan_request.appraisal.amount_approved|floatformat:"2g" }}{% else %}—{% endif %}</td>
                             <td>
                               {% if loan_request.committee_status == 'pending_committee' %}
-                                <span class="committee-badge committee-pending">Pending</span>
+                                <span class="committee-badge committee-pending">{% trans "Pending" %}</span>
                               {% elif loan_request.committee_status == 'committee_approved' %}
-                                <span class="committee-badge committee-ok">Approved</span>
+                                <span class="committee-badge committee-ok">{% trans "Approved" %}</span>
                               {% elif loan_request.committee_status == 'committee_declined' %}
-                                <span class="committee-badge committee-bad">Declined</span>
+                                <span class="committee-badge committee-bad">{% trans "Declined" %}</span>
                               {% elif loan_request.committee_status == 'returned_to_officer' %}
-                                <span class="committee-badge committee-info">Returned</span>
+                                <span class="committee-badge committee-info">{% trans "Returned" %}</span>
                               {% else %}
-                                <span class="committee-badge committee-muted">{{ loan_request.get_committee_status_display|default:"—" }}</span>
+                                <span class="committee-badge committee-muted">{% if loan_request.get_committee_status_display %}{% trans loan_request.get_committee_status_display %}{% else %}—{% endif %}</span>
                               {% endif %}
                             </td>
                             <td>{% if loan_request.current_approval_level %}{{ loan_request.current_approval_level.name }}{% else %}—{% endif %}</td>
@@ -120,17 +121,17 @@
                               <div class="list-actions">
                               {% url 'loan_request_detail_manager' loan_request.id as review_url %}
                               {% if loan_request.committee_status == 'pending_committee' %}
-                              {% include "includes/list_action.html" with href=review_url icon="vote" label="Review and vote" tone="green" only %}
+                              {% include "includes/list_action.html" with href=review_url icon="vote" label=_("Review and vote") tone="green" only %}
                               {% else %}
-                              {% include "includes/list_action.html" with href=review_url icon="open" label="Open details" tone="blue" only %}
+                              {% include "includes/list_action.html" with href=review_url icon="open" label=_("Open details") tone="blue" only %}
                               {% endif %}
                               {% if loan_request.committee_status %}
                               {% url 'committee_memo' loan_request.id as memo_url %}
-                              {% include "includes/list_action.html" with href=memo_url icon="summary" label="Memo" tone="gray" only %}
+                              {% include "includes/list_action.html" with href=memo_url icon="summary" label=_("Memo") tone="gray" only %}
                               {% endif %}
                               {% if loan_request.appraisal %}
                               {% url 'committee_appraisal_pack' loan_request.id as pack_url %}
-                              {% include "includes/list_action.html" with href=pack_url icon="appraisal" label="Appraisal pack" tone="gray" only %}
+                              {% include "includes/list_action.html" with href=pack_url icon="appraisal" label=_("Appraisal pack") tone="gray" only %}
                               {% endif %}
                               </div>
                             </td>
@@ -143,17 +144,17 @@
                 <span class="step-links">
                     {% if page_obj.has_previous %}
                         <a href="?{% if list_query %}{{ list_query }}&{% endif %}page=1">&laquo; first</a>
-                        <a href="?{% if list_query %}{{ list_query }}&{% endif %}page={{ page_obj.previous_page_number }}">previous</a>
+                        <a href="?{% if list_query %}{{ list_query }}&{% endif %}page={{ page_obj.previous_page_number }}">{% trans "previous" %}</a>
                     {% endif %}
-                    <span class="current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}.</span>
+                    <span class="current">{% trans "Page" %} {{ page_obj.number }} {% trans "of" %} {{ page_obj.paginator.num_pages }}.</span>
                     {% if page_obj.has_next %}
-                        <a href="?{% if list_query %}{{ list_query }}&{% endif %}page={{ page_obj.next_page_number }}">next</a>
+                        <a href="?{% if list_query %}{{ list_query }}&{% endif %}page={{ page_obj.next_page_number }}">{% trans "next" %}</a>
                         <a href="?{% if list_query %}{{ list_query }}&{% endif %}page={{ page_obj.paginator.num_pages }}">last &raquo;</a>
                     {% endif %}
                 </span>
             </div>
         {% else %}
-            <p>No loan requests found.</p>
+            <p>{% trans "No loan requests found." %}</p>
         {% endif %}
     </div>
 </div>

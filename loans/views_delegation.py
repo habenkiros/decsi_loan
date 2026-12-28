@@ -18,6 +18,7 @@ from loans.delegation import (
 )
 from loans.forms_delegation import StaffDelegationForm
 from loans.models import StaffDelegation
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -34,12 +35,7 @@ def manage_delegations(request):
             obj.save()
             messages.success(
                 request,
-                f'Delegation requested: {obj.delegate.get_full_name() or obj.delegate.username} '
-                f'is proposed to act for you until '
-                f'{timezone.localtime(obj.ends_at).strftime("%d %b %Y %H:%M")}. '
-                f'An admin must approve before it takes effect. '
-                f'After approval you cannot use the hub until that end time '
-                f'(and the cover ends automatically then, unless an admin revokes earlier).',
+                _('Delegation requested: %(delegate)s is proposed to act for you until %(M)s. An admin must approve before it takes effect. After approval you cannot use the hub until that end time (and the cover ends automatically then, unless an admin revokes earlier).') % {'delegate': obj.delegate.get_full_name() or obj.delegate.username, 'M': timezone.localtime(obj.ends_at).strftime('%d %b %Y %H:%M')},
             )
             return redirect('manage_delegations')
 
@@ -92,7 +88,7 @@ def manage_delegations(request):
 def approve_delegation(request, delegation_id):
     d = get_object_or_404(StaffDelegation, pk=delegation_id)
     if d.status != StaffDelegation.STATUS_PENDING:
-        messages.warning(request, 'Only pending requests can be approved.')
+        messages.warning(request, _('Only pending requests can be approved.'))
         return redirect('manage_delegations')
     blocked = approval_block_reason(request.user, d)
     if blocked:
@@ -109,10 +105,7 @@ def approve_delegation(request, delegation_id):
     ])
     messages.success(
         request,
-        f'Approved: {d.delegate.get_full_name() or d.delegate.username} '
-        f'is signed to act for {d.principal.get_full_name() or d.principal.username}. '
-        f'The principal is locked out of the hub until '
-        f'{timezone.localtime(d.ends_at).strftime("%d %b %Y %H:%M")} (or revoke).',
+        _('Approved: %(delegate)s is signed to act for %(principal)s. The principal is locked out of the hub until %(M)s (or revoke).') % {'delegate': d.delegate.get_full_name() or d.delegate.username, 'principal': d.principal.get_full_name() or d.principal.username, 'M': timezone.localtime(d.ends_at).strftime('%d %b %Y %H:%M')},
     )
     return redirect('manage_delegations')
 
@@ -123,7 +116,7 @@ def approve_delegation(request, delegation_id):
 def reject_delegation(request, delegation_id):
     d = get_object_or_404(StaffDelegation, pk=delegation_id)
     if d.status != StaffDelegation.STATUS_PENDING:
-        messages.warning(request, 'Only pending requests can be rejected.')
+        messages.warning(request, _('Only pending requests can be rejected.'))
         return redirect('manage_delegations')
     d.status = StaffDelegation.STATUS_REJECTED
     d.is_active = False
@@ -133,7 +126,7 @@ def reject_delegation(request, delegation_id):
     d.save(update_fields=[
         'status', 'is_active', 'reviewed_by', 'reviewed_at', 'review_note',
     ])
-    messages.info(request, 'Delegation request rejected.')
+    messages.info(request, _('Delegation request rejected.'))
     return redirect('manage_delegations')
 
 
@@ -144,12 +137,12 @@ def revoke_delegation(request, delegation_id):
     """Only admin/superadmin may revoke. Cover otherwise ends at ends_at."""
     d = get_object_or_404(StaffDelegation, pk=delegation_id)
     if d.status not in (StaffDelegation.STATUS_APPROVED, StaffDelegation.STATUS_PENDING):
-        messages.warning(request, 'This delegation cannot be revoked in its current state.')
+        messages.warning(request, _('This delegation cannot be revoked in its current state.'))
         return redirect('manage_delegations')
     d.status = StaffDelegation.STATUS_REVOKED
     d.is_active = False
     d.revoked_at = timezone.now()
     d.revoked_by = request.user
     d.save(update_fields=['status', 'is_active', 'revoked_at', 'revoked_by'])
-    messages.info(request, 'Delegation revoked by admin.')
+    messages.info(request, _('Delegation revoked by admin.'))
     return redirect('manage_delegations')

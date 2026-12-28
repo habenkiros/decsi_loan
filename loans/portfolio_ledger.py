@@ -8,6 +8,7 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional, TYPE_CHECKING
 
 from django.conf import settings
+from django.utils.translation import gettext_noop
 
 if TYPE_CHECKING:
     from loans.services.cbs_client import BookDisbursementResult, OutstandingResult
@@ -85,10 +86,10 @@ class DecsiCbsLedgerAdapter(PortfolioLedgerAdapter):
         from loans.services.cbs_client import LEDGER_LIVE, LEDGER_MANUAL, cbs_ledger_mode
         mode = cbs_ledger_mode()
         if mode == LEDGER_MANUAL:
-            return 'DECSI CBS (manual booking, no ledger API)'
+            return gettext_noop('DECSI CBS (manual booking, no ledger API)')
         if mode == LEDGER_LIVE:
-            return 'DECSI CBS (live)'
-        return 'DECSI CBS (mock ledger)'
+            return gettext_noop('DECSI CBS (live)')
+        return gettext_noop('DECSI CBS (mock ledger)')
 
     def customer_outstanding(self, customer_number: str) -> Optional['OutstandingResult']:
         from loans.services.cbs_client import fetch_customer_outstanding

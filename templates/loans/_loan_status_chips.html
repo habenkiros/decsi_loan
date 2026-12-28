@@ -1,36 +1,36 @@
-{# Shared status / committee / disbursement chips. Expects `loan_request`. #}
+{% load i18n %}{# Shared status / committee / disbursement chips. Expects `loan_request`. #}
 {% if loan_request.committee_status == 'committee_approved' %}
-<span class="lw-badge lw-approved" title="Credit committee final amount">
-  Approved {% if loan_request.committee_final_amount %}{{ loan_request.committee_final_amount|floatformat:"0g" }}{% else %}{{ loan_request.amount_requested|floatformat:"0g" }}{% endif %}
+<span class="lw-badge lw-approved" title="{% trans "Credit committee final amount" %}">
+  {% trans "Approved" %} {% if loan_request.committee_final_amount %}{{ loan_request.committee_final_amount|floatformat:"0g" }}{% else %}{{ loan_request.amount_requested|floatformat:"0g" }}{% endif %}
 </span>
 {% elif loan_request.committee_status == 'committee_declined' %}
-<span class="lw-badge lw-bad" title="Credit decision">Not approved</span>
+<span class="lw-badge lw-bad" title="{% trans "Credit decision" %}">{% trans "Not approved" %}</span>
 {% elif loan_request.committee_status == 'pending_committee' %}
-<span class="lw-badge lw-warn">Committee pending</span>
+<span class="lw-badge lw-warn">{% trans "Committee pending" %}</span>
 {% elif loan_request.committee_status == 'returned_to_officer' %}
-<span class="lw-badge lw-info">Returned</span>
+<span class="lw-badge lw-info">{% trans "Returned" %}</span>
 {% endif %}
 
 {% if loan_request.status == 'Approved' or loan_request.status == 'approved' %}
-<span class="lw-badge lw-ok" title="Queue / cooperative intake">Intake OK</span>
+<span class="lw-badge lw-ok" title="{% trans "Queue / cooperative intake" %}">{% trans "Intake OK" %}</span>
 {% elif loan_request.status == 'Rejected' or loan_request.status == 'rejected' %}
-<span class="lw-badge lw-bad" title="Queue status">Rejected</span>
+<span class="lw-badge lw-bad" title="{% trans "Queue status" %}">{% trans "Rejected" %}</span>
 {% elif loan_request.status == 'Pending' or loan_request.status == 'pending' %}
-<span class="lw-badge lw-warn" title="Queue status">Pending intake</span>
+<span class="lw-badge lw-warn" title="{% trans "Queue status" %}">{% trans "Pending intake" %}</span>
 {% elif loan_request.status %}
-<span class="lw-badge lw-muted" title="Queue status">{{ loan_request.status }}</span>
+<span class="lw-badge lw-muted" title="{% trans "Queue status" %}">{{ loan_request.status }}</span>
 {% else %}
-<span class="lw-badge lw-muted" title="Queue status">No status</span>
+<span class="lw-badge lw-muted" title="{% trans "Queue status" %}">{% trans "No status" %}</span>
 {% endif %}
 
 {% if loan_request.committee_status == 'committee_approved' and loan_request.disbursement_status %}
   {% if loan_request.disbursement_status == 'disbursed' %}
-  <span class="lw-badge lw-muted">Disbursed</span>
+  <span class="lw-badge lw-muted">{% trans "Disbursed" %}</span>
   {% elif loan_request.disbursement_status == 'ready_for_disbursement' %}
-  <span class="lw-badge lw-ok">Ready to disburse</span>
+  <span class="lw-badge lw-ok">{% trans "Ready to disburse" %}</span>
   {% elif loan_request.disbursement_status == 'schedule_confirmed' %}
-  <span class="lw-badge lw-info">Schedule confirmed</span>
+  <span class="lw-badge lw-info">{% trans "Schedule confirmed" %}</span>
   {% elif loan_request.disbursement_status == 'awaiting_conditions' %}
-  <span class="lw-badge lw-warn">Awaiting conditions</span>
+  <span class="lw-badge lw-warn">{% trans "Awaiting conditions" %}</span>
   {% endif %}
 {% endif %}

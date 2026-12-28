@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Appraisal Step 4 – {{ loan_request.loan_request_id }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Appraisal Step 4" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 {% include "loans/_appraisal_stepper.html" %}
 
@@ -39,14 +40,14 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
 <form method="post">
   {% csrf_token %}
   {# Enter in a field saves a draft (the first submit button is the default one). #}
-  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">{% trans "Save draft" %}</button>
   <div class="appraisal-card">
-    <h2>Sheet 4: {{ step_title }}</h2>
+    <h2>{% trans "Sheet 4" %}: {{ step_title }}</h2>
 
     {% if form.errors or es_formset.non_form_errors %}
     <div class="form-errors" style="background:#fee; border:1px solid #c00; padding:0.75rem; margin-bottom:1rem; border-radius:6px;">
-      {% if form.errors %}<p><strong>Summary fields:</strong> {{ form.errors }}</p>{% endif %}
-      {% if es_formset.non_form_errors %}<p><strong>E&amp;S checklist:</strong> {{ es_formset.non_form_errors }}</p>{% endif %}
+      {% if form.errors %}<p><strong>{% trans "Summary fields" %}:</strong> {{ form.errors }}</p>{% endif %}
+      {% if es_formset.non_form_errors %}<p><strong>{% trans "E&S checklist" %}:</strong> {{ es_formset.non_form_errors }}</p>{% endif %}
     </div>
     {% endif %}
 
@@ -54,30 +55,30 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
 
     <div class="lw-panel es-result {% if es_result.recommendation == 'PASS' %}is-pass{% elif es_result.recommendation == 'REJECT' %}is-reject{% elif es_result.recommendation %}is-action{% endif %}" id="es-result" aria-live="polite">
       <div class="es-result-head">
-        <h3>Checklist result (Excel Sheet 4)</h3>
+        <h3>{% trans "Checklist result (Excel Sheet 4" %})</h3>
         <span class="es-verdict" id="es-verdict">{{ es_result.recommendation|default:"Not answered yet" }}</span>
       </div>
       <div class="es-result-grid">
-        <div>Desired “Yes” answers: <strong id="es-yes">{{ es_result.yes_hits }} / {{ es_result.yes_rated }}</strong> <span class="meta" id="es-yes-pct">{% if es_result.yes_share is not None %}({% widthratio es_result.yes_share 1 100 %}%){% endif %}</span></div>
-        <div>Suggested risk category: <strong id="es-risk">{{ es_result.risk_category|default:"—"|capfirst }}</strong></div>
-        <div>Desired “No” answers: <strong id="es-no">{{ es_result.no_hits }} / {{ es_result.no_rated }}</strong> <span class="meta" id="es-no-pct">{% if es_result.no_share is not None %}({% widthratio es_result.no_share 1 100 %}%){% endif %}</span></div>
+        <div>{% trans "Desired “Yes” answers" %}: <strong id="es-yes">{{ es_result.yes_hits }} / {{ es_result.yes_rated }}</strong> <span class="meta" id="es-yes-pct">{% if es_result.yes_share is not None %}({% widthratio es_result.yes_share 1 100 %}%){% endif %}</span></div>
+        <div>{% trans "Suggested risk category" %}: <strong id="es-risk">{{ es_result.risk_category|default:"—"|capfirst }}</strong></div>
+        <div>{% trans "Desired “No” answers" %}: <strong id="es-no">{{ es_result.no_hits }} / {{ es_result.no_rated }}</strong> <span class="meta" id="es-no-pct">{% if es_result.no_share is not None %}({% widthratio es_result.no_share 1 100 %}%){% endif %}</span></div>
       </div>
-      <p class="help" style="margin:0.5rem 0 0;">PASS when both shares are 80% or more; PASS WITH ACTION POINTS at 60% or more; otherwise REJECT. Risk: Low at 80% or more, Medium below 80%, High below 60%. A Yes to excluded activities (1.1) means the investment cannot proceed. N/A answers are left out. Sets the eligibility and risk category below when you have not chosen them.</p>
-      <p class="es-override" id="es-excluded" {% if not es_result.excluded %}hidden{% endif %}>Excluded activity: the investment cannot proceed.</p>
+      <p class="help" style="margin:0.5rem 0 0;">{% trans "PASS when both shares are 80% or more; PASS WITH ACTION POINTS at 60% or more; otherwise REJECT. Risk: Low at 80% or more, Medium below 80%, High below 60%. A Yes to excluded activities (1.1) means the investment cannot proceed. N/A answers are left out. Sets the eligibility and risk category below when you have not chosen them." %}</p>
+      <p class="es-override" id="es-excluded" {% if not es_result.excluded %}hidden{% endif %}>{% trans "Excluded activity: the investment cannot proceed." %}</p>
     </div>
 
     {% for group in es_checklist_groups %}
     <details class="lw-fold">
-      <summary>{{ group.section_label }} <span class="lw-fold-hint">{{ group.forms|length }} items</span></summary>
+      <summary>{{ group.section_label }} <span class="lw-fold-hint">{{ group.forms|length }} {% trans "items" %}</span></summary>
       <div class="lw-fold-body">
       <div class="table-container">
         <table class="sheet4-es-table">
           <thead>
             <tr>
-              <th class="col-q">Question</th>
-              <th class="col-yn">Yes / No / N/A</th>
-              <th>Description / details</th>
-              <th>Mitigation / action</th>
+              <th class="col-q">{% trans "Question" %}</th>
+              <th class="col-yn">{% trans "Yes / No / N/A" %}</th>
+              <th>{% trans "Description / details" %}</th>
+              <th>{% trans "Mitigation / action" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -87,7 +88,7 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
                 {% if f.id %}{{ f.id }}{% endif %}
                 {{ f.section_key }}{{ f.section_label }}{{ f.item_key }}{{ f.question_text }}{{ f.display_order }}
                 <span class="es-q-text">{{ f.instance.question_text }}</span>
-                {% if f.es_desired %}<br><span class="es-desired">Desired: {{ f.es_desired|capfirst }}</span>{% endif %}
+                {% if f.es_desired %}<br><span class="es-desired">{% trans "Desired" %}: {{ f.es_desired|capfirst }}</span>{% endif %}
                 {% if f.errors %}<div class="text-danger small">{{ f.errors }}</div>{% endif %}
               </td>
               <td class="col-yn">{{ f.response_yes_no }}</td>
@@ -103,7 +104,7 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
     {% endfor %}
 
     <details class="lw-fold">
-      <summary>Risk category, eligibility &amp; sign-off</summary>
+      <summary>{% trans "Risk category, eligibility & sign-off" %}</summary>
       <div class="lw-fold-body">
       <div class="table-container">
         <table class="form-table sheet4-summary-table">
@@ -121,10 +122,10 @@ html[data-theme="dark"] .es-override { color: #ff9b8c; }
     </details>
 
     <div class="appraisal-actions">
-      <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 5</button>
-      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
-      <a href="{% url 'loan_appraisal_step' loan_request.id 3 %}" class="btn btn-blue">Back to Sheet 3</a>
-      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" class="btn btn-green">{% trans "Save & continue to Sheet 5" %}</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="{% trans "Save this sheet and stay on it" %}">{% trans "Save draft" %}</button>
+      <a href="{% url 'loan_appraisal_step' loan_request.id 3 %}" class="btn btn-blue">{% trans "Back to Sheet 3" %}</a>
+      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </div>
   </div>
 </form>

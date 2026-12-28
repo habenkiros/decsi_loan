@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from loans.forms import ProcessPolicyForm
 from loans.process_policy import get_or_create_analysis_policy, get_or_create_process_policy
+from django.utils.translation import gettext as _
 
 
 @login_required
@@ -39,7 +40,7 @@ def manage_process_policy(request):
                 'require_notary_stamp', 'require_own_contribution',
                 'require_legal_clearance', 'enable_disbursement_tranches',
             ])
-            messages.success(request, 'Process policy saved.')
+            messages.success(request, _('Process policy saved.'))
             return redirect('manage_process_policy')
     else:
         form = ProcessPolicyForm(initial={
@@ -86,7 +87,7 @@ def manage_access_hours(request):
             },
         )
         state = f'on — {describe_window(obj)}' if obj.enabled else 'off'
-        messages.success(request, f'Sign-in hours saved ({state}).')
+        messages.success(request, _('Sign-in hours saved (%(state)s).') % {'state': state})
         return redirect('manage_access_hours')
     return render(request, 'loans/manage_access_hours.html', {
         'form': form,
@@ -126,7 +127,7 @@ def manage_mfa_policy(request):
             detail={'setting': 'mfa_policy', 'require_everyone': obj.require_everyone,
                     'required_roles': obj.required_roles},
         )
-        messages.success(request, 'Two-factor sign-in policy saved. It applies at each user’s next click or sign-in.')
+        messages.success(request, _('Two-factor sign-in policy saved. It applies at each user’s next click or sign-in.'))
         return redirect('manage_mfa_policy')
 
     counts = {

@@ -1,14 +1,14 @@
-{% comment %}Expects routing dict: amount, amount_source, applied_levels, skipped_levels, branch_override{% endcomment %}
+{% load i18n %}{% comment %}Expects routing dict: amount, amount_source, applied_levels, skipped_levels, branch_override{% endcomment %}
 {% if routing %}
 <div class="approval-routing" style="margin:0.75rem 0; padding:0.75rem 1rem; background:#f0f4f8; border-radius:6px; font-size:0.9rem;">
-  <strong>Approval routing</strong>
+  <strong>{% trans "Approval routing" %}</strong>
   <p style="margin:0.35rem 0;">
-    Amount used for routing:
+    {% trans "Amount used for routing" %}:
     <strong>{{ routing.amount|floatformat:"2g" }}</strong>
-    ({% if routing.amount_source == 'recommended' %}Sheet 6 recommended{% else %}requested amount{% endif %})
+    ({% if routing.amount_source == 'recommended' %}{% trans "Sheet 6 recommended" %}{% else %}{% trans "requested amount" %}{% endif %})
   </p>
   {% if routing.applied_levels %}
-  <p style="margin:0.35rem 0 0.15rem;"><strong>Levels this loan will follow:</strong></p>
+  <p style="margin:0.35rem 0 0.15rem;"><strong>{% trans "Levels this loan will follow" %}:</strong></p>
   <ol style="margin:0 0 0.5rem 1.1rem; padding:0;">
     {% for level in routing.applied_levels %}
     <li>{{ level.name }}{% if level.min_loan_amount or level.max_loan_amount %}
@@ -18,7 +18,7 @@
   </ol>
   {% endif %}
   {% if routing.skipped_levels %}
-  <p style="margin:0.35rem 0 0.15rem;"><strong>Skipped levels:</strong></p>
+  <p style="margin:0.35rem 0 0.15rem;"><strong>{% trans "Skipped levels" %}:</strong></p>
   <ul style="margin:0 0 0.5rem 1.1rem; padding:0;">
     {% for item in routing.skipped_levels %}
     <li><span style="text-decoration:line-through;">{{ item.level.name }}</span> — <small>{{ item.reason }}</small></li>
@@ -26,7 +26,7 @@
   </ul>
   {% endif %}
   {% if routing.branch_override %}
-  <p class="help" style="margin:0.5rem 0 0;"><em>Branch committee: using custom setup for {{ loan_request.branch.name }} (not the global default).</em></p>
+  <p class="help" style="margin:0.5rem 0 0;"><em>{% trans "Branch committee: using custom setup for" %} {{ loan_request.branch.name }} ({% trans "not the global default)." %}</em></p>
   {% endif %}
 </div>
 {% endif %}

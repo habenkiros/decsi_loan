@@ -16,6 +16,7 @@ import requests
 from django.conf import settings
 
 from loans.services.mock_customers import SAMPLE_CUSTOMER_ID, build_mock_party_body
+from django.utils.translation import gettext_noop
 
 logger = logging.getLogger(__name__)
 
@@ -27,17 +28,17 @@ def _digits_only(value: str) -> str:
 def profile_data_source(profile: Optional[Dict[str, Any]]) -> Dict[str, str]:
     """UI badge metadata for customer / banking profile origin."""
     if not profile:
-        return {'code': 'none', 'label': 'No profile', 'tone': 'muted'}
+        return {'code': 'none', 'label': gettext_noop('No profile'), 'tone': 'muted'}
     provider = (profile.get('provider') or '').strip().lower()
     if provider in ('decsi_party', 'decsi_cbs', 'live'):
-        return {'code': 'live', 'label': 'Live core banking', 'tone': 'ok'}
+        return {'code': 'live', 'label': gettext_noop('Live core banking'), 'tone': 'ok'}
     if provider in ('mock_fallback',) or profile.get('live_attempted'):
         return {
             'code': 'fallback',
-            'label': 'Mock — live API failed',
+            'label': gettext_noop('Mock — live API failed'),
             'tone': 'warn',
         }
-    return {'code': 'mock', 'label': 'Demo / mock data', 'tone': 'muted'}
+    return {'code': 'mock', 'label': gettext_noop('Demo / mock data'), 'tone': 'muted'}
 
 
 def compact_customer_profile(profile: Optional[Dict[str, Any]]) -> Dict[str, str]:

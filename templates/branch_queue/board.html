@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Consultation queue · {{ branch.name }}{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Consultation queue" %} · {{ branch.name }}{% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
 <style>
@@ -28,25 +29,25 @@
 {% block content %}
 <header class="page-header">
   <div class="page-header-main">
-    <h1>Consultation queue · {{ branch.name }}</h1>
-    <p class="page-header-sub">Today, {% now "l j F" %}. Average service {{ avg_service }} min · {{ desks }} desk{{ desks|pluralize }} active. Customers join at <code>{% url 'branch_queue:join' %}</code>. The board refreshes every 30 seconds.</p>
+    <h1>{% trans "Consultation queue" %} · {{ branch.name }}</h1>
+    <p class="page-header-sub">{% trans "Today," %} {% get_current_language as LANG %}{% if LANG == "ti" %}{% now "d/m/Y" %}{% else %}{% now "l j F" %}{% endif %}{% trans ". Average service" %} {{ avg_service }} {% trans "min" %} · {% blocktrans count pl=desks %}{{ pl }} desk{% plural %}{{ pl }} desks{% endblocktrans %} {% trans "active. Customers join at" %} <code>{% url 'branch_queue:join' %}</code>{% trans ". The board refreshes every 30 seconds." %}</p>
   </div>
   <div class="page-header-actions">
-    <a class="btn btn-secondary" href="{% url 'branch_queue:report' %}?branch={{ branch.pk }}">Reports and export</a>
+    <a class="btn btn-secondary" href="{% url 'branch_queue:report' %}?branch={{ branch.pk }}">{% trans "Reports and export" %}</a>
   </div>
 </header>
 {% include "includes/queue_kind_note.html" with kind="consultation" only %}
 <div class="kpi-figures kpi-figures-row">
-  <div class="kpi-figure"><span class="kpi-figure-label">Waiting</span><span class="kpi-figure-value">{{ waiting_count }}</span></div>
-  <div class="kpi-figure"><span class="kpi-figure-label">Served today</span><span class="kpi-figure-value">{{ stats.served }}</span></div>
-  <div class="kpi-figure"><span class="kpi-figure-label">Average wait</span><span class="kpi-figure-value">{% if stats.avg_wait is not None %}{{ stats.avg_wait }} min{% else %}—{% endif %}</span></div>
-  <div class="kpi-figure"><span class="kpi-figure-label">No-shows</span><span class="kpi-figure-value">{{ stats.no_show }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Waiting" %}</span><span class="kpi-figure-value">{{ waiting_count }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Served today" %}</span><span class="kpi-figure-value">{{ stats.served }}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">{% trans "Average wait" %}</span><span class="kpi-figure-value">{% if stats.avg_wait is not None %}{{ stats.avg_wait }} {% trans "min" %}{% else %}—{% endif %}</span></div>
+  <div class="kpi-figure"><span class="kpi-figure-label">{% trans "No-shows" %}</span><span class="kpi-figure-value">{{ stats.no_show }}</span></div>
 </div>
 
   {% if branches|length > 1 %}
   <form method="get" class="da-panel">
     <div class="da-field">
-      <label for="bq-branch">Branch</label>
+      <label for="bq-branch">{% trans "Branch" %}</label>
       <select id="bq-branch" name="branch" class="form-control" onchange="this.form.submit()">
         {% for b in branches %}<option value="{{ b.pk }}" {% if b.pk == branch.pk %}selected{% endif %}>{{ b.name }}</option>{% endfor %}
       </select>
@@ -55,17 +56,17 @@
   {% endif %}
 
   <section class="da-panel">
-    <h2>At the desk</h2>
+    <h2>{% trans "At the desk" %}</h2>
     <form method="post" class="bq-inline" style="margin-bottom:0.75rem;">
-      <label for="bq-desk" class="sr-only">Desk</label>
+      <label for="bq-desk" class="sr-only">{% trans "Desk" %}</label>
       {% csrf_token %}
       <input type="hidden" name="branch" value="{{ branch.pk }}">
-      <input type="text" id="bq-desk" name="desk" class="form-control" placeholder="Desk (e.g. Desk 2)">
-      <button type="submit" name="action" value="call_next" class="btn btn-primary">Call next customer</button>
+      <input type="text" id="bq-desk" name="desk" class="form-control" placeholder="{% trans "Desk (e.g. Desk 2)" %}">
+      <button type="submit" name="action" value="call_next" class="btn btn-primary">{% trans "Call next customer" %}</button>
     </form>
     <div class="da-table-wrap">
       <table class="da-table">
-        <thead><tr><th>Ticket</th><th>Customer</th><th>Loan type</th><th>Status</th><th>Officer</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{% trans "Ticket" %}</th><th>{% trans "Customer" %}</th><th>{% trans "Loan type" %}</th><th>{% trans "Status" %}</th><th>{% trans "Officer" %}</th><th>{% trans "Actions" %}</th></tr></thead>
         <tbody>
           {% for t in at_desk %}
           <tr>
@@ -77,32 +78,32 @@
             <td class="bq-actions">
               {% if t.status == 'called' %}
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                <button type="submit" name="action" value="serve" class="btn btn-primary btn-sm">Customer arrived</button>
+                <button type="submit" name="action" value="serve" class="btn btn-primary btn-sm">{% trans "Customer arrived" %}</button>
               </form>
               {% endif %}
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="bq-inline" style="display:inline-flex;">{% csrf_token %}
-                <label for="outcome-{{ t.pk }}" class="sr-only">Outcome for {{ t.ticket_code }}</label>
+                <label for="outcome-{{ t.pk }}" class="sr-only">{% trans "Outcome for" %} {{ t.ticket_code }}</label>
                 <select id="outcome-{{ t.pk }}" name="outcome" class="form-control" required>
-                  <option value="">Outcome…</option>
+                  <option value="">{% trans "Outcome…" %}</option>
                   {% for v, l in outcomes %}<option value="{{ v }}">{{ l }}</option>{% endfor %}
                 </select>
-                <button type="submit" name="action" value="done" class="btn btn-secondary btn-sm">Done</button>
+                <button type="submit" name="action" value="done" class="btn btn-secondary btn-sm">{% trans "Done" %}</button>
               </form>
               <details class="row-menu">
-                <summary class="btn btn-secondary btn-sm">More</summary>
+                <summary class="btn btn-secondary btn-sm">{% trans "More" %}</summary>
                 <div class="row-menu-body">
                 <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
                   {% if t.status == 'called' %}
-                  <button type="submit" name="action" value="call">Call again</button>
-                  <button type="submit" name="action" value="return">Back to line</button>
+                  <button type="submit" name="action" value="call">{% trans "Call again" %}</button>
+                  <button type="submit" name="action" value="return">{% trans "Back to line" %}</button>
                   {% endif %}
-                  {% if can_start_loan %}<button type="submit" name="action" value="start_loan">Start loan request</button>{% endif %}
+                  {% if can_start_loan %}<button type="submit" name="action" value="start_loan">{% trans "Start loan request" %}</button>{% endif %}
                 </form>
                 {% if t.status == 'called' %}
                   <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-field">{% csrf_token %}
-                    <label for="ns-desk-{{ t.pk }}">No-show reason</label>
+                    <label for="ns-desk-{{ t.pk }}">{% trans "No-show reason" %}</label>
                     <input type="text" id="ns-desk-{{ t.pk }}" name="reason" class="form-control" list="no-show-reasons" required maxlength="160">
-                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">Mark no-show</button>
+                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">{% trans "Mark no-show" %}</button>
                   </form>
                 {% endif %}
                 </div>
@@ -110,7 +111,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="6">Nobody at the desk.</td></tr>
+          <tr><td colspan="6">{% trans "Nobody at the desk." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -118,73 +119,73 @@
   </section>
 
   <section class="da-panel">
-    <h2>Waiting line</h2>
+    <h2>{% trans "Waiting line" %}</h2>
     <form method="get" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:flex-end;margin-bottom:0.75rem;">
       <input type="hidden" name="branch" value="{{ branch.pk }}">
-      <div class="da-field"><label for="f-cat">Loan type</label>
+      <div class="da-field"><label for="f-cat">{% trans "Loan type" %}</label>
         <select id="f-cat" name="category" class="form-control">
-          <option value="">All</option>
+          <option value="">{% trans "All" %}</option>
           {% for c in categories %}<option value="{{ c.pk }}" {% if category_filter == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
         </select></div>
-      <div class="da-field"><label for="f-elig">Eligibility</label>
+      <div class="da-field"><label for="f-elig">{% trans "Eligibility" %}</label>
         <select id="f-elig" name="eligibility" class="form-control">
-          <option value="">All</option>
+          <option value="">{% trans "All" %}</option>
           {% for v, l in eligibility_choices %}<option value="{{ v }}" {% if elig_filter == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
         </select></div>
-      <div class="da-field"><label for="f-sort">Sort</label>
+      <div class="da-field"><label for="f-sort">{% trans "Sort" %}</label>
         <select id="f-sort" name="sort" class="form-control">
-          <option value="order" {% if sort == 'order' %}selected{% endif %}>Calling order</option>
-          <option value="arrival" {% if sort == 'arrival' %}selected{% endif %}>Arrival time</option>
-          <option value="type" {% if sort == 'type' %}selected{% endif %}>Loan type</option>
+          <option value="order" {% if sort == 'order' %}selected{% endif %}>{% trans "Calling order" %}</option>
+          <option value="arrival" {% if sort == 'arrival' %}selected{% endif %}>{% trans "Arrival time" %}</option>
+          <option value="type" {% if sort == 'type' %}selected{% endif %}>{% trans "Loan type" %}</option>
         </select></div>
-      <button type="submit" class="btn btn-secondary">Apply</button>
+      <button type="submit" class="btn btn-secondary">{% trans "Apply" %}</button>
     </form>
     <div class="da-table-wrap">
       <table class="da-table">
-        <thead><tr><th>#</th><th>Ticket</th><th>Customer</th><th>Loan type</th><th>Arrived</th><th>Est. wait</th><th>Pre-check</th><th>Actions</th></tr></thead>
+        <thead><tr><th>#</th><th>{% trans "Ticket" %}</th><th>{% trans "Customer" %}</th><th>{% trans "Loan type" %}</th><th>{% trans "Arrived" %}</th><th>{% trans "Est. wait" %}</th><th>{% trans "Pre-check" %}</th><th>{% trans "Actions" %}</th></tr></thead>
         <tbody>
           {% for r in rows %}{% with t=r.t %}
           <tr>
             <td class="bq-pos">
               <span class="bq-pos-num">{{ r.position }}</span>
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="bq-move">{% csrf_token %}
-                <button type="submit" name="action" value="move_up" class="bq-move-btn" aria-label="Move {{ t.ticket_code }} up one place" title="Move up"{% if r.position == 1 %} disabled{% endif %}>▲</button>
-                <button type="submit" name="action" value="move_down" class="bq-move-btn" aria-label="Move {{ t.ticket_code }} down one place" title="Move down"{% if r.position == waiting_count %} disabled{% endif %}>▼</button>
+                <button type="submit" name="action" value="move_up" class="bq-move-btn" aria-label="Move {{ t.ticket_code }} up one place" title="{% trans "Move up" %}"{% if r.position == 1 %} disabled{% endif %}>▲</button>
+                <button type="submit" name="action" value="move_down" class="bq-move-btn" aria-label="Move {{ t.ticket_code }} down one place" title="{% trans "Move down" %}"{% if r.position == waiting_count %} disabled{% endif %}>▼</button>
               </form>
             </td>
-            <td class="bq-code">{{ t.ticket_code }}{% if t.priority %}<br><span class="status-badge warn" title="{{ t.priority_reason }}">Priority</span>{% endif %}</td>
+            <td class="bq-code">{{ t.ticket_code }}{% if t.priority %}<br><span class="status-badge warn" title="{{ t.priority_reason }}">{% trans "Priority" %}</span>{% endif %}</td>
             <td>{{ t.customer_name }}<br><small>{{ t.phone_number }}{% if t.customer_number %} · {{ t.customer_number }}{% endif %} · {{ t.get_channel_display }}</small>{% if t.note %}<br><small>{{ t.note }}</small>{% endif %}</td>
             <td>{{ t.category.name|default:"—" }}</td>
-            <td>{{ t.checked_in_at|time:"H:i" }}<br><small>{{ t.wait_minutes }} min ago</small></td>
-            <td>~{{ r.wait }} min</td>
+            <td>{{ t.checked_in_at|time:"H:i" }}<br><small>{{ t.wait_minutes }} {% trans "min ago" %}</small></td>
+            <td>~{{ r.wait }} {% trans "min" %}</td>
             <td>
               {% if t.eligibility %}
               <span class="status-badge {% if t.eligibility == 'fast_track' %}ok{% elif t.eligibility == 'advisory' %}bad{% elif t.eligibility == 'existing' %}info{% else %}neutral{% endif %}">{{ t.get_eligibility_display }}</span>
               {% if t.eligibility_detail.reasons %}<span class="bq-reasons">{{ t.eligibility_detail.reasons|join:"; " }}</span>{% endif %}
-              {% else %}<span class="status-badge neutral">Not checked</span>{% endif %}
+              {% else %}<span class="status-badge neutral">{% trans "Not checked" %}</span>{% endif %}
             </td>
             <td class="bq-actions">
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                <button type="submit" name="action" value="call" class="btn btn-primary btn-sm">Call</button>
+                <button type="submit" name="action" value="call" class="btn btn-primary btn-sm">{% trans "Call" %}</button>
               </form>
               <details class="row-menu">
-                <summary class="btn btn-secondary btn-sm">More</summary>
+                <summary class="btn btn-secondary btn-sm">{% trans "More" %}</summary>
                 <div class="row-menu-body">
                   <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                    <button type="submit" name="action" value="eligibility">Check eligibility</button>
-                    {% if t.priority %}<button type="submit" name="action" value="priority_off">Remove priority</button>{% endif %}
-                    <button type="submit" name="action" value="cancel">Remove from line</button>
+                    <button type="submit" name="action" value="eligibility">{% trans "Check eligibility" %}</button>
+                    {% if t.priority %}<button type="submit" name="action" value="priority_off">{% trans "Remove priority" %}</button>{% endif %}
+                    <button type="submit" name="action" value="cancel">{% trans "Remove from line" %}</button>
                   </form>
                   <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-field">{% csrf_token %}
-                    <label for="ns-line-{{ t.pk }}">No-show reason</label>
+                    <label for="ns-line-{{ t.pk }}">{% trans "No-show reason" %}</label>
                     <input type="text" id="ns-line-{{ t.pk }}" name="reason" class="form-control" list="no-show-reasons" required maxlength="160">
-                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">Mark no-show</button>
+                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">{% trans "Mark no-show" %}</button>
                   </form>
                   {% if not t.priority %}
                   <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-field">{% csrf_token %}
-                    <label for="prio-{{ t.pk }}">Priority reason</label>
-                    <input type="text" id="prio-{{ t.pk }}" name="reason" class="form-control" placeholder="e.g. elderly, disability">
-                    <button type="submit" name="action" value="priority_on" class="btn btn-secondary btn-sm">Give priority</button>
+                    <label for="prio-{{ t.pk }}">{% trans "Priority reason" %}</label>
+                    <input type="text" id="prio-{{ t.pk }}" name="reason" class="form-control" placeholder="{% trans "e.g. elderly, disability" %}">
+                    <button type="submit" name="action" value="priority_on" class="btn btn-secondary btn-sm">{% trans "Give priority" %}</button>
                   </form>
                   {% endif %}
                 </div>
@@ -192,28 +193,28 @@
             </td>
           </tr>
           {% endwith %}{% empty %}
-          <tr><td colspan="8">Nobody waiting{% if category_filter or elig_filter %} for this filter{% endif %}.</td></tr>
+          <tr><td colspan="8">{% trans "Nobody waiting" %}{% if category_filter or elig_filter %} {% trans "for this filter" %}{% endif %}.</td></tr>
           {% endfor %}
         </tbody>
       </table>
     </div>
     <details class="lw-fold panel-fold" {% if walk_in.errors %}open{% endif %}>
-      <summary>Add walk-in customer</summary>
+      <summary>{% trans "Add walk-in customer" %}</summary>
       <form method="post" class="form-inline-plain">
         {% csrf_token %}
         <input type="hidden" name="branch" value="{{ branch.pk }}">
         <input type="hidden" name="action" value="add_walk_in">
         {% include "includes/form_fields.html" with form=walk_in only %}
-        <div class="form-actions"><button type="submit" class="btn btn-primary">Give ticket</button></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">{% trans "Give ticket" %}</button></div>
       </form>
     </details>
   </section>
 
   <section class="da-panel">
-    <h2>Appointments today</h2>
+    <h2>{% trans "Appointments today" %}</h2>
     <div class="da-table-wrap">
       <table class="da-table">
-        <thead><tr><th>Time</th><th>Ticket</th><th>Customer</th><th>Loan type</th><th>Actions</th></tr></thead>
+        <thead><tr><th>{% trans "Time" %}</th><th>{% trans "Ticket" %}</th><th>{% trans "Customer" %}</th><th>{% trans "Loan type" %}</th><th>{% trans "Actions" %}</th></tr></thead>
         <tbody>
           {% for t in booked %}
           <tr>
@@ -223,22 +224,22 @@
             <td>{{ t.category.name|default:"—" }}</td>
             <td class="bq-actions">
               <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}">{% csrf_token %}
-                <button type="submit" name="action" value="check_in" class="btn btn-primary btn-sm">Arrived, check in</button>
+                <button type="submit" name="action" value="check_in" class="btn btn-primary btn-sm">{% trans "Arrived, check in" %}</button>
               </form>
               <details class="row-menu">
-                <summary class="btn btn-secondary btn-sm">No-show</summary>
+                <summary class="btn btn-secondary btn-sm">{% trans "No-show" %}</summary>
                 <div class="row-menu-body">
                   <form method="post" action="{% url 'branch_queue:ticket_action' t.pk %}" class="row-menu-field">{% csrf_token %}
-                    <label for="ns-appt-{{ t.pk }}">No-show reason</label>
+                    <label for="ns-appt-{{ t.pk }}">{% trans "No-show reason" %}</label>
                     <input type="text" id="ns-appt-{{ t.pk }}" name="reason" class="form-control" list="no-show-reasons" required maxlength="160">
-                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">Mark no-show</button>
+                    <button type="submit" name="action" value="no_show" class="btn btn-secondary btn-sm">{% trans "Mark no-show" %}</button>
                   </form>
                 </div>
               </details>
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="5">No appointments left today.</td></tr>
+          <tr><td colspan="5">{% trans "No appointments left today." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -246,26 +247,26 @@
   </section>
 
   <section class="da-panel">
-    <h2>Finished today</h2>
-    <nav class="bq-filter-links" aria-label="Filter finished tickets">
+    <h2>{% trans "Finished today" %}</h2>
+    <nav class="bq-filter-links" aria-label="{% trans "Filter finished tickets" %}">
       {% for value, label in finished_filters %}
       <a href="?branch={{ branch.pk }}{% if value %}&amp;finished={{ value }}{% endif %}"{% if finished_filter == value %} aria-current="true"{% endif %}>{{ label }}</a>
       {% endfor %}
     </nav>
     <div class="da-table-wrap">
       <table class="da-table">
-        <thead><tr><th>Ticket</th><th>Customer</th><th>Result</th><th>Waited</th><th>Loan</th></tr></thead>
+        <thead><tr><th>{% trans "Ticket" %}</th><th>{% trans "Customer" %}</th><th>{% trans "Result" %}</th><th>{% trans "Waited" %}</th><th>{% trans "Loan" %}</th></tr></thead>
         <tbody>
           {% for t in finished %}
           <tr>
             <td class="bq-code">{{ t.ticket_code }}</td>
             <td>{{ t.customer_name }}</td>
             <td><span class="status-badge {% if t.status == 'done' %}ok{% elif t.status == 'no_show' %}warn{% else %}neutral{% endif %}">{{ t.get_status_display }}</span>{% if t.outcome %} {{ t.get_outcome_display }}{% endif %}{% if t.no_show_reason %}<br><small>{{ t.no_show_reason }}</small>{% endif %}</td>
-            <td>{% if t.called_at %}{{ t.wait_minutes }} min{% else %}—{% endif %}</td>
+            <td>{% if t.called_at %}{{ t.wait_minutes }} {% trans "min" %}{% else %}—{% endif %}</td>
             <td>{% if t.loan_request %}<a href="{% url 'loan_request_detail' t.loan_request.id %}">{{ t.loan_request.loan_request_id }}</a>{% else %}—{% endif %}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="5">{% if finished_filter %}None for this filter.{% else %}Nothing yet.{% endif %}</td></tr>
+          <tr><td colspan="5">{% if finished_filter %}{% trans "None for this filter." %}{% else %}{% trans "Nothing yet." %}{% endif %}</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -273,11 +274,11 @@
   </section>
 
   <section class="da-panel">
-    <h2>Changes today</h2>
-    <p class="bq-section-help">Who moved a customer, gave or removed priority, or took someone out of the line.</p>
+    <h2>{% trans "Changes today" %}</h2>
+    <p class="bq-section-help">{% trans "Who moved a customer, gave or removed priority, or took someone out of the line." %}</p>
     <div class="da-table-wrap">
       <table class="da-table">
-        <thead><tr><th>Time</th><th>Ticket</th><th>Change</th><th>Place</th><th>By</th><th>Reason</th></tr></thead>
+        <thead><tr><th>{% trans "Time" %}</th><th>{% trans "Ticket" %}</th><th>{% trans "Change" %}</th><th>{% trans "Place" %}</th><th>{% trans "By" %}</th><th>{% trans "Reason" %}</th></tr></thead>
         <tbody>
           {% for e in recent_changes %}
           <tr>
@@ -285,11 +286,11 @@
             <td class="bq-code">{{ e.ticket.ticket_code }}</td>
             <td>{{ e.get_action_display }}</td>
             <td>{% if e.from_position %}{{ e.from_position }}{% else %}—{% endif %}{% if e.to_position %} → {{ e.to_position }}{% endif %}</td>
-            <td>{% if e.user %}{{ e.user.get_full_name|default:e.user.username }}{% else %}Customer{% endif %}</td>
+            <td>{% if e.user %}{{ e.user.get_full_name|default:e.user.username }}{% else %}{% trans "Customer" %}{% endif %}</td>
             <td>{{ e.reason|default:"—" }}</td>
           </tr>
           {% empty %}
-          <tr><td colspan="6">No changes yet today.</td></tr>
+          <tr><td colspan="6">{% trans "No changes yet today." %}</td></tr>
           {% endfor %}
         </tbody>
       </table>

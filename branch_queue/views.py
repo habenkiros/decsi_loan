@@ -156,7 +156,7 @@ def board(request):
                 if d.get('priority'):
                     services.set_priority(ticket, on=True, reason=d.get('priority_reason') or 'Priority customer',
                                           user=request.user)
-                messages.success(request, f'Ticket {ticket.ticket_code} for {ticket.customer_name}.')
+                messages.success(request, _('Ticket %(ticket_code)s for %(customer_name)s.') % {'ticket_code': ticket.ticket_code, 'customer_name': ticket.customer_name})
                 return redirect(f"{reverse('branch_queue:board')}?branch={branch.pk}")
         elif action == 'call_next':
             ticket, msg = services.call_next(branch, request.user, desk=request.POST.get('desk') or '')
@@ -255,7 +255,7 @@ def ticket_action(request, pk):
         ok, msg = True, f'{ticket.ticket_code}: {dict(QueueTicket.ELIGIBILITY_CHOICES).get(flag, flag)}.'
     elif action == 'start_loan':
         if not _can_start_loan(request.user):
-            messages.error(request, 'Only the branch manager or credit staff can open a loan request.')
+            messages.error(request, _('Only the branch manager or credit staff can open a loan request.'))
             return redirect(f"{reverse('branch_queue:board')}?branch={ticket.branch_id}")
         if ticket.status == QueueTicket.STATUS_CALLED:
             services.start_serving(ticket, request.user)

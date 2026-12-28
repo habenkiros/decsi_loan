@@ -1,11 +1,10 @@
-{% autoescape off %}Good morning {% firstof d.user.first_name d.user.username %},
+{% load i18n customer_i18n %}{% autoescape off %}{% trans "Good morning" %} {% firstof d.user.first_name d.user.username %},
 
-{{ d.headline }} — {{ weekday }} {{ d.date|date:"d M Y" }}.
+{{ d.headline }} — {{ weekday }} {{ d.date|cdate:"d M Y" }}.
 {% for line in d.lines %}
 {{ line }}{% endfor %}
 
-Open My day: {{ my_day_url }}
+{% trans "Open My day" %}: {{ my_day_url }}
 
-— DECSI Loan Hub
-You get this each working morning. Settings → Daily digest controls it.
+— {% trans "DECSI Loan Hub You get this each working morning. Settings → Daily digest controls it." %}
 {% endautoescape %}

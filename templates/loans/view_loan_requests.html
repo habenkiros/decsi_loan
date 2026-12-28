@@ -1,43 +1,44 @@
 {% extends "base.html" %}
+{% load i18n %}
 
-{% block title %}View Loan Requests{% endblock %}
+{% block title %}{% trans "View Loan Requests" %}{% endblock %}
 
 {% block content %}
 <header class="page-header">
   <div class="page-header-main">
-    <h1>Loan requests</h1>
+    <h1>{% trans "Loan requests" %}</h1>
     {% if not loan_list_needs_filter %}
-    <p class="page-header-sub">{{ page_obj.paginator.count }} loan{{ page_obj.paginator.count|pluralize }}{% if query %} matching “{{ query }}”{% endif %}</p>
+    <p class="page-header-sub">{% blocktrans count pl=page_obj.paginator.count %}{{ pl }} loan{% plural %}{{ pl }} loans{% endblocktrans %}{% if query %} {% trans "matching “" %}{{ query }}”{% endif %}</p>
     {% endif %}
   </div>
   {% if user.role == 'branch_manager' or user.role == 'credit_head' or user.role == 'credit_loan_officer' %}
   <div class="page-header-actions">
-    <a class="btn btn-primary" href="{% url 'create_loan_request' %}">New loan request</a>
+    <a class="btn btn-primary" href="{% url 'create_loan_request' %}">{% trans "New loan request" %}</a>
   </div>
   {% endif %}
 </header>
 {% if loan_list_filter_first %}
 <p class="help" style="margin:0 0 0.75rem;">
   {% if user.role == 'credit_head' %}
-  Use <strong>branch</strong> or <strong>district</strong> to browse field files, or search to find HO credit loans. Nothing is listed until you filter.
+  {% trans "Use" %} <strong>{% trans "branch" %}</strong> {% trans "or" %} <strong>{% trans "district" %}</strong> {% trans "to browse field files, or search to find HO credit loans. Nothing is listed until you filter." %}
   {% elif user.role == 'district_manager' %}
-  Select a <strong>branch</strong> (or search) to list loans in your district — nothing is listed until you filter.
+  {% trans "Select a" %} <strong>{% trans "branch" %}</strong> ({% trans "or search) to list loans in your district — nothing is listed until you filter." %}
   {% else %}
-  Showing loans assigned to you. Use the <strong>branch</strong> filter (or search) to browse other loans in your district.
+  {% trans "Showing loans assigned to you. Use the" %} <strong>{% trans "branch" %}</strong> {% trans "filter (or search) to browse other loans in your district." %}
   {% endif %}
 </p>
 {% endif %}
 
 <form method="get" class="form-inline" style="display:flex; flex-wrap:wrap; gap:0.65rem; align-items:flex-end; margin-bottom:1.25rem;">
     <div class="form-group">
-        <label for="id_q"><strong>Search</strong></label><br>
-        <input type="text" id="id_q" name="q" placeholder="Name, ID, or phone" value="{{ query }}" class="form-control" style="width:220px;">
+        <label for="id_q"><strong>{% trans "Search" %}</strong></label><br>
+        <input type="text" id="id_q" name="q" placeholder="{% trans "Name, ID, or phone" %}" value="{{ query }}" class="form-control" style="width:220px;">
     </div>
     {% if can_pick_district %}
     <div class="form-group">
-        <label for="id_district"><strong>District</strong></label><br>
+        <label for="id_district"><strong>{% trans "District" %}</strong></label><br>
         <select id="id_district" name="district" class="form-control" style="width:160px;">
-            <option value="">All / any</option>
+            <option value="">{% trans "All / any" %}</option>
             {% for d in filter_districts %}
             <option value="{{ d.id }}" {% if selected_district == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>
             {% endfor %}
@@ -46,9 +47,9 @@
     {% endif %}
     {% if can_pick_branch %}
     <div class="form-group">
-        <label for="id_branch"><strong>Branch</strong></label><br>
+        <label for="id_branch"><strong>{% trans "Branch" %}</strong></label><br>
         <select id="id_branch" name="branch" class="form-control" style="width:180px;">
-            <option value="">Select branch…</option>
+            <option value="">{% trans "Select branch…" %}</option>
             {% for b in filter_branches %}
             <option value="{{ b.id }}" {% if selected_branch == b.id|stringformat:"s" %}selected{% endif %}>
               {% if b.district %}{{ b.district.name }} · {% endif %}{{ b.name }}
@@ -61,15 +62,15 @@
         {% include "loans/_loan_stage_filter.html" %}
     </div>
     <div class="form-group">
-        <label for="id_date_requested"><strong>Date requested</strong></label><br>
+        <label for="id_date_requested"><strong>{% trans "Date requested" %}</strong></label><br>
         <input type="date" id="id_date_requested" name="date_requested" value="{{ selected_date_requested }}" class="form-control" style="width:150px;">
     </div>
-    <button type="submit" class="btn btn-blue">Filter</button>
+    <button type="submit" class="btn btn-blue">{% trans "Filter" %}</button>
 </form>
 
 {% if loan_list_needs_filter %}
-<p class="help">No browse filter applied yet.
-  {% if user.role == 'loan_officer' %}Your assigned loans (if any) appear below.{% else %}Apply a branch, district, or search to load loans.{% endif %}
+<p class="help">{% trans "No browse filter applied yet." %}
+  {% if user.role == 'loan_officer' %}{% trans "Your assigned loans (if any) appear below." %}{% else %}{% trans "Apply a branch, district, or search to load loans." %}{% endif %}
 </p>
 {% endif %}
 
@@ -77,17 +78,17 @@
     <table class="da-table lw-list-table">
         <thead>
             <tr>
-                <th>ID</th>
-                <th>Applicant</th>
-                <th>Branch</th>
-                <th class="num">Requested</th>
-                <th class="num">Approved</th>
-                <th>Status / stage</th>
+                <th>{% trans "ID" %}</th>
+                <th>{% trans "Applicant" %}</th>
+                <th>{% trans "Branch" %}</th>
+                <th class="num">{% trans "Requested" %}</th>
+                <th class="num">{% trans "Approved" %}</th>
+                <th>{% trans "Status / stage" %}</th>
                 {% if can_assign_loan_officer %}
-                <th>Assigned to</th>
+                <th>{% trans "Assigned to" %}</th>
                 {% endif %}
-                <th>Requested on</th>
-                <th>Reviewed</th>
+                <th>{% trans "Requested on" %}</th>
+                <th>{% trans "Reviewed" %}</th>
                 <th></th>
             </tr>
         </thead>
@@ -124,18 +125,18 @@
                 <td>
                     <div class="list-actions">
                     {% url 'loan_request_detail' loan_request.id as detail_url %}
-                    {% include "includes/list_action.html" with href=detail_url icon="open" label="Open details" tone="blue" only %}
+                    {% include "includes/list_action.html" with href=detail_url icon="open" label=_("Open details") tone="blue" only %}
                     {% if user.role == 'loan_officer' and loan_request.assigned_loan_officer_id == user.id or can_delegated_appraisal %}
                     {% url 'loan_appraisal_edit' loan_request.id as appraisal_url %}
-                    {% include "includes/list_action.html" with href=appraisal_url icon="appraisal" label="Appraisal" tone="green" only %}
+                    {% include "includes/list_action.html" with href=appraisal_url icon="appraisal" label=_("Appraisal") tone="green" only %}
                     {% endif %}
                     {% if can_assign_loan_officer and loan_request.status|default:''|lower == 'approved' %}
                     {% if collateral_estimation_mode == 'loan_officer' or collateral_estimation_mode == 'both' %}
                     {% url 'assign_loan_officer' loan_request.id as assign_url %}
                     {% if not loan_request.assigned_loan_officer %}
-                    {% include "includes/list_action.html" with href=assign_url icon="assign" label="Assign officer" tone="green" only %}
+                    {% include "includes/list_action.html" with href=assign_url icon="assign" label=_("Assign officer") tone="green" only %}
                     {% else %}
-                    {% include "includes/list_action.html" with href=assign_url icon="assign" label="Reassign officer" tone="green" only %}
+                    {% include "includes/list_action.html" with href=assign_url icon="assign" label=_("Reassign officer") tone="green" only %}
                     {% endif %}
                     {% endif %}
                     {% endif %}
@@ -144,20 +145,20 @@
                     {% if collateral_estimation_mode == 'engineering_team' or collateral_estimation_mode == 'both' %}
                     {% if not loan_request.sent_to_engineering_at %}
                     {% url 'send_to_engineering_head' loan_request.id as eng_url %}
-                    {% include "includes/list_action.html" with href=eng_url icon="engineering" label="Send to engineering" tone="orange" only %}
+                    {% include "includes/list_action.html" with href=eng_url icon="engineering" label=_("Send to engineering") tone="orange" only %}
                     {% endif %}
                     {% endif %}
                     {% endif %}
                     {% endif %}
                     {% if user.role == 'operation_manager' or user.role == 'finance_manager' %}
                     {% url 'update_loan_request_status' loan_request.id as update_url %}
-                    {% include "includes/list_action.html" with href=update_url icon="update" label="Update status" tone="orange" only %}
+                    {% include "includes/list_action.html" with href=update_url icon="update" label=_("Update status") tone="orange" only %}
                     {% endif %}
                     </div>
                 </td>
             </tr>
             {% empty %}
-            <tr><td colspan="10">{% if loan_list_needs_filter %}Apply a filter to browse loans.{% else %}No loan requests match your filters.{% endif %}</td></tr>
+            <tr><td colspan="10">{% if loan_list_needs_filter %}{% trans "Apply a filter to browse loans." %}{% else %}{% trans "No loan requests match your filters." %}{% endif %}</td></tr>
             {% endfor %}
         </tbody>
     </table>
@@ -166,11 +167,11 @@
 <div class="pagination">
     <span class="step-links">
         {% if page_obj.has_previous %}
-            <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Previous</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">{% trans "Previous" %}</a>
         {% endif %}
-        <span class="current">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        <span class="current">{% trans "Page" %} {{ page_obj.number }} {% trans "of" %} {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
-            <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">Next</a>
+            <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_branch %}&branch={{ selected_branch }}{% endif %}{% if selected_district %}&district={{ selected_district }}{% endif %}{% if selected_status %}&status={{ selected_status }}{% endif %}">{% trans "Next" %}</a>
         {% endif %}
     </span>
 </div>

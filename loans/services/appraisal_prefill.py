@@ -9,6 +9,8 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from django.db import models
 
+from django.utils.translation import gettext_noop
+
 from loans.models import (
     AppraisalCreditHistoryEntry,
     LoanAppraisal,
@@ -334,7 +336,7 @@ def apply_banking_profile(
     listed in accept_fields (force apply; banking wins).
     """
     accept = set(accept_fields or [])
-    banking_meta = {'source': 'banking', 'label': 'Core banking'}
+    banking_meta = {'source': 'banking', 'label': gettext_noop('Core banking')}
     applied: List[str] = []
     conflicts: List[Dict[str, Any]] = []
     lr_dirty = False
@@ -650,7 +652,7 @@ def prefill_basic_info_from_registration(
     only_empty: bool = True,
 ) -> List[str]:
     filled: List[str] = []
-    reg = {'source': 'registration', 'label': 'Registration'}
+    reg = {'source': 'registration', 'label': gettext_noop('Registration')}
     if _set_basic_info_field(
         basic_info, 'business_name', loan_request.applicant_name, only_empty, source_meta=reg,
     ):
@@ -664,7 +666,7 @@ def prefill_basic_info_from_registration(
         basic_info, 'economic_sector', sector, only_empty, source_meta=reg,
     ):
         filled.append(f'economic_sector ← loan category ({sector})')
-    default_meta = {'source': 'default', 'label': 'Default'}
+    default_meta = {'source': 'default', 'label': gettext_noop('Default')}
     if _set_basic_info_field(
         basic_info, 'form_of_ownership', LoanRequestBasicInfo.OWNERSHIP_SOLE, only_empty,
         source_meta=default_meta,

@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load static %}
-{% block title %}Appraisal Step 6 – {{ loan_request.loan_request_id }}{% endblock %}
+{% block title %}{% trans "Appraisal Step 6" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
 <link rel="stylesheet" href="{% static 'css/credit_intelligence.css' %}?v=ci-m2">
 {% endblock %}
@@ -44,11 +45,11 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
   <div class="lw-strip">
     <div class="lw-row">
       <div class="lw-meta">
-        <strong>Sheet 6 — decision</strong>
+        <strong>{% trans "Sheet 6 — decision" %}</strong>
         {% if analysis_blocks %}
-          <span class="lw-badge lw-bad">{{ analysis_blocks|length }} hard block{{ analysis_blocks|length|pluralize }}</span>
+          <span class="lw-badge lw-bad">{{ analysis_blocks|length }} {% trans "hard block" %}{{ analysis_blocks|length|pluralize }}</span>
         {% else %}
-          <span class="lw-badge lw-ok">Gates clear</span>
+          <span class="lw-badge lw-ok">{% trans "Gates clear" %}</span>
         {% endif %}
         {% if scorecard %}
           <span class="lw-badge {% if scorecard.band == 'strong' %}lw-strong{% elif scorecard.band == 'acceptable' %}lw-ok{% elif scorecard.band == 'weak' %}lw-warn{% else %}lw-bad{% endif %}">
@@ -57,37 +58,37 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
         {% endif %}
         <br>
         <small>{{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}
-          · Requested {{ loan_request.amount_requested|floatformat:"2g" }}
+          · {% trans "Requested" %} {{ loan_request.amount_requested|floatformat:"2g" }}
         </small>
       </div>
       <div class="lw-ctas">
         {% if not appraisal_locked %}
-        <button type="submit" name="finish_and_submit" value="1" class="btn btn-green btn-primary-cta"{% if analysis_blocks %} disabled title="Resolve hard blocks first"{% endif %}>Finish &amp; submit</button>
-        <button type="submit" name="save" value="1" class="btn btn-gray">Save draft</button>
+        <button type="submit" name="finish_and_submit" value="1" class="btn btn-green btn-primary-cta"{% if analysis_blocks %} disabled title="{% trans "Resolve hard blocks first" %}"{% endif %}>{% trans "Finish & submit" %}</button>
+        <button type="submit" name="save" value="1" class="btn btn-gray">{% trans "Save draft" %}</button>
         {% endif %}
-        <a href="#sheet6-recommendation" class="btn btn-blue">Edit recommendation</a>
+        <a href="#sheet6-recommendation" class="btn btn-blue">{% trans "Edit recommendation" %}</a>
       </div>
     </div>
   </div>
 
   <div class="appraisal-card">
-    <h2>Sheet 6: {{ step_title }}</h2>
+    <h2>{% trans "Sheet 6" %}: {{ step_title }}</h2>
 
     {% if form.errors or risk_formset.non_form_errors or cond_formset.non_form_errors or risk_formset.errors or cond_formset.errors %}
     <div class="lw-panel lw-panel-bad">
-      <strong>Could not save — fix the errors below.</strong>
+      <strong>{% trans "Could not save — fix the errors below." %}</strong>
       {% if form.errors %}<div>{{ form.errors }}</div>{% endif %}
       {% if risk_formset.non_form_errors %}<div>{{ risk_formset.non_form_errors }}</div>{% endif %}
       {% if cond_formset.non_form_errors %}<div>{{ cond_formset.non_form_errors }}</div>{% endif %}
-      {% if risk_formset.errors %}<div><em>Risks:</em> {{ risk_formset.errors }}</div>{% endif %}
-      {% if cond_formset.errors %}<div><em>Conditions:</em> {{ cond_formset.errors }}</div>{% endif %}
+      {% if risk_formset.errors %}<div><em>{% trans "Risks" %}:</em> {{ risk_formset.errors }}</div>{% endif %}
+      {% if cond_formset.errors %}<div><em>{% trans "Conditions" %}:</em> {{ cond_formset.errors }}</div>{% endif %}
     </div>
     {% endif %}
 
     {% if analysis_blocks %}
     <div class="lw-panel lw-panel-bad">
-      <h3>Hard blocks</h3>
-      <p class="help" style="margin:0 0 0.5rem;">Fill recommendation, strengths, and weaknesses below, then <strong>Save draft</strong>. Gates re-check before <strong>Finish &amp; submit</strong>.</p>
+      <h3>{% trans "Hard blocks" %}</h3>
+      <p class="help" style="margin:0 0 0.5rem;">{% trans "Fill recommendation, strengths, and weaknesses below, then" %} <strong>{% trans "Save draft" %}</strong>{% trans ". Gates re-check before" %} <strong>{% trans "Finish & submit" %}</strong>.</p>
       <ul class="lw-alert-list">
         {% for b in analysis_blocks %}<li>{{ b }}</li>{% endfor %}
       </ul>
@@ -96,7 +97,7 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
 
     {% if analysis_warnings %}
     <div class="lw-panel lw-panel-warn">
-      <h3>Automatic warnings</h3>
+      <h3>{% trans "Automatic warnings" %}</h3>
       <ul class="lw-alert-list">
         {% for w in analysis_warnings %}<li>{{ w }}</li>{% endfor %}
       </ul>
@@ -107,7 +108,7 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
 
     {% if scorecard %}
     <details class="lw-fold">
-      <summary>Decision snapshot <span class="lw-fold-hint">{{ scorecard.total|floatformat:"1g" }}/100 · {{ scorecard.band_label }}</span></summary>
+      <summary>{% trans "Decision snapshot" %} <span class="lw-fold-hint">{{ scorecard.total|floatformat:"1g" }}/100 · {{ scorecard.band_label }}</span></summary>
       <div class="lw-fold-body">
       <div class="lw-score-hero">
         <div class="total">{{ scorecard.total|floatformat:"1g" }} <span>/ 100</span></div>
@@ -116,12 +117,12 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
         </span>
       </div>
       <div class="lw-facts" style="margin-bottom:0.75rem;">
-        <span class="lbl">Mode</span><span>{{ mode_label|default:"—" }}</span>
-        <span class="lbl">Requested</span><span>{{ loan_request.amount_requested|floatformat:"2g" }}</span>
+        <span class="lbl">{% trans "Mode" %}</span><span>{{ mode_label|default:"—" }}</span>
+        <span class="lbl">{% trans "Requested" %}</span><span>{{ loan_request.amount_requested|floatformat:"2g" }}</span>
       </div>
       <table class="sheet6-table">
         <thead>
-          <tr><th>Pillar</th><th>Earned</th><th>Max</th><th>Remark</th></tr>
+          <tr><th>{% trans "Pillar" %}</th><th>{% trans "Earned" %}</th><th>{% trans "Max" %}</th><th>{% trans "Remark" %}</th></tr>
         </thead>
         <tbody>
           {% for p in scorecard.pillars %}
@@ -134,7 +135,7 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
           {% endfor %}
         </tbody>
       </table>
-      <p class="meta" style="margin:0.5rem 0 0;">Algorithm <code>CREDIT_SCORE_ALGORITHM_V2</code> — assistive only; your recommendation still required.</p>
+      <p class="meta" style="margin:0.5rem 0 0;">{% trans "Algorithm" %} <code>CREDIT_SCORE_ALGORITHM_V2</code> — {% trans "assistive only; your recommendation still required." %}</p>
       </div>
     </details>
     {% endif %}
@@ -143,15 +144,15 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
 
     {% if analysis_assist and analysis_assist.insights %}
     <details class="lw-fold">
-      <summary>Analysis assist <span class="lw-fold-hint">{{ analysis_assist.insights|length }} prompt{{ analysis_assist.insights|length|pluralize }}</span></summary>
+      <summary>{% trans "Analysis assist" %} <span class="lw-fold-hint">{{ analysis_assist.insights|length }} {% trans "prompt" %}{{ analysis_assist.insights|length|pluralize }}</span></summary>
       <div class="lw-fold-body">
-      <p class="meta" style="margin-top:0;">Read-only prompts — not an auto-approve decision.</p>
+      <p class="meta" style="margin-top:0;">{% trans "Read-only prompts — not an auto-approve decision." %}</p>
       <ul style="margin:0.5rem 0 0 1.1rem; padding:0;">
         {% for tip in analysis_assist.insights %}
         <li style="margin-bottom:0.4rem;">
           <span class="lw-badge {% if tip.severity == 'high' %}lw-bad{% elif tip.severity == 'medium' %}lw-warn{% else %}lw-info{% endif %}">{{ tip.severity|default:"info" }}</span>
           <strong>{{ tip.title }}</strong> — {{ tip.detail }}
-          {% if tip.sheet %}<a href="{% url 'loan_appraisal_step' loan_request.id tip.sheet %}">Sheet {{ tip.sheet }}</a>{% endif %}
+          {% if tip.sheet %}<a href="{% url 'loan_appraisal_step' loan_request.id tip.sheet %}">{% trans "Sheet" %} {{ tip.sheet }}</a>{% endif %}
         </li>
         {% endfor %}
       </ul>
@@ -161,7 +162,7 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
 
     {% if officer_checklist %}
     <details class="lw-fold">
-      <summary>Officer checklist ({{ mode_label }})</summary>
+      <summary>{% trans "Officer checklist" %} ({{ mode_label }})</summary>
       <div class="lw-fold-body">
       <ul style="margin:0.35rem 0 0 1.1rem;">
         {% for item in officer_checklist %}<li>{{ item }}</li>{% endfor %}
@@ -171,10 +172,9 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
     {% endif %}
 
     <div class="lw-panel" id="sheet6-recommendation">
-      <h3>Recommendation &amp; terms</h3>
+      <h3>{% trans "Recommendation & terms" %}</h3>
       <p class="help" style="margin:0 0 0.75rem;">
-        Recommend <strong>Approve</strong> or <strong>Escalate</strong>, then finish &amp; submit to committee.
-        Sheet 7 (repayment schedule) is optional.
+        {% trans "Recommend" %} <strong>{% trans "Approve" %}</strong> {% trans "or" %} <strong>{% trans "Escalate" %}</strong>{% trans ", then finish & submit to committee. Sheet 7 (repayment schedule) is optional." %}
       </p>
       <div class="sheet6-dec-grid">
         <label for="{{ form.recommendation.id_for_label }}">{{ form.recommendation.label }}</label>
@@ -203,20 +203,20 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
     </div>
 
     <details class="lw-fold">
-      <summary>Key risks &amp; mitigations</summary>
+      <summary>{% trans "Key risks & mitigations" %}</summary>
       <div class="lw-fold-body">
       {{ risk_formset.management_form }}
       <div class="table-container">
         <table class="sheet6-table">
           <thead>
             <tr>
-              <th>Risk</th>
-              <th>Severity</th>
-              <th>Mitigation</th>
-              <th>Owner</th>
-              <th>Due date</th>
-              <th>Status</th>
-              <th>Del.</th>
+              <th>{% trans "Risk" %}</th>
+              <th>{% trans "Severity" %}</th>
+              <th>{% trans "Mitigation" %}</th>
+              <th>{% trans "Owner" %}</th>
+              <th>{% trans "Due date" %}</th>
+              <th>{% trans "Status" %}</th>
+              <th>{% trans "Del." %}</th>
             </tr>
           </thead>
           <tbody>
@@ -238,20 +238,20 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
     </details>
 
     <details class="lw-fold">
-      <summary>Conditions precedent &amp; covenants</summary>
+      <summary>{% trans "Conditions precedent & covenants" %}</summary>
       <div class="lw-fold-body">
       {{ cond_formset.management_form }}
       <div class="table-container">
         <table class="sheet6-table">
           <thead>
             <tr>
-              <th>Type</th>
-              <th>Description</th>
-              <th>Responsible</th>
-              <th>Due date</th>
-              <th title="Must be cleared before disbursement">Before disb.</th>
-              <th>Fulfilled</th>
-              <th>Del.</th>
+              <th>{% trans "Type" %}</th>
+              <th>{% trans "Description" %}</th>
+              <th>{% trans "Responsible" %}</th>
+              <th>{% trans "Due date" %}</th>
+              <th title="{% trans "Must be cleared before disbursement" %}">{% trans "Before disb." %}</th>
+              <th>{% trans "Fulfilled" %}</th>
+              <th>{% trans "Del." %}</th>
             </tr>
           </thead>
           <tbody>
@@ -273,28 +273,28 @@ html[data-theme="dark"] .excel-mark.is-bad { color: #ff8a7a; }
     </details>
 
     <div class="lw-panel" style="border-color:#064420;">
-      <h3>Submit to committee</h3>
+      <h3>{% trans "Submit to committee" %}</h3>
       {% if appraisal_locked %}
-      <p class="help" style="margin:0;">Appraisal is locked — {{ appraisal_lock_reason|default:"read-only." }}</p>
+      <p class="help" style="margin:0;">{% trans "Appraisal is locked" %} — {{ appraisal_lock_reason|default:"read-only." }}</p>
       {% else %}
       <div class="lw-actions-primary">
-        <label for="id_committee_submission_notes" style="font-weight:600; display:block; margin-bottom:0.35rem;">Notes for committee (optional)</label>
-        <textarea name="committee_submission_notes" id="id_committee_submission_notes" rows="2" class="form-control" style="max-width:520px;" placeholder="Brief context for the approval committee…"></textarea>
+        <label for="id_committee_submission_notes" style="font-weight:600; display:block; margin-bottom:0.35rem;">{% trans "Notes for committee (optional" %})</label>
+        <textarea name="committee_submission_notes" id="id_committee_submission_notes" rows="2" class="form-control" style="max-width:520px;" placeholder="{% trans "Brief context for the approval committee…" %}"></textarea>
       </div>
       <div class="lw-actions-bar lw-actions-primary">
-        <button type="submit" name="finish_and_submit" value="1" class="btn btn-green btn-primary-cta"{% if analysis_blocks %} disabled{% endif %}>Finish &amp; submit to committee</button>
-        <button type="submit" name="save" value="1" class="btn btn-gray">Save draft</button>
+        <button type="submit" name="finish_and_submit" value="1" class="btn btn-green btn-primary-cta"{% if analysis_blocks %} disabled{% endif %}>{% trans "Finish & submit to committee" %}</button>
+        <button type="submit" name="save" value="1" class="btn btn-gray">{% trans "Save draft" %}</button>
       </div>
       <div class="lw-actions-bar lw-actions-secondary">
-        <button type="submit" name="finish_appraisal" value="1" class="btn btn-blue"{% if analysis_blocks %} disabled{% endif %}>Finish appraisal only</button>
-        <button type="submit" name="save_and_schedule" value="1" class="btn btn-gray">Optional: repayment schedule</button>
+        <button type="submit" name="finish_appraisal" value="1" class="btn btn-blue"{% if analysis_blocks %} disabled{% endif %}>{% trans "Finish appraisal only" %}</button>
+        <button type="submit" name="save_and_schedule" value="1" class="btn btn-gray">{% trans "Optional: repayment schedule" %}</button>
       </div>
       <div class="lw-actions-bar lw-actions-tertiary">
-        <a href="{% url 'loan_appraisal_step' loan_request.id 5 %}" class="btn btn-blue">Back to Sheet 5</a>
-        <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+        <a href="{% url 'loan_appraisal_step' loan_request.id 5 %}" class="btn btn-blue">{% trans "Back to Sheet 5" %}</a>
+        <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
       </div>
       {% if analysis_blocks %}
-      <p class="help" style="margin:0.75rem 0 0; color:#9b1c1c;">Resolve hard blocks before finishing.</p>
+      <p class="help" style="margin:0.75rem 0 0; color:#9b1c1c;">{% trans "Resolve hard blocks before finishing." %}</p>
       {% endif %}
       {% endif %}
     </div>

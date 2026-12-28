@@ -23,6 +23,7 @@ from loans.models import (
     CollateralType,
     LoanCategory,
 )
+from django.utils.translation import gettext as _
 
 
 User = get_user_model()
@@ -92,7 +93,7 @@ def agent_assist_console(request):
 
     result = None
     if request.method == 'POST' and request.POST.get('form_mode') == 'structured' and not can_create:
-        messages.error(request, 'Only branch managers can create loan requests.')
+        messages.error(request, _('Only branch managers can create loan requests.'))
     elif request.method == 'POST' and request.POST.get('form_mode') == 'structured':
         form_data['applicant_name'] = (request.POST.get('applicant_name') or '').strip()
         form_data['phone_number'] = (request.POST.get('phone_number') or '').strip()
@@ -113,7 +114,7 @@ def agent_assist_console(request):
         try:
             amount = Decimal(form_data['amount'].replace(',', ''))
         except (InvalidOperation, ValueError):
-            messages.error(request, 'Invalid amount.')
+            messages.error(request, _('Invalid amount.'))
             amount = None
 
         if amount is not None and form_data['applicant_name']:
@@ -138,15 +139,15 @@ def agent_assist_console(request):
             if result.get('ok'):
                 messages.success(
                     request,
-                    f"Agent created {result.get('loan_request_code')}. Collateral left for field work.",
+                    _("Agent created %(loan_request_code)s. Collateral left for field work.") % {'loan_request_code': result.get('loan_request_code')},
                 )
             elif result.get('partial'):
-                messages.warning(request, f"Partial: {result.get('error')}")
+                messages.warning(request, _("Partial: %(error)s") % {'error': result.get('error')})
             else:
                 messages.error(request, result.get('error') or 'Agent run failed.')
             recent = AgentRun.objects.filter(user=request.user).select_related('loan_request')[:12]
         elif not form_data['applicant_name']:
-            messages.error(request, 'Applicant name is required.')
+            messages.error(request, _('Applicant name is required.'))
 
     convo_id = request.GET.get('c') or ''
     conversation = None
@@ -269,6 +270,6 @@ def agent_run_detail(request, run_id):
         getattr(request.user, 'is_superuser', False)
         or request.user.role in ('admin', 'superadmin')
     ):
-        messages.warning(request, 'You can only view your own agent runs.')
+        messages.warning(request, _('You can only view your own agent runs.'))
         return redirect('agent_assist')
     return render(request, 'loans/agent_run_detail.html', {'run': run})

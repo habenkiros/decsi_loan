@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% load i18n %}
 {% load appraisal_extras %}
-{% block title %}Appraisal Step 1 – {{ loan_request.loan_request_id }}{% endblock %}
+{% block title %}{% trans "Appraisal Step 1" %} – {{ loan_request.loan_request_id }}{% endblock %}
 {% block content %}
 {% include "loans/_appraisal_stepper.html" %}
 
@@ -59,55 +60,55 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 <form method="post">
   {% csrf_token %}
   {# Enter in a field saves a draft (the first submit button is the default one). #}
-  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">Save draft</button>
+  <button type="submit" name="save_draft" value="1" class="visually-hidden-default" tabindex="-1" aria-hidden="true">{% trans "Save draft" %}</button>
   <div class="appraisal-card">
-    <h2>Sheet 1: {{ step_title }}</h2>
-    <nav class="appraisal-jump" aria-label="Sheet 1 sections">
-      <a href="#s1-banking">Banking</a>
-      <a href="#s1-fayda">Fayda ID</a>
-      {% if is_corporate %}<a href="#s1-entity">Entity</a><a href="#s1-contact">Contact</a>
-      {% else %}<a href="#s1-personal">Personal</a><a href="#s1-business">Business</a><a href="#s1-purpose">Purpose</a>{% endif %}
-      <a href="#s1-terms">Loan terms</a>
+    <h2>{% trans "Sheet 1" %}: {{ step_title }}</h2>
+    <nav class="appraisal-jump" aria-label="{% trans "Sheet 1 sections" %}">
+      <a href="#s1-banking">{% trans "Banking" %}</a>
+      <a href="#s1-fayda">{% trans "Fayda ID" %}</a>
+      {% if is_corporate %}<a href="#s1-entity">{% trans "Entity" %}</a><a href="#s1-contact">{% trans "Contact" %}</a>
+      {% else %}<a href="#s1-personal">{% trans "Personal" %}</a><a href="#s1-business">{% trans "Business" %}</a><a href="#s1-purpose">{% trans "Purpose" %}</a>{% endif %}
+      <a href="#s1-terms">{% trans "Loan terms" %}</a>
     </nav>
 
     <details class="lw-fold" id="s1-banking"{% if banking_conflicts %} open{% endif %}>
-      <summary>Core banking lookup <span class="lw-fold-hint">{% if loan_request.customer_number %}{{ loan_request.customer_number }}{% else %}customer number{% endif %}</span></summary>
+      <summary>{% trans "Core banking lookup" %} <span class="lw-fold-hint">{% if loan_request.customer_number %}{{ loan_request.customer_number }}{% else %}{% trans "customer number" %}{% endif %}</span></summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         <div class="field">
-          <label for="id_customer_number">Customer number</label>
+          <label for="id_customer_number">{% trans "Customer number" %}</label>
           <input type="text" id="id_customer_number" name="customer_number" class="form-control"
                  value="{{ loan_request.customer_number|default:'' }}"
-                 placeholder="e.g. 1001 (use DEMO offline)">
+                 placeholder="{% trans "e.g. 1001 (use DEMO offline)" %}">
         </div>
         <div class="field" style="justify-content:flex-end;">
           <button type="submit" name="banking_lookup" value="1" class="btn btn-blue btn-sm" formnovalidate>
-            Look up &amp; fill
+            {% trans "Look up & fill" %}
           </button>
         </div>
       </div>
-      <p class="help" style="margin:0.4rem 0 0;">Empty fields fill automatically. Banking wins when you accept a conflict.</p>
+      <p class="help" style="margin:0.4rem 0 0;">{% trans "Empty fields fill automatically. Banking wins when you accept a conflict." %}</p>
       {% if banking_profile %}
       {% with src=banking_profile.data_source %}
       <p style="margin:0.65rem 0 0;">
         {% if src.code == 'live' %}
-        <span class="src-badge src-banking">{{ src.label|default:"Live core banking" }}</span>
+        <span class="src-badge src-banking">{% if src.label %}{% trans src.label %}{% else %}{% trans "Live core banking" %}{% endif %}</span>
         {% elif src.code == 'fallback' %}
-        <span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">{{ src.label|default:"Mock — live failed" }}</span>
+        <span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">{% if src.label %}{% trans src.label %}{% else %}{% trans "Mock — live failed" %}{% endif %}</span>
         {% else %}
-        <span class="src-badge" style="background:#f3f4f6;color:#374151;border-color:#d1d5db;">{{ src.label|default:"Demo / mock data" }}</span>
+        <span class="src-badge" style="background:#f3f4f6;color:#374151;border-color:#d1d5db;">{% if src.label %}{% trans src.label %}{% else %}{% trans "Demo / mock data" %}{% endif %}</span>
         {% endif %}
-        {% if banking_profile.provider %}<span class="help" style="margin-left:0.35rem;">provider: {{ banking_profile.provider }}</span>{% endif %}
+        {% if banking_profile.provider %}<span class="help" style="margin-left:0.35rem;">{% trans "provider" %}: {{ banking_profile.provider }}</span>{% endif %}
       </p>
       {% endwith %}
       {% elif loan_request.customer_profile_snapshot.data_source_label %}
       <p style="margin:0.65rem 0 0;">
         {% if loan_request.customer_profile_snapshot.data_source_code == 'live' %}
-        <span class="src-badge src-banking">{{ loan_request.customer_profile_snapshot.data_source_label }}</span>
+        <span class="src-badge src-banking">{% trans loan_request.customer_profile_snapshot.data_source_label %}</span>
         {% elif loan_request.customer_profile_snapshot.data_source_code == 'fallback' %}
-        <span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">{{ loan_request.customer_profile_snapshot.data_source_label }}</span>
+        <span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">{% trans loan_request.customer_profile_snapshot.data_source_label %}</span>
         {% else %}
-        <span class="src-badge" style="background:#f3f4f6;color:#374151;border-color:#d1d5db;">{{ loan_request.customer_profile_snapshot.data_source_label }}</span>
+        <span class="src-badge" style="background:#f3f4f6;color:#374151;border-color:#d1d5db;">{% trans loan_request.customer_profile_snapshot.data_source_label %}</span>
         {% endif %}
       </p>
       {% endif %}
@@ -115,34 +116,33 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
     </details>
 
     <details class="lw-fold" id="s1-fayda"{% if fayda_conflicts or fayda_otp_pending %} open{% endif %}>
-      <summary>Fayda National ID
-        <span class="lw-fold-hint">{% if loan_request.fayda_fin %}{{ loan_request.fayda_fin }}{% else %}12-digit FIN{% endif %}</span>
-        {% if loan_request.fayda_status == 'verified' %}<span class="src-badge src-fayda">Verified</span>
-        {% elif loan_request.fayda_status == 'mismatch' %}<span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">Mismatch vs CBS</span>
+      <summary>{% trans "Fayda National ID" %}
+        <span class="lw-fold-hint">{% if loan_request.fayda_fin %}{{ loan_request.fayda_fin }}{% else %}{% trans "12-digit FIN" %}{% endif %}</span>
+        {% if loan_request.fayda_status == 'verified' %}<span class="src-badge src-fayda">{% trans "Verified" %}</span>
+        {% elif loan_request.fayda_status == 'mismatch' %}<span class="src-badge" style="background:#fff7ed;color:#9a3412;border-color:#fdba74;">{% trans "Mismatch vs CBS" %}</span>
         {% endif %}
       </summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         <div class="field">
-          <label for="id_fayda_fin">Fayda FIN</label>
+          <label for="id_fayda_fin">{% trans "Fayda FIN" %}</label>
           <input type="text" id="id_fayda_fin" name="fayda_fin" class="form-control"
                  value="{{ loan_request.fayda_fin|default:'' }}"
-                 placeholder="e.g. 214365870041" inputmode="numeric" autocomplete="off">
+                 placeholder="{% trans "e.g. 214365870041" %}" inputmode="numeric" autocomplete="off">
         </div>
         <div class="field">
-          <label for="id_fayda_otp">OTP (if sent)</label>
+          <label for="id_fayda_otp">{% trans "OTP (if sent" %})</label>
           <input type="text" id="id_fayda_otp" name="fayda_otp" class="form-control"
-                 value="" placeholder="123456 in demo" inputmode="numeric" autocomplete="one-time-code">
+                 value="" placeholder="{% trans "123456 in demo" %}" inputmode="numeric" autocomplete="one-time-code">
         </div>
         <div class="field" style="justify-content:flex-end;">
           <button type="submit" name="fayda_lookup" value="1" class="btn btn-blue btn-sm" formnovalidate>
-            Verify &amp; fill
+            {% trans "Verify & fill" %}
           </button>
         </div>
       </div>
       <p class="help" style="margin:0.4rem 0 0;">
-        Government identity from Fayda. Empty personal fields fill automatically.
-        Demo FIN <code>214365870041</code> (Tekeste).
+        {% trans "Government identity from Fayda. Empty personal fields fill automatically. Demo FIN" %} <code>214365870041</code> ({% trans "Tekeste)." %}
       </p>
       {% if fayda_profile %}
       <p style="margin:0.65rem 0 0;">
@@ -165,7 +165,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 
     {% if banking_conflicts %}
     <div style="background:#fff7ed; border:1px solid #fdba74; padding:0.75rem 1rem; margin-bottom:1rem; border-radius:6px;">
-      <strong>Core banking conflicts</strong> — current value differs from banking. Accept to overwrite with banking.
+      <strong>{% trans "Core banking conflicts" %}</strong> — {% trans "current value differs from banking. Accept to overwrite with banking." %}
       {% for c in banking_conflicts %}
       <div style="margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; font-size:0.9rem;">
         <label style="display:flex; gap:0.35rem; align-items:center; font-weight:600;">
@@ -173,18 +173,18 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
           {{ c.label }}
         </label>
         <input type="hidden" name="all_conflict_field" value="{{ c.field }}">
-        <span style="color:#9a3412;">now: {{ c.current }}</span>
+        <span style="color:#9a3412;">{% trans "now" %}: {{ c.current }}</span>
         <span>→</span>
-        <span style="color:#1e40af;">banking: {{ c.proposed }}</span>
+        <span style="color:#1e40af;">{% trans "banking" %}: {{ c.proposed }}</span>
       </div>
       {% endfor %}
       <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="submit" name="accept_banking" value="1" class="btn btn-green" formnovalidate>
-          Accept selected banking values
+          {% trans "Accept selected banking values" %}
         </button>
         <button type="submit" name="accept_banking" value="1" class="btn btn-blue" formnovalidate
                 onclick="this.form.accept_all_banking.value='1'">
-          Accept all banking values
+          {% trans "Accept all banking values" %}
         </button>
         <input type="hidden" name="accept_all_banking" value="">
       </div>
@@ -193,7 +193,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 
     {% if fayda_conflicts %}
     <div style="background:#fefce8; border:1px solid #fde68a; padding:0.75rem 1rem; margin-bottom:1rem; border-radius:6px;">
-      <strong>Fayda National ID conflicts</strong> — current value differs from Fayda. Accept to overwrite with eKYC.
+      <strong>{% trans "Fayda National ID conflicts" %}</strong> — {% trans "current value differs from Fayda. Accept to overwrite with eKYC." %}
       {% for c in fayda_conflicts %}
       <div style="margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; font-size:0.9rem;">
         <label style="display:flex; gap:0.35rem; align-items:center; font-weight:600;">
@@ -201,18 +201,18 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
           {{ c.label }}
         </label>
         <input type="hidden" name="all_fayda_conflict_field" value="{{ c.field }}">
-        <span style="color:#9a3412;">now: {{ c.current }}</span>
+        <span style="color:#9a3412;">{% trans "now" %}: {{ c.current }}</span>
         <span>→</span>
-        <span style="color:#854d0e;">Fayda: {{ c.proposed }}</span>
+        <span style="color:#854d0e;">{% trans "Fayda" %}: {{ c.proposed }}</span>
       </div>
       {% endfor %}
       <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="submit" name="accept_fayda" value="1" class="btn btn-green" formnovalidate>
-          Accept selected Fayda values
+          {% trans "Accept selected Fayda values" %}
         </button>
         <button type="submit" name="accept_fayda" value="1" class="btn btn-blue" formnovalidate
                 onclick="this.form.accept_all_fayda.value='1'">
-          Accept all Fayda values
+          {% trans "Accept all Fayda values" %}
         </button>
         <input type="hidden" name="accept_all_fayda" value="">
       </div>
@@ -221,7 +221,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 
     {% if document_conflicts %}
     <div style="background:#ecfdf5; border:1px solid #6ee7b7; padding:0.75rem 1rem; margin-bottom:1rem; border-radius:6px;">
-      <strong>Document extraction conflicts</strong> — current Sheet 1 value differs from OCR. Accept to overwrite with document.
+      <strong>{% trans "Document extraction conflicts" %}</strong> — {% trans "current Sheet 1 value differs from OCR. Accept to overwrite with document." %}
       {% for c in document_conflicts %}
       <div style="margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:0.5rem; align-items:center; font-size:0.9rem;">
         <label style="display:flex; gap:0.35rem; align-items:center; font-weight:600;">
@@ -229,18 +229,18 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
           {{ c.label }}
         </label>
         <input type="hidden" name="all_doc_conflict_field" value="{{ c.field }}">
-        <span style="color:#9a3412;">now: {{ c.current }}</span>
+        <span style="color:#9a3412;">{% trans "now" %}: {{ c.current }}</span>
         <span>→</span>
         <span style="color:#065f46;">{{ c.document_type|default:"document" }}: {{ c.proposed }}</span>
       </div>
       {% endfor %}
       <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
         <button type="submit" name="accept_documents" value="1" class="btn btn-green" formnovalidate>
-          Accept selected document values
+          {% trans "Accept selected document values" %}
         </button>
         <button type="submit" name="accept_documents" value="1" class="btn btn-blue" formnovalidate
                 onclick="this.form.accept_all_documents.value='1'">
-          Accept all document values
+          {% trans "Accept all document values" %}
         </button>
         <input type="hidden" name="accept_all_documents" value="">
       </div>
@@ -249,32 +249,32 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 
     {% if prefill_report and prefill_report.total_fields %}
     <div style="background:#e8f4ec; border:1px solid #064420; padding:0.75rem 1rem; margin-bottom:1rem; border-radius:6px; font-size:0.9rem;">
-      <strong>Auto-filled {{ prefill_report.total_fields }} field(s)</strong>
-      {% if prefill_report.banking and prefill_report.banking.applied %}<br>Banking: {{ prefill_report.banking.applied|join:", " }}{% endif %}
-      {% if prefill_report.registration %}<br>Registration: {{ prefill_report.registration|join:", " }}{% endif %}
+      <strong>{% trans "Auto-filled" %} {{ prefill_report.total_fields }} {% trans "field(s" %})</strong>
+      {% if prefill_report.banking and prefill_report.banking.applied %}<br>{% trans "Banking" %}: {{ prefill_report.banking.applied|join:", " }}{% endif %}
+      {% if prefill_report.registration %}<br>{% trans "Registration" %}: {{ prefill_report.registration|join:", " }}{% endif %}
       {% for doc in prefill_report.documents %}<br>{{ doc.document_type }}: {% for k,v in doc.fields.items %}{{ k }}{% if not forloop.last %}, {% endif %}{% endfor %}{% endfor %}
-      {% if prefill_report.collateral %}<br>Collateral: {{ prefill_report.collateral|join:", " }}{% endif %}
+      {% if prefill_report.collateral %}<br>{% trans "Collateral" %}: {{ prefill_report.collateral|join:", " }}{% endif %}
     </div>
     {% endif %}
 
     <details class="lw-fold">
-      <summary>Import &amp; sources <span class="lw-fold-hint">empty fields only</span></summary>
+      <summary>{% trans "Import & sources" %} <span class="lw-fold-hint">{% trans "empty fields only" %}</span></summary>
       <div class="lw-fold-body">
       <div class="sheet1-import-bar">
         <button type="submit" name="import_documents" value="1" class="btn btn-green btn-sm" formnovalidate>
-          Re-import from documents
+          {% trans "Re-import from documents" %}
         </button>
         <button type="submit" name="import_sources" value="1" class="btn btn-blue btn-sm" formnovalidate>
-          Re-import banking, registration &amp; docs
+          {% trans "Re-import banking, registration & docs" %}
         </button>
       </div>
       <div class="sheet1-legend">
-        <span class="src-badge src-document">Document</span>
-        <span class="src-badge src-registration">Registration</span>
-        <span class="src-badge src-banking">Core banking</span>
-        <span class="src-badge src-fayda">Fayda ID</span>
-        <span class="src-badge src-manual">Officer</span>
-        <span class="src-badge src-default">Default</span>
+        <span class="src-badge src-document">{% trans "Document" %}</span>
+        <span class="src-badge src-registration">{% trans "Registration" %}</span>
+        <span class="src-badge src-banking">{% trans "Core banking" %}</span>
+        <span class="src-badge src-fayda">{% trans "Fayda ID" %}</span>
+        <span class="src-badge src-manual">{% trans "Officer" %}</span>
+        <span class="src-badge src-default">{% trans "Default" %}</span>
       </div>
       </div>
     </details>
@@ -283,7 +283,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
 
     {% if is_corporate %}
     <details class="lw-fold" id="s1-entity" open>
-      <summary>Entity (corporate)</summary>
+      <summary>{% trans "Entity (corporate" %})</summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "business_name" full=True %}
@@ -305,9 +305,9 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
     </details>
 
     <details class="lw-fold" id="s1-contact">
-      <summary>Contact person <span class="lw-fold-hint">optional</span></summary>
+      <summary>{% trans "Contact person" %} <span class="lw-fold-hint">{% trans "optional" %}</span></summary>
       <div class="lw-fold-body">
-      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Personal demographics are optional for corporate borrowers.</p>
+      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">{% trans "Personal demographics are optional for corporate borrowers." %}</p>
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "gender" %}
         {% field_with_badge basic_form field_sources "age" %}
@@ -319,7 +319,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
     </details>
     {% else %}
     <details class="lw-fold" id="s1-personal" open>
-      <summary>Personal (client)</summary>
+      <summary>{% trans "Personal (client" %})</summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "tin_number" %}
@@ -337,7 +337,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
     </details>
 
     <details class="lw-fold" id="s1-business">
-      <summary>Business <span class="lw-fold-hint">activity &amp; staff</span></summary>
+      <summary>{% trans "Business" %} <span class="lw-fold-hint">{% trans "activity & staff" %}</span></summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "business_name" full=True %}
@@ -353,18 +353,18 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
         {% field_with_badge basic_form field_sources "lowest_sales_percent" %}
         {% field_with_badge basic_form field_sources "number_business_owners" %}
         {% field_with_badge basic_form field_sources "women_owners" %}
-        <div class="field"><label>Women owners %</label><div class="form-control" style="background:transparent;" id="s1-women-pct">{% if sheet1_checks.women_owners_pct is not None %}{% widthratio sheet1_checks.women_owners_pct 1 100 %}%{% else %}—{% endif %}</div></div>
+        <div class="field"><label>{% trans "Women owners %" %}</label><div class="form-control" style="background:transparent;" id="s1-women-pct">{% if sheet1_checks.women_owners_pct is not None %}{% widthratio sheet1_checks.women_owners_pct 1 100 %}%{% else %}—{% endif %}</div></div>
         {% field_with_badge basic_form field_sources "number_of_dependants" %}
       </div>
-      <h4 style="margin:1rem 0 0.4rem;">Employees <span class="help" style="font-weight:400;">(Excel Sheet 1 staff grid)</span></h4>
+      <h4 style="margin:1rem 0 0.4rem;">{% trans "Employees" %} <span class="help" style="font-weight:400;">({% trans "Excel Sheet 1 staff grid" %})</span></h4>
       <div style="overflow-x:auto;">
         <table class="s1-table">
-          <thead><tr><th></th><th>Current</th><th>Women</th><th>Planned (cumulative)</th></tr></thead>
+          <thead><tr><th></th><th>{% trans "Current" %}</th><th>{% trans "Women" %}</th><th>{% trans "Planned (cumulative" %})</th></tr></thead>
           <tbody>
-            <tr><th>Full-time</th><td>{{ basic_form.employees_full_time }}</td><td>{{ basic_form.employees_full_time_women }}</td><td>{{ basic_form.employees_full_time_planned }}</td></tr>
-            <tr><th>Part-time</th><td>{{ basic_form.employees_part_time }}</td><td>{{ basic_form.employees_part_time_women }}</td><td>{{ basic_form.employees_part_time_planned }}</td></tr>
-            <tr><th>Seasonal</th><td>{{ basic_form.employees_seasonal }}</td><td>{{ basic_form.employees_seasonal_women }}</td><td>{{ basic_form.employees_seasonal_planned }}</td></tr>
-            <tr><th>Family members</th><td>{{ basic_form.family_members_employed }}</td><td>{{ basic_form.family_members_women }}</td><td>{{ basic_form.family_members_planned }}</td></tr>
+            <tr><th>{% trans "Full-time" %}</th><td>{{ basic_form.employees_full_time }}</td><td>{{ basic_form.employees_full_time_women }}</td><td>{{ basic_form.employees_full_time_planned }}</td></tr>
+            <tr><th>{% trans "Part-time" %}</th><td>{{ basic_form.employees_part_time }}</td><td>{{ basic_form.employees_part_time_women }}</td><td>{{ basic_form.employees_part_time_planned }}</td></tr>
+            <tr><th>{% trans "Seasonal" %}</th><td>{{ basic_form.employees_seasonal }}</td><td>{{ basic_form.employees_seasonal_women }}</td><td>{{ basic_form.employees_seasonal_planned }}</td></tr>
+            <tr><th>{% trans "Family members" %}</th><td>{{ basic_form.family_members_employed }}</td><td>{{ basic_form.family_members_women }}</td><td>{{ basic_form.family_members_planned }}</td></tr>
           </tbody>
         </table>
       </div>
@@ -372,32 +372,32 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
         {% field_with_badge basic_form field_sources "part_time_hours_per_month" %}
         {% field_with_badge basic_form field_sources "employees_ft_equivalent" %}
       </div>
-      <p class="help" style="margin:0.3rem 0 0;">FT equivalent = part-time and seasonal hours a month ÷ 242.67 (56 hours × 52 weeks ÷ 12). It is filled in when you save hours.</p>
+      <p class="help" style="margin:0.3rem 0 0;">{% trans "FT equivalent = part-time and seasonal hours a month ÷ 242.67 (56 hours × 52 weeks ÷ 12). It is filled in when you save hours." %}</p>
       </div>
     </details>
     {% endif %}
 
     {% if not is_corporate %}
     <details class="lw-fold" id="s1-purpose">
-      <summary>Purpose / investment lines <span class="lw-fold-hint">optional rows</span></summary>
+      <summary>{% trans "Purpose / investment lines" %} <span class="lw-fold-hint">{% trans "optional rows" %}</span></summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid" style="margin-bottom:0.75rem;">
         {% field_with_badge basic_form field_sources "purpose_working_capital" %}
         {% field_with_badge basic_form field_sources "purpose_investment" %}
-        <div class="field"><label>Split check</label><div class="form-control" style="background:transparent;" id="s1-split">{% if sheet1_checks.split_ok is None %}—{% elif sheet1_checks.split_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</div></div>
+        <div class="field"><label>{% trans "Split check" %}</label><div class="form-control" style="background:transparent;" id="s1-split">{% if sheet1_checks.split_ok is None %}—{% elif sheet1_checks.split_ok %}<span class="s1-ok">{% trans "OK" %}</span>{% else %}<span class="s1-bad">{% trans "ERROR" %}</span>{% endif %}</div></div>
       </div>
-      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">Excel Sheet 1: the working-capital and investment amounts must add up to the loan plus the cash contribution. List the items below, quantity × unit price → value. Leave blank rows empty.</p>
+      <p class="help" style="margin:0 0 0.75rem; color:#555; font-size:0.85rem;">{% trans "Excel Sheet 1: the working-capital and investment amounts must add up to the loan plus the cash contribution. List the items below, quantity × unit price → value. Leave blank rows empty." %}</p>
       {{ purpose_formset.management_form }}
       <div style="overflow-x:auto;">
         <table style="width:100%; border-collapse:collapse; font-size:0.9rem;">
           <thead>
             <tr style="text-align:left; border-bottom:2px solid #064420;">
-              <th style="padding:0.35rem;">Type</th>
-              <th style="padding:0.35rem;">Description</th>
-              <th style="padding:0.35rem;">Qty</th>
-              <th style="padding:0.35rem;">Unit price</th>
-              <th style="padding:0.35rem;">Value</th>
-              <th style="padding:0.35rem;">Delete</th>
+              <th style="padding:0.35rem;">{% trans "Type" %}</th>
+              <th style="padding:0.35rem;">{% trans "Description" %}</th>
+              <th style="padding:0.35rem;">{% trans "Qty" %}</th>
+              <th style="padding:0.35rem;">{% trans "Unit price" %}</th>
+              <th style="padding:0.35rem;">{% trans "Value" %}</th>
+              <th style="padding:0.35rem;">{% trans "Delete" %}</th>
             </tr>
           </thead>
           <tbody>
@@ -420,18 +420,18 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
       {% if purpose_formset.errors %}<div class="form-errors" style="margin-top:0.5rem;">{{ purpose_formset.errors }}</div>{% endif %}
       {% with c=sheet1_checks %}
       <div class="lw-panel s1-check{% if c.warnings %} has-warnings{% endif %}" id="s1-check">
-        <h3>Project cost check (Excel Sheet 1)</h3>
+        <h3>{% trans "Project cost check (Excel Sheet 1" %})</h3>
         <table class="s1-table">
-          <thead><tr><th></th><th class="num">Items</th><th class="num">Purpose</th><th class="num">% of total</th><th>Check</th></tr></thead>
+          <thead><tr><th></th><th class="num">{% trans "Items" %}</th><th class="num">{% trans "Purpose" %}</th><th class="num">{% trans "% of total" %}</th><th>{% trans "Check" %}</th></tr></thead>
           <tbody>
-            <tr><td>Working capital</td><td class="num" id="s1-wc-items">{{ c.wc_items|floatformat:"2g" }}</td><td class="num">{% if c.wc_purpose is not None %}{{ c.wc_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.wc_purpose_pct is not None %}{% widthratio c.wc_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.wc_ok is None %}—{% elif c.wc_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</td></tr>
-            <tr><td>Investment (fixed assets)</td><td class="num" id="s1-inv-items">{{ c.inv_items|floatformat:"2g" }}</td><td class="num">{% if c.inv_purpose is not None %}{{ c.inv_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.inv_purpose_pct is not None %}{% widthratio c.inv_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.inv_ok is None %}—{% elif c.inv_ok %}<span class="s1-ok">OK</span>{% else %}<span class="s1-bad">ERROR</span>{% endif %}</td></tr>
-            <tr><td>Cash (not tied to an item)</td><td class="num" id="s1-cash">{{ c.cash|floatformat:"2g" }}</td><td></td><td class="num" id="s1-cash-pct">{% if c.cash_share is not None %}{% widthratio c.cash_share 1 100 %}%{% else %}—{% endif %}</td><td id="s1-cash-flag">{% if c.negative_cash %}<span class="s1-bad">NEGATIVE CASH</span>{% elif c.excess_cash %}<span class="s1-bad">EXCESS CASH</span>{% elif c.has_items %}<span class="s1-ok">OK</span>{% else %}—{% endif %}</td></tr>
+            <tr><td>{% trans "Working capital" %}</td><td class="num" id="s1-wc-items">{{ c.wc_items|floatformat:"2g" }}</td><td class="num">{% if c.wc_purpose is not None %}{{ c.wc_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.wc_purpose_pct is not None %}{% widthratio c.wc_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.wc_ok is None %}—{% elif c.wc_ok %}<span class="s1-ok">{% trans "OK" %}</span>{% else %}<span class="s1-bad">{% trans "ERROR" %}</span>{% endif %}</td></tr>
+            <tr><td>{% trans "Investment (fixed assets" %})</td><td class="num" id="s1-inv-items">{{ c.inv_items|floatformat:"2g" }}</td><td class="num">{% if c.inv_purpose is not None %}{{ c.inv_purpose|floatformat:"2g" }}{% else %}—{% endif %}</td><td class="num">{% if c.inv_purpose_pct is not None %}{% widthratio c.inv_purpose_pct 1 100 %}%{% else %}—{% endif %}</td><td>{% if c.inv_ok is None %}—{% elif c.inv_ok %}<span class="s1-ok">{% trans "OK" %}</span>{% else %}<span class="s1-bad">{% trans "ERROR" %}</span>{% endif %}</td></tr>
+            <tr><td>{% trans "Cash (not tied to an item" %})</td><td class="num" id="s1-cash">{{ c.cash|floatformat:"2g" }}</td><td></td><td class="num" id="s1-cash-pct">{% if c.cash_share is not None %}{% widthratio c.cash_share 1 100 %}%{% else %}—{% endif %}</td><td id="s1-cash-flag">{% if c.negative_cash %}<span class="s1-bad">{% trans "NEGATIVE CASH" %}</span>{% elif c.excess_cash %}<span class="s1-bad">{% trans "EXCESS CASH" %}</span>{% elif c.has_items %}<span class="s1-ok">{% trans "OK" %}</span>{% else %}—{% endif %}</td></tr>
           </tbody>
-          <tfoot><tr><th>Loan + cash contribution</th><th class="num">{{ c.total|floatformat:"2g" }}</th><th colspan="3"></th></tr></tfoot>
+          <tfoot><tr><th>{% trans "Loan + cash contribution" %}</th><th class="num">{{ c.total|floatformat:"2g" }}</th><th colspan="3"></th></tr></tfoot>
         </table>
         {% if c.warnings %}<ul class="s1-warnings">{% for w in c.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
-        <p class="help" style="margin:0.5rem 0 0;">Figures from the last save. Cash above 20% of the total is flagged as excess, below zero as negative.</p>
+        <p class="help" style="margin:0.5rem 0 0;">{% trans "Figures from the last save. Cash above 20% of the total is flagged as excess, below zero as negative." %}</p>
       </div>
       {% endwith %}
       </div>
@@ -445,7 +445,7 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
     {% endif %}
 
     <details class="lw-fold" id="s1-terms">
-      <summary>Loan request (additional) <span class="lw-fold-hint">term, rate, repayment</span></summary>
+      <summary>{% trans "Loan request (additional" %}) <span class="lw-fold-hint">{% trans "term, rate, repayment" %}</span></summary>
       <div class="lw-fold-body">
       <div class="sheet1-grid">
         {% field_with_badge basic_form field_sources "term_months" %}
@@ -456,15 +456,15 @@ html[data-theme="dark"] .s1-derived { color: #c9d1cb; }
         {% field_with_badge basic_form field_sources "interest_only_months" %}
         {% field_with_badge basic_form field_sources "instalments_per_year" %}
         {% field_with_badge basic_form field_sources "cash_contribution" %}
-        <div class="field"><label>Cash contribution % of loan</label><div class="form-control" style="background:transparent;">{% if sheet1_checks.contribution_pct is not None %}{% widthratio sheet1_checks.contribution_pct 1 100 %}%{% else %}—{% endif %}</div></div>
+        <div class="field"><label>{% trans "Cash contribution % of loan" %}</label><div class="form-control" style="background:transparent;">{% if sheet1_checks.contribution_pct is not None %}{% widthratio sheet1_checks.contribution_pct 1 100 %}%{% else %}—{% endif %}</div></div>
       </div>
       </div>
     </details>
 
     <div class="appraisal-actions">
-      <button type="submit" class="btn btn-green">Save &amp; continue to Sheet 2</button>
-      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="Save this sheet and stay on it">Save draft</button>
-      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">Cancel</a>
+      <button type="submit" class="btn btn-green">{% trans "Save & continue to Sheet 2" %}</button>
+      <button type="submit" name="save_draft" value="1" class="btn btn-blue" title="{% trans "Save this sheet and stay on it" %}">{% trans "Save draft" %}</button>
+      <a href="{% url 'loan_request_detail' loan_request.id %}" class="btn btn-gray">{% trans "Cancel" %}</a>
     </div>
   </div>
 </form>

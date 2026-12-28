@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% block title %}Approval committees{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Approval committees" %}{% endblock %}
 {% block extra_head %}
 {% include "includes/hub_settings_ui.html" %}
 {% endblock %}
@@ -7,41 +8,40 @@
 <div class="da-settings">
   <div class="da-hero">
     <div class="da-hero-main">
-      <h1>Approval committees</h1>
+      <h1>{% trans "Approval committees" %}</h1>
       <p>
-        Configure credit-approval levels in sequence. Loans pass through
-        active levels; voters are scoped by branch, district, or organization.
+        {% trans "Configure credit-approval levels in sequence. Loans pass through active levels; voters are scoped by branch, district, or organization." %}
       </p>
     </div>
     <div class="da-stat-grid">
       <div class="da-stat">
-        <span class="label">Levels</span>
+        <span class="label">{% trans "Levels" %}</span>
         <span class="value">{{ level_count }}</span>
       </div>
       <div class="da-stat">
-        <span class="label">Active</span>
+        <span class="label">{% trans "Active" %}</span>
         <span class="value">{{ active_count }}</span>
       </div>
       <div class="da-stat">
-        <span class="label">Inactive</span>
+        <span class="label">{% trans "Inactive" %}</span>
         <span class="value">{{ inactive_count }}</span>
       </div>
       <div class="da-stat">
-        <span class="label">Workflow</span>
-        <span class="value" style="font-size:0.95rem;">Sequential</span>
+        <span class="label">{% trans "Workflow" %}</span>
+        <span class="value" style="font-size:0.95rem;">{% trans "Sequential" %}</span>
       </div>
     </div>
   </div>
 
   <p class="da-note">
-    Order is controlled by each level’s sequence number. Use amount filters to skip levels for small or large loans.
-    <a href="{% url 'add_approval_committee_level' %}">Add a level</a> to extend the chain.
+    {% trans "Order is controlled by each level’s sequence number. Use amount filters to skip levels for small or large loans." %}
+    <a href="{% url 'add_approval_committee_level' %}">{% trans "Add a level" %}</a> {% trans "to extend the chain." %}
   </p>
 
   <section class="da-panel">
     <div class="da-panel-head">
-      <h2><span>1</span> Committee levels</h2>
-      <a class="da-btn-primary" href="{% url 'add_approval_committee_level' %}">Add approval level</a>
+      <h2><span>1</span> {% trans "Committee levels" %}</h2>
+      <a class="da-btn-primary" href="{% url 'add_approval_committee_level' %}">{% trans "Add approval level" %}</a>
     </div>
 
     {% if levels %}
@@ -51,61 +51,61 @@
           <div>
             <strong style="font-size:1.05rem;color: var(--c-ink, #123a5c);">{{ level.name }}</strong>
             <div style="margin-top:0.25rem;">
-              <span class="da-pill da-pill-off">Order {{ level.sequence_order }}</span>
+              <span class="da-pill da-pill-off">{% trans "Order" %} {{ level.sequence_order }}</span>
               <code style="margin-left:0.35rem;font-size:0.8rem;">{{ level.key }}</code>
               {% if level.is_active %}
-              <span class="da-pill da-pill-on" style="margin-left:0.35rem;">Active</span>
+              <span class="da-pill da-pill-on" style="margin-left:0.35rem;">{% trans "Active" %}</span>
               {% else %}
-              <span class="da-pill da-pill-off" style="margin-left:0.35rem;">Inactive</span>
+              <span class="da-pill da-pill-off" style="margin-left:0.35rem;">{% trans "Inactive" %}</span>
               {% endif %}
             </div>
           </div>
           <div class="list-actions">
             {% url 'edit_approval_committee_level' level.id as edit_url %}
-            {% include "includes/list_action.html" with href=edit_url icon="edit" label="Edit approval level" tone="blue" only %}
+            {% include "includes/list_action.html" with href=edit_url icon="edit" label=_("Edit approval level") tone="blue" only %}
           </div>
         </div>
         <div class="da-level-meta">
           <div>
-            <strong>Voter scope</strong><br>
-            {{ level.get_voter_scope_display }}
+            <strong>{% trans "Voter scope" %}</strong><br>
+            {% trans level.get_voter_scope_display %}
           </div>
           <div>
-            <strong>Votes needed</strong><br>
-            {{ level.min_approvals_required }} approve · {{ level.min_declines_required }} decline
+            <strong>{% trans "Votes needed" %}</strong><br>
+            {{ level.min_approvals_required }} {% trans "approve" %} · {{ level.min_declines_required }} {% trans "decline" %}
             {% if level.tiebreaker_role %}
-            <br><span class="help" style="margin:0;">Tie → {{ level.get_tiebreaker_role_display }}</span>
+            <br><span class="help" style="margin:0;">{% trans "Tie →" %} {% trans level.get_tiebreaker_role_display %}</span>
             {% endif %}
           </div>
           <div>
-            <strong>Escalation</strong><br>
+            <strong>{% trans "Escalation" %}</strong><br>
             {% if level.min_loan_amount or level.max_loan_amount %}
-              {% if level.min_loan_amount %}From {{ level.min_loan_amount|floatformat:"0g" }} ETB{% endif %}
+              {% if level.min_loan_amount %}{% trans "From" %} {{ level.min_loan_amount|floatformat:"0g" }} {% trans "ETB" %}{% endif %}
               {% if level.min_loan_amount and level.max_loan_amount %} · {% endif %}
-              {% if level.max_loan_amount %}<span title="Larger loans skip this level">skipped above {{ level.max_loan_amount|floatformat:"0g" }} ETB</span>{% endif %}
+              {% if level.max_loan_amount %}<span title="{% trans "Larger loans skip this level" %}">{% trans "skipped above" %} {{ level.max_loan_amount|floatformat:"0g" }} {% trans "ETB" %}</span>{% endif %}
             {% else %}
-              Every loan
+              {% trans "Every loan" %}
             {% endif %}
           </div>
           <div>
-            <strong>Who may vote</strong>
+            <strong>{% trans "Who may vote" %}</strong>
             {% with rules=level.member_rules.all %}
               {% if rules %}
               <ul class="da-rules">
                 {% for r in rules %}
                 <li {% if not r.is_active %}style="opacity:0.5;"{% endif %}>
                   {% if r.participant_type == 'user' and r.user %}
-                    User: {{ r.user.get_full_name|default:r.user.username }}
+                    {% trans "User" %}: {{ r.user.get_full_name|default:r.user.username }}
                   {% else %}
-                    Role: {{ r.get_role_display|default:r.role }}
+                    {% trans "Role" %}: {% if r.get_role_display %}{% trans r.get_role_display %}{% else %}{{ r.role }}{% endif %}
                   {% endif %}
                   {% if r.label %} <em>({{ r.label }})</em>{% endif %}
-                  {% if not r.is_active %} — off{% endif %}
+                  {% if not r.is_active %} — {% trans "off" %}{% endif %}
                 </li>
                 {% endfor %}
               </ul>
               {% else %}
-              <br><em>No voters configured</em>
+              <br><em>{% trans "No voters configured" %}</em>
               {% endif %}
             {% endwith %}
           </div>
@@ -113,8 +113,8 @@
       </article>
       {% endfor %}
     {% else %}
-      <p class="da-note" style="margin:0;">No committee levels yet.
-        <a href="{% url 'add_approval_committee_level' %}">Add the first level</a>.
+      <p class="da-note" style="margin:0;">{% trans "No committee levels yet." %}
+        <a href="{% url 'add_approval_committee_level' %}">{% trans "Add the first level" %}</a>.
       </p>
     {% endif %}
   </section>

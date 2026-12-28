@@ -1,4 +1,4 @@
-{# Peer checks: how this file's figures compare with similar loans (loans.peer_checks). Read-only. #}
+{% load i18n %}{# Peer checks: how this file's figures compare with similar loans (loans.peer_checks). Read-only. #}
 {% if peer and not peer.no_figures %}
 <style>
   .pc { margin:.75rem 0; border:1px solid var(--c-border, #dbe3de); border-radius:10px; background:var(--c-surface, #fff); }
@@ -17,23 +17,23 @@
 </style>
 <details class="pc" id="peer-checks"{% if peer.high_count %} open{% endif %}>
   <summary>
-    <strong>Peer checks</strong>
+    <strong>{% trans "Peer checks" %}</strong>
     {% if peer.findings %}
-      {% if peer.high_count %}<span class="pc-sev high">{{ peer.high_count }} to check</span>{% endif %}
-      <span>{{ peer.findings|length }} unusual point{{ peer.findings|length|pluralize }}</span>
+      {% if peer.high_count %}<span class="pc-sev high">{{ peer.high_count }} {% trans "to check" %}</span>{% endif %}
+      <span>{% blocktrans count pl=peer.findings|length %}{{ pl }} unusual point{% plural %}{{ pl }} unusual points{% endblocktrans %}</span>
     {% else %}
-      <span class="pc-ok">Nothing unusual</span>
+      <span class="pc-ok">{% trans "Nothing unusual" %}</span>
     {% endif %}
-    <span class="pc-hint">against {{ peer.peer_count }} {{ peer.peer_group }}</span>
+    <span class="pc-hint">{% trans "against" %} {{ peer.peer_count }} {{ peer.peer_group }}</span>
   </summary>
   <div class="pc-body">
     {% for f in peer.findings %}
-    <div class="pc-item"><span class="pc-sev {{ f.severity }}">{% if f.severity == 'high' %}check{% else %}{{ f.severity }}{% endif %}</span><b>{{ f.title }}</b><p>{{ f.detail }}</p></div>
+    <div class="pc-item"><span class="pc-sev {{ f.severity }}">{% if f.severity == 'high' %}{% trans "check" %}{% else %}{{ f.severity }}{% endif %}</span><b>{{ f.title }}</b><p>{{ f.detail }}</p></div>
     {% empty %}
-    <p class="help" style="margin:0;">Income, margin, DSCR and collateral cover are in the usual range for similar loans, and no other applicant has the same figures.</p>
+    <p class="help" style="margin:0;">{% trans "Income, margin, DSCR and collateral cover are in the usual range for similar loans, and no other applicant has the same figures." %}</p>
     {% endfor %}
-    {% if not peer.enough_peers %}<p class="help" style="margin:.4rem 0 0;">Few similar loans to compare with yet; these checks get sharper as more files are appraised.</p>{% endif %}
-    <p class="help" style="margin:.4rem 0 0;">A prompt to look closer, not a verdict: an unusual figure can be right.</p>
+    {% if not peer.enough_peers %}<p class="help" style="margin:.4rem 0 0;">{% trans "Few similar loans to compare with yet; these checks get sharper as more files are appraised." %}</p>{% endif %}
+    <p class="help" style="margin:.4rem 0 0;">{% trans "A prompt to look closer, not a verdict: an unusual figure can be right." %}</p>
   </div>
 </details>
 {% endif %}

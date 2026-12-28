@@ -1,7 +1,7 @@
-<!DOCTYPE html>
+{% load i18n %}<!DOCTYPE html>
 <html>
 <head>
-    <title>Verify authenticator — AI-powered Credit Intelligence</title>
+    <title>{% trans "Verify authenticator — AI-powered Credit Intelligence" %}</title>
     {% load static %}
     {% include "includes/favicon.html" %}
     <link rel="stylesheet" type="text/css" href="{% static 'css/styles.css' %}">
@@ -21,19 +21,19 @@
 </head>
 <body>
 <div class="login-container">
-    <h1>Two-factor verification</h1>
-    <p class="sub">Enter the 6-digit code for <strong>{{ username }}</strong></p>
+    <h1>{% trans "Two-factor verification" %}</h1>
+    <p class="sub">{% trans "Enter the 6-digit code for" %} <strong>{{ username }}</strong></p>
     {% if error %}<div class="error-message">{{ error }}</div>{% endif %}
     <form method="post" action="{% url 'mfa_verify' %}">
         {% csrf_token %}
         <div class="form-control">
-            <label for="otp_code">Authenticator code</label>
+            <label for="otp_code">{% trans "Authenticator code" %}</label>
             <input type="text" id="otp_code" name="otp_code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required autofocus>
         </div>
-        <button type="submit" class="submit-button">Verify</button>
+        <button type="submit" class="submit-button">{% trans "Verify" %}</button>
     </form>
-    <p class="sub" style="margin-top:12px;">Removed the authenticator app or lost your phone? Ask a Super Administrator to reset your two-factor sign-in.</p>
-    <form method="post" action="{% url 'logout' %}" class="extra link-form">{% csrf_token %}<button type="submit" class="link-button">Cancel and return to login</button></form>
+    <p class="sub" style="margin-top:12px;">{% trans "Removed the authenticator app or lost your phone? Ask a Super Administrator to reset your two-factor sign-in." %}</p>
+    <form method="post" action="{% url 'logout' %}" class="extra link-form">{% csrf_token %}<button type="submit" class="link-button">{% trans "Cancel and return to login" %}</button></form>
 </div>
 <script src="{% static 'js/csrf_refresh.js' %}"></script>
 </body>

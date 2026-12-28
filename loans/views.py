@@ -87,6 +87,7 @@ from .committee import (
     user_can_vote_at_level,
     user_is_approval_participant,
 )
+from django.utils.translation import gettext as _, gettext_noop
 from .collateral_config import get_collateral_estimation_mode, allows_loan_officer, allows_engineering_team
 from .reporting import user_can_access_reports
 from django.http import JsonResponse
@@ -254,7 +255,7 @@ def manage_users(request):
 def edit_user(request, user_id):
     user = get_object_or_404(CustomUser, pk=user_id)
     if not can_manage_account(request.user, user):
-        messages.error(request, 'Only a Super Administrator can change a Super Administrator account.')
+        messages.error(request, _('Only a Super Administrator can change a Super Administrator account.'))
         return redirect('manage_users')
     if request.method == 'POST':
         form = CustomUserChangeForm(request.POST, instance=user, editor=request.user)
@@ -308,8 +309,7 @@ def create_loan_request(request):
                 if (profile.get('provider') or '') == 'mock_fallback':
                     messages.warning(
                         request,
-                        'Live core banking lookup failed — demo mock profile was used. '
-                        'Verify the customer number before proceeding.',
+                        _('Live core banking lookup failed — demo mock profile was used. Verify the customer number before proceeding.'),
                     )
             elif customer_api_is_live():
                 form.add_error(
@@ -328,7 +328,7 @@ def create_loan_request(request):
             if is_credit:
                 branch = form.cleaned_data.get('branch') or request.user.branch
                 if not branch:
-                    messages.error(request, 'Select a branch for this head-office loan.')
+                    messages.error(request, _('Select a branch for this head-office loan.'))
                     return render(request, 'loans/create_loan_request.html', {
                         'form': form,
                         'is_credit_origin': True,
@@ -364,7 +364,7 @@ def create_loan_request(request):
                 try:
                     from loans.models import LoanRequestBasicInfo
                     from loans.services.appraisal_prefill import apply_fayda_profile
-                    bi, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+                    bi, _x = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
                     apply_fayda_profile(loan_request, bi, fayda, only_empty=True)
                 except Exception:
                     pass
@@ -629,15 +629,15 @@ def upload_loan_request_documents(request, loan_request_id):
     """Upload or view application documents for a loan request."""
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _user_can_upload_loan_documents(request.user, loan_request):
-        messages.warning(request, 'You can only manage documents for loans you cover.')
+        messages.warning(request, _('You can only manage documents for loans you cover.'))
         return redirect('view_loan_requests')
     if request.user.role == 'branch_manager' and loan_request.branch_id != request.user.branch_id:
-        messages.warning(request, 'You can only manage documents for loans in your branch.')
+        messages.warning(request, _('You can only manage documents for loans in your branch.'))
         return redirect('view_loan_requests')
     if _user_is_credit_staff(request.user) and loan_request.origin_level != LoanRequest.ORIGIN_HEAD_OFFICE:
         # Appraisal delegates / LOs may still upload when covering the loan
         if not _user_covers_loan_documents(request.user, loan_request):
-            messages.warning(request, 'Credit staff can only manage head-office Credit loans.')
+            messages.warning(request, _('Credit staff can only manage head-office Credit loans.'))
             return redirect('view_loan_requests')
     existing = loan_request.application_documents.select_related(
         'document_type', 'uploaded_by',
@@ -669,7 +669,7 @@ def upload_loan_request_documents(request, loan_request_id):
                         rejected += 1
                         messages.error(
                             request,
-                            'That document type is not part of this loan type’s checklist.',
+                            _('That document type is not part of this loan type’s checklist.'),
                         )
                         continue
                     doc_type = LoanApplicationDocumentType.objects.get(pk=doc_type_id)
@@ -680,14 +680,14 @@ def upload_loan_request_documents(request, loan_request_id):
                     rejected += 1
                     messages.error(
                         request,
-                        f'{doc_type.name}: Could not read the uploaded file. Try again or use JPG/PNG.',
+                        _('%(name)s: Could not read the uploaded file. Try again or use JPG/PNG.') % {'name': doc_type.name},
                     )
                     continue
                 ok, errs = validate_upload_bytes(raw, f.name, doc_type, loan_request=loan_request)
                 if not ok:
                     rejected += 1
                     for err in errs:
-                        messages.error(request, f'{doc_type.name}: {err}')
+                        messages.error(request, _('%(name)s: %(err)s') % {'name': doc_type.name, 'err': err})
                     continue
                 replaced = replace_documents_for_type(loan_request, doc_type)
                 save_file = ContentFile(raw, name=f.name)
@@ -715,21 +715,21 @@ def upload_loan_request_documents(request, loan_request_id):
                     pass
                 uploaded += 1
                 if replaced:
-                    messages.info(request, f'"{doc_type.name}" replaced the previous upload.')
+                    messages.info(request, _('"%(name)s" replaced the previous upload.') % {'name': doc_type.name})
         if uploaded and rejected:
             messages.warning(
                 request,
-                f'{uploaded} file(s) uploaded, {rejected} rejected — see errors above.',
+                _('%(uploaded)s file(s) uploaded, %(rejected)s rejected — see errors above.') % {'uploaded': uploaded, 'rejected': rejected},
             )
         elif uploaded:
             messages.success(
                 request,
-                f'{uploaded} document(s) uploaded — automated authentication checks completed.',
+                _('%(uploaded)s document(s) uploaded — automated authentication checks completed.') % {'uploaded': uploaded},
             )
         elif rejected:
             messages.error(
                 request,
-                f'No files were uploaded ({rejected} rejected). Fix the errors above and try again.',
+                _('No files were uploaded (%(rejected)s rejected). Fix the errors above and try again.') % {'rejected': rejected},
             )
         return redirect('upload_loan_request_documents', loan_request_id=loan_request.id)
     document_requests = loan_request.document_requests.select_related('document_type', 'requested_by').all()
@@ -765,7 +765,7 @@ def update_loan_request_status(request, loan_request_id):
         if loan_request.managers_queue_approved():
             messages.success(
                 request,
-                'Loan approved by Branch Cooperative. Branch can assign loan officer and proceed.',
+                _('Loan approved by Branch Cooperative. Branch can assign loan officer and proceed.'),
             )
             if not was_approved:
                 try:
@@ -782,7 +782,7 @@ def update_operation_manager_approval(request, loan_request_id):
     """Branch Cooperative intake-queue approval (URL kept for compatibility)."""
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if loan_request.origin_level == LoanRequest.ORIGIN_HEAD_OFFICE:
-        messages.info(request, 'Head-office Credit loans skip the Cooperative intake queue.')
+        messages.info(request, _('Head-office Credit loans skip the Cooperative intake queue.'))
         return redirect('view_loan_requests_operation_manager')
     if request.method == 'POST':
         was_approved = loan_request.managers_queue_approved()
@@ -791,7 +791,7 @@ def update_operation_manager_approval(request, loan_request_id):
         if loan_request.managers_queue_approved():
             messages.success(
                 request,
-                'Loan approved by Branch Cooperative. Status is Approved — branch can assign loan officer.',
+                _('Loan approved by Branch Cooperative. Status is Approved — branch can assign loan officer.'),
             )
             if not was_approved:
                 try:
@@ -800,7 +800,7 @@ def update_operation_manager_approval(request, loan_request_id):
                 except Exception:
                     pass
         else:
-            messages.success(request, 'Branch Cooperative approval saved.')
+            messages.success(request, _('Branch Cooperative approval saved.'))
         return redirect('view_loan_requests_operation_manager')
     return render(request, 'loans/update_operation_manager_approval.html', {'loan_request': loan_request})
 
@@ -820,11 +820,11 @@ def update_finance_manager_approval(request, loan_request_id):
         approved = request.POST.get('finance_disbursement_approval') == 'True'
         if approved and not can_approve_finance_disbursement(request.user, loan_request):
             if loan_request.finance_disbursement_approval:
-                messages.info(request, 'Finance disbursement already approved.')
+                messages.info(request, _('Finance disbursement already approved.'))
             else:
                 messages.warning(
                     request,
-                    'Loan must be committee-approved and marked ready for disbursement first.',
+                    _('Loan must be committee-approved and marked ready for disbursement first.'),
                 )
             return redirect('view_loan_requests_finance_manager')
         if approved and not book['ok']:
@@ -840,10 +840,10 @@ def update_finance_manager_approval(request, loan_request_id):
         if approved:
             messages.success(
                 request,
-                'Finance approved disbursement. Assigned officer can confirm funds released.',
+                _('Finance approved disbursement. Assigned officer can confirm funds released.'),
             )
         else:
-            messages.success(request, 'Finance disbursement approval cleared.')
+            messages.success(request, _('Finance disbursement approval cleared.'))
         return redirect('view_loan_requests_finance_manager')
     return render(request, 'loans/update_finance_manager_approval.html', {
         'loan_request': loan_request,
@@ -926,7 +926,7 @@ def _user_can_access_loan_documents(user, loan_request) -> bool:
 
 
 def _document_access_denied_redirect(request, loan_request):
-    messages.warning(request, 'You do not have access to view this document.')
+    messages.warning(request, _('You do not have access to view this document.'))
     if getattr(request.user, 'role', None) == 'branch_manager':
         return redirect('upload_loan_request_documents', loan_request_id=loan_request.id)
     return redirect('loan_request_detail', loan_request_id=loan_request.id)
@@ -949,7 +949,7 @@ def _build_loan_document_file_response(doc, *, download: bool = False):
         raise Http404('Document file not found on server.')
     name = doc.get_display_filename() or 'document'
     ext = doc.get_file_extension()
-    content_type, _ = mimetypes.guess_type(name)
+    content_type, _x = mimetypes.guess_type(name)
     if ext == 'pdf':
         content_type = 'application/pdf'
     if not content_type:
@@ -1054,7 +1054,7 @@ def loan_processing_fee(request, loan_request_id):
     redirect_to = redirect(f"{reverse('loan_request_detail', args=[loan_request.id])}#documents")
     if action == 'waive':
         if not processing_fee.user_can_waive_fee(request.user, loan_request):
-            messages.error(request, 'Only the branch manager can waive the processing fee.')
+            messages.error(request, _('Only the branch manager can waive the processing fee.'))
             return redirect_to
         ok, msg = processing_fee.waive_fee(
             loan_request, user=request.user, reason=request.POST.get('reason') or '',
@@ -1062,7 +1062,7 @@ def loan_processing_fee(request, loan_request_id):
         (messages.success if ok else messages.error)(request, msg)
         return redirect_to
     if not _user_can_collect_processing_fee(request.user, loan_request):
-        messages.error(request, 'You cannot collect the fee for this loan.')
+        messages.error(request, _('You cannot collect the fee for this loan.'))
         return redirect_to
     if action == 'request':
         phone = (request.POST.get('phone') or loan_request.phone_number or '').strip()
@@ -1079,7 +1079,7 @@ def loan_processing_fee(request, loan_request_id):
         )
         (messages.success if paid else messages.error)(request, msg)
     else:
-        messages.error(request, 'Unknown fee action.')
+        messages.error(request, _('Unknown fee action.'))
     return redirect_to
 
 
@@ -1158,7 +1158,7 @@ def loan_request_detail(request, loan_request_id):
     )
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not user_can_view_loan(user, loan_request):
-        messages.warning(request, 'You do not have access to this loan request.')
+        messages.warning(request, _('You do not have access to this loan request.'))
         if user.role in (
             'loan_officer', 'credit_loan_officer', 'engineer', 'branch_manager', 'district_manager',
         ) and not getattr(user, 'is_superuser', False):
@@ -1200,7 +1200,7 @@ def loan_request_detail(request, loan_request_id):
     # Appraisal delegates covering the assigned LO can also finish → committee when unlocked
     if committee_submit is None and _user_covers_loan_documents(user, loan_request):
         from loans.delegation import can_access_loan_as_officer
-        ok, _ = can_access_loan_as_officer(user, loan_request)
+        ok, _x = can_access_loan_as_officer(user, loan_request)
         if ok:
             committee_submit = officer_can_submit_to_committee(loan_request)
     committee_tally = get_committee_tally(loan_request, current_user=user)
@@ -1313,20 +1313,20 @@ def request_loan_document(request, loan_request_id):
     loan_request = _get_loan_for_document_worker(request.user, loan_request_id)
     doc_type_id = request.POST.get('document_type_id')
     if not doc_type_id:
-        messages.warning(request, 'Please select a document type.')
+        messages.warning(request, _('Please select a document type.'))
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     from .document_checklist import checklist_for_loan, checklist_type_ids
 
     try:
         doc_type = LoanApplicationDocumentType.objects.get(pk=doc_type_id)
     except LoanApplicationDocumentType.DoesNotExist:
-        messages.warning(request, 'Invalid document type.')
+        messages.warning(request, _('Invalid document type.'))
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     allowed = checklist_type_ids(checklist_for_loan(loan_request))
     if doc_type.id not in allowed:
         messages.warning(
             request,
-            'That document type is not on this loan type’s checklist.',
+            _('That document type is not on this loan type’s checklist.'),
         )
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     LoanDocumentRequest.objects.update_or_create(
@@ -1339,7 +1339,7 @@ def request_loan_document(request, loan_request_id):
     notify_document_requested(loan_request, doc_type, request.user)
     messages.success(
         request,
-        f'Request for "{doc_type.name}" recorded. Branch manager or covering officer can upload it.',
+        _('Request for "%(name)s" recorded. Branch manager or covering officer can upload it.') % {'name': doc_type.name},
     )
     return redirect('loan_request_detail', loan_request_id=loan_request_id)
 
@@ -1356,25 +1356,24 @@ def proceed_to_collateral(request, loan_request_id):
     if not loan_request.processing_fee_satisfied():
         messages.error(
             request,
-            f'Collect the {loan_request.processing_fee_amount} ETB processing fee through Ado Pay '
-            '(or have the branch manager waive it) before collateral.',
+            _('Collect the %(processing_fee_amount)s ETB processing fee through Ado Pay (or have the branch manager waive it) before collateral.') % {'processing_fee_amount': loan_request.processing_fee_amount},
         )
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     readiness = loan_documents_collateral_readiness(loan_request)
     if not readiness['ready']:
         if readiness['missing_required']:
-            messages.error(request, f'Missing required documents: {", ".join(readiness["missing_required"])}.')
+            messages.error(request, _('Missing required documents: %(missing_required)s.') % {'missing_required': ", ".join(readiness["missing_required"])})
         if readiness['not_authenticated']:
             messages.error(
                 request,
-                f'These required documents are not verified yet: {", ".join(readiness["not_authenticated"])}.',
+                _('These required documents are not verified yet: %(not_authenticated)s.') % {'not_authenticated': ", ".join(readiness["not_authenticated"])},
             )
         if readiness['rejected']:
-            messages.error(request, f'Rejected documents must be replaced: {", ".join(readiness["rejected"])}.')
+            messages.error(request, _('Rejected documents must be replaced: %(rejected)s.') % {'rejected': ", ".join(readiness["rejected"])})
         if readiness['pending_review']:
             messages.error(
                 request,
-                f'Documents still pending review: {", ".join(readiness["pending_review"])}.',
+                _('Documents still pending review: %(pending_review)s.') % {'pending_review': ", ".join(readiness["pending_review"])},
             )
         if not any([
             readiness['missing_required'],
@@ -1382,12 +1381,12 @@ def proceed_to_collateral(request, loan_request_id):
             readiness['rejected'],
             readiness['pending_review'],
         ]):
-            messages.error(request, 'Document authentication requirements are not met.')
+            messages.error(request, _('Document authentication requirements are not met.'))
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     loan_request.documents_reviewed_at = timezone.now()
     loan_request.documents_reviewed_by = request.user
     loan_request.save(update_fields=['documents_reviewed_at', 'documents_reviewed_by'])
-    messages.success(request, 'Documents reviewed. You can now proceed to collateral estimation.')
+    messages.success(request, _('Documents reviewed. You can now proceed to collateral estimation.'))
     return redirect('loan_request_detail', loan_request_id=loan_request_id)
 
 
@@ -1419,7 +1418,7 @@ def authenticate_loan_document(request, loan_request_id, document_id):
         doc.authenticated_at = timezone.now()
         doc.save()
         notify_document_verified(doc, request.user)
-        messages.success(request, f'"{doc.document_type.name}" marked as verified.')
+        messages.success(request, _('"%(name)s" marked as verified.') % {'name': doc.document_type.name})
     elif action == 'reject':
         doc.auth_status = LRD.AUTH_REJECTED
         doc.auth_verdict = verdict or LRD.VERDICT_NOT_AUTHENTIC
@@ -1435,10 +1434,10 @@ def authenticate_loan_document(request, loan_request_id, document_id):
                     doc, suspicious=True, opened_by=request.user,
                 )
                 if case:
-                    messages.info(request, f'Fraud case {case.case_number} opened for investigation.')
+                    messages.info(request, _('Fraud case %(case_number)s opened for investigation.') % {'case_number': case.case_number})
             except Exception:
                 pass
-        messages.warning(request, f'"{doc.document_type.name}" rejected.')
+        messages.warning(request, _('"%(name)s" rejected.') % {'name': doc.document_type.name})
     elif action == 'requeue':
         try:
             from .services.document_auth import run_automated_document_checks
@@ -1452,12 +1451,12 @@ def authenticate_loan_document(request, loan_request_id, document_id):
                 notify_document_uploaded(doc)
             messages.info(
                 request,
-                f'Automated checks re-run for "{doc.document_type.name}" and Sheet 1 re-synced from documents.',
+                _('Automated checks re-run for "%(name)s" and Sheet 1 re-synced from documents.') % {'name': doc.document_type.name},
             )
         except Exception as exc:
-            messages.error(request, f'Could not re-run checks: {exc}')
+            messages.error(request, _('Could not re-run checks: %(exc)s') % {'exc': exc})
     else:
-        messages.warning(request, 'Unknown action.')
+        messages.warning(request, _('Unknown action.'))
     return redirect('loan_request_detail', loan_request_id=loan_request_id)
 
 
@@ -1490,7 +1489,7 @@ def _ensure_qualitative_factors(appraisal):
 
     mode = ensure_appraisal_mode(appraisal, appraisal.loan_request)
     expected = qualitative_factor_keys_for_mode(mode)
-    expected_keys = {k for k, _ in expected}
+    expected_keys = {k for k, _x in expected}
     # Drop factors that belong to the other mode
     appraisal.qualitative_factors.exclude(factor_key__in=expected_keys).delete()
     existing_keys = set(appraisal.qualitative_factors.values_list('factor_key', flat=True))
@@ -1545,13 +1544,13 @@ def _es_checklist_groups(appraisal):
 
 
 APPRAISAL_STEPS = [
-    (1, 'Basic Info & loan request'),
-    (2, 'Business & character assessment'),
-    (3, 'Cashflow analysis'),
-    (4, 'E&S assessment'),
-    (5, 'Collateral worksheet'),
-    (6, 'Summary & decision'),
-    (7, 'Repayment schedule (optional)'),
+    (1, gettext_noop('Basic Info & loan request')),
+    (2, gettext_noop('Business & character assessment')),
+    (3, gettext_noop('Cashflow analysis')),
+    (4, gettext_noop('E&S assessment')),
+    (5, gettext_noop('Collateral worksheet')),
+    (6, gettext_noop('Summary & decision')),
+    (7, gettext_noop('Repayment schedule (optional)')),
 ]
 TOTAL_APPRAISAL_STEPS = len(APPRAISAL_STEPS)
 
@@ -1635,7 +1634,7 @@ def loan_appraisal_step(request, loan_request_id, step):
         and response.status_code == 302
         and response.url == reverse('loan_appraisal_step', args=[loan_request_id, step + 1])
     ):
-        messages.info(request, 'Draft saved. You can carry on with this sheet or come back later.')
+        messages.info(request, _('Draft saved. You can carry on with this sheet or come back later.'))
         return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=step)
     return response
 
@@ -1649,7 +1648,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
         return redirect('loan_appraisal_edit', loan_request_id=loan_request_id)
 
     loan_request = _get_loan_for_officer(request.user, loan_request_id)
-    basic_info, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+    basic_info, _x = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
     from .appraisal_mode import (
         MODE_CORPORATE, ensure_appraisal_mode, is_corporate, mode_label, resolve_appraisal_mode,
     )
@@ -1701,7 +1700,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
     ppy = payments_per_year_from_repayment_frequency(basic_info.repayment_frequency)
 
     corp = is_corporate(loan_request, appraisal)
-    steps = list(APPRAISAL_STEPS)
+    steps = [(n, _(title)) for n, title in APPRAISAL_STEPS]
     if corp:
         steps[1] = (2, 'Governance & character')
         steps[2] = (3, 'Financial statements & cashflow')
@@ -1737,8 +1736,8 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
     if step > max_open_step:
         gap = sheet_status.get(max_open_step) or {}
         missing = ', '.join((gap.get('missing') or [])[:4])
-        msg = f'Complete Sheet {max_open_step} first — sheets are filled in order.' + (
-            f' Still needed: {missing}.' if missing else ''
+        msg = _('Complete Sheet %(n)s first — sheets are filled in order.') % {'n': max_open_step} + (
+            ' ' + _('Still needed: %(missing)s.') % {'missing': missing} if missing else ''
         )
         if _wants_json(request):
             return JsonResponse({'ok': False, 'error': msg, 'redirect_step': max_open_step}, status=409)
@@ -1816,20 +1815,20 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 }.get(provider, provider)
                 messages.success(
                     request,
-                    f'Core banking filled {len(banking["applied"])} field(s) ({src_note}).',
+                    _('Core banking filled %(applied)s field(s) (%(src_note)s).') % {'applied': len(banking["applied"]), 'src_note': src_note},
                 )
                 if provider == 'mock_fallback':
                     messages.warning(
                         request,
-                        'Live API failed; Sheet 1 was filled from mock data. Confirm values before appraisal.',
+                        _('Live API failed; Sheet 1 was filled from mock data. Confirm values before appraisal.'),
                     )
             if banking.get('conflicts'):
                 messages.info(
                     request,
-                    f'{len(banking["conflicts"])} field(s) differ from core banking — review and accept below.',
+                    _('%(conflicts)s field(s) differ from core banking — review and accept below.') % {'conflicts': len(banking["conflicts"])},
                 )
             elif not banking.get('error') and not banking.get('applied'):
-                messages.info(request, 'Core banking profile matched; no empty fields to fill.')
+                messages.info(request, _('Core banking profile matched; no empty fields to fill.'))
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 banking_conflicts=banking.get('conflicts') or [],
                 banking_profile=banking.get('profile'),
@@ -1856,15 +1855,15 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             elif fayda.get('applied'):
                 messages.success(
                     request,
-                    f'Fayda National ID filled {len(fayda["applied"])} field(s).',
+                    _('Fayda National ID filled %(applied)s field(s).') % {'applied': len(fayda["applied"])},
                 )
             if fayda.get('conflicts'):
                 messages.info(
                     request,
-                    f'{len(fayda["conflicts"])} field(s) differ from Fayda — review and accept below.',
+                    _('%(conflicts)s field(s) differ from Fayda — review and accept below.') % {'conflicts': len(fayda["conflicts"])},
                 )
             elif not fayda.get('error') and not fayda.get('applied') and not fayda.get('otp_required'):
-                messages.info(request, 'Fayda identity matched; no empty fields to fill.')
+                messages.info(request, _('Fayda identity matched; no empty fields to fill.'))
             cmp = (fayda.get('cbs_compare') or {})
             if cmp.get('match') is False:
                 messages.warning(request, cmp.get('summary') or 'Fayda and core banking differ.')
@@ -1892,9 +1891,9 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             basic_info.refresh_from_db()
             n = len(fayda.get('applied') or [])
             if n:
-                messages.success(request, f'Accepted {n} Fayda value(s).')
+                messages.success(request, _('Accepted %(n)s Fayda value(s).') % {'n': n})
             else:
-                messages.info(request, 'No Fayda fields accepted.')
+                messages.info(request, _('No Fayda fields accepted.'))
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 fayda_conflicts=fayda.get('conflicts') or [],
                 fayda_profile=fayda.get('profile'),
@@ -1917,9 +1916,9 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             basic_info.refresh_from_db()
             n = len(banking.get('applied') or [])
             if n:
-                messages.success(request, f'Accepted {n} core banking value(s).')
+                messages.success(request, _('Accepted %(n)s core banking value(s).') % {'n': n})
             else:
-                messages.info(request, 'No banking fields accepted.')
+                messages.info(request, _('No banking fields accepted.'))
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 banking_conflicts=banking.get('conflicts') or [],
                 banking_profile=banking.get('profile'),
@@ -1932,16 +1931,16 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             n = prefill_report.get('total_fields', 0)
             doc_conflicts = prefill_report.get('conflicts') or []
             if n:
-                messages.success(request, f'Re-imported {n} Sheet 1 field(s) from documents.')
+                messages.success(request, _('Re-imported %(n)s Sheet 1 field(s) from documents.') % {'n': n})
             elif doc_conflicts:
                 messages.info(
                     request,
-                    f'{len(doc_conflicts)} document field(s) differ from Sheet 1 — review and accept below.',
+                    _('%(doc_conflicts)s document field(s) differ from Sheet 1 — review and accept below.') % {'doc_conflicts': len(doc_conflicts)},
                 )
             else:
                 messages.info(
                     request,
-                    'No new document fields to import — existing values kept, or documents have no extractable data.',
+                    _('No new document fields to import — existing values kept, or documents have no extractable data.'),
                 )
             basic_info.refresh_from_db()
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
@@ -1961,9 +1960,9 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             basic_info.refresh_from_db()
             n = prefill_report.get('total_fields', 0)
             if n:
-                messages.success(request, f'Accepted {n} document value(s).')
+                messages.success(request, _('Accepted %(n)s document value(s).') % {'n': n})
             else:
-                messages.info(request, 'No document fields accepted.')
+                messages.info(request, _('No document fields accepted.'))
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 prefill_report=prefill_report,
                 document_conflicts=prefill_report.get('conflicts') or [],
@@ -1975,9 +1974,9 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
             prefill_report = sync_appraisal_from_sources(loan_request, only_empty=True)
             n = prefill_report.get('total_fields', 0)
             if n:
-                messages.success(request, f'Imported {n} field(s) from banking, registration, documents, and collateral.')
+                messages.success(request, _('Imported %(n)s field(s) from banking, registration, documents, and collateral.') % {'n': n})
             else:
-                messages.info(request, 'No new fields to import — existing data kept, or sources are empty.')
+                messages.info(request, _('No new fields to import — existing data kept, or sources are empty.'))
             basic_info.refresh_from_db()
             appraisal.refresh_from_db()
             loan_request.refresh_from_db()
@@ -2000,8 +1999,8 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 if not corp:
                     purpose_formset.save()
                     for warning in build_sheet1_checks(basic_info, loan_request)['warnings']:
-                        messages.warning(request, f'Sheet 1: {warning}')
-                messages.success(request, 'Sheet 1 saved.')
+                        messages.warning(request, _('Sheet 1: %(warning)s') % {'warning': warning})
+                messages.success(request, _('Sheet 1 saved.'))
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=2)
             return render(request, 'loans/loan_appraisal_step1.html', _step1_ctx(
                 basic_form=basic_form,
@@ -2045,7 +2044,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 qual_formset.save()
                 total, passed = update_appraisal_qualitative_totals(appraisal)
                 if passed:
-                    messages.success(request, f'Sheet 2 saved. Character score {total}/100: passed.')
+                    messages.success(request, _('Sheet 2 saved. Character score %(total)s/100: passed.') % {'total': total})
                 else:
                     result = qualitative_assessment(appraisal)
                     messages.warning(
@@ -2082,11 +2081,11 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                     expenses = obj.monthly_business_expenses
                     obj.monthly_cashflow_grid = seed_monthly_grid_from_averages(sales, expenses)
                     obj.save()
-                    messages.success(request, '12-month grid seeded from monthly averages. Adjust seasonality then save.')
+                    messages.success(request, _('12-month grid seeded from monthly averages. Adjust seasonality then save.'))
                     return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=3)
                 obj.monthly_cashflow_grid = parse_monthly_cashflow_grid_from_post(request.POST)
                 obj.save()
-                messages.success(request, 'Sheet 3 saved (cashflow, DSCR, capacity, BS ratios, 12-month grid).')
+                messages.success(request, _('Sheet 3 saved (cashflow, DSCR, capacity, BS ratios, 12-month grid).'))
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=4)
             annotate_item_forms(sale_fs, appraisal, AppraisalTradeItem.KIND_SALE)
             annotate_item_forms(purchase_fs, appraisal, AppraisalTradeItem.KIND_PURCHASE)
@@ -2124,8 +2123,7 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                     obj.save(update_fields=defaults + ['updated_at'])
                 messages.success(
                     request,
-                    'Sheet 4 (E&S) saved — loan officer screening complete. '
-                    'Credit committee will sign on the committee pack when submitted.',
+                    _('Sheet 4 (E&S) saved — loan officer screening complete. Credit committee will sign on the committee pack when submitted.'),
                 )
                 override = es_override_warning(obj, shares)
                 if override:
@@ -2147,11 +2145,10 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 if ws['coverage'] is not None:
                     messages.success(
                         request,
-                        f'Sheet 5 (Collateral) saved. Coverage {ws["coverage"]:.2f} of loan plus interest '
-                        f'({"meets" if ws["ok"] else "below"} the 0.80 norm).',
+                        _('Sheet 5 (Collateral) saved. Coverage %(coverage)s of loan plus interest (%(below)s the 0.80 norm).') % {'coverage': format(ws['coverage'], '.2f'), 'below': 'meets' if ws['ok'] else 'below'},
                     )
                 else:
-                    messages.success(request, 'Sheet 5 (Collateral) saved.')
+                    messages.success(request, _('Sheet 5 (Collateral) saved.'))
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=6)
             return render(request, 'loans/loan_appraisal_step5.html', {
                 **common_ctx, 'form': form,
@@ -2198,29 +2195,27 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                         if submitted:
                             messages.success(
                                 request,
-                                'Appraisal finished and submitted to the approval committee '
-                                '(branch → district → head office → management as configured).',
+                                _('Appraisal finished and submitted to the approval committee (branch → district → head office → management as configured).'),
                             )
                             return redirect('loan_request_detail', loan_request_id=loan_request_id)
-                        messages.success(request, 'Appraisal finished.')
+                        messages.success(request, _('Appraisal finished.'))
                         for e in submit_errs:
                             messages.warning(request, e)
                         return redirect('loan_request_detail', loan_request_id=loan_request_id)
                     messages.success(
                         request,
-                        'Appraisal finished. Submit to the approval committee from the loan detail page '
-                        '(or use “Finish & submit to committee” next time).',
+                        _('Appraisal finished. Submit to the approval committee from the loan detail page (or use “Finish & submit to committee” next time).'),
                     )
                     return redirect('loan_request_detail', loan_request_id=loan_request_id)
 
                 if request.POST.get('save_and_schedule'):
                     messages.success(
                         request,
-                        'Sheet 6 saved. Optional repayment schedule — generate if needed, then return to finish.',
+                        _('Sheet 6 saved. Optional repayment schedule — generate if needed, then return to finish.'),
                     )
                     return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=7)
 
-                messages.success(request, 'Sheet 6 saved. Credit scorecard updated.')
+                messages.success(request, _('Sheet 6 saved. Credit scorecard updated.'))
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=6)
             return render(
                 request, 'loans/loan_appraisal_step6.html',
@@ -2234,9 +2229,9 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                 try:
                     _generate_amortization_schedule(appraisal, basic_info, loan_request)
                 except ScheduleTermError as exc:
-                    messages.error(request, f'Schedule not generated. {exc}')
+                    messages.error(request, _('Schedule not generated. %(exc)s') % {'exc': exc})
                 else:
-                    messages.success(request, 'Repayment schedule generated.')
+                    messages.success(request, _('Repayment schedule generated.'))
                 return redirect('loan_appraisal_step', loan_request_id=loan_request_id, step=7)
             if request.POST.get('finish') or request.POST.get('finish_and_submit'):
                 ok, err = _try_finish_appraisal(
@@ -2256,16 +2251,16 @@ def _loan_appraisal_step_view(request, loan_request_id, step):
                     if submitted:
                         messages.success(
                             request,
-                            'Appraisal finished and submitted to the approval committee.',
+                            _('Appraisal finished and submitted to the approval committee.'),
                         )
                         return redirect('loan_request_detail', loan_request_id=loan_request_id)
-                    messages.success(request, 'Appraisal finished.')
+                    messages.success(request, _('Appraisal finished.'))
                     for e in submit_errs:
                         messages.warning(request, e)
                     return redirect('loan_request_detail', loan_request_id=loan_request_id)
                 messages.success(
                     request,
-                    'Appraisal complete. Submit to the approval committee from the loan detail page.',
+                    _('Appraisal complete. Submit to the approval committee from the loan detail page.'),
                 )
                 return redirect('loan_request_detail', loan_request_id=loan_request_id)
             return render(request, 'loans/loan_appraisal_step7.html', {
@@ -2433,7 +2428,7 @@ def assign_loan_officer(request, loan_request_id):
         if loan_district != scope_user.district_id:
             return redirect('view_loan_requests')
     if role == 'credit_head' and loan_request.origin_level != LoanRequest.ORIGIN_HEAD_OFFICE:
-        messages.warning(request, 'Credit Head assigns officers on head-office Credit loans only.')
+        messages.warning(request, _('Credit Head assigns officers on head-office Credit loans only.'))
         return redirect('view_loan_requests')
     if scope_user.id != request.user.id:
         log_delegation_action(
@@ -2443,12 +2438,11 @@ def assign_loan_officer(request, loan_request_id):
     if not loan_request.queue_approved:
         messages.warning(
             request,
-            'Assign a loan officer only after Branch Cooperative has approved the loan '
-            '(head-office Credit loans are auto-approved for intake).',
+            _('Assign a loan officer only after Branch Cooperative has approved the loan (head-office Credit loans are auto-approved for intake).'),
         )
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     if loan_request.status and loan_request.status.strip().lower() != 'approved':
-        messages.warning(request, 'You can assign a loan officer only when the loan request status is Approved.')
+        messages.warning(request, _('You can assign a loan officer only when the loan request status is Approved.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     form_kwargs = {
         'branch': loan_request.branch,
@@ -2461,7 +2455,7 @@ def assign_loan_officer(request, loan_request_id):
         if form.is_valid():
             loan_request.assigned_loan_officer = form.cleaned_data.get('assigned_loan_officer')
             loan_request.save(update_fields=['assigned_loan_officer'])
-            messages.success(request, 'Assigned loan officer updated.')
+            messages.success(request, _('Assigned loan officer updated.'))
             return redirect('loan_request_detail', loan_request_id=loan_request.id)
     else:
         form = AssignLoanOfficerForm(
@@ -2479,21 +2473,21 @@ def send_to_engineering_head(request, loan_request_id):
     if request.user.role == 'branch_manager' and loan_request.branch_id != request.user.branch_id:
         return redirect('view_loan_requests')
     if not allows_engineering_team():
-        messages.warning(request, 'Collateral estimation is not using engineering team. Change config in Admin if needed.')
+        messages.warning(request, _('Collateral estimation is not using engineering team. Change config in Admin if needed.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     if not loan_request.queue_approved:
         messages.warning(
             request,
-            'Send to engineering only after Branch Cooperative has approved the loan.',
+            _('Send to engineering only after Branch Cooperative has approved the loan.'),
         )
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     if loan_request.status and loan_request.status.strip().lower() != 'approved':
-        messages.warning(request, 'You can send to engineering only when the loan request status is Approved.')
+        messages.warning(request, _('You can send to engineering only when the loan request status is Approved.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     if request.method == 'POST':
         loan_request.sent_to_engineering_at = timezone.now()
         loan_request.save(update_fields=['sent_to_engineering_at'])
-        messages.success(request, 'Loan sent to engineering head for collateral estimation.')
+        messages.success(request, _('Loan sent to engineering head for collateral estimation.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     return render(request, 'loans/send_to_engineering_head_confirm.html', {'loan_request': loan_request})
 
@@ -2530,10 +2524,10 @@ def assign_engineer(request, loan_request_id):
     """Engineering head assigns an engineer to a loan sent for collateral."""
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not loan_request.sent_to_engineering_at:
-        messages.warning(request, 'This loan was not sent for collateral estimation.')
+        messages.warning(request, _('This loan was not sent for collateral estimation.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     if not allows_engineering_team():
-        messages.warning(request, 'Collateral estimation is not using engineering team.')
+        messages.warning(request, _('Collateral estimation is not using engineering team.'))
         return redirect('loan_request_detail', loan_request_id=loan_request.id)
     form = AssignEngineerForm()
     if request.method == 'POST':
@@ -2544,7 +2538,7 @@ def assign_engineer(request, loan_request_id):
             if loan_request.assigned_engineer_id:
                 from collateral.services.notifications import notify_collateral_assigned
                 notify_collateral_assigned(loan_request, loan_request.assigned_engineer)
-            messages.success(request, 'Assigned engineer updated.')
+            messages.success(request, _('Assigned engineer updated.'))
             return redirect('loan_request_detail', loan_request_id=loan_request.id)
     else:
         form = AssignEngineerForm(initial={'assigned_engineer': loan_request.assigned_engineer})
@@ -2555,12 +2549,12 @@ def assign_engineer(request, loan_request_id):
 @user_passes_test(lambda u: u.role == 'superadmin')
 def collateral_estimation_config(request):
     """Superadmin only: set who performs collateral estimation (loan officer vs engineering team)."""
-    config, _ = CollateralEstimationConfig.objects.get_or_create(defaults={'mode': CollateralEstimationConfig.MODE_LOAN_OFFICER})
+    config, _x = CollateralEstimationConfig.objects.get_or_create(defaults={'mode': CollateralEstimationConfig.MODE_LOAN_OFFICER})
     if request.method == 'POST':
         form = CollateralEstimationConfigForm(request.POST, instance=config)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Collateral estimation config saved.')
+            messages.success(request, _('Collateral estimation config saved.'))
             return redirect('collateral_estimation_config')
     else:
         form = CollateralEstimationConfigForm(instance=config)
@@ -2600,7 +2594,7 @@ def loan_request_detail_manager(request, loan_request_id):
         or committee_tally.get('can_vote')
     )
     if not can_access:
-        messages.warning(request, 'You do not have access to this approval review.')
+        messages.warning(request, _('You do not have access to this approval review.'))
         return redirect('view_loan_requests_manager')
     can_return = user_can_return_to_officer(request.user, loan_request)
     evidence = build_committee_vote_evidence(loan_request)
@@ -2635,7 +2629,7 @@ def submit_to_committee(request, loan_request_id):
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     messages.success(
         request,
-        'Submitted to the approval committee workflow (branch → district → head office → management as configured).',
+        _('Submitted to the approval committee workflow (branch → district → head office → management as configured).'),
     )
     return redirect('loan_request_detail', loan_request_id=loan_request_id)
 
@@ -2646,20 +2640,20 @@ def cast_committee_vote(request, loan_request_id):
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not user_can_view_committee_loan(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this loan in the approval workflow.')
+        messages.warning(request, _('You do not have access to this loan in the approval workflow.'))
         return redirect('view_loan_requests_manager')
     level = loan_request.current_approval_level
     if not level or loan_request.committee_status != LoanRequest.COMMITTEE_PENDING:
-        messages.warning(request, 'This loan is not open for voting at any committee level.')
+        messages.warning(request, _('This loan is not open for voting at any committee level.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
     if not user_can_vote_at_level(request.user, loan_request, level):
-        messages.warning(request, 'You cannot vote on this loan at the current approval level.')
+        messages.warning(request, _('You cannot vote on this loan at the current approval level.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
     form = CommitteeVoteForm(request.POST)
     if not form.is_valid():
-        messages.error(request, 'Invalid vote — check your entries.')
+        messages.error(request, _('Invalid vote — check your entries.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
@@ -2677,7 +2671,7 @@ def cast_committee_vote(request, loan_request_id):
 
     member, cast_by = resolve_vote_principal(request.user, loan_request, level)
     if not member:
-        messages.warning(request, 'You cannot vote on this loan at the current approval level.')
+        messages.warning(request, _('You cannot vote on this loan at the current approval level.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
     LoanCommitteeVote.objects.create(
@@ -2700,7 +2694,7 @@ def cast_committee_vote(request, loan_request_id):
         )
         messages.info(
             request,
-            f'Vote recorded for {member.get_full_name() or member.username} (you are acting by delegation).',
+            _('Vote recorded for %(username)s (you are acting by delegation).') % {'username': member.get_full_name() or member.username},
         )
 
     from .committee import get_level_tally, resolve_level_vote_decision
@@ -2709,18 +2703,18 @@ def cast_committee_vote(request, loan_request_id):
     if finalized:
         loan_request.refresh_from_db()
         if loan_request.committee_status == LoanRequest.COMMITTEE_APPROVED:
-            messages.success(request, 'Required approvals reached — loan fully approved by all committee levels.')
+            messages.success(request, _('Required approvals reached — loan fully approved by all committee levels.'))
         elif loan_request.committee_status == LoanRequest.COMMITTEE_DECLINED:
-            messages.warning(request, 'Required declines reached — loan rejected at this committee level.')
+            messages.warning(request, _('Required declines reached — loan rejected at this committee level.'))
         else:
-            messages.success(request, f'Level “{level.name}” complete. Advanced to the next approval committee.')
+            messages.success(request, _('Level “%(name)s” complete. Advanced to the next approval committee.') % {'name': level.name})
     else:
         tally = get_level_tally(loan_request, level)
         _decision, reason = resolve_level_vote_decision(loan_request, level, tally)
         if tally.get('is_tied'):
-            messages.info(request, f'Your vote at {level.name} has been recorded. {reason}')
+            messages.info(request, _('Your vote at %(name)s has been recorded. %(reason)s') % {'name': level.name, 'reason': reason})
         else:
-            messages.success(request, f'Your vote at {level.name} has been recorded.')
+            messages.success(request, _('Your vote at %(name)s has been recorded.') % {'name': level.name})
     return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
 
@@ -2730,17 +2724,17 @@ def return_loan_to_officer_view(request, loan_request_id):
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not user_can_view_committee_loan(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this loan.')
+        messages.warning(request, _('You do not have access to this loan.'))
         return redirect('view_loan_requests_manager')
     if not user_can_return_to_officer(request.user, loan_request):
-        messages.warning(request, 'You cannot return this loan at the current stage.')
+        messages.warning(request, _('You cannot return this loan at the current stage.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
     notes = request.POST.get('return_notes', '').strip()
     if len(notes) < 10:
-        messages.error(request, 'Please provide return notes (at least 10 characters) for the loan officer.')
+        messages.error(request, _('Please provide return notes (at least 10 characters) for the loan officer.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
     return_loan_to_officer(loan_request, request.user, notes)
-    messages.success(request, 'Loan returned to the loan officer for corrections.')
+    messages.success(request, _('Loan returned to the loan officer for corrections.'))
     return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
 
 
@@ -2748,11 +2742,11 @@ def return_loan_to_officer_view(request, loan_request_id):
 def committee_appraisal_pack(request, loan_request_id):
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not user_can_view_committee_loan(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this appraisal package.')
+        messages.warning(request, _('You do not have access to this appraisal package.'))
         return redirect('view_loan_requests_manager')
     pack = build_committee_appraisal_pack(loan_request)
     if not pack.get('appraisal'):
-        messages.warning(request, 'No appraisal record found for this loan.')
+        messages.warning(request, _('No appraisal record found for this loan.'))
         return redirect('loan_request_detail_manager', loan_request_id=loan_request_id)
     pack['auto_print'] = request.GET.get('print') == '1'
     return render(request, 'loans/committee_appraisal_pack.html', pack)
@@ -2765,10 +2759,10 @@ def export_appraisal_pack_excel(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _user_can_export_appraisal_pack(request.user, loan_request):
-        messages.warning(request, 'You do not have access to export this appraisal pack.')
+        messages.warning(request, _('You do not have access to export this appraisal pack.'))
         return redirect('view_loan_requests')
     if not LoanAppraisal.objects.filter(loan_request=loan_request).exists():
-        messages.warning(request, 'No appraisal record found for this loan.')
+        messages.warning(request, _('No appraisal record found for this loan.'))
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     bio = build_appraisal_pack_workbook(loan_request)
     filename = f'appraisal_pack_{loan_request.loan_request_id}.xlsx'
@@ -2781,12 +2775,12 @@ def _sheet3_import_target(request, loan_request_id):
 
     loan_request = _get_loan_for_officer(request.user, loan_request_id)
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
-    basic_info, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
+    basic_info, _x = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan_request)
     if appraisal is None:
-        messages.warning(request, 'Open the appraisal first.')
+        messages.warning(request, _('Open the appraisal first.'))
         return None
     if is_corporate(loan_request, appraisal):
-        messages.warning(request, 'The Sheet 3 template is for the MSME cash flow workbook, not corporate appraisals.')
+        messages.warning(request, _('The Sheet 3 template is for the MSME cash flow workbook, not corporate appraisals.'))
         return None
     return loan_request, appraisal, basic_info
 
@@ -2824,14 +2818,14 @@ def sheet3_import_upload(request, loan_request_id):
         return back
     upload = request.FILES.get('sheet3_file')
     if not upload:
-        messages.error(request, 'Choose the filled-in Sheet 3 template (.xlsx) to upload.')
+        messages.error(request, _('Choose the filled-in Sheet 3 template (.xlsx) to upload.'))
         return back
     values, items, problems = read_sheet3_file(upload)
     if problems:
         messages.error(request, 'Nothing was imported. ' + ' '.join(problems[:8]))
         return back
     if not values and not items:
-        messages.warning(request, 'The file has no values to import.')
+        messages.warning(request, _('The file has no values to import.'))
         return back
     ok, errors, counts = apply_sheet3_import(appraisal, basic_info, values, items)
     if not ok:
@@ -2839,8 +2833,7 @@ def sheet3_import_upload(request, loan_request_id):
         return back
     messages.success(
         request,
-        f"Sheet 3 filled from {upload.name}: {counts['values']} values, {counts['sales']} sales items, "
-        f"{counts['purchases']} purchase items. Check the figures below.",
+        _('Sheet 3 filled from %(name)s: %(values)s values, %(sales)s sales items, %(purchases)s purchase items. Check the figures below.') % {'name': upload.name, 'values': counts['values'], 'sales': counts['sales'], 'purchases': counts['purchases']},
     )
     return back
 
@@ -2852,10 +2845,10 @@ def export_appraisal_pack_pdf(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _user_can_export_appraisal_pack(request.user, loan_request):
-        messages.warning(request, 'You do not have access to export this appraisal pack.')
+        messages.warning(request, _('You do not have access to export this appraisal pack.'))
         return redirect('view_loan_requests')
     if not LoanAppraisal.objects.filter(loan_request=loan_request).exists():
-        messages.warning(request, 'No appraisal record found for this loan.')
+        messages.warning(request, _('No appraisal record found for this loan.'))
         return redirect('loan_request_detail', loan_request_id=loan_request_id)
     try:
         pdf_bytes, _engine = build_appraisal_pack_pdf(
@@ -2863,7 +2856,7 @@ def export_appraisal_pack_pdf(request, loan_request_id):
             base_url=request.build_absolute_uri('/'),
         )
     except Exception:
-        messages.error(request, 'Could not generate the appraisal pack PDF.')
+        messages.error(request, _('Could not generate the appraisal pack PDF.'))
         return redirect('committee_appraisal_pack', loan_request_id=loan_request_id)
     filename = f'appraisal_pack_{loan_request.loan_request_id}.pdf'
     return pdf_response(pdf_bytes, filename)
@@ -2933,7 +2926,7 @@ def loan_audit_pack_zip(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not user_can_export_audit_pack(request.user, loan_request):
-        messages.warning(request, 'You do not have access to export the audit pack for this loan.')
+        messages.warning(request, _('You do not have access to export the audit pack for this loan.'))
         return redirect('view_loan_requests')
 
     zip_bytes, manifest = build_loan_audit_pack_zip(loan_request, exported_by=request.user)
@@ -2975,7 +2968,7 @@ def post_approval_detail(request, loan_request_id):
         pk=loan_request_id,
     )
     if not _can_view_post_approval(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this post-approval workspace.')
+        messages.warning(request, _('You do not have access to this post-approval workspace.'))
         return redirect('view_loan_requests')
 
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
@@ -3022,7 +3015,7 @@ def post_approval_condition_toggle(request, loan_request_id, condition_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot update conditions on this loan.')
+        messages.warning(request, _('You cannot update conditions on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     condition = get_object_or_404(
         AppraisalCondition,
@@ -3032,10 +3025,10 @@ def post_approval_condition_toggle(request, loan_request_id, condition_id):
     fulfilled = request.POST.get('fulfilled') == '1'
     evidence = request.POST.get('evidence_note', '').strip()
     if fulfilled and condition.required_before_disbursement and len(evidence) < 5:
-        messages.error(request, 'Add a short evidence note when marking a required condition fulfilled.')
+        messages.error(request, _('Add a short evidence note when marking a required condition fulfilled.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     set_condition_fulfilled(condition, request.user, fulfilled=fulfilled, evidence_note=evidence)
-    messages.success(request, 'Condition updated.')
+    messages.success(request, _('Condition updated.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3047,7 +3040,7 @@ def post_approval_collateral_flags(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot update collateral legal flags on this loan.')
+        messages.warning(request, _('You cannot update collateral legal flags on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request.require_collateral_restriction = request.POST.get('require_collateral_restriction') == '1'
     loan_request.collateral_held_via_poa = request.POST.get('collateral_held_via_poa') == '1'
@@ -3069,7 +3062,7 @@ def post_approval_collateral_flags(request, loan_request_id):
         'require_notary_stamp',
         'own_contribution_required',
     ])
-    messages.success(request, 'Closing requirements updated.')
+    messages.success(request, _('Closing requirements updated.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3081,7 +3074,7 @@ def post_approval_agreement_generate(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot generate agreements on this loan.')
+        messages.warning(request, _('You cannot generate agreements on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     agr = generate_loan_agreement(
         loan_request,
@@ -3089,7 +3082,7 @@ def post_approval_agreement_generate(request, loan_request_id):
         require_guarantor=request.POST.get('require_guarantor') == '1',
         require_branch_manager=request.POST.get('require_branch_manager') == '1',
     )
-    messages.success(request, f'Agreement generated — ready for digital signatures ({agr.title}).')
+    messages.success(request, _('Agreement generated — ready for digital signatures (%(agr)s).') % {'agr': agr.title})
     return redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agr.pk)
 
 
@@ -3112,7 +3105,7 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _can_view_post_approval(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this post-approval workspace.')
+        messages.warning(request, _('You do not have access to this post-approval workspace.'))
         return redirect('view_loan_requests')
     agreement = get_object_or_404(
         LoanAgreement, pk=agreement_id, loan_request=loan_request,
@@ -3121,7 +3114,7 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
 
     if request.method == 'POST':
         if not can_sign:
-            messages.warning(request, 'You cannot capture signatures on this loan.')
+            messages.warning(request, _('You cannot capture signatures on this loan.'))
             return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
         if request.POST.get('send_remote_otp') == '1':
@@ -3140,10 +3133,10 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
                 abs_url = request.build_absolute_uri(path)
                 messages.success(
                     request,
-                    f'Remote sign OTP sent to {challenge.signer_phone}. Link: {abs_url}',
+                    _('Remote sign OTP sent to %(signer_phone)s. Link: %(abs_url)s') % {'signer_phone': challenge.signer_phone, 'abs_url': abs_url},
                 )
                 if getattr(dj_settings, 'DEBUG', False):
-                    messages.info(request, f'DEBUG OTP (tests only): {code}')
+                    messages.info(request, _('DEBUG OTP (tests only): %(code)s') % {'code': code})
             except ValueError as exc:
                 messages.error(request, str(exc))
             return redirect(
@@ -3179,12 +3172,12 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
                 signer_id_number=(request.POST.get('signer_id_number') or '').strip(),
                 declaration_accepted=request.POST.get('declaration_accepted') == '1',
             )
-            messages.success(request, f'Signature recorded ({role}).')
+            messages.success(request, _('Signature recorded (%(role)s).') % {'role': role})
         except ValueError as exc:
             messages.error(request, str(exc))
         agreement.refresh_from_db()
         if agreement.status == LoanAgreement.STATUS_SIGNED:
-            messages.success(request, 'Agreement is fully signed.')
+            messages.success(request, _('Agreement is fully signed.'))
             return redirect('post_approval_detail', loan_request_id=loan_request_id)
         return redirect(
             'post_approval_agreement_sign',
@@ -3268,7 +3261,7 @@ def post_approval_agreement_qualified_start(request, loan_request_id, agreement_
     agreement = get_object_or_404(LoanAgreement, pk=agreement_id, loan_request=loan_request)
     back = redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agreement.pk)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot capture signatures on this loan.')
+        messages.warning(request, _('You cannot capture signatures on this loan.'))
         return back
     callback = request.build_absolute_uri(reverse(
         'post_approval_agreement_qualified_callback', args=[loan_request_id, agreement.pk]))
@@ -3298,7 +3291,7 @@ def post_approval_agreement_qualified_callback(request, loan_request_id, agreeme
     agreement = get_object_or_404(LoanAgreement, pk=agreement_id, loan_request=loan_request)
     back = redirect('post_approval_agreement_sign', loan_request_id=loan_request_id, agreement_id=agreement.pk)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot capture signatures on this loan.')
+        messages.warning(request, _('You cannot capture signatures on this loan.'))
         return back
     try:
         sig = complete_qualified_signature(
@@ -3308,7 +3301,7 @@ def post_approval_agreement_qualified_callback(request, loan_request_id, agreeme
         return back
     messages.success(
         request,
-        f'{sig.get_role_display()} signed with a qualified e-signature (certificate {sig.pki_certificate_serial}).',
+        _('%(get_role_display)s signed with a qualified e-signature (certificate %(pki_certificate_serial)s).') % {'get_role_display': sig.get_role_display(), 'pki_certificate_serial': sig.pki_certificate_serial},
     )
     return back
 
@@ -3320,7 +3313,7 @@ def post_approval_agreement_print(request, loan_request_id, agreement_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _can_view_post_approval(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this post-approval workspace.')
+        messages.warning(request, _('You do not have access to this post-approval workspace.'))
         return redirect('view_loan_requests')
     agreement = get_object_or_404(
         LoanAgreement, pk=agreement_id, loan_request=loan_request,
@@ -3340,7 +3333,7 @@ def post_approval_agreement_pdf(request, loan_request_id, agreement_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not _can_view_post_approval(request.user, loan_request):
-        messages.warning(request, 'You do not have access to this post-approval workspace.')
+        messages.warning(request, _('You do not have access to this post-approval workspace.'))
         return redirect('view_loan_requests')
     agreement = get_object_or_404(
         LoanAgreement, pk=agreement_id, loan_request=loan_request,
@@ -3356,17 +3349,17 @@ def post_approval_collateral_legal_upload(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot upload collateral legal documents on this loan.')
+        messages.warning(request, _('You cannot upload collateral legal documents on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
     kind = (request.POST.get('kind') or '').strip()
     if kind not in dict(LoanCollateralLegalDocument.KIND_CHOICES) or kind == LoanCollateralLegalDocument.KIND_PROHIBITION_LETTER:
-        messages.warning(request, 'Select a valid legal document type.')
+        messages.warning(request, _('Select a valid legal document type.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
     upload = request.FILES.get('file')
     if not upload:
-        messages.warning(request, 'Attach a scan or photo of the paper.')
+        messages.warning(request, _('Attach a scan or photo of the paper.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
     from .collateral_legal import validate_legal_upload
@@ -3407,7 +3400,7 @@ def post_approval_collateral_legal_upload(request, loan_request_id):
         uploaded_by=request.user,
         status=LoanCollateralLegalDocument.STATUS_UPLOADED,
     )
-    messages.success(request, 'Legal paper uploaded — pending verification.')
+    messages.success(request, _('Legal paper uploaded — pending verification.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3424,7 +3417,7 @@ def post_approval_collateral_legal_verify(request, loan_request_id, doc_id):
         can_manage_conditions(request.user, loan_request)
         or user_can_manage_legal(request.user)
     ):
-        messages.warning(request, 'You cannot verify collateral legal documents on this loan.')
+        messages.warning(request, _('You cannot verify collateral legal documents on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     doc = get_object_or_404(
         LoanCollateralLegalDocument, pk=doc_id, loan_request=loan_request,
@@ -3438,7 +3431,7 @@ def post_approval_collateral_legal_verify(request, loan_request_id, doc_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     messages.success(
         request,
-        'Legal paper verified.' if approve else 'Legal paper rejected.',
+        _('Legal paper verified.') if approve else _('Legal paper rejected.'),
     )
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
@@ -3452,11 +3445,11 @@ def post_approval_regen_schedule(request, loan_request_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_confirm_schedule(request.user, loan_request):
-        messages.warning(request, 'You cannot regenerate the schedule for this loan.')
+        messages.warning(request, _('You cannot regenerate the schedule for this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
     if not appraisal:
-        messages.error(request, 'No appraisal found.')
+        messages.error(request, _('No appraisal found.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     basic_info = LoanRequestBasicInfo.objects.filter(loan_request=loan_request).first()
     from loans.repayment_schedule import ScheduleTermError
@@ -3465,7 +3458,7 @@ def post_approval_regen_schedule(request, loan_request_id):
         _generate_amortization_schedule(appraisal, basic_info, loan_request)
     except ScheduleTermError as exc:
         # The current schedule and its confirmation stay as they were.
-        messages.error(request, f'Schedule not regenerated. {exc} Correct the term first.')
+        messages.error(request, _('Schedule not regenerated. %(exc)s Correct the term first.') % {'exc': exc})
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request.schedule_confirmed_at = None
     loan_request.schedule_confirmed_by = None
@@ -3480,7 +3473,7 @@ def post_approval_regen_schedule(request, loan_request_id):
         'schedule_confirmed_at', 'schedule_confirmed_by', 'disbursement_status',
         'ready_for_disbursement_at', 'ready_for_disbursement_by',
     ])
-    messages.success(request, 'Repayment schedule regenerated from final approved terms. Please confirm it.')
+    messages.success(request, _('Repayment schedule regenerated from final approved terms. Please confirm it.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3492,14 +3485,14 @@ def post_approval_confirm_schedule(request, loan_request_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_confirm_schedule(request.user, loan_request):
-        messages.warning(request, 'You cannot confirm the schedule for this loan.')
+        messages.warning(request, _('You cannot confirm the schedule for this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     ok, errors = confirm_schedule(loan_request, request.user)
     if not ok:
         for err in errors:
             messages.error(request, err)
     else:
-        messages.success(request, 'Repayment schedule confirmed.')
+        messages.success(request, _('Repayment schedule confirmed.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3511,7 +3504,7 @@ def post_approval_mark_ready(request, loan_request_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_mark_ready(request.user, loan_request):
-        messages.warning(request, 'You cannot mark this loan ready for disbursement.')
+        messages.warning(request, _('You cannot mark this loan ready for disbursement.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     notes = request.POST.get('disbursement_notes', '').strip()
     ok, errors = mark_ready_for_disbursement(loan_request, request.user, notes=notes)
@@ -3519,7 +3512,7 @@ def post_approval_mark_ready(request, loan_request_id):
         for err in errors:
             messages.error(request, err)
     else:
-        messages.success(request, 'Loan marked ready for disbursement. Accountant / ops notified.')
+        messages.success(request, _('Loan marked ready for disbursement. Accountant / ops notified.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3531,7 +3524,7 @@ def post_approval_mark_disbursed(request, loan_request_id):
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_mark_disbursed(request.user, loan_request):
-        messages.warning(request, 'You cannot mark this loan as disbursed.')
+        messages.warning(request, _('You cannot mark this loan as disbursed.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     notes = request.POST.get('disbursement_notes', '').strip()
     ok, errors = mark_disbursed(
@@ -3543,7 +3536,7 @@ def post_approval_mark_disbursed(request, loan_request_id):
         for err in errors:
             messages.error(request, err)
     else:
-        messages.success(request, 'Loan marked as disbursed.')
+        messages.success(request, _('Loan marked as disbursed.'))
         loan_request.refresh_from_db()
         if not _can_view_post_approval(request.user, loan_request):
             # The post-approval workspace closes for some roles once funds are out.
@@ -3559,7 +3552,7 @@ def post_approval_verify_equity(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot verify own-contribution on this loan.')
+        messages.warning(request, _('You cannot verify own-contribution on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     note = (request.POST.get('own_contribution_note') or '').strip()
     raw = request.POST.get('own_contribution_amount') or ''
@@ -3570,7 +3563,7 @@ def post_approval_verify_equity(request, loan_request_id):
     except (InvalidOperation, TypeError):
         amount = None
     verify_own_contribution(loan_request, request.user, amount=amount, note=note)
-    messages.success(request, 'Own-contribution verified.')
+    messages.success(request, _('Own-contribution verified.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3582,24 +3575,24 @@ def post_approval_add_tranche(request, loan_request_id):
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
     if not can_manage_conditions(request.user, loan_request):
-        messages.warning(request, 'You cannot add tranches on this loan.')
+        messages.warning(request, _('You cannot add tranches on this loan.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     from loans.process_policy import tranches_enabled
     if not tranches_enabled():
-        messages.warning(request, 'Staged disbursement is turned off in Settings → Process policy.')
+        messages.warning(request, _('Staged disbursement is turned off in Settings → Process policy.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     raw = (request.POST.get('amount') or '').strip()
     try:
         amount = Decimal(raw)
     except (InvalidOperation, TypeError):
-        messages.error(request, 'Enter a valid tranche amount.')
+        messages.error(request, _('Enter a valid tranche amount.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     if amount <= 0:
-        messages.error(request, 'Tranche amount must be greater than zero.')
+        messages.error(request, _('Tranche amount must be greater than zero.'))
         return redirect('post_approval_detail', loan_request_id=loan_request_id)
     note = (request.POST.get('note') or '').strip()
     add_disbursement_tranche(loan_request, amount, note=note)
-    messages.success(request, 'Tranche added.')
+    messages.success(request, _('Tranche added.'))
     return redirect('post_approval_detail', loan_request_id=loan_request_id)
 
 
@@ -3619,7 +3612,7 @@ def appraisal_features_json(request, loan_request_id):
     elif role in ('admin', 'superadmin'):
         allowed = True
     if not allowed:
-        messages.warning(request, 'You do not have access to this appraisal feature export.')
+        messages.warning(request, _('You do not have access to this appraisal feature export.'))
         return redirect('view_loan_requests')
 
     appraisal = LoanAppraisal.objects.filter(loan_request=loan_request).first()
@@ -3645,7 +3638,7 @@ def loan_notifications_list(request):
         notifications = notifications.filter(kind=kind_filter)
     if request.method == 'POST' and request.POST.get('mark_all_read'):
         LoanNotification.objects.filter(user=request.user, is_read=False).update(is_read=True)
-        messages.success(request, 'All notifications marked as read.')
+        messages.success(request, _('All notifications marked as read.'))
         return redirect('loan_notifications_list')
     from loans.pagination import page_querystring, paginate
     page_obj = paginate(request, notifications)
@@ -4060,7 +4053,7 @@ def manage_departments(request):
         form = DepartmentForm(request.POST)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Department saved.')
+            messages.success(request, _('Department saved.'))
             return redirect('manage_departments')
     else:
         form = DepartmentForm()
@@ -4082,7 +4075,7 @@ def edit_department(request, department_id):
         form = DepartmentForm(request.POST, instance=department)
         if form.is_valid():
             form.save()
-            messages.success(request, 'Department updated.')
+            messages.success(request, _('Department updated.'))
             return redirect('manage_departments')
     else:
         form = DepartmentForm(instance=department)
@@ -4099,7 +4092,7 @@ def view_loan_requests_manager(request):
     from loans.nav import user_can_access_committee_queues
 
     if not user_can_access_committee_queues(request.user):
-        messages.warning(request, 'Committee approval queues are not part of your role.')
+        messages.warning(request, _('Committee approval queues are not part of your role.'))
         return redirect('home')
 
     district_id = request.GET.get('district')
@@ -4374,7 +4367,7 @@ def manage_loan_category_documents(request, category_id):
             n = ensure_default_requirements_for_category(category)
             messages.success(
                 request,
-                f'Added {n} document type(s) from the global catalog (or pack was already set).',
+                _('Added %(n)s document type(s) from the global catalog (or pack was already set).') % {'n': n},
             )
             return redirect('manage_loan_category_documents', category_id=category.id)
 
@@ -4407,7 +4400,7 @@ def manage_loan_category_documents(request, category_id):
             )
             created += 1
 
-        messages.success(request, f'Saved document pack for “{category.name}” ({created} type(s)).')
+        messages.success(request, _('Saved document pack for “%(name)s” (%(created)s type(s)).') % {'name': category.name, 'created': created})
         return redirect('manage_loan_category_documents', category_id=category.id)
 
     all_types = list(LoanApplicationDocumentType.objects.order_by('order', 'name'))
@@ -4516,9 +4509,9 @@ def add_approval_committee_level(request):
                 level = form.save()
                 formset.instance = level
                 formset.save()
-            messages.success(request, f'Created level “{level.name}”.')
+            messages.success(request, _('Created level “%(name)s”.') % {'name': level.name})
             return redirect('manage_approval_committees')
-        messages.error(request, 'Please fix the errors below.')
+        messages.error(request, _('Please fix the errors below.'))
         scope_help = dict(ApprovalCommitteeLevel.VOTER_SCOPE_CHOICES).get(
             form.data.get('voter_scope') or ApprovalCommitteeLevel.SCOPE_ORGANIZATION, ''
         )
@@ -4555,9 +4548,9 @@ def edit_approval_committee_level(request, level_id):
         if form.is_valid() and formset.is_valid():
             form.save()
             formset.save()
-            messages.success(request, f'Saved “{level.name}” and its voting rules.')
+            messages.success(request, _('Saved “%(name)s” and its voting rules.') % {'name': level.name})
             return redirect('manage_approval_committees')
-        messages.error(request, 'Please fix the errors below.')
+        messages.error(request, _('Please fix the errors below.'))
     else:
         form = ApprovalCommitteeLevelForm(instance=level)
         formset = RuleFormSet(instance=level)
@@ -4587,12 +4580,12 @@ def delete_approval_committee_level(request, level_id):
     if in_use:
         messages.error(
             request,
-            f'Cannot delete “{level.name}” — it has votes or loans in progress. Deactivate it instead.',
+            _('Cannot delete “%(name)s” — it has votes or loans in progress. Deactivate it instead.') % {'name': level.name},
         )
         return redirect('edit_approval_committee_level', level_id=level.id)
     name = level.name
     level.delete()
-    messages.success(request, f'Deleted level “{name}”.')
+    messages.success(request, _('Deleted level “%(name)s”.') % {'name': name})
     return redirect('manage_approval_committees')
 
 
@@ -4611,13 +4604,13 @@ def manage_loan_application_document_types(request):
             defaults_form = DocumentAuthenticationDefaultsForm(request.POST)
             if defaults_form.is_valid():
                 defaults_form.save()
-                messages.success(request, 'Bank-wide document defaults saved.')
+                messages.success(request, _('Bank-wide document defaults saved.'))
                 return redirect('manage_loan_application_document_types')
         else:
             form = LoanApplicationDocumentTypeForm(request.POST)
             if form.is_valid():
                 form.save()
-                messages.success(request, 'Document type added.')
+                messages.success(request, _('Document type added.'))
                 return redirect('manage_loan_application_document_types')
     total_types = LoanApplicationDocumentType.objects.count()
     required_count = LoanApplicationDocumentType.objects.filter(is_required=True).count()
@@ -4656,15 +4649,15 @@ def edit_loan_application_document_type(request, document_type_id):
                     force_reseed_phrases=force_reseed,
                 )
                 if analysis_report.get('error'):
-                    messages.warning(request, f'Reference sample: {analysis_report["error"]}')
+                    messages.warning(request, _('Reference sample: %(error)s') % {'error': analysis_report["error"]})
                 else:
                     n = len(analysis_report.get('validation_phrases') or [])
                     messages.success(
                         request,
-                        f'Reference sample analyzed — {n} validation phrase(s) learned from OCR.',
+                        _('Reference sample analyzed — %(n)s validation phrase(s) learned from OCR.') % {'n': n},
                     )
             else:
-                messages.success(request, 'Document type updated.')
+                messages.success(request, _('Document type updated.'))
             return redirect('edit_loan_application_document_type', document_type_id=obj.id)
     else:
         form = LoanApplicationDocumentTypeEditForm(instance=doc_type)
@@ -4688,7 +4681,7 @@ def serve_document_type_reference_sample(request, document_type_id):
     if not doc_type.reference_sample:
         raise Http404()
     name = doc_type.reference_sample.name.split('/')[-1]
-    content_type, _ = mimetypes.guess_type(name)
+    content_type, _x = mimetypes.guess_type(name)
     if not content_type:
         content_type = 'application/octet-stream'
     response = FileResponse(doc_type.reference_sample.open('rb'), content_type=content_type)

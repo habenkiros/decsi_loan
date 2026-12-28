@@ -1,6 +1,7 @@
 from django import template
 from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext, gettext_noop
 
 register = template.Library()
 
@@ -14,12 +15,12 @@ SOURCE_CSS = {
 }
 
 SOURCE_SHORT = {
-    'registration': 'Registration',
-    'document': 'Document',
-    'banking': 'Core banking',
-    'fayda': 'Fayda ID',
-    'manual': 'Officer',
-    'default': 'Default',
+    'registration': gettext_noop('Registration'),
+    'document': gettext_noop('Document'),
+    'banking': gettext_noop('Core banking'),
+    'fayda': gettext_noop('Fayda ID'),
+    'manual': gettext_noop('Officer'),
+    'default': gettext_noop('Default'),
 }
 
 
@@ -29,8 +30,9 @@ def render_field_source_badge(field_sources, field_name):
     source = meta.get('source')
     if not source:
         return ''
-    short = SOURCE_SHORT.get(source, source.replace('_', ' ').title())
+    short = gettext(SOURCE_SHORT.get(source, source.replace('_', ' ').title()))
     detail = (meta.get('label') or '').strip()
+    detail = gettext(detail) if detail else detail
     css = SOURCE_CSS.get(source, 'src-default')
     if detail and detail.lower() != short.lower():
         text = f'{short} · {detail}'

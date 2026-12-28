@@ -6,6 +6,7 @@ from decimal import Decimal
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.db import models
+from django.utils.translation import gettext_noop
 from django.utils import timezone
 
 
@@ -513,36 +514,40 @@ class CustomUserManager(UserManager):
 
 class CustomUser(AbstractUser):
     ROLE_CHOICES = [
-        ('superadmin', 'Super Administrator'),
-        ('admin', 'System Administrator'),
-        ('engineering_head', 'Engineering Head'),
-        ('engineer', 'Engineer / Valuer'),
-        ('loan_officer', 'Loan Officer'),
-        ('branch_manager', 'Branch Manager'),
-        ('accountant', 'Accountant'),
-        ('district_manager', 'District Manager'),
-        ('cooperative_manager', 'Branch Cooperative Manager'),
-        ('finance_manager', 'Finance Manager'),
-        ('credit_head', 'Credit Department Head'),
-        ('credit_loan_officer', 'Credit Loan Officer'),
-        ('ceo', 'Chief Executive Officer'),
-        ('vp', 'Vice President'),
-        ('vp_operations', 'VP Operations'),
-        ('vp_it', 'VP IT'),
-        ('vp_customer_service', 'VP Customer Service'),
-        ('board_member', 'Board Member'),
-        ('risk_compliance', 'Risk & Compliance Officer'),
-        ('legal_officer', 'Legal Officer'),
-        ('auditor', 'Auditor / Viewer'),
+        ('superadmin', gettext_noop('Super Administrator')),
+        ('admin', gettext_noop('System Administrator')),
+        ('engineering_head', gettext_noop('Engineering Head')),
+        ('engineer', gettext_noop('Engineer / Valuer')),
+        ('loan_officer', gettext_noop('Loan Officer')),
+        ('branch_manager', gettext_noop('Branch Manager')),
+        ('accountant', gettext_noop('Accountant')),
+        ('district_manager', gettext_noop('District Manager')),
+        ('cooperative_manager', gettext_noop('Branch Cooperative Manager')),
+        ('finance_manager', gettext_noop('Finance Manager')),
+        ('credit_head', gettext_noop('Credit Department Head')),
+        ('credit_loan_officer', gettext_noop('Credit Loan Officer')),
+        ('ceo', gettext_noop('Chief Executive Officer')),
+        ('vp', gettext_noop('Vice President')),
+        ('vp_operations', gettext_noop('VP Operations')),
+        ('vp_it', gettext_noop('VP IT')),
+        ('vp_customer_service', gettext_noop('VP Customer Service')),
+        ('board_member', gettext_noop('Board Member')),
+        ('risk_compliance', gettext_noop('Risk & Compliance Officer')),
+        ('legal_officer', gettext_noop('Legal Officer')),
+        ('auditor', gettext_noop('Auditor / Viewer')),
         # Legacy aliases (data-migrated; kept so old rows/forms do not crash).
-        ('operation_manager', 'Operation Manager (legacy)'),
-        ('credit_committee', 'Credit Committee Member (legacy)'),
+        ('operation_manager', gettext_noop('Operation Manager (legacy)')),
+        ('credit_committee', gettext_noop('Credit Committee Member (legacy)')),
     ]
     MANAGEMENT_VP_ROLES = ('vp', 'vp_operations', 'vp_it', 'vp_customer_service')
 
     objects = CustomUserManager()
 
     role = models.CharField(max_length=30, choices=ROLE_CHOICES, default='loan_officer')
+    preferred_language = models.CharField(
+        max_length=5, default='en', choices=[('en', 'English'), ('ti', 'ትግርኛ')],
+        help_text='Language for hub screens and the daily digest.',
+    )
     phone_number = models.CharField(max_length=20)
     district = models.ForeignKey(District, on_delete=models.SET_NULL, null=True, blank=True)
     branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True)
@@ -1144,11 +1149,11 @@ class LoanRequest(models.Model):
     COMMITTEE_DECLINED = 'committee_declined'
     COMMITTEE_RETURNED = 'returned_to_officer'
     COMMITTEE_STATUS_CHOICES = [
-        (COMMITTEE_NOT_SUBMITTED, 'Not submitted'),
+        (COMMITTEE_NOT_SUBMITTED, gettext_noop('Not submitted')),
         (COMMITTEE_PENDING, 'Pending committee'),
         (COMMITTEE_APPROVED, 'Committee approved'),
         (COMMITTEE_DECLINED, 'Committee declined'),
-        (COMMITTEE_RETURNED, 'Returned to loan officer'),
+        (COMMITTEE_RETURNED, gettext_noop('Returned to loan officer')),
     ]
 
     appraisal_completed_at = models.DateTimeField(
@@ -1494,11 +1499,11 @@ class LoanRequestDocument(models.Model):
     AUTH_VERIFIED = 'verified'
     AUTH_REJECTED = 'rejected'
     AUTH_STATUS_CHOICES = [
-        (AUTH_PENDING, 'Pending checks'),
-        (AUTH_AUTO_PASSED, 'Auto-passed (integrity OK)'),
-        (AUTH_NEEDS_REVIEW, 'Needs manual review'),
-        (AUTH_VERIFIED, 'Verified authentic'),
-        (AUTH_REJECTED, 'Rejected / not authentic'),
+        (AUTH_PENDING, gettext_noop('Pending checks')),
+        (AUTH_AUTO_PASSED, gettext_noop('Auto-passed (integrity OK)')),
+        (AUTH_NEEDS_REVIEW, gettext_noop('Needs manual review')),
+        (AUTH_VERIFIED, gettext_noop('Verified authentic')),
+        (AUTH_REJECTED, gettext_noop('Rejected / not authentic')),
     ]
     VERDICT_AUTHENTIC = 'authentic'
     VERDICT_SUSPICIOUS = 'suspicious'
@@ -3169,7 +3174,7 @@ class LoanNotification(models.Model):
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
         (KIND_COMMITTEE_APPROVED, 'Committee approved'),
         (KIND_COMMITTEE_DECLINED, 'Committee declined'),
-        (KIND_RETURNED_TO_OFFICER, 'Returned to loan officer'),
+        (KIND_RETURNED_TO_OFFICER, gettext_noop('Returned to loan officer')),
         (KIND_DOCUMENT_UPLOADED, 'Document uploaded'),
         (KIND_DOCUMENT_NEEDS_REVIEW, 'Document needs review'),
         (KIND_DOCUMENT_VERIFIED, 'Document verified'),

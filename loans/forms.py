@@ -3,6 +3,10 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, UserChangeForm
 from django.db.models import Q
+from django.forms.utils import pretty_name
+from django.utils import translation
+from django.utils.functional import Promise
+from django.utils.translation import gettext
 from .auto_order import AutoOrderFormMixin, next_number
 from .models import (
     CustomUser, LoanRequest, District, Branch, Department, Region, Zone, City,
@@ -44,16 +48,58 @@ def apply_form_control(form):
             widget.attrs['class'] = ' '.join(c for c in classes if c)
 
 
+def _tr(value):
+    if isinstance(value, str) or isinstance(value, Promise):
+        text = str(value)
+        return gettext(text) if text else value
+    return value
+
+
+def _tr_choices(choices):
+    out = []
+    for key, label in choices:
+        if isinstance(label, (list, tuple)):
+            out.append((_tr(key), _tr_choices(label)))
+        else:
+            out.append((key, _tr(label)))
+    return out
+
+
+def translate_form(form):
+    """Hub screens in Tigrinya: translate labels, help text, choices and placeholders at build time.
+
+    The English stays in the models and forms; strings without a Tigrinya entry stay English.
+    """
+    if (translation.get_language() or 'en').startswith('en'):
+        return
+    for name, field in form.fields.items():
+        field.label = _tr(field.label if field.label is not None else pretty_name(name))
+        if field.help_text:
+            field.help_text = _tr(field.help_text)
+        if getattr(field, 'empty_label', None):
+            field.empty_label = _tr(field.empty_label)
+        if isinstance(field, forms.ChoiceField) and not isinstance(field, forms.ModelChoiceField):
+            try:
+                field.choices = _tr_choices(list(field.choices))
+            except (TypeError, ValueError):
+                pass
+        placeholder = field.widget.attrs.get('placeholder')
+        if placeholder:
+            field.widget.attrs['placeholder'] = _tr(placeholder)
+
+
 class HubForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         apply_form_control(self)
+        translate_form(self)
 
 
 class HubModelForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         apply_form_control(self)
+        translate_form(self)
 
 
 # Roles shown in user admin forms (exclude legacy aliases).
@@ -638,7 +684,7 @@ class LoanRequestBasicInfoForm(HubModelForm):
             if self.fields[name].widget.attrs.get('class') != 'form-control':
                 self.fields[name].widget.attrs.setdefault('class', 'form-control')
         if 'employees_ft_equivalent' in self.fields:
-            self.fields['employees_ft_equivalent'].label = 'FT equivalent'
+            self.fields['employees_ft_equivalent'].label = gettext('FT equivalent')
 
     def clean(self):
         from types import SimpleNamespace
