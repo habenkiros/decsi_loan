@@ -159,3 +159,63 @@ def manage_mfa_policy(request):
         'required_count': sum(1 for r in rows if r['required']),
     })
 
+
+
+@login_required
+@user_passes_test(lambda u: u.is_superuser)
+def manage_ai_settings(request):
+    """Settings → AI assistant: OpenAI key (stored encrypted) and model."""
+    from django.conf import settings as dj_settings
+
+    from loans.ai_settings import get_ai_settings, key_source, openai_api_key, openai_model, test_openai_key
+    from loans.forms import AIProviderSettingsForm
+    from loans.models import AIProviderSettings, SecurityAuditLog
+    from loans.security import encrypt_mfa_secret, log_security_event
+
+    row = get_ai_settings() or AIProviderSettings()
+    initial = {'enabled': row.enabled, 'model': row.model}
+    form = AIProviderSettingsForm(request.POST or None, initial=initial)
+
+    if request.method == 'POST' and form.is_valid():
+        typed_key = form.cleaned_data['api_key']
+        if request.POST.get('action') == 'test':
+            ok, reason = test_openai_key(typed_key or openai_api_key())
+            if ok:
+                messages.success(request, _('The key works: OpenAI answered.'))
+            else:
+                messages.error(request, _('The key did not work: %(reason)s.') % {'reason': reason})
+            if not typed_key:
+                return redirect('manage_ai_settings')
+            # Keep the typed key out of the page; show the result with the rest of the form unsaved.
+        else:
+            changed_key = removed_key = False
+            row.enabled = form.cleaned_data['enabled']
+            row.model = form.cleaned_data['model']
+            if form.cleaned_data['remove_key']:
+                row.api_key_encrypted, row.api_key_last4 = '', ''
+                removed_key = True
+            elif typed_key:
+                row.api_key_encrypted = encrypt_mfa_secret(typed_key)
+                row.api_key_last4 = typed_key[-4:]
+                changed_key = True
+            row.updated_by = request.user
+            row.save()
+            log_security_event(
+                SecurityAuditLog.EVT_USER_UPDATED, request=request, user=request.user,
+                detail={'setting': 'ai_provider', 'enabled': row.enabled, 'model': row.model,
+                        'key_saved': changed_key, 'key_removed': removed_key},
+            )
+            messages.success(request, _('AI assistant settings saved. They apply from the next question.'))
+            return redirect('manage_ai_settings')
+
+    source = key_source()
+    return render(request, 'loans/manage_ai_settings.html', {
+        'form': form,
+        'row': row,
+        'key_source': source,
+        'server_key_set': bool((getattr(dj_settings, 'OPENAI_API_KEY', None) or '').strip()),
+        'active': bool(openai_api_key()),
+        'model_in_use': openai_model(),
+        'server_model': getattr(dj_settings, 'OPENAI_MODEL', None) or 'gpt-4o-mini',
+        'provider_forced_off': (getattr(dj_settings, 'AGENT_LLM_PROVIDER', '') or '').lower() == 'stub',
+    })

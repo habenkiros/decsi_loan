@@ -1952,3 +1952,34 @@ class StaffMfaPolicyForm(HubModelForm):
         # Roles the server already requires aren't stored here; they stay required anyway.
         return sorted(set(self.cleaned_data.get('required_roles') or []) - self.server_roles)
 
+
+
+class AIProviderSettingsForm(HubForm):
+    """Settings → AI assistant (superuser). The key field is write-only."""
+
+    enabled = forms.BooleanField(
+        required=False, label='Use OpenAI for DECSI Assist and AI document checks',
+        help_text='Off: everything runs in offline mode, even when a key is saved.',
+    )
+    api_key = forms.CharField(
+        required=False, label='OpenAI API key', strip=True,
+        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'off', 'spellcheck': 'false'}),
+        help_text='Paste a new key to save or replace it. Leave blank to keep the saved key.',
+    )
+    remove_key = forms.BooleanField(required=False, label='Remove the saved key')
+    model = forms.CharField(
+        required=False, max_length=64, label='Model',
+        help_text='For example gpt-4o-mini. Leave blank to use the server setting.',
+    )
+
+    def clean_api_key(self):
+        key = (self.cleaned_data.get('api_key') or '').strip()
+        if key and (len(key) < 20 or any(c.isspace() for c in key)):
+            raise forms.ValidationError(gettext('That does not look like an OpenAI key (they start with “sk-” and have no spaces).'))
+        return key
+
+    def clean_model(self):
+        model = (self.cleaned_data.get('model') or '').strip()
+        if model and not all(c.isalnum() or c in '-._:' for c in model):
+            raise forms.ValidationError(gettext('Use letters, numbers, dots, dashes or colons only.'))
+        return model

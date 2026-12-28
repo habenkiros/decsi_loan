@@ -370,6 +370,7 @@ urlpatterns = [
     ),
     path('manage_access_hours/', views_policy.manage_access_hours, name='manage_access_hours'),
     path('manage_mfa_policy/', views_policy.manage_mfa_policy, name='manage_mfa_policy'),
+    path('manage_ai_settings/', views_policy.manage_ai_settings, name='manage_ai_settings'),
     path(
         'manage_applicant_portal/',
         applicant_hub_views.manage_applicant_portal_settings,

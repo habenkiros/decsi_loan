@@ -614,7 +614,9 @@ def _sheet1_identity_match(document, extracted_text: str) -> Dict[str, Any]:
 
 def _llm_bank_statement_plausibility(document, ocr_text_preview: str) -> Dict[str, Any]:
     provider = (getattr(settings, "DOCUMENT_LLM_PROVIDER", "") or "openai").lower()
-    openai_key = getattr(settings, "OPENAI_API_KEY", "") or os.getenv("OPENAI_API_KEY", "")
+    from loans.ai_settings import ai_enabled, openai_api_key
+
+    openai_key = openai_api_key() or (os.getenv("OPENAI_API_KEY", "") if ai_enabled() else "")
     gemini_key = getattr(settings, "GEMINI_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")
 
     if provider == "openai" and not openai_key:

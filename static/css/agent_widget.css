@@ -93,6 +93,14 @@ html[data-theme="dark"] .decsi-agent {
 .dai-icon:hover { background: var(--dai-surface-2); color: var(--dai-ink); }
 .dai-icon:focus-visible { outline: 2px solid var(--dai-focus); }
 .dai-icon[aria-pressed="true"] { color: var(--dai-brand); }
+.dai-clear {
+  height: 32px; padding: 0 10px; margin-right: 2px; border: 1px solid var(--dai-line-strong); border-radius: 8px;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+  background: transparent; color: var(--dai-ink); font: 600 12.5px/1 inherit; font-family: inherit;
+}
+.decsi-agent .dai-clear svg { width: 15px; height: 15px; }
+.dai-clear:hover { background: var(--dai-surface-2); border-color: var(--dai-bad, #b42318); color: var(--dai-bad, #b42318); }
+.dai-clear:focus-visible { outline: 2px solid var(--dai-focus); }
 
 /* ---------- loan draft strip */
 .dai-story { padding: 10px 16px; background: var(--dai-brand-wash); border-bottom: 1px solid var(--dai-line); }
@@ -250,9 +258,20 @@ html[data-theme="dark"] .dai-more a { color: #6fd39a; }
   font: inherit; font-size: 14px; line-height: 1.45; padding: 6px 0; max-height: 140px; min-height: 22px;
 }
 .dai-composer textarea::placeholder { color: var(--dai-muted); }
-.dai-send { width: 34px; height: 34px; border: 0; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; cursor: pointer; background: var(--dai-brand); color: #fff; transition: background .15s, opacity .15s; }
-.dai-send:hover { background: var(--dai-brand-deep); }
-.dai-send:disabled { opacity: .35; cursor: default; }
+/* The hub styles every submit button (padding 0 16px, border, shadow), which
+   squeezed the arrow out of this 36px button; reset it here. */
+.decsi-agent form.dai-composer button.dai-send[type="submit"]:not(.btn) {
+  width: 36px; height: 36px; min-width: 36px; min-height: 0; padding: 0; margin: 0;
+  border: 0; border-radius: 10px; box-shadow: none; flex-shrink: 0;
+  display: grid; place-items: center; cursor: pointer;
+  background: var(--dai-brand); color: #fff; opacity: 1; transition: background .15s, color .15s;
+}
+.decsi-agent form.dai-composer button.dai-send[type="submit"]:not(.btn) svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.decsi-agent form.dai-composer button.dai-send[type="submit"]:not(.btn):hover { background: var(--dai-brand-deep); color: #fff; }
+.decsi-agent form.dai-composer button.dai-send[type="submit"]:not(.btn):disabled,
+.decsi-agent form.dai-composer button.dai-send[type="submit"]:not(.btn):disabled:hover {
+  background: var(--dai-surface-2); color: var(--dai-muted); cursor: default;
+}
 .dai-hint { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 11.5px; color: var(--dai-muted); }
 .dai-keys { white-space: nowrap; }
 

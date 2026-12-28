@@ -818,6 +818,37 @@ class StaffMfaPolicy(models.Model):
         return 'Two-factor sign-in policy'
 
 
+class AIProviderSettings(models.Model):
+    """Singleton: OpenAI key and model set in Settings → AI assistant.
+
+    The key is stored encrypted with the server SECRET_KEY and is never shown
+    again after saving. When no key is saved here, OPENAI_API_KEY from the
+    server environment is used, as before.
+    """
+
+    enabled = models.BooleanField(
+        default=True,
+        help_text='Off: Assist and the AI document checks run in offline mode, even with a key.',
+    )
+    api_key_encrypted = models.TextField(blank=True, default='')
+    api_key_last4 = models.CharField(max_length=4, blank=True, default='')
+    model = models.CharField(
+        max_length=64, blank=True, default='',
+        help_text='For example gpt-4o-mini. Blank uses the server setting (OPENAI_MODEL).',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    class Meta:
+        verbose_name = 'AI assistant settings'
+        verbose_name_plural = 'AI assistant settings'
+
+    def __str__(self):
+        return 'AI assistant settings'
+
+
 def _default_access_days():
     return [0, 1, 2, 3, 4, 5]  # Monday–Saturday
 

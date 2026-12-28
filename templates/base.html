@@ -771,6 +771,10 @@
                         {% include "includes/dropdown_link.html" with href=nav_access_hours_url icon="shield" label=_("Sign-in hours") only %}
                         {% url 'manage_mfa_policy' as nav_mfa_policy_url %}
                         {% include "includes/dropdown_link.html" with href=nav_mfa_policy_url icon="shield" label=_("Two-factor sign-in") only %}
+                        {% if user.is_superuser %}
+                        {% url 'manage_ai_settings' as nav_ai_settings_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_ai_settings_url icon="settings" label=_("AI assistant") only %}
+                        {% endif %}
                         {% url 'manage_loan_age_policy' as nav_loan_age_url %}
                         {% include "includes/dropdown_link.html" with href=nav_loan_age_url icon="list" label=_("Loan age alerts") only %}
                         {% url 'manage_daily_digest' as nav_digest_url %}

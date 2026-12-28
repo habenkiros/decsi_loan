@@ -1,0 +1,94 @@
+{% extends "base.html" %}{% load i18n %}
+{% block title %}{% trans "AI assistant" %}{% endblock %}
+{% block extra_head %}
+{% include "includes/hub_settings_ui.html" %}
+<style>
+  .ai-field { display:grid; gap:6px; margin:0 0 14px; max-width:34rem; }
+  .ai-field label { font-weight:600; }
+  .ai-field input[type="password"], .ai-field input[type="text"] { width:100%; font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .ai-key { display:inline-flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:.92rem; margin:0 0 12px; }
+  .ai-tag { font-size:12px; padding:2px 8px; border-radius:10px; background:#eef6f0; color:#1f5d3a; font-weight:600; }
+  .ai-tag.off { background:#f3f4f6; color:#4b5563; }
+  .ai-tag.warn { background:#fff4e5; color:#8a4b00; }
+  .ai-mono { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="da-settings">
+  <div class="da-hero">
+    <div class="da-hero-main">
+      <h1>{% trans "AI assistant" %}</h1>
+      <p>{% trans "Add an OpenAI key so DECSI Assist can answer in full and the AI document checks can run. Without a key, Assist works in offline mode with fixed answers." %}</p>
+    </div>
+    <div class="da-stat-grid">
+      <div class="da-stat"><span class="label">{% trans "Status" %}</span><span class="value">{% if active and not provider_forced_off %}{% trans "AI on" %}{% else %}{% trans "Offline mode" %}{% endif %}</span></div>
+      <div class="da-stat"><span class="label">{% trans "Model" %}</span><span class="value ai-mono" style="font-size:1rem;">{{ model_in_use }}</span></div>
+    </div>
+  </div>
+
+  {% if provider_forced_off %}
+  <p class="help"><span class="ai-tag warn">{% trans "Server setting" %}</span> {% trans "AGENT_LLM_PROVIDER=stub is set on the server, so Assist stays in offline mode whatever you save here." %}</p>
+  {% endif %}
+
+  <form method="post" autocomplete="off">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+
+    <section class="da-panel">
+      <h2><span>1</span> {% trans "OpenAI key" %}</h2>
+      <div class="ai-key">
+        {% if key_source == 'hub' %}
+          <span class="ai-tag">{% trans "Saved here" %}</span>
+          <span class="ai-mono">sk-…{{ row.api_key_last4 }}</span>
+          {% if row.updated_by %}<span class="help" style="margin:0;">{% blocktrans with who=row.updated_by.username when=row.updated_at|date:"d/m/Y H:i" %}saved by {{ who }}, {{ when }}{% endblocktrans %}</span>{% endif %}
+        {% elif key_source == 'server' %}
+          <span class="ai-tag">{% trans "From the server" %}</span>
+          <span class="help" style="margin:0;">{% trans "OPENAI_API_KEY is set in the server environment. A key saved here takes its place." %}</span>
+        {% else %}
+          <span class="ai-tag off">{% trans "No key" %}</span>
+        {% endif %}
+      </div>
+
+      <div class="ai-field">
+        <label for="{{ form.api_key.id_for_label }}">{{ form.api_key.label }}</label>
+        {{ form.api_key }}
+        <span class="help" style="margin:0;">{{ form.api_key.help_text }} {% trans "The key is stored encrypted and is never shown again." %}</span>
+        {{ form.api_key.errors }}
+      </div>
+
+      {% if key_source == 'hub' %}
+      <div class="da-checks">
+        <div class="da-check">
+          {{ form.remove_key }}
+          <div><label for="{{ form.remove_key.id_for_label }}">{{ form.remove_key.label }}</label>
+          <span class="help">{% if server_key_set %}{% trans "The server key is used again." %}{% else %}{% trans "Assist goes back to offline mode." %}{% endif %}</span></div>
+        </div>
+      </div>
+      {% endif %}
+    </section>
+
+    <section class="da-panel">
+      <h2><span>2</span> {% trans "Use" %}</h2>
+      <div class="da-checks">
+        <div class="da-check">
+          {{ form.enabled }}
+          <div><label for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>
+          <span class="help">{{ form.enabled.help_text }}</span></div>
+        </div>
+      </div>
+      <div class="ai-field" style="margin-top:12px;">
+        <label for="{{ form.model.id_for_label }}">{{ form.model.label }}</label>
+        {{ form.model }}
+        <span class="help" style="margin:0;">{{ form.model.help_text }} {% blocktrans with m=server_model %}Server setting: {{ m }}.{% endblocktrans %}</span>
+        {{ form.model.errors }}
+      </div>
+      <p class="help">{% trans "Questions and the loan details Assist looks up are sent to OpenAI to get an answer. Check this fits DECSI's data policy before turning it on." %}</p>
+    </section>
+
+    <div class="da-actions">
+      <button type="submit" name="action" value="save" class="btn btn-green">{% trans "Save AI settings" %}</button>
+      <button type="submit" name="action" value="test" class="btn btn-secondary">{% trans "Test the key" %}</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -35,10 +35,12 @@ def _agent_access(user):
 
 def _llm_status():
     provider = resolve_llm_provider()
-    key_set = bool((getattr(settings, 'OPENAI_API_KEY', None) or '').strip())
+    from loans.ai_settings import openai_api_key, openai_model
+
+    key_set = bool(openai_api_key())
     return {
         'provider': provider,
-        'model': getattr(settings, 'OPENAI_MODEL', 'gpt-4o-mini'),
+        'model': openai_model(),
         'api_key_configured': key_set,
         'using_live_llm': provider == 'openai' and key_set,
     }

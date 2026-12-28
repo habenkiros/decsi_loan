@@ -148,30 +148,109 @@ STAGE_ORDER = [
 ]
 
 
+# 5×7 letters for the "TRAINING SAMPLE" label drawn on the sample pictures.
+_FONT = {
+    'A': ('01110', '10001', '10001', '11111', '10001', '10001', '10001'),
+    'E': ('11111', '10000', '10000', '11110', '10000', '10000', '11111'),
+    'G': ('01110', '10001', '10000', '10111', '10001', '10001', '01111'),
+    'I': ('01110', '00100', '00100', '00100', '00100', '00100', '01110'),
+    'L': ('10000', '10000', '10000', '10000', '10000', '10000', '11111'),
+    'M': ('10001', '11011', '10101', '10101', '10001', '10001', '10001'),
+    'N': ('10001', '11001', '10101', '10011', '10001', '10001', '10001'),
+    'P': ('11110', '10001', '10001', '11110', '10000', '10000', '10000'),
+    'R': ('11110', '10001', '10001', '11110', '10100', '10010', '10001'),
+    'S': ('01111', '10000', '10000', '01110', '00001', '00001', '11110'),
+    'T': ('11111', '00100', '00100', '00100', '00100', '00100', '00100'),
+    ' ': ('00000',) * 7,
+}
+
+
+class _Canvas:
+    def __init__(self, width, height, colour):
+        self.w, self.h = width, height
+        self.px = [bytearray(bytes(colour) * width) for _ in range(height)]
+
+    def rect(self, x0, y0, x1, y1, colour):
+        x0, x1 = max(0, int(x0)), min(self.w, int(x1))
+        c = bytes(colour)
+        for y in range(max(0, int(y0)), min(self.h, int(y1))):
+            self.px[y][x0 * 3:x1 * 3] = c * max(0, x1 - x0)
+
+    def text(self, x, y, label, colour, scale=2):
+        for ch in label:
+            for r, bits in enumerate(_FONT.get(ch, _FONT[' '])):
+                for c, bit in enumerate(bits):
+                    if bit == '1':
+                        self.rect(x + c * scale, y + r * scale, x + (c + 1) * scale, y + (r + 1) * scale, colour)
+            x += 6 * scale
+
+    def png(self, seed):
+        self.px[0][0:4] = seed.to_bytes(4, 'big')  # every file stays unique
+
+        def chunk(tag, data):
+            c = struct.pack('>I', len(data)) + tag + data
+            return c + struct.pack('>I', zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+        raw = b''.join(b'\x00' + bytes(row) for row in self.px)
+        return (b'\x89PNG\r\n\x1a\n'
+                + chunk(b'IHDR', struct.pack('>IIBBBBB', self.w, self.h, 8, 2, 0, 0, 0))
+                + chunk(b'IDAT', zlib.compress(raw, 6))
+                + chunk(b'IEND', b''))
+
+
 def _png(width=320, height=240, seed=0):
-    """Small valid PNG used as a training photo or document."""
-    rows = []
-    tag = seed.to_bytes(4, 'big')
-    for y in range(height):
-        row = bytearray(b'\x00')
-        for x in range(width):
-            row += bytes((
-                (x * 7 + seed * 31) % 200 + 30,
-                (y * 5 + seed * 17) % 200 + 30,
-                ((x + y) * 3) % 200 + 30,
-            ))
-        if y == 0:
-            row[1:5] = tag  # first pixels carry the seed, so every file is unique
-        rows.append(bytes(row))
+    """Small valid PNG for training: a sample document (portrait), a signature
+    (short strip) or a site photo of a house (landscape). Each carries a
+    "TRAINING SAMPLE" label so nobody mistakes it for a real file."""
+    import math
 
-    def chunk(tag, data):
-        c = struct.pack('>I', len(data)) + tag + data
-        return c + struct.pack('>I', zlib.crc32(tag + data) & 0xFFFFFFFF)
+    ink, grey, label = (40, 48, 60), (200, 205, 212), (190, 30, 45)
+    if height <= 80:  # signature
+        cv = _Canvas(width, height, (255, 255, 255))
+        cv.rect(8, height - 12, width - 8, height - 11, grey)
+        phase = (seed % 17) / 3
+        prev = None
+        for x in range(14, width - 14):
+            y = int(height / 2 - 4 + math.sin(x / 9 + phase) * 9 * math.sin(x / 37 + phase))
+            lo, hi = (y, y) if prev is None else (min(prev, y), max(prev, y))
+            cv.rect(x, lo - 1, x + 2, hi + 2, (20, 40, 120))
+            prev = y
+        return cv.png(seed)
 
-    return (b'\x89PNG\r\n\x1a\n'
-            + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 2, 0, 0, 0))
-            + chunk(b'IDAT', zlib.compress(b''.join(rows), 6))
-            + chunk(b'IEND', b''))
+    if height > width:  # document / ID card
+        cv = _Canvas(width, height, (247, 248, 250))
+        cv.rect(10, 10, width - 10, height - 10, (255, 255, 255))
+        cv.rect(10, 10, width - 10, 42, (31, 93, 58))
+        cv.rect(20, 54, 70, 114, (214, 220, 228))      # photo box
+        cv.rect(34, 66, 56, 88, (170, 178, 190))       # head
+        cv.rect(28, 92, 62, 114, (170, 178, 190))      # shoulders
+        y = 58
+        for i in range(4):                             # lines beside the photo
+            cv.rect(80, y, width - 20 - (seed + i * 13) % 40, y + 6, grey)
+            y += 14
+        y = 128
+        while y < height - 50:                         # body text lines
+            cv.rect(20, y, width - 20 - (seed * 7 + y) % 60, y + 5, grey)
+            y += 13
+        cv.text(max(4, (width - 15 * 12) // 2), height - 38, 'TRAINING SAMPLE', label)
+        cv.rect(20, height - 18, width - 20, height - 16, label)
+        return cv.png(seed)
+
+    # site photo: sky, ground, a house
+    cv = _Canvas(width, height, (186, 214, 238))
+    ground = int(height * 0.68)
+    cv.rect(0, ground, width, height, (150, 170, 110))
+    shift = seed % 40
+    hx0, hx1 = width // 4 + shift - 20, width * 3 // 4 + shift - 20
+    cv.rect(hx0, ground - 70, hx1, ground, (226, 214, 190))         # walls
+    for k in range(26):                                              # roof
+        cv.rect(hx0 - 8 + k * 3, ground - 70 - k * 2, hx1 + 8 - k * 3, ground - 68 - k * 2, (150, 70, 50))
+    cv.rect((hx0 + hx1) // 2 - 10, ground - 36, (hx0 + hx1) // 2 + 10, ground, (110, 80, 60))  # door
+    cv.rect(hx0 + 14, ground - 56, hx0 + 38, ground - 36, (120, 160, 200))                    # windows
+    cv.rect(hx1 - 38, ground - 56, hx1 - 14, ground - 36, (120, 160, 200))
+    cv.rect(0, height - 26, width, height, (255, 255, 255))
+    cv.text(8, height - 20, 'TRAINING SAMPLE', label)
+    return cv.png(seed)
 
 
 def _pdf(seed=0):

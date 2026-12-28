@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: DECSI Loan Hub customer pages\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 15:41+0300\n"
+"POT-Creation-Date: 2026-12-28 16:31+0300\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: Tigrinya (draft — needs DECSI review)\n"
@@ -193,7 +193,7 @@ msgstr "— ወረዳ ምረጹ —"
 msgid "Applicant name"
 msgstr "ስም ኣመልካቲ"
 
-#: applicant_portal/forms.py:580 loans/form_strings.py:374
+#: applicant_portal/forms.py:580 loans/form_strings.py:379
 #: loans/sheet_requirements.py:75
 msgid "Phone number"
 msgstr "ቁጽሪ ስልኪ"
@@ -788,7 +788,7 @@ msgid "This draft was cancelled."
 msgstr "እዚ ንድፊ ተሰሪዙ።"
 
 #: applicant_portal/status.py:240 templates/applicant_portal/_steps.html:3
-#: templates/applicant_portal/apply_status.html:67 templates/base.html:825
+#: templates/applicant_portal/apply_status.html:67 templates/base.html:829
 msgid "Details"
 msgstr "ዝርዝር"
 
@@ -1412,6 +1412,22 @@ msgstr "ልቓሕ ድለ"
 msgid "Help with loan file status, process rules and what is waiting on them."
 msgstr "ብዛዕባ ኩነታት ፋይል ልቓሕ፣ ሕግታት መስርሕን እንታይ ከም ዝጽበዮምን ሓግዝዎም።"
 
+#: loans/ai_settings.py:69
+#| msgid "Factor key"
+msgid "no key"
+msgstr "ቁልፊ የለን"
+
+#: loans/ai_settings.py:76
+#, python-format
+#| msgid "Could not re-run checks: %(exc)s"
+msgid "could not reach the server (%(err)s)"
+msgstr "ናብቲ ሰርቨር ክበጽሕ ኣይከኣለን (%(err)s)"
+
+#: loans/ai_settings.py:80
+#| msgid "interest-only as requested"
+msgid "the key was refused"
+msgstr "እቲ ቁልፊ ተነጺጉ"
+
 #: loans/auth_views.py:222
 msgid "Your login session expired. Please sign in again."
 msgstr "ግዜ ምእታውኩም ተወዲኡ። በጃኹም እንደገና እተዉ።"
@@ -1751,31 +1767,31 @@ msgid ""
 "committee TAT."
 msgstr "ኣብ ወሰን ዝተላዕለ ልዑል ሓደጋ የለን። ደረጃታት ነጥብን ግዜ ኮሚቴን ምክትታል ቀጽሉ።"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:291
+#: loans/daily_digest.py:42 loans/form_strings.py:293
 msgid "Monday"
 msgstr "ሰኑይ"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:498
+#: loans/daily_digest.py:42 loans/form_strings.py:504
 msgid "Tuesday"
 msgstr "ሰሉስ"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:522
+#: loans/daily_digest.py:42 loans/form_strings.py:529
 msgid "Wednesday"
 msgstr "ረቡዕ"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:486
+#: loans/daily_digest.py:42 loans/form_strings.py:492
 msgid "Thursday"
 msgstr "ሓሙስ"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:196
+#: loans/daily_digest.py:42 loans/form_strings.py:197
 msgid "Friday"
 msgstr "ዓርቢ"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:445
+#: loans/daily_digest.py:42 loans/form_strings.py:451
 msgid "Saturday"
 msgstr "ቀዳም"
 
-#: loans/daily_digest.py:42 loans/form_strings.py:476
+#: loans/daily_digest.py:42 loans/form_strings.py:482
 msgid "Sunday"
 msgstr "ሰንበት"
 
@@ -2633,280 +2649,284 @@ msgid ""
 msgstr "ንጨንፈር: ተጠቃሚ ኣባል ጨንፈር እቲ ልቓሕ ክኸውን ኣለዎ። ንወረዳ: ወረዳ እቲ ልቓሕ።"
 
 #: loans/form_strings.py:195
+msgid "For example gpt-4o-mini. Leave blank to use the server setting."
+msgstr "ንኣብነት gpt-4o-mini። ኣቀማምጣ ሰርቨር ንምጥቃም ባዶ ግደፍዎ።"
+
+#: loans/form_strings.py:196
 msgid "Form of ownership"
 msgstr "ዓይነት ዋንነት"
 
-#: loans/form_strings.py:197 templates/loans/loan_appraisal_step6.html:253
+#: loans/form_strings.py:198 templates/loans/loan_appraisal_step6.html:253
 msgid "Fulfilled"
 msgstr "ተማሊኡ"
 
-#: loans/form_strings.py:198 templates/loans/loan_appraisal_step3.html:247
+#: loans/form_strings.py:199 templates/loans/loan_appraisal_step3.html:247
 msgid "Furniture"
 msgstr "ኣቕሑ ገዛ"
 
-#: loans/form_strings.py:199 templates/loans/_loan_cbs_highlights.html:8
+#: loans/form_strings.py:200 templates/loans/_loan_cbs_highlights.html:8
 #: templates/loans/loan_request_detail.html:154
 msgid "Gender"
 msgstr "ጾታ"
 
-#: loans/form_strings.py:200
+#: loans/form_strings.py:201
 msgid "Good"
 msgstr "ጽቡቕ"
 
-#: loans/form_strings.py:201
+#: loans/form_strings.py:202
 msgid "Grace period months"
 msgstr "ናይ ምዕራፍ ኣዋርሕ"
 
-#: loans/form_strings.py:202
+#: loans/form_strings.py:203
 msgid "Grandfather name"
 msgstr "ስም ኣባሓጎ"
 
-#: loans/form_strings.py:203
+#: loans/form_strings.py:204
 msgid "Group loan (one loan to the group, members co-borrowers)"
 msgstr "ናይ ጉጅለ ልቓሕ (ሓደ ልቓሕ ንጉጅለ፣ ኣባላት ብሓባር ተለቃሕቲ)"
 
-#: loans/form_strings.py:204
+#: loans/form_strings.py:205
 msgid ""
 "Group types are opened from Group loans and use the simplified group "
 "appraisal."
 msgstr "ዓይነታት ጉጅለ ካብ ናይ ጉጅለ ልቓሓት ይኽፈቱን ቀሊል ገምጋም ጉጅለ ይጥቀሙን።"
 
-#: loans/form_strings.py:205
+#: loans/form_strings.py:206
 msgid "Guarantors needed"
 msgstr "ዘድልዩ ዋሕሳት"
 
-#: loans/form_strings.py:206
+#: loans/form_strings.py:207
 msgid "Guarantors — capacity over the term"
 msgstr "ዋሕሳት — ዓቕሚ ኣብ ግዜ ልቓሕ"
 
-#: loans/form_strings.py:207
+#: loans/form_strings.py:208
 msgid "High"
 msgstr "ልዑል"
 
-#: loans/form_strings.py:208
+#: loans/form_strings.py:209
 #: templates/loans/_committee_appraisal_pack_content.html:104
 msgid "Home address"
 msgstr "ኣድራሻ ገዛ"
 
-#: loans/form_strings.py:209
+#: loans/form_strings.py:210
 msgid "Household income (expenses)"
 msgstr "እቶት ስድራ (ወጻኢታት)"
 
-#: loans/form_strings.py:210
+#: loans/form_strings.py:211
 msgid "How many of the phrases above must be found in the file."
 msgstr "ካብቶም ኣብ ላዕሊ ዘለዉ ሓረጋት ክንደይ ኣብቲ ፋይል ክርከቡ ኣለዎም።"
 
-#: loans/form_strings.py:211
+#: loans/form_strings.py:212
 msgid ""
 "How many personal guarantors an applicant must name when applying (0 = "
 "none)."
 msgstr "ተለቃሒ ክምልክት ከሎ ክሰምዮም ዘለዎ ብዝሒ ዋሕሳት (0 = የለን)።"
 
-#: loans/form_strings.py:212
+#: loans/form_strings.py:213
 msgid "How role-based voters are scoped for this level."
 msgstr "ኣብዚ ደረጃ ብተራ ዝድምጹ ወሰኖም ከመይ ይውሰን።"
 
-#: loans/form_strings.py:213
+#: loans/form_strings.py:214
 msgid "Identity match fields"
 msgstr "ዓውድታት ምስምማዕ መንነት"
 
-#: loans/form_strings.py:214
+#: loans/form_strings.py:215
 msgid "Identity match strict"
 msgstr "ጽኑዕ ምስምማዕ መንነት"
 
-#: loans/form_strings.py:215
+#: loans/form_strings.py:216
 msgid ""
 "If checked, officer must manually verify — auto-pass is not enough for "
 "collateral."
 msgstr "እንተ ተመልኪቱ፣ ሰራሕተኛ ብኢዱ ከረጋግጽ ኣለዎ — ኣውቶማቲክ ምሕላፍ ንማሕጸ ኣይኣክልን።"
 
-#: loans/form_strings.py:216
+#: loans/form_strings.py:217
 msgid "If earlier than the start, the window runs overnight."
 msgstr "ካብ መጀመሪ እንተ ቐደመ፣ እቲ ግዜ ብለይቲ ይቕጽል።"
 
-#: loans/form_strings.py:217
+#: loans/form_strings.py:218
 msgid ""
 "If true (typical for conditions precedent), must be fulfilled before "
 "schedule confirm / disbursement."
 msgstr "እንተ ሓቂ ኾይኑ (ንቅድመ-ኩነታት ልሙድ)፣ ቅድሚ ምርግጋጽ ሰሌዳ / ክፍሊት ክማላእ ኣለዎ።"
 
-#: loans/form_strings.py:218
+#: loans/form_strings.py:219
 msgid "Immovable (land/buildings) value."
 msgstr "ዋጋ ዘይንቀሳቐስ (መሬት/ህንጻታት)።"
 
-#: loans/form_strings.py:219
+#: loans/form_strings.py:220
 msgid "Immovable assets — market / forced-sale value"
 msgstr "ዘይንቀሳቐስ ንብረት — ዋጋ ዕዳጋ / ብግዴታ ዝሽየጠሉ"
 
-#: loans/form_strings.py:220
+#: loans/form_strings.py:221
 msgid "Individual loan"
 msgstr "ናይ ውልቀ ልቓሕ"
 
-#: loans/form_strings.py:221
+#: loans/form_strings.py:222
 msgid "Instalments per year"
 msgstr "ክፍሊታት ኣብ ዓመት"
 
-#: loans/form_strings.py:222
+#: loans/form_strings.py:223
 msgid "Intangible / securities / contracts value."
 msgstr "ዋጋ ዘይርአ ንብረት / ሰነዳት ዋጋ / ውዕላት።"
 
-#: loans/form_strings.py:223
+#: loans/form_strings.py:224
 msgid "Interest basis"
 msgstr "መሰረት ወለድ"
 
-#: loans/form_strings.py:224
+#: loans/form_strings.py:225
 msgid "Interest on loans growth %"
 msgstr "ዕቤት ወለድ ልቓሓት %"
 
-#: loans/form_strings.py:225
+#: loans/form_strings.py:226
 msgid "Interest on loans justification"
 msgstr "መረዳእታ ወለድ ልቓሓት"
 
-#: loans/form_strings.py:226
+#: loans/form_strings.py:227
 msgid "Interest only months"
 msgstr "ወለድ ጥራይ ዝኽፈለሉ ኣዋርሕ"
 
-#: loans/form_strings.py:227 loans/sheet_requirements.py:81
+#: loans/form_strings.py:228 loans/sheet_requirements.py:81
 #: templates/applicant_portal/apply_schedule.html:34
 msgid "Interest rate"
 msgstr "መጠን ወለድ"
 
-#: loans/form_strings.py:228
+#: loans/form_strings.py:229
 msgid "Interest rate approved (%)."
 msgstr "ዝጸደቐ መጠን ወለድ (%)።"
 
-#: loans/form_strings.py:229
+#: loans/form_strings.py:230
 msgid "Investment (fixed asset)"
 msgstr "ኢንቨስትመንት (ቀዋሚ ንብረት)"
 
-#: loans/form_strings.py:230 templates/loans/loan_appraisal_step3.html:241
+#: loans/form_strings.py:231 templates/loans/loan_appraisal_step3.html:241
 msgid "Iqqub payables"
 msgstr "ዝኽፈል ዕቑብ"
 
-#: loans/form_strings.py:231 templates/loans/loan_appraisal_step3.html:242
+#: loans/form_strings.py:232 templates/loans/loan_appraisal_step3.html:242
 msgid "Iqqub receivable"
 msgstr "ዝእከብ ዕቑብ"
 
-#: loans/form_strings.py:232
+#: loans/form_strings.py:233
 msgid "Iqqub received (payments)"
 msgstr "ዝተቐበልዎ ዕቑብ (ክፍሊታት)"
 
-#: loans/form_strings.py:233
+#: loans/form_strings.py:234
 msgid "Irregular"
 msgstr "ዘይስሩዕ"
 
-#: loans/form_strings.py:234
+#: loans/form_strings.py:235
 msgid "Is active"
 msgstr "ንጡፍ ድዩ"
 
-#: loans/form_strings.py:235
+#: loans/form_strings.py:236
 msgid "Is required"
 msgstr "ግዴታ ድዩ"
 
-#: loans/form_strings.py:236
+#: loans/form_strings.py:237
 msgid "Item key"
 msgstr "መፍትሕ ኣቕሓ"
 
-#: loans/form_strings.py:237
+#: loans/form_strings.py:238
 #: templates/loans/edit_approval_committee_level.html:38
 msgid "Key"
 msgstr "መፍትሕ"
 
-#: loans/form_strings.py:238
+#: loans/form_strings.py:239
 msgid "Key strengths."
 msgstr "ቀንዲ ሓይልታት።"
 
-#: loans/form_strings.py:239
+#: loans/form_strings.py:240
 msgid "Key weaknesses."
 msgstr "ቀንዲ ድኽመታት።"
 
-#: loans/form_strings.py:240
+#: loans/form_strings.py:241
 msgid "Kind"
 msgstr "ዓይነት"
 
-#: loans/form_strings.py:241
+#: loans/form_strings.py:242
 #: templates/loans/edit_approval_committee_level.html:80
 msgid "Label"
 msgstr "መጠሪ"
 
-#: loans/form_strings.py:242
+#: loans/form_strings.py:243
 msgid "Land (size × price)"
 msgstr "መሬት (ስፍሓት × ዋጋ)"
 
-#: loans/form_strings.py:243
+#: loans/form_strings.py:244
 msgid "Lease rate (%)"
 msgstr "መጠን ሊዝ (%)"
 
-#: loans/form_strings.py:244
+#: loans/form_strings.py:245
 msgid "Lease term (years)"
 msgstr "ግዜ ሊዝ (ዓመታት)"
 
-#: loans/form_strings.py:245
+#: loans/form_strings.py:246
 msgid "Lease value"
 msgstr "ዋጋ ሊዝ"
 
-#: loans/form_strings.py:246
+#: loans/form_strings.py:247
 msgid ""
 "Leave blank to use Monthly sales (Phase 1) as business income when sales is "
 "filled."
 msgstr "መሸጣ እንተ ተመሊኡ ወርሓዊ መሸጣ (ምዕራፍ 1) ከም እቶት ንግዲ ንምጥቃም ባዶ ግደፍዎ።"
 
-#: loans/form_strings.py:247
+#: loans/form_strings.py:248
 msgid "Leave blank to use the loan officer’s recommended amount."
 msgstr "ዝተመኸረ መጠን ሰራሕተኛ ልቓሕ ንምጥቃም ባዶ ግደፍዎ።"
 
-#: loans/form_strings.py:248
+#: loans/form_strings.py:249
 msgid "Leave empty to use the bank-wide default below."
 msgstr "ኣብ ታሕቲ ዘሎ ቀዳማይ ናይ ምሉእ ባንክ ንምጥቃም ባዶ ግደፍዎ።"
 
-#: loans/form_strings.py:249 loans/models.py:536
+#: loans/form_strings.py:250 loans/models.py:536
 msgid "Legal Officer"
 msgstr "ሰራሕተኛ ሕጊ"
 
-#: loans/form_strings.py:250
+#: loans/form_strings.py:251
 msgid "Legal registration number"
 msgstr "ሕጋዊ ቁጽሪ ምዝገባ"
 
-#: loans/form_strings.py:251
+#: loans/form_strings.py:252
 #: templates/loans/_committee_appraisal_pack_content.html:140
 #: templates/loans/loan_appraisal_step2.html:170
 msgid "Lender"
 msgstr "ለቃሒ"
 
-#: loans/form_strings.py:252
+#: loans/form_strings.py:253
 msgid "Lending model"
 msgstr "ኣገባብ ልቓሕ"
 
-#: loans/form_strings.py:253 templates/loans/loan_appraisal_step2.html:178
+#: loans/form_strings.py:254 templates/loans/loan_appraisal_step2.html:178
 msgid "Letter from lender"
 msgstr "ደብዳቤ ካብ ለቃሒ"
 
-#: loans/form_strings.py:254
+#: loans/form_strings.py:255
 msgid "Limit staff sign-in to working hours"
 msgstr "ምእታው ሰራሕተኛታት ኣብ ሰዓታት ስራሕ ወስኑ"
 
-#: loans/form_strings.py:255
+#: loans/form_strings.py:256
 msgid "Limit this document type to MSME or Corporate loans (blank = both)."
 msgstr "ነዚ ዓይነት ሰነድ ን MSME ወይ ትካል ልቓሓት ጥራይ ግበርዎ (ባዶ = ክልቲኡ)።"
 
-#: loans/form_strings.py:256
+#: loans/form_strings.py:257
 msgid "Livestock (head count × price, age and condition)"
 msgstr "ጥሪት (ብዝሒ × ዋጋ፣ ዕድመን ኩነታትን)"
 
-#: loans/form_strings.py:257 loans/models.py:521
+#: loans/form_strings.py:258 loans/models.py:521
 msgid "Loan Officer"
 msgstr "ሰራሕተኛ ልቓሕ"
 
-#: loans/form_strings.py:258
+#: loans/form_strings.py:259
 msgid "Loan Officer (branch manager assigns loan officer)"
 msgstr "ሰራሕተኛ ልቓሕ (ኣመሓዳሪ ጨንፈር ሰራሕተኛ ልቓሕ ይምድብ)"
 
-#: loans/form_strings.py:259 templates/loans/loan_appraisal_step2.html:172
+#: loans/form_strings.py:260 templates/loans/loan_appraisal_step2.html:172
 #: templates/loans/loan_appraisal_step7.html:12
 msgid "Loan amount"
 msgstr "መጠን ልቓሕ"
 
-#: loans/form_strings.py:260
+#: loans/form_strings.py:261
 msgid ""
 "Loan officer E&S screening result. Credit committee signs the loan decision "
 "separately on the committee pack / voting — not on this sheet."
@@ -2914,21 +2934,21 @@ msgstr ""
 "ውጽኢት ምርመራ E&S ሰራሕተኛ ልቓሕ። ኮሚቴ ክረዲት ውሳነ ልቓሕ በይኑ ኣብ ጥቕላል ኮሚቴ / ድምጺ ይፍርም — ኣብዚ "
 "ሰሌዳ ኣይኮነን።"
 
-#: loans/form_strings.py:261
+#: loans/form_strings.py:262
 msgid ""
 "Loan officer confirmation of E&S eligibility. Not a credit-committee "
 "signature."
 msgstr "ምርግጋጽ ብቕዓት E&S ብሰራሕተኛ ልቓሕ። ፊርማ ኮሚቴ ክረዲት ኣይኮነን።"
 
-#: loans/form_strings.py:262
+#: loans/form_strings.py:263
 msgid "Loan purpose — investment (fixed assets)"
 msgstr "ዕላማ ልቓሕ — ኢንቨስትመንት (ቀዋሚ ንብረት)"
 
-#: loans/form_strings.py:263
+#: loans/form_strings.py:264
 msgid "Loan purpose — working capital"
 msgstr "ዕላማ ልቓሕ — ዋና ገንዘብ ስራሕ"
 
-#: loans/form_strings.py:264
+#: loans/form_strings.py:265
 msgid ""
 "Loans at or above this amount come up to this level after the levels before "
 "it approve. Set it just above the previous level's approval limit (e.g. "
@@ -2939,60 +2959,60 @@ msgstr ""
 " ዝሓለፈ ደረጃ ኣቐምጥዎ (ንኣብነት 1,000,000.01 ንወረዳ፣ ጨንፈር ክሳብ 1 ሚልዮን እንተ ኣጽዲቑ)። ኣብ ቀዳማይ"
 " ደረጃ (ጨንፈር) ባዶ ግደፍዎ፣ ኩሉ ልቓሕ ኣብኡ ምእንቲ ክጅምር።"
 
-#: loans/form_strings.py:265
+#: loans/form_strings.py:266
 msgid "Loan’s branch (role users at that branch)"
 msgstr "ጨንፈር እቲ ልቓሕ (ኣብቲ ጨንፈር ዘለዉ ተጠቀምቲ ብተራ)"
 
-#: loans/form_strings.py:266
+#: loans/form_strings.py:267
 msgid "Loan’s district (role users in that district)"
 msgstr "ወረዳ እቲ ልቓሕ (ኣብቲ ወረዳ ዘለዉ ተጠቀምቲ ብተራ)"
 
-#: loans/form_strings.py:267 templates/loans/loan_appraisal_step3.html:244
+#: loans/form_strings.py:268 templates/loans/loan_appraisal_step3.html:244
 msgid "Long-term debt"
 msgstr "ነዊሕ ግዜ ዕዳ"
 
-#: loans/form_strings.py:268
+#: loans/form_strings.py:269
 msgid "Low"
 msgstr "ትሑት"
 
-#: loans/form_strings.py:269
+#: loans/form_strings.py:270
 #| msgid "Low-season sales as % of average (Excel seasonality)."
 msgid "Low-season sales as % of average (Excel seasonality)."
 msgstr "መሸጣ ትሑት ወቕቲ ከም % ካብ ማእከላይ (ወቕታዊ ለውጢ Excel)።"
 
-#: loans/form_strings.py:270
+#: loans/form_strings.py:271
 msgid "Lowest sales months"
 msgstr "ኣዋርሕ ትሑት መሸጣ"
 
-#: loans/form_strings.py:271
+#: loans/form_strings.py:272
 msgid "Lowest sales percent"
 msgstr "ሚእታዊ ትሑት መሸጣ"
 
-#: loans/form_strings.py:272
+#: loans/form_strings.py:273
 msgid "MSME / cashflow"
 msgstr "MSME / ፍሰት ገንዘብ"
 
-#: loans/form_strings.py:273
+#: loans/form_strings.py:274
 msgid "MSME only"
 msgstr "MSME ጥራይ"
 
-#: loans/form_strings.py:274 templates/loans/loan_appraisal_step3.html:248
+#: loans/form_strings.py:275 templates/loans/loan_appraisal_step3.html:248
 msgid "Machines, vehicles and equipment"
 msgstr "ማሽናት፣ ተሽከርከርትን መሳርሒታትን"
 
-#: loans/form_strings.py:275
+#: loans/form_strings.py:276
 msgid "Male"
 msgstr "ተባዕታይ"
 
-#: loans/form_strings.py:276
+#: loans/form_strings.py:277
 msgid "Management"
 msgstr "ማኔጅመንት"
 
-#: loans/form_strings.py:277
+#: loans/form_strings.py:278
 msgid "Manufacturing"
 msgstr "ምህዞ"
 
-#: loans/form_strings.py:278
+#: loans/form_strings.py:279
 msgid ""
 "Map document labels to appraisal fields for auto-fill (Sheet 1 / 2). One per"
 " line: field_name=Label in document."
@@ -3000,152 +3020,157 @@ msgstr ""
 "መጠርያታት ሰነድ ምስ ዓውድታት ገምጋም ኣተኣሳስሩ ንኣውቶማቲክ ምምላእ (ሰሌዳ 1 / 2)። ሓደ ኣብ መስመር: "
 "field_name=መጠሪ ኣብ ሰነድ።"
 
-#: loans/form_strings.py:279 templates/loans/loan_request_detail.html:157
+#: loans/form_strings.py:280 templates/loans/loan_request_detail.html:157
 msgid "Marital status"
 msgstr "ኩነታት ሓዳር"
 
-#: loans/form_strings.py:280
+#: loans/form_strings.py:281
 msgid "Married"
 msgstr "ተመርዕዩ/ያ"
 
-#: loans/form_strings.py:281
+#: loans/form_strings.py:282
 msgid ""
 "Match applicant name, phone, TIN, business name from the loan against OCR "
 "text in the upload."
 msgstr "ስም ተለቃሒ፣ ቴሌፎን፣ TIN፣ ስም ንግዲ ካብ ልቓሕ ምስ ጽሑፍ OCR ናይቲ ዝተሰቕለ ኣሰማምዑ።"
 
-#: loans/form_strings.py:282 templates/loans/loan_appraisal_step2.html:174
+#: loans/form_strings.py:283 templates/loans/loan_appraisal_step2.html:174
 msgid "Maturity date"
 msgstr "ዕለት መወዳእታ"
 
-#: loans/form_strings.py:283
+#: loans/form_strings.py:284
 msgid "Max file size mb"
 msgstr "ዝለዓለ ዓቐን ፋይል (MB)"
 
-#: loans/form_strings.py:284
+#: loans/form_strings.py:285
 msgid "Medium"
 msgstr "ማእከላይ"
 
-#: loans/form_strings.py:285
+#: loans/form_strings.py:286
 msgid "Min approvals required"
 msgstr "ዝተሓተ ዘድሊ ምጽዳቓት"
 
-#: loans/form_strings.py:286
+#: loans/form_strings.py:287
 msgid "Min declines required"
 msgstr "ዝተሓተ ዘድሊ ምንጻጋት"
 
-#: loans/form_strings.py:287 templates/loans/loan_appraisal_step6.html:215
+#: loans/form_strings.py:288 templates/loans/loan_appraisal_step6.html:215
 msgid "Mitigation"
 msgstr "ምንካይ ሓደጋ"
 
-#: loans/form_strings.py:288
+#: loans/form_strings.py:289
 msgid "Mitigation / control / condition to reduce the risk."
 msgstr "ሓደጋ ንምንካይ ምንካይ / ቁጽጽር / ቅድመ-ኩነት።"
 
-#: loans/form_strings.py:289
+#: loans/form_strings.py:290
 msgid "Mixed (sum engines that apply)"
 msgstr "ሕውስ (ዝሰርሑ መስርሓት ይድመሩ)"
 
-#: loans/form_strings.py:290
+#: loans/form_strings.py:291
 #: templates/loans/_committee_appraisal_pack_content.html:4
 #: templates/loans/_committee_appraisal_pack_content.html:9
 #: templates/loans/loan_appraisal_step6.html:120
 msgid "Mode"
 msgstr "ኣገባብ"
 
-#: loans/form_strings.py:292
+#: loans/form_strings.py:292 templates/loans/manage_ai_settings.html:25
+#| msgid "Mode"
+msgid "Model"
+msgstr "ሞዴል"
+
+#: loans/form_strings.py:294
 msgid "Monitoring and Collections roles"
 msgstr "ተራታት ክትትልን ምእካብን"
 
-#: loans/form_strings.py:293
+#: loans/form_strings.py:295
 msgid "Month 1"
 msgstr "ወርሒ 1"
 
-#: loans/form_strings.py:294
+#: loans/form_strings.py:296
 msgid "Month 10"
 msgstr "ወርሒ 10"
 
-#: loans/form_strings.py:295
+#: loans/form_strings.py:297
 msgid "Month 11"
 msgstr "ወርሒ 11"
 
-#: loans/form_strings.py:296
+#: loans/form_strings.py:298
 msgid "Month 12"
 msgstr "ወርሒ 12"
 
-#: loans/form_strings.py:297
+#: loans/form_strings.py:299
 msgid "Month 2"
 msgstr "ወርሒ 2"
 
-#: loans/form_strings.py:298
+#: loans/form_strings.py:300
 msgid "Month 3"
 msgstr "ወርሒ 3"
 
-#: loans/form_strings.py:299
+#: loans/form_strings.py:301
 msgid "Month 4"
 msgstr "ወርሒ 4"
 
-#: loans/form_strings.py:300
+#: loans/form_strings.py:302
 msgid "Month 5"
 msgstr "ወርሒ 5"
 
-#: loans/form_strings.py:301
+#: loans/form_strings.py:303
 msgid "Month 6"
 msgstr "ወርሒ 6"
 
-#: loans/form_strings.py:302
+#: loans/form_strings.py:304
 msgid "Month 7"
 msgstr "ወርሒ 7"
 
-#: loans/form_strings.py:303
+#: loans/form_strings.py:305
 msgid "Month 8"
 msgstr "ወርሒ 8"
 
-#: loans/form_strings.py:304
+#: loans/form_strings.py:306
 msgid "Month 9"
 msgstr "ወርሒ 9"
 
-#: loans/form_strings.py:305
+#: loans/form_strings.py:307
 msgid "Monthly"
 msgstr "ወርሓዊ"
 
-#: loans/form_strings.py:306 templates/loans/loan_appraisal_step3.html:144
+#: loans/form_strings.py:308 templates/loans/loan_appraisal_step3.html:144
 msgid "Monthly business expenses"
 msgstr "ወርሓዊ ወጻኢ ንግዲ"
 
-#: loans/form_strings.py:307 templates/loans/loan_appraisal_step3.html:144
+#: loans/form_strings.py:309 templates/loans/loan_appraisal_step3.html:144
 msgid "Monthly business income"
 msgstr "ወርሓዊ እቶት ንግዲ"
 
-#: loans/form_strings.py:308
+#: loans/form_strings.py:310
 msgid "Monthly interest on existing loans"
 msgstr "ወርሓዊ ወለድ ኣብ ዘለዉ ልቓሓት"
 
-#: loans/form_strings.py:309
+#: loans/form_strings.py:311
 msgid "Monthly lease (rent expense)"
 msgstr "ወርሓዊ ሊዝ (ወጻኢ ክራይ)"
 
-#: loans/form_strings.py:310
+#: loans/form_strings.py:312
 msgid "Monthly repairs and maintenance"
 msgstr "ወርሓዊ ጽገናን ምዕቃብን"
 
-#: loans/form_strings.py:311
+#: loans/form_strings.py:313
 msgid "Moveable / fixed deposits value."
 msgstr "ዋጋ ተንቀሳቓሲ / ናይ ግዜ ተቀማጢ።"
 
-#: loans/form_strings.py:312
+#: loans/form_strings.py:314
 msgid "Moveable assets — market / forced-sale value or sum insured"
 msgstr "ተንቀሳቓሲ ንብረት — ዋጋ ዕዳጋ / ብግዴታ ዝሽየጠሉ ወይ መጠን ውሕስነት"
 
-#: loans/form_strings.py:313
+#: loans/form_strings.py:315
 msgid "N/A"
 msgstr "ኣይምልከትን"
 
-#: loans/form_strings.py:314
+#: loans/form_strings.py:316
 msgid "NBE Credit Report obtained (Y/N)."
 msgstr "ጸብጻብ ክረዲት NBE ተረኺቡ (እወ/ኣይፋል)።"
 
-#: loans/form_strings.py:315 templates/applicant_portal/apply_start.html:16
+#: loans/form_strings.py:317 templates/applicant_portal/apply_start.html:16
 #: templates/applicant_portal/register.html:49
 #: templates/applicant_portal/register.html:59
 #: templates/loans/_guarantors_panel.html:9
@@ -3154,78 +3179,82 @@ msgstr "ጸብጻብ ክረዲት NBE ተረኺቡ (እወ/ኣይፋል)።"
 msgid "Name"
 msgstr "ስም"
 
-#: loans/form_strings.py:316
+#: loans/form_strings.py:318
 msgid "Named participant (e.g. CEO) when not using role."
 msgstr "ብተራ ምስ ዘይኮነ ብስም ዝተጠቕሰ ተሳታፊ (ንኣብነት CEO)።"
 
-#: loans/form_strings.py:317
+#: loans/form_strings.py:319
 msgid "Nbe credit report obtained"
 msgstr "ጸብጻብ ክረዲት NBE ተረኺቡ"
 
-#: loans/form_strings.py:318
+#: loans/form_strings.py:320
 msgid "Nbe report date received"
 msgstr "ዕለት ምቕባል ጸብጻብ NBE"
 
-#: loans/form_strings.py:319 templates/loans/loan_appraisal_step3.html:188
+#: loans/form_strings.py:321 templates/loans/loan_appraisal_step3.html:188
 msgid "Net monthly cashflow"
 msgstr "ወርሓዊ ዝተረፈ ፍሰት ገንዘብ"
 
-#: loans/form_strings.py:320
+#: loans/form_strings.py:322
 msgid "New"
 msgstr "ሓድሽ"
 
-#: loans/form_strings.py:321
+#: loans/form_strings.py:323
 msgid "New or existing customer"
 msgstr "ሓድሽ ወይ ነባር ዓሚል"
 
-#: loans/form_strings.py:322
+#: loans/form_strings.py:324
 #: templates/loans/_committee_appraisal_pack_content.html:133
 #: templates/loans/_committee_appraisal_pack_content.html:261
 msgid "No"
 msgstr "ኣይፋል"
 
-#: loans/form_strings.py:323
+#: loans/form_strings.py:325
 msgid "No VAT / TOT"
 msgstr "VAT / TOT የለን"
 
-#: loans/form_strings.py:324 templates/applicant_portal/apply_submit.html:16
+#: loans/form_strings.py:326 templates/applicant_portal/apply_submit.html:16
 msgid "None"
 msgstr "የለን"
 
-#: loans/form_strings.py:325
+#: loans/form_strings.py:327
 #: templates/loans/_committee_appraisal_pack_content.html:202
 msgid "Notes"
 msgstr "መግለጺታት"
 
-#: loans/form_strings.py:326
+#: loans/form_strings.py:328
 msgid "Notes for committee (optional)"
 msgstr "መግለጺ ንኮሚቴ (ኣማራጺ)"
 
-#: loans/form_strings.py:327
+#: loans/form_strings.py:329
 msgid "Number business owners"
 msgstr "ብዝሒ ወነንቲ ንግዲ"
 
-#: loans/form_strings.py:328
+#: loans/form_strings.py:330
 msgid "Number of dependants"
 msgstr "ብዝሒ ጽጉዓት"
 
-#: loans/form_strings.py:329
+#: loans/form_strings.py:331
 msgid "Observation / justification."
 msgstr "ዕዘባ / መረዳእታ።"
 
-#: loans/form_strings.py:330
+#: loans/form_strings.py:332
+msgid "Off: everything runs in offline mode, even when a key is saved."
+msgstr "ጠፊኡ: ቁልፊ እንተተዓቕበ እውን ኩሉ ብዘይ መስመር ይሰርሕ።"
+
+#: loans/form_strings.py:333
 msgid "Officer who completed the E&S checklist screening."
 msgstr "ምርመራ ዝርዝር E&S ዝፈጸመ ሰራሕተኛ።"
 
-#: loans/form_strings.py:331
+#: loans/form_strings.py:334
 msgid "Officer who verified checklist answers and mitigations."
 msgstr "መልስታት ዝርዝርን ምንካይ ሓደጋን ዘረጋገጸ ሰራሕተኛ።"
 
-#: loans/form_strings.py:332
+#: loans/form_strings.py:335
 msgid "Officers still enter and verify the amount on post-approval."
 msgstr "ሰራሕተኛታት ገና ድሕሪ ምጽዳቕ ነቲ መጠን የእትዉን የረጋግጹን።"
 
-#: loans/form_strings.py:333
+#: loans/form_strings.py:336
 msgid ""
 "On equal approve/reject votes, this role decides. Defaults: Branch→BM, "
 "District→DM, HO→Credit Head, Management→Board then CEO."
@@ -3233,12 +3262,12 @@ msgstr ""
 "ድምጽታት ምጽዳቕ/ምንጻግ ማዕረ እንተ ኾይኖም፣ እዚ ተራ ይውስን። ቀዳማይ: ጨንፈር→BM፣ ወረዳ→DM፣ ቀ/ቤ/ጽ→ሓላፊ "
 "ክረዲት፣ ማኔጅመንት→ቦርድ ድሕሪኡ CEO።"
 
-#: loans/form_strings.py:334 templates/emails/daily_digest.html:31
+#: loans/form_strings.py:337 templates/emails/daily_digest.html:31
 #: templates/loans/_stage_timeline.html:12
 msgid "On time"
 msgstr "ብግዜኡ"
 
-#: loans/form_strings.py:335
+#: loans/form_strings.py:338
 msgid ""
 "One expected phrase per line, e.g.\n"
 "FEDERAL DEMOCRATIC REPUBLIC OF ETHIOPIA\n"
@@ -3250,135 +3279,144 @@ msgstr ""
 "IDENTITY CARD\n"
 "Trade License"
 
-#: loans/form_strings.py:336
+#: loans/form_strings.py:339
 msgid "One or two sentences shown when an applicant picks this loan type."
 msgstr "ተለቃሒ ነዚ ዓይነት ልቓሕ ክመርጽ ከሎ ዝርኣዩ ሓደ ወይ ክልተ ሓረጋት።"
 
-#: loans/form_strings.py:337
+#: loans/form_strings.py:340
 msgid "One point per line, e.g. \"Ethiopian resident aged 18 or over\"."
 msgstr "ሓደ ነጥቢ ኣብ መስመር፣ ንኣብነት \"ዕድሚኡ 18 ወይ ልዕሊኡ ዝኾነ ነባሪ ኢትዮጵያ\"።"
 
-#: loans/form_strings.py:338
+#: loans/form_strings.py:341
 msgid "Only these extensions accepted for this document type."
 msgstr "ነዚ ዓይነት ሰነድ እዞም ዓይነታት ፋይል ጥራይ ይቕበሉ።"
 
-#: loans/form_strings.py:339
+#: loans/form_strings.py:342
 msgid "Open / In progress / Done (free text)."
 msgstr "ክፉት / ኣብ መስርሕ / ተዛዚሙ (ናጻ ጽሑፍ)።"
 
-#: loans/form_strings.py:340
+#: loans/form_strings.py:343
+msgid "OpenAI API key"
+msgstr "ቁልፊ OpenAI API"
+
+#: loans/form_strings.py:344
 msgid "Opening inventory (value)"
 msgstr "ናይ መጀመርታ ክምችት (ዋጋ)"
 
-#: loans/form_strings.py:341
+#: loans/form_strings.py:345
 msgid "Opens at"
 msgstr "ዝኽፈተሉ ሰዓት"
 
-#: loans/form_strings.py:342 loans/models.py:539
+#: loans/form_strings.py:346 loans/models.py:539
 msgid "Operation Manager (legacy)"
 msgstr "ኣመሓዳሪ ኦፕሬሽን (ናይ ቀደም)"
 
-#: loans/form_strings.py:343
+#: loans/form_strings.py:347
 msgid ""
 "Optional hint shown to branch manager at upload (e.g. “Clear scan of both "
 "sides”)."
 msgstr "ኣብ ግዜ ምስቃል ንኣመሓዳሪ ጨንፈር ዝርአ ኣማራጺ መምርሒ (ንኣብነት “ንጹህ ስካን ክልቲኡ ገጽ”)።"
 
-#: loans/form_strings.py:344
+#: loans/form_strings.py:348
 msgid "Optional label shown in admin (e.g. Branch accountant)."
 msgstr "ኣብ admin ዝርአ ኣማራጺ መጠሪ (ንኣብነት ሒሳብ ሰራሕተኛ ጨንፈር)።"
 
-#: loans/form_strings.py:345
+#: loans/form_strings.py:349
 msgid ""
 "Optional: terms, typical amounts, repayment period. One point per line."
 msgstr "ኣማራጺ: ውዕላት፣ ልሙዳት መጠናት፣ ግዜ ምምላስ። ሓደ ነጥቢ ኣብ መስመር።"
 
-#: loans/form_strings.py:346
+#: loans/form_strings.py:350
 msgid "Order in the chain (1 = first after loan officer submits)."
 msgstr "ተርታ ኣብ ሰንሰለት (1 = ሰራሕተኛ ልቓሕ ምስ ኣቕረበ ቀዳማይ)።"
 
-#: loans/form_strings.py:347
+#: loans/form_strings.py:351
 msgid "Organization-wide (roles or named users)"
 msgstr "ኣብ ምሉእ ትካል (ተራታት ወይ ብስም ዝተጠቕሱ ተጠቀምቲ)"
 
-#: loans/form_strings.py:348 loans/guarantors.py:50
+#: loans/form_strings.py:352 loans/guarantors.py:50
 #: templates/loans/_committee_evidence_panel.html:156
 msgid "Other"
 msgstr "ካልእ"
 
-#: loans/form_strings.py:349
+#: loans/form_strings.py:353
 msgid "Other business inflow (outflow)"
 msgstr "ካልእ ኣታዊ (ወጻኢ) ንግዲ"
 
-#: loans/form_strings.py:350
+#: loans/form_strings.py:354
 msgid "Other current assets"
 msgstr "ካልእ ህሉው ንብረት"
 
-#: loans/form_strings.py:351
+#: loans/form_strings.py:355
 msgid "Other expenses growth %"
 msgstr "ዕቤት ካልእ ወጻኢታት %"
 
-#: loans/form_strings.py:352
+#: loans/form_strings.py:356
 msgid "Other expenses justification"
 msgstr "መረዳእታ ካልእ ወጻኢታት"
 
-#: loans/form_strings.py:353
+#: loans/form_strings.py:357
 msgid "Other inflows (outflows)"
 msgstr "ካልእ ኣታዊ (ወጻኢ)"
 
-#: loans/form_strings.py:354
+#: loans/form_strings.py:358
 msgid "Other loans received (repayments, principal + interest)"
 msgstr "ካልእ ዝተቐበልዎ ልቓሓት (ክፍሊት፣ ዋና + ወለድ)"
 
-#: loans/form_strings.py:355 templates/loans/loan_appraisal_step3.html:245
+#: loans/form_strings.py:359 templates/loans/loan_appraisal_step3.html:245
 msgid "Other long-term debt"
 msgstr "ካልእ ነዊሕ ግዜ ዕዳ"
 
-#: loans/form_strings.py:356
+#: loans/form_strings.py:360
 msgid "Other monthly expenses"
 msgstr "ካልእ ወርሓዊ ወጻኢታት"
 
-#: loans/form_strings.py:357
+#: loans/form_strings.py:361
 msgid "Other monthly income"
 msgstr "ካልእ ወርሓዊ እቶት"
 
-#: loans/form_strings.py:358
+#: loans/form_strings.py:362
 msgid "Other notes"
 msgstr "ካልእ መግለጺታት"
 
-#: loans/form_strings.py:359 templates/loans/loan_appraisal_step6.html:216
+#: loans/form_strings.py:363 templates/loans/loan_appraisal_step6.html:216
 msgid "Owner"
 msgstr "ወናኒ"
 
-#: loans/form_strings.py:360
+#: loans/form_strings.py:364
 msgid "PASS"
 msgstr "ሓሊፉ"
 
-#: loans/form_strings.py:361
+#: loans/form_strings.py:365
 msgid "PASS WITH ACTION POINTS"
 msgstr "ምስ ነጥብታት ተግባር ሓሊፉ"
 
-#: loans/form_strings.py:362
+#: loans/form_strings.py:366
 msgid "PLC"
 msgstr "PLC"
 
-#: loans/form_strings.py:363
+#: loans/form_strings.py:367
 msgid "Part-time and seasonal hours per month"
 msgstr "ሰዓታት ፍርቂ ግዜን ወቕታውን ኣብ ወርሒ"
 
-#: loans/form_strings.py:364
+#: loans/form_strings.py:368
 msgid "Partial records"
 msgstr "ፍርቂ መዛግብ"
 
-#: loans/form_strings.py:365
+#: loans/form_strings.py:369
 msgid "Participant type"
 msgstr "ዓይነት ተሳታፊ"
 
-#: loans/form_strings.py:366
+#: loans/form_strings.py:370
 msgid "Partnership"
 msgstr "ሽርክና"
 
-#: loans/form_strings.py:367
+#: loans/form_strings.py:371
+msgid ""
+"Paste a new key to save or replace it. Leave blank to keep the saved key."
+msgstr "ንምዕቃብ ወይ ንምቕያር ሓድሽ ቁልፊ ለጥፉ። ዝተዓቕበ ቁልፊ ንምሓዝ ባዶ ግደፍዎ።"
+
+#: loans/form_strings.py:372
 msgid ""
 "Paste phrases that must appear in a valid upload (one per line). The system "
 "reads PDF/image/DOCX text and rejects wrong documents."
@@ -3386,97 +3424,97 @@ msgstr ""
 "ኣብ ቅኑዕ ዝተሰቕለ ክርከቡ ዘለዎም ሓረጋት ለጥፉ (ሓደ ኣብ መስመር)። እቲ ሲስተም ጽሑፍ PDF/ስእሊ/DOCX ኣንቢቡ "
 "ጌጋ ሰነዳት ይነጽግ።"
 
-#: loans/form_strings.py:368
+#: loans/form_strings.py:373
 msgid "Peak sales months"
 msgstr "ኣዋርሕ ልዑል መሸጣ"
 
-#: loans/form_strings.py:369
+#: loans/form_strings.py:374
 msgid "Peak sales percent"
 msgstr "ሚእታዊ ልዑል መሸጣ"
 
-#: loans/form_strings.py:370
+#: loans/form_strings.py:375
 #| msgid "Peak-season sales as % of average (Excel seasonality)."
 msgid "Peak-season sales as % of average (Excel seasonality)."
 msgstr "መሸጣ ልዑል ወቕቲ ከም % ካብ ማእከላይ (ወቕታዊ ለውጢ Excel)።"
 
-#: loans/form_strings.py:371
+#: loans/form_strings.py:376
 msgid "Per day"
 msgstr "ኣብ መዓልቲ"
 
-#: loans/form_strings.py:372
+#: loans/form_strings.py:377
 msgid "Per month"
 msgstr "ኣብ ወርሒ"
 
-#: loans/form_strings.py:373
+#: loans/form_strings.py:378
 msgid "Per week"
 msgstr "ኣብ ሰሙን"
 
-#: loans/form_strings.py:375
+#: loans/form_strings.py:380
 msgid "Poor"
 msgstr "ድኹም"
 
-#: loans/form_strings.py:376 templates/loans/loan_appraisal_step3.html:244
+#: loans/form_strings.py:381 templates/loans/loan_appraisal_step3.html:244
 msgid "Prepaid expenses"
 msgstr "ቅድሚ ግዜ ዝተኸፍለ ወጻኢ"
 
-#: loans/form_strings.py:377
+#: loans/form_strings.py:382
 msgid "Primary"
 msgstr "ቀዳማይ ደረጃ"
 
-#: loans/form_strings.py:378
+#: loans/form_strings.py:383
 msgid ""
 "Processing fee (ETB) for branch loans of this type, paid through Ado Pay. 0 "
 "= no fee."
 msgstr ""
 "ክፍሊት ኣገልግሎት (ብር) ንናይ ጨንፈር ልቓሓት ናይዚ ዓይነት፣ ብ Ado Pay ዝኽፈል። 0 = ክፍሊት የለን።"
 
-#: loans/form_strings.py:379
+#: loans/form_strings.py:384
 msgid "Processing fee etb"
 msgstr "ክፍሊት ኣገልግሎት ብር"
 
-#: loans/form_strings.py:380
+#: loans/form_strings.py:385
 msgid "Proposed installment per repayment"
 msgstr "ዝቐረበ ክፍሊት ኣብ ነፍሲ ወከፍ ምምላስ"
 
-#: loans/form_strings.py:381
+#: loans/form_strings.py:386
 msgid "Proposed monthly installment"
 msgstr "ዝቐረበ ወርሓዊ ክፍሊት"
 
-#: loans/form_strings.py:382
+#: loans/form_strings.py:387
 msgid "Purchases entered"
 msgstr "ዝኣተወ ዕድጊ"
 
-#: loans/form_strings.py:383 templates/loans/loan_appraisal_step1.html:70
+#: loans/form_strings.py:388 templates/loans/loan_appraisal_step1.html:70
 #: templates/loans/loan_appraisal_step1.html:425
 #: templates/loans/loan_appraisal_step2.html:175
 msgid "Purpose"
 msgstr "ዕላማ"
 
-#: loans/form_strings.py:384
+#: loans/form_strings.py:389
 msgid "Qualitative passed"
 msgstr "ብዓይነት ገምጋም ሓሊፉ"
 
-#: loans/form_strings.py:385
+#: loans/form_strings.py:390
 msgid "Qualitative total score"
 msgstr "ጠቕላላ ነጥቢ ዓይነት"
 
-#: loans/form_strings.py:386
+#: loans/form_strings.py:391
 msgid "Quantity"
 msgstr "ብዝሒ"
 
-#: loans/form_strings.py:387
+#: loans/form_strings.py:392
 msgid "Quarterly"
 msgstr "ሰለስተ ወርሓዊ"
 
-#: loans/form_strings.py:388
+#: loans/form_strings.py:393
 msgid "Question text"
 msgstr "ጽሑፍ ሕቶ"
 
-#: loans/form_strings.py:389
+#: loans/form_strings.py:394
 msgid "REJECT"
 msgstr "ተነጺጉ"
 
-#: loans/form_strings.py:390
+#: loans/form_strings.py:395
 #: templates/loans/_committee_appraisal_pack_content.html:147
 #: templates/loans/_excel_decision.html:13
 #: templates/loans/_excel_decision.html:39
@@ -3486,79 +3524,79 @@ msgstr "ተነጺጉ"
 msgid "Rating"
 msgstr "ደረጃ"
 
-#: loans/form_strings.py:391
+#: loans/form_strings.py:396
 msgid "Raw material / inventory growth %"
 msgstr "ዕቤት ጥረ ኣቕሓ / ክምችት %"
 
-#: loans/form_strings.py:392
+#: loans/form_strings.py:397
 msgid "Raw material / inventory justification"
 msgstr "መረዳእታ ጥረ ኣቕሓ / ክምችት"
 
-#: loans/form_strings.py:393 templates/branch_queue/board.html:281
+#: loans/form_strings.py:398 templates/branch_queue/board.html:281
 #: templates/loans/loan_request_detail.html:130
 msgid "Reason"
 msgstr "ምኽንያት"
 
-#: loans/form_strings.py:394
+#: loans/form_strings.py:399
 msgid "Reasoning behind the recommendation."
 msgstr "ምኽንያት ናይቲ ምኽሪ።"
 
-#: loans/form_strings.py:395
+#: loans/form_strings.py:400
 #: templates/loans/_committee_appraisal_pack_content.html:16
 #: templates/loans/_committee_appraisal_pack_content.html:273
 #: templates/loans/loan_request_detail_manager.html:167
 msgid "Recommendation"
 msgstr "ምኽሪ"
 
-#: loans/form_strings.py:396
+#: loans/form_strings.py:401
 msgid "Recommendation comment"
 msgstr "ርእይቶ ምኽሪ"
 
-#: loans/form_strings.py:397
+#: loans/form_strings.py:402
 msgid "Recommended amount (ETB)"
 msgstr "ዝተመኸረ መጠን (ብር)"
 
-#: loans/form_strings.py:398
+#: loans/form_strings.py:403
 msgid "Recommended grace (months)"
 msgstr "ዝተመኸረ ናይ ምዕራፍ (ኣዋርሕ)"
 
-#: loans/form_strings.py:399
+#: loans/form_strings.py:404
 msgid "Recommended interest basis"
 msgstr "ዝተመኸረ መሰረት ወለድ"
 
-#: loans/form_strings.py:400
+#: loans/form_strings.py:405
 msgid "Recommended interest-only months"
 msgstr "ዝተመኸረ ወለድ ጥራይ ዝኽፈለሉ ኣዋርሕ"
 
-#: loans/form_strings.py:401
+#: loans/form_strings.py:406
 msgid "Recommended rate (%)"
 msgstr "ዝተመኸረ መጠን ወለድ (%)"
 
-#: loans/form_strings.py:402
+#: loans/form_strings.py:407
 msgid "Recommended term (months)"
 msgstr "ዝተመኸረ ግዜ (ኣዋርሕ)"
 
-#: loans/form_strings.py:403
+#: loans/form_strings.py:408
 msgid "Reference min similarity"
 msgstr "ዝተሓተ ተመሳሳልነት ምስ መወከሲ"
 
-#: loans/form_strings.py:404
+#: loans/form_strings.py:409
 msgid "Reference sample"
 msgstr "ናሙና መወከሲ"
 
-#: loans/form_strings.py:405
+#: loans/form_strings.py:410
 msgid "Region"
 msgstr "ክልል"
 
-#: loans/form_strings.py:406
+#: loans/form_strings.py:411
 msgid "Regular"
 msgstr "ስሩዕ"
 
-#: loans/form_strings.py:407
+#: loans/form_strings.py:412
 msgid "Reject upload immediately when content validation fails."
 msgstr "መረጋገጺ ትሕዝቶ እንተ ፈሺሉ እቲ ዝተሰቕለ ብቕጽበት ንጸግ።"
 
-#: loans/form_strings.py:408
+#: loans/form_strings.py:413
 msgid ""
 "Reject upload when configured identity fields do not match loan data. Leave "
 "unchecked to accept upload but flag for officer review."
@@ -3566,158 +3604,162 @@ msgstr ""
 "ዝተዳለዉ ዓውድታት መንነት ምስ ዳታ ልቓሕ እንተ ዘይሰማምዑ ንጸግ። ዘይተመልከተ እንተ ኾይኑ ይቕበል ግን ንምርመራ "
 "ሰራሕተኛ ይምልክት።"
 
-#: loans/form_strings.py:409
+#: loans/form_strings.py:414
 msgid "Reject uploads that do not match the reference sample text/layout."
 msgstr "ምስ ጽሑፍ/ኣቀማምጣ ናሙና መወከሲ ዘይሰማምዑ ንጸግ።"
 
-#: loans/form_strings.py:410
+#: loans/form_strings.py:415
+msgid "Remove the saved key"
+msgstr "ዝተዓቕበ ቁልፊ ኣልግስ"
+
+#: loans/form_strings.py:416
 msgid "Rent expense (lease) growth %"
 msgstr "ዕቤት ወጻኢ ክራይ (ሊዝ) %"
 
-#: loans/form_strings.py:411
+#: loans/form_strings.py:417
 msgid "Rent expense (lease) justification"
 msgstr "መረዳእታ ወጻኢ ክራይ (ሊዝ)"
 
-#: loans/form_strings.py:412
+#: loans/form_strings.py:418
 msgid "Rent growth %"
 msgstr "ዕቤት ክራይ %"
 
-#: loans/form_strings.py:413
+#: loans/form_strings.py:419
 msgid "Rent justification"
 msgstr "መረዳእታ ክራይ"
 
-#: loans/form_strings.py:414
+#: loans/form_strings.py:420
 msgid "Repairs and maintenance growth %"
 msgstr "ዕቤት ጽገናን ምዕቃብን %"
 
-#: loans/form_strings.py:415
+#: loans/form_strings.py:421
 msgid "Repairs and maintenance justification"
 msgstr "መረዳእታ ጽገናን ምዕቃብን"
 
-#: loans/form_strings.py:416 templates/loans/loan_appraisal_step2.html:177
+#: loans/form_strings.py:422 templates/loans/loan_appraisal_step2.html:177
 #: templates/loans/loan_appraisal_step3.html:56
 msgid "Repayment"
 msgstr "ምምላስ"
 
-#: loans/form_strings.py:417 loans/sheet_requirements.py:80
+#: loans/form_strings.py:423 loans/sheet_requirements.py:80
 #: templates/loans/loan_appraisal_step2.html:90
 msgid "Repayment frequency"
 msgstr "ድግግም ምምላስ"
 
-#: loans/form_strings.py:418
+#: loans/form_strings.py:424
 msgid "Require Legal Administration clearance before disbursement"
 msgstr "ቅድሚ ክፍሊት ምጽራይ ምምሕዳር ሕጊ ኣድልዩ"
 
-#: loans/form_strings.py:419
+#: loans/form_strings.py:425
 msgid "Require Risk & Compliance sign-off before committee"
 msgstr "ቅድሚ ኮሚቴ ፊርማ ሓደጋን ተኣዛዝነትን ኣድልዩ"
 
-#: loans/form_strings.py:420
+#: loans/form_strings.py:426
 msgid "Require an authenticator for every staff user"
 msgstr "ንኹሉ ሰራሕተኛ ኣፕ መረጋገጺ ኣድልዩ"
 
-#: loans/form_strings.py:421
+#: loans/form_strings.py:427
 msgid "Require borrower own-contribution / equity before first disbursement"
 msgstr "ቅድሚ ቀዳማይ ክፍሊት መዋጽኦ ተለቃሒ / ዋና ገንዘብ ኣድልዩ"
 
-#: loans/form_strings.py:422
+#: loans/form_strings.py:428
 msgid "Require digital loan agreement signatures before disbursement"
 msgstr "ቅድሚ ክፍሊት ዲጂታላዊ ፊርማ ስምምዕ ልቓሕ ኣድልዩ"
 
-#: loans/form_strings.py:423
+#: loans/form_strings.py:429
 msgid "Require government Collateral Restriction before disbursement"
 msgstr "ቅድሚ ክፍሊት ናይ መንግስቲ ክልከላ ማሕጸ ኣድልዩ"
 
-#: loans/form_strings.py:424
+#: loans/form_strings.py:430
 msgid "Require mortgage / restriction registration proof before disbursement"
 msgstr "ቅድሚ ክፍሊት መረጋገጺ ምዝገባ ሞርጌጅ / ክልከላ ኣድልዩ"
 
-#: loans/form_strings.py:425
+#: loans/form_strings.py:431
 msgid "Require notary / stamp-duty receipt before disbursement"
 msgstr "ቅድሚ ክፍሊት ቅብሊት ኖተሪ / ግብሪ ማሕተም ኣድልዩ"
 
-#: loans/form_strings.py:426
+#: loans/form_strings.py:432
 msgid "Require officer verification"
 msgstr "መረጋገጺ ሰራሕተኛ ኣድልዩ"
 
-#: loans/form_strings.py:427
+#: loans/form_strings.py:433
 msgid "Require title / ownership search before disbursement"
 msgstr "ቅድሚ ክፍሊት ምድላይ ዋንነት / ካርታ ኣድልዩ"
 
-#: loans/form_strings.py:428
+#: loans/form_strings.py:434
 msgid "Response yes no"
 msgstr "መልሲ እወ ኣይፋል"
 
-#: loans/form_strings.py:429
+#: loans/form_strings.py:435
 msgid "Responsible party"
 msgstr "ሓላፊ ኣካል"
 
-#: loans/form_strings.py:430 templates/loans/_loan_risk_strip.html:4
+#: loans/form_strings.py:436 templates/loans/_loan_risk_strip.html:4
 #: templates/loans/loan_appraisal_step6.html:213
 msgid "Risk"
 msgstr "ሓደጋ"
 
-#: loans/form_strings.py:431 loans/models.py:535
+#: loans/form_strings.py:437 loans/models.py:535
 msgid "Risk & Compliance Officer"
 msgstr "ሰራሕተኛ ሓደጋን ተኣዛዝነትን"
 
-#: loans/form_strings.py:432
+#: loans/form_strings.py:438
 msgid "Risk category justification"
 msgstr "መረዳእታ ምድብ ሓደጋ"
 
-#: loans/form_strings.py:433
+#: loans/form_strings.py:439
 msgid "Risk statement (what could go wrong)."
 msgstr "መግለጺ ሓደጋ (እንታይ ክጋጋ ይኽእል)።"
 
-#: loans/form_strings.py:434
+#: loans/form_strings.py:440
 #: templates/loans/edit_approval_committee_level.html:70
 #: templates/loans/manage_approval_committees.html:100
 msgid "Role"
 msgstr "ተራ"
 
-#: loans/form_strings.py:435
+#: loans/form_strings.py:441
 msgid "Roles that may sign in at any time"
 msgstr "ኣብ ዝኾነ ግዜ ክኣትዉ ዝኽእሉ ተራታት"
 
-#: loans/form_strings.py:436
+#: loans/form_strings.py:442
 msgid "Roles that must use an authenticator"
 msgstr "ኣፕ መረጋገጺ ክጥቀሙ ዘለዎም ተራታት"
 
-#: loans/form_strings.py:437
+#: loans/form_strings.py:443
 msgid ""
 "Run Fayda National ID / core-banking verification when FIN or TIN is on the "
 "file."
 msgstr "FIN ወይ TIN ኣብ ፋይል ምስ ዝህሉ መረጋገጺ ፋይዳ / ኮር ባንኪንግ ኣካይዱ።"
 
-#: loans/form_strings.py:438
+#: loans/form_strings.py:444
 msgid "Run LLM plausibility check on extracted text (e.g. bank statements)."
 msgstr "ኣብ ዝወጸ ጽሑፍ መርመራ ተኣማንነት LLM ኣካይዱ (ንኣብነት መግለጺ ባንክ)።"
 
-#: loans/form_strings.py:439
+#: loans/form_strings.py:445
 msgid "Salaries growth %"
 msgstr "ዕቤት ደሞዝ %"
 
-#: loans/form_strings.py:440
+#: loans/form_strings.py:446
 msgid "Salaries justification"
 msgstr "መረዳእታ ደሞዝ"
 
-#: loans/form_strings.py:441
+#: loans/form_strings.py:447
 msgid "Sale (purchase) of fixed assets"
 msgstr "መሸጣ (ዕድጊ) ቀዋሚ ንብረት"
 
-#: loans/form_strings.py:442
+#: loans/form_strings.py:448
 msgid "Sales entered"
 msgstr "ዝኣተወ መሸጣ"
 
-#: loans/form_strings.py:443
+#: loans/form_strings.py:449
 msgid "Sales growth %"
 msgstr "ዕቤት መሸጣ %"
 
-#: loans/form_strings.py:444
+#: loans/form_strings.py:450
 msgid "Sales justification"
 msgstr "መረዳእታ መሸጣ"
 
-#: loans/form_strings.py:446
+#: loans/form_strings.py:452
 #: templates/loans/_committee_appraisal_pack_content.html:140
 #: templates/loans/_committee_evidence_panel.html:92
 #: templates/loans/ci/officer.html:35 templates/loans/ci/overview.html:104
@@ -3725,51 +3767,51 @@ msgstr "መረዳእታ መሸጣ"
 msgid "Score"
 msgstr "ነጥቢ"
 
-#: loans/form_strings.py:447
+#: loans/form_strings.py:453
 msgid "Screened by (loan officer)"
 msgstr "ዝመርመሮ (ሰራሕተኛ ልቓሕ)"
 
-#: loans/form_strings.py:448
+#: loans/form_strings.py:454
 msgid "Secondary"
 msgstr "ካልኣይ ደረጃ"
 
-#: loans/form_strings.py:449
+#: loans/form_strings.py:455
 msgid "Section key"
 msgstr "መፍትሕ ክፍሊ"
 
-#: loans/form_strings.py:450
+#: loans/form_strings.py:456
 msgid "Section label"
 msgstr "መጠሪ ክፍሊ"
 
-#: loans/form_strings.py:451
+#: loans/form_strings.py:457
 msgid "Semi-annual"
 msgstr "ፍርቂ ዓመታዊ"
 
-#: loans/form_strings.py:452
+#: loans/form_strings.py:458
 msgid "Sequence order"
 msgstr "ተርታ ስርዓት"
 
-#: loans/form_strings.py:453
+#: loans/form_strings.py:459
 msgid "Service"
 msgstr "ኣገልግሎት"
 
-#: loans/form_strings.py:454
+#: loans/form_strings.py:460
 msgid "Settled late"
 msgstr "ደንጕዩ ተኸፊሉ"
 
-#: loans/form_strings.py:455
+#: loans/form_strings.py:461
 msgid "Settled on time"
 msgstr "ብግዜኡ ተኸፊሉ"
 
-#: loans/form_strings.py:456 templates/loans/loan_appraisal_step6.html:214
+#: loans/form_strings.py:462 templates/loans/loan_appraisal_step6.html:214
 msgid "Severity"
 msgstr "ክብደት"
 
-#: loans/form_strings.py:457
+#: loans/form_strings.py:463
 msgid "Share Company"
 msgstr "ኣክስዮን ማሕበር"
 
-#: loans/form_strings.py:458
+#: loans/form_strings.py:464
 msgid ""
 "Share of collateral value that counts as security (Excel Sheet 5 \"max "
 "guarantee possible\"): 100 for WEDP, 50 for other MSME products."
@@ -3777,43 +3819,43 @@ msgstr ""
 "ከም ውሕስነት ዝቑጸር ክፋል ዋጋ ማሕጸ (Excel ሰሌዳ 5 \"max guarantee possible\"): 100 ን "
 "WEDP፣ 50 ንኻልኦት ፍርያት MSME።"
 
-#: loans/form_strings.py:459
+#: loans/form_strings.py:465
 msgid "Short description"
 msgstr "ሓጺር መግለጺ"
 
-#: loans/form_strings.py:460 templates/loans/loan_appraisal_step3.html:240
+#: loans/form_strings.py:466 templates/loans/loan_appraisal_step3.html:240
 msgid "Short-term loans"
 msgstr "ሓጺር ግዜ ልቓሓት"
 
-#: loans/form_strings.py:461
+#: loans/form_strings.py:467
 msgid "Single"
 msgstr "ዘይተመርዓወ/ት"
 
-#: loans/form_strings.py:462
+#: loans/form_strings.py:468
 msgid "Skip this level above (ETB)"
 msgstr "ልዕሊ እዚ (ብር) ነዚ ደረጃ ሕለፎ"
 
-#: loans/form_strings.py:463
+#: loans/form_strings.py:469
 msgid "Sole Proprietorship"
 msgstr "ናይ ውልቀ ንግዲ"
 
-#: loans/form_strings.py:464
+#: loans/form_strings.py:470
 msgid "Solidarity group (each member own loan, joint guarantee)"
 msgstr "ጉጅለ ምትሕግጋዝ (ነፍሲ ወከፍ ኣባል ናቱ ልቓሕ፣ ሓባራዊ ውሕስነት)"
 
-#: loans/form_strings.py:465
+#: loans/form_strings.py:471
 msgid "Specific user"
 msgstr "ፍሉይ ተጠቃሚ"
 
-#: loans/form_strings.py:466
+#: loans/form_strings.py:472
 msgid "Spouse name"
 msgstr "ስም በዓል/ቲ ቤት"
 
-#: loans/form_strings.py:467
+#: loans/form_strings.py:473
 msgid "Spouse occupation"
 msgstr "ስራሕ በዓል/ቲ ቤት"
 
-#: loans/form_strings.py:468
+#: loans/form_strings.py:474
 #: templates/applicant_portal/apply_documents.html:41
 #: templates/applicant_portal/register.html:61
 #: templates/branch_queue/board.html:69
@@ -3824,124 +3866,125 @@ msgstr "ስራሕ በዓል/ቲ ቤት"
 #: templates/loans/loan_appraisal_step2.html:176
 #: templates/loans/loan_appraisal_step6.html:218
 #: templates/loans/loan_request_detail.html:196
+#: templates/loans/manage_ai_settings.html:24
 msgid "Status"
 msgstr "ኩነታት"
 
-#: loans/form_strings.py:469
+#: loans/form_strings.py:475
 msgid "Stock (units)"
 msgstr "ክምችት (ኣሃዱታት)"
 
-#: loans/form_strings.py:470 loans/sheet_requirements.py:207
+#: loans/form_strings.py:476 loans/sheet_requirements.py:207
 #: templates/loans/_committee_evidence_panel.html:114
 #: templates/loans/committee_memo.html:130
 #: templates/loans/loan_request_detail_manager.html:170
 msgid "Strengths"
 msgstr "ሓይልታት"
 
-#: loans/form_strings.py:471
+#: loans/form_strings.py:477
 msgid "Stress cost increase pct"
 msgstr "ወሰኽ ወጻኢ ኣብ ፈተነ ጸቕጢ %"
 
-#: loans/form_strings.py:472
+#: loans/form_strings.py:478
 msgid "Stress sales drop pct"
 msgstr "ውድቀት መሸጣ ኣብ ፈተነ ጸቕጢ %"
 
-#: loans/form_strings.py:473
+#: loans/form_strings.py:479
 msgid "Subsector activity"
 msgstr "ንኡስ ክፍሊ ንጥፈት"
 
-#: loans/form_strings.py:474
+#: loans/form_strings.py:480
 msgid "Summary of business assessment."
 msgstr "ጽማቕ ገምጋም ንግዲ።"
 
-#: loans/form_strings.py:475
+#: loans/form_strings.py:481
 msgid "Summary of character / E&S assessment."
 msgstr "ጽማቕ ገምጋም ባህሪ / E&S።"
 
-#: loans/form_strings.py:477 loans/models.py:517
+#: loans/form_strings.py:483 loans/models.py:517
 msgid "Super Administrator"
 msgstr "ሱፐር ኣድሚኒስትሬተር"
 
-#: loans/form_strings.py:478
+#: loans/form_strings.py:484
 msgid "Superusers are always exempt, so you cannot lock yourself out."
 msgstr "ሱፐር ተጠቀምቲ ኩሉ ግዜ ነጻ እዮም፣ ስለዚ ንገዛእ ርእስኹም ክትዓጽዉ ኣይትኽእሉን።"
 
-#: loans/form_strings.py:479 loans/models.py:518
+#: loans/form_strings.py:485 loans/models.py:518
 msgid "System Administrator"
 msgstr "ኣድሚኒስትሬተር ሲስተም"
 
-#: loans/form_strings.py:480
+#: loans/form_strings.py:486
 msgid "TOT"
 msgstr "TOT"
 
-#: loans/form_strings.py:481
+#: loans/form_strings.py:487
 msgid "TOT rate %"
 msgstr "መጠን TOT %"
 
-#: loans/form_strings.py:482
+#: loans/form_strings.py:488
 msgid "Term approved (months)."
 msgstr "ዝጸደቐ ግዜ (ኣዋርሕ)።"
 
-#: loans/form_strings.py:483
+#: loans/form_strings.py:489
 msgid "Term months"
 msgstr "ግዜ (ኣዋርሕ)"
 
-#: loans/form_strings.py:484
+#: loans/form_strings.py:490
 msgid "The Excel uses 10%."
 msgstr "Excel 10% ይጥቀም።"
 
-#: loans/form_strings.py:485
+#: loans/form_strings.py:491
 msgid "Thin file / No bureau"
 msgstr "ውሑድ ታሪኽ / ቢሮ የለን"
 
-#: loans/form_strings.py:487
+#: loans/form_strings.py:493
 msgid "Tiebreaker role"
 msgstr "ተራ ማዕረ ዝፈትሕ"
 
-#: loans/form_strings.py:488
+#: loans/form_strings.py:494
 msgid "Tin number"
 msgstr "ቁጽሪ TIN"
 
-#: loans/form_strings.py:489
+#: loans/form_strings.py:495
 msgid "Total collateral value considered in this appraisal (snapshot)."
 msgstr "ኣብዚ ገምጋም ዝተሓስበ ጠቕላላ ዋጋ ማሕጸ (ስእሊ)።"
 
-#: loans/form_strings.py:490
+#: loans/form_strings.py:496
 msgid ""
 "Total hours worked by part-time and seasonal staff in a month; works out the"
 " FT equivalent."
 msgstr "ኣብ ወርሒ ብሰራሕተኛታት ፍርቂ ግዜን ወቕታውን ዝተሰርሐ ጠቕላላ ሰዓታት፤ ምሉእ ግዜ ማዕረ የውጽእ።"
 
-#: loans/form_strings.py:491
+#: loans/form_strings.py:497
 msgid "Total number repaid loans"
 msgstr "ጠቕላላ ብዝሒ ዝተመልሱ ልቓሓት"
 
-#: loans/form_strings.py:492
+#: loans/form_strings.py:498
 msgid "Total value (before lending %)"
 msgstr "ጠቕላላ ዋጋ (ቅድሚ % ልቓሕ)"
 
-#: loans/form_strings.py:493
+#: loans/form_strings.py:499
 msgid "Total value / loan amount"
 msgstr "ጠቕላላ ዋጋ / መጠን ልቓሕ"
 
-#: loans/form_strings.py:494
+#: loans/form_strings.py:500
 msgid "Trade"
 msgstr "ንግዲ"
 
-#: loans/form_strings.py:495
+#: loans/form_strings.py:501
 msgid "Transport (including fuel) growth %"
 msgstr "ዕቤት መጓዓዝያ (ነዳዲ ሓዊሱ) %"
 
-#: loans/form_strings.py:496
+#: loans/form_strings.py:502
 msgid "Transport (including fuel) justification"
 msgstr "መረዳእታ መጓዓዝያ (ነዳዲ ሓዊሱ)"
 
-#: loans/form_strings.py:497
+#: loans/form_strings.py:503
 msgid ""
 "True if qualitative assessment passed (≥75%). Proceed to Cashflow Analysis."
 msgstr "ገምጋም ዓይነት እንተ ሓሊፉ (≥75%) ሓቂ። ናብ ትንታነ ፍሰት ገንዘብ ቀጽሉ።"
 
-#: loans/form_strings.py:499 templates/loans/_loan_cbs_highlights.html:6
+#: loans/form_strings.py:505 templates/loans/_loan_cbs_highlights.html:6
 #: templates/loans/ci/portfolio.html:124
 #: templates/loans/edit_approval_committee_level.html:65
 #: templates/loans/loan_appraisal_step1.html:395
@@ -3949,46 +3992,51 @@ msgstr "ገምጋም ዓይነት እንተ ሓሊፉ (≥75%) ሓቂ። ናብ 
 msgid "Type"
 msgstr "ዓይነት"
 
-#: loans/form_strings.py:500
+#: loans/form_strings.py:506
 msgid "Ubo summary"
 msgstr "ጽማቕ UBO"
 
-#: loans/form_strings.py:501
+#: loans/form_strings.py:507
 msgid "Ultimate beneficial owners (UBO) summary."
 msgstr "ጽማቕ ናይ መወዳእታ ተጠቀምቲ ወነንቲ (UBO)።"
 
-#: loans/form_strings.py:502
+#: loans/form_strings.py:508
 msgid "Unique slug. Leave blank to generate from the name."
 msgstr "ፍሉይ slug። ካብ ስም ንምፍጣር ባዶ ግደፍዎ።"
 
-#: loans/form_strings.py:503 templates/loans/loan_appraisal_step1.html:398
+#: loans/form_strings.py:509 templates/loans/loan_appraisal_step1.html:398
 #: templates/loans/loan_appraisal_step3.html:75
 #: templates/loans/loan_appraisal_step3.html:95
 msgid "Unit price"
 msgstr "ዋጋ ሓደ ኣሃዱ"
 
-#: loans/form_strings.py:504 templates/loans/loan_appraisal_step3.html:75
+#: loans/form_strings.py:510 templates/loans/loan_appraisal_step3.html:75
 #: templates/loans/loan_appraisal_step3.html:95
 msgid "Units per period"
 msgstr "ኣሃዱታት ኣብ ግዜ"
 
-#: loans/form_strings.py:505
+#: loans/form_strings.py:511
 msgid ""
 "Upload the official blank/sample document (PDF or image). Save to analyze "
 "and seed validation rules."
 msgstr "ወግዓዊ ባዶ/ናሙና ሰነድ (PDF ወይ ስእሊ) ስቐሉ። ንምምርማርን ሕግታት መረጋገጺ ንምድላውን ዓቕቡ።"
 
-#: loans/form_strings.py:506
+#: loans/form_strings.py:512
+#| msgid "Identity and document checks"
+msgid "Use OpenAI for DECSI Assist and AI document checks"
+msgstr "ንDECSI Assistን ምርመራ ሰነዳት ብAIን OpenAI ተጠቐም"
+
+#: loans/form_strings.py:513
 msgid "Use reference sample validation"
 msgstr "መረጋገጺ ናሙና መወከሲ ተጠቐም"
 
-#: loans/form_strings.py:507
+#: loans/form_strings.py:514
 #: templates/loans/edit_approval_committee_level.html:75
 #: templates/loans/manage_approval_committees.html:98
 msgid "User"
 msgstr "ተጠቃሚ"
 
-#: loans/form_strings.py:508
+#: loans/form_strings.py:515
 msgid ""
 "Usually blank. A value here makes larger loans skip this level and go "
 "straight to the next one, so leave it blank for the branch → district → head"
@@ -3997,60 +4045,60 @@ msgstr ""
 "መብዛሕትኡ ግዜ ባዶ። ኣብዚ ዋጋ እንተ ኣሎ ዝዓበዩ ልቓሓት ነዚ ደረጃ ሓሊፎም ናብ ዝቕጽል ይኸዱ፣ ስለዚ ንሰንሰለት "
 "ጨንፈር → ወረዳ → ቀንዲ ቤት ጽሕፈት ባዶ ግደፍዎ።"
 
-#: loans/form_strings.py:509
+#: loans/form_strings.py:516
 msgid "Utilities (electricity, water, etc.) growth %"
 msgstr "ዕቤት ኣገልግሎታት (መብራህቲ፣ ማይ ወዘተ) %"
 
-#: loans/form_strings.py:510
+#: loans/form_strings.py:517
 msgid "Utilities (electricity, water, etc.) justification"
 msgstr "መረዳእታ ኣገልግሎታት (መብራህቲ፣ ማይ ወዘተ)"
 
-#: loans/form_strings.py:511 templates/loans/loan_appraisal_step3.html:293
+#: loans/form_strings.py:518 templates/loans/loan_appraisal_step3.html:293
 msgid "VAT / TOT"
 msgstr "VAT / TOT"
 
-#: loans/form_strings.py:512
+#: loans/form_strings.py:519
 msgid "VAT 15%"
 msgstr "VAT 15%"
 
-#: loans/form_strings.py:513 loans/models.py:533
+#: loans/form_strings.py:520 loans/models.py:533
 msgid "VP Customer Service"
 msgstr "ምክትል ፕረዚደንት ኣገልግሎት ዓማዊል"
 
-#: loans/form_strings.py:514 loans/models.py:532
+#: loans/form_strings.py:521 loans/models.py:532
 msgid "VP IT"
 msgstr "ምክትል ፕረዚደንት IT"
 
-#: loans/form_strings.py:515 loans/models.py:531
+#: loans/form_strings.py:522 loans/models.py:531
 msgid "VP Operations"
 msgstr "ምክትል ፕረዚደንት ኦፕሬሽን"
 
-#: loans/form_strings.py:516
+#: loans/form_strings.py:523
 #: templates/loans/_committee_appraisal_pack_content.html:216
 #: templates/loans/loan_appraisal_step1.html:399
 #: templates/loans/loan_appraisal_step5.html:38
 msgid "Value"
 msgstr "ዋጋ"
 
-#: loans/form_strings.py:517
+#: loans/form_strings.py:524
 msgid "Vehicle / machinery / other movable"
 msgstr "ተሽከርካሪ / ማሽነሪ / ካልእ ተንቀሳቓሲ"
 
-#: loans/form_strings.py:518 loans/models.py:530
+#: loans/form_strings.py:525 loans/models.py:530
 msgid "Vice President"
 msgstr "ምክትል ፕረዚደንት"
 
-#: loans/form_strings.py:519
+#: loans/form_strings.py:526
 #: templates/loans/view_loan_requests_manager.html:96
 msgid "Vote"
 msgstr "ድምጺ"
 
-#: loans/form_strings.py:520
+#: loans/form_strings.py:527
 #: templates/loans/manage_approval_committees.html:70
 msgid "Voter scope"
 msgstr "ወሰን ደምጽቲ"
 
-#: loans/form_strings.py:521 loans/sheet_requirements.py:208
+#: loans/form_strings.py:528 loans/sheet_requirements.py:208
 #: templates/loans/_committee_appraisal_pack_content.html:275
 #: templates/loans/_committee_evidence_panel.html:117
 #: templates/loans/committee_memo.html:131
@@ -4058,13 +4106,13 @@ msgstr "ወሰን ደምጽቲ"
 msgid "Weaknesses"
 msgstr "ድኽመታት"
 
-#: loans/form_strings.py:523
+#: loans/form_strings.py:530
 msgid ""
 "When P&L expense lines sum to more than 0, that sum replaces monthly "
 "business expenses."
 msgstr "መስመራት ወጻኢ P&L ልዕሊ 0 እንተ ተደሚሮም፣ እቲ ድምር ንወርሓዊ ወጻኢ ንግዲ ይትክእ።"
 
-#: loans/form_strings.py:524
+#: loans/form_strings.py:531
 msgid ""
 "When approve and decline votes are equal, this role’s vote decides. Defaults"
 " by level: branch→branch_manager, district→district_manager, "
@@ -4074,7 +4122,7 @@ msgstr ""
 "ጨንፈር→branch_manager፣ ወረዳ→district_manager፣ head_office→credit_head፣ "
 "ማኔጅመንት→board_member ድሕሪኡ ceo።"
 
-#: loans/form_strings.py:525
+#: loans/form_strings.py:532
 msgid ""
 "When on, a sheet opens only after every earlier sheet is complete (Sheet 1, "
 "then 2, …). The engineer's collateral estimate does not hold up Sheet 6, but"
@@ -4083,34 +4131,34 @@ msgstr ""
 "እንተ ወሊዑ፣ ሰሌዳ ዝኽፈት ኩሎም ዝቐደሙ ሰሌዳታት ምስ ተዛዘሙ ጥራይ እዩ (ሰሌዳ 1፣ ድሕሪኡ 2፣ …)። ግምት ማሕጸ "
 "ኢንጂነር ንሰሌዳ 6 ኣየዕቁቦን፣ ግን ምዝዛም የድልዮ።"
 
-#: loans/form_strings.py:526
+#: loans/form_strings.py:533
 msgid ""
 "When on, and any collateral legal paper is required, Legal must stamp the "
 "file before Finance can disburse."
 msgstr ""
 "እንተ ወሊዑን ዝኾነ ሕጋዊ ወረቐት ማሕጸ ዘድሊ እንተ ኾይኑን፣ ፋይናንስ ቅድሚ ምኽፋሉ ሕጊ ነቲ ፋይል ክሕትሞ ኣለዎ።"
 
-#: loans/form_strings.py:527
+#: loans/form_strings.py:534
 msgid ""
 "When on, officers can add draw amounts on post-approval. When off, one "
 "disbursement only."
 msgstr ""
 "እንተ ወሊዑ፣ ሰራሕተኛታት ድሕሪ ምጽዳቕ መጠናት ክፋል ክፍሊት ክውስኹ ይኽእሉ። እንተ ጠፊኡ፣ ሓደ ክፍሊት ጥራይ።"
 
-#: loans/form_strings.py:528
+#: loans/form_strings.py:535
 msgid "When on, staff can only sign in and use the hub during these hours."
 msgstr "እንተ ወሊዑ፣ ሰራሕተኛታት ኣብዘን ሰዓታት ጥራይ ክኣትዉን hub ክጥቀሙን ይኽእሉ።"
 
-#: loans/form_strings.py:529
+#: loans/form_strings.py:536
 msgid ""
 "When on, the officer cannot submit to committee until Risk clears the file."
 msgstr "እንተ ወሊዑ፣ ሰራሕተኛ ሓደጋ ነቲ ፋይል ክሳብ ዘጽርዮ ናብ ኮሚቴ ከቕርብ ኣይክእልን።"
 
-#: loans/form_strings.py:530
+#: loans/form_strings.py:537
 msgid "Which appraisal wizard content to use for loans in this category."
 msgstr "ንልቓሓት ናይዚ ምድብ ኣየናይ ትሕዝቶ ገምጋም ይጥቀም።"
 
-#: loans/form_strings.py:531
+#: loans/form_strings.py:538
 msgid ""
 "Which estimation engine(s) this type uses. Blank infers from the name. Mixed"
 " sums building + land + movable that have data."
@@ -4118,85 +4166,85 @@ msgstr ""
 "እዚ ዓይነት ኣየናይ መስርሕ(ታት) ግምት ይጥቀም። ባዶ እንተ ኾይኑ ካብ ስም ይግመት። ሕውስ ዳታ ዘለዎም ህንጻ + መሬት"
 " + ተንቀሳቓሲ ይድምር።"
 
-#: loans/form_strings.py:532 templates/applicant_portal/apply_details.html:67
+#: loans/form_strings.py:539 templates/applicant_portal/apply_details.html:67
 msgid "Who can apply"
 msgstr "መን ክምልከት ይኽእል"
 
-#: loans/form_strings.py:533
+#: loans/form_strings.py:540
 msgid ""
 "Who performs collateral estimation: loan officer, engineering team, or both."
 msgstr "ግምት ማሕጸ መን ይገብሮ: ሰራሕተኛ ልቓሕ፣ ጉጅለ ምህንድስና ወይ ክልቲኦም።"
 
-#: loans/form_strings.py:534
+#: loans/form_strings.py:541
 msgid "Who will implement the mitigation (e.g., client, branch, credit)."
 msgstr "ምንካይ ሓደጋ መን ከተግብሮ እዩ (ንኣብነት ዓሚል፣ ጨንፈር፣ ክረዲት)።"
 
-#: loans/form_strings.py:535
+#: loans/form_strings.py:542
 msgid "Widowed"
 msgstr "በዓል/ቲ ቤቱ ዝሞቶ/ታ"
 
-#: loans/form_strings.py:536
+#: loans/form_strings.py:543
 msgid "With collateral"
 msgstr "ምስ ማሕጸ"
 
-#: loans/form_strings.py:537
+#: loans/form_strings.py:544
 msgid "Without collateral"
 msgstr "ብዘይ ማሕጸ"
 
-#: loans/form_strings.py:538
+#: loans/form_strings.py:545
 msgid "Women owners"
 msgstr "ደቂ ኣንስትዮ ወነንቲ"
 
-#: loans/form_strings.py:539
+#: loans/form_strings.py:546
 msgid "Work in progress and other stock (value)"
 msgstr "ኣብ መስርሕ ዘሎ ስራሕን ካልእ ክምችትን (ዋጋ)"
 
-#: loans/form_strings.py:540
+#: loans/form_strings.py:547
 #: templates/loans/_committee_appraisal_pack_content.html:117
 #: templates/loans/_committee_appraisal_pack_content.html:119
 #: templates/loans/loan_appraisal_step1.html:427
 msgid "Working capital"
 msgstr "ዋና ገንዘብ ስራሕ"
 
-#: loans/form_strings.py:541
+#: loans/form_strings.py:548
 msgid "Working days"
 msgstr "መዓልታት ስራሕ"
 
-#: loans/form_strings.py:542
+#: loans/form_strings.py:549
 msgid "Workout / write-off decision roles"
 msgstr "ተራታት ውሳነ ምፍታሕ / ምድምሳስ"
 
-#: loans/form_strings.py:543
+#: loans/form_strings.py:550
 #: templates/loans/_committee_appraisal_pack_content.html:133
 #: templates/loans/_committee_appraisal_pack_content.html:261
 msgid "Yes"
 msgstr "እወ"
 
-#: loans/form_strings.py:544
+#: loans/form_strings.py:551
 msgid "Zone"
 msgstr "ዞባ"
 
-#: loans/form_strings.py:545
+#: loans/form_strings.py:552
 msgid "applicant_name,phone_number,tin_number,business_name"
 msgstr "applicant_name,phone_number,tin_number,business_name"
 
-#: loans/form_strings.py:546
+#: loans/form_strings.py:553
 msgid "e.g. 2000050042 Samrawit"
 msgstr "ንኣብነት 2000050042 Samrawit"
 
-#: loans/form_strings.py:547
+#: loans/form_strings.py:554
 msgid "e.g. Regional risk committee"
 msgstr "ንኣብነት ኮሚቴ ሓደጋ ክልል"
 
-#: loans/form_strings.py:548
+#: loans/form_strings.py:555
 msgid "e.g. regional_risk (leave blank to auto-generate)"
 msgstr "ንኣብነት regional_risk (ብኣውቶማቲክ ንምፍጣር ባዶ ግደፍዎ)"
 
-#: loans/form_strings.py:549
+#: loans/form_strings.py:556
 msgid "pdf,jpg,jpeg,png (blank = bank default)"
 msgstr "pdf,jpg,jpeg,png (ባዶ = ቀዳማይ ናይ ባንክ)"
 
-#: loans/form_strings.py:550
+#: loans/form_strings.py:557
 #, python-brace-format
 msgid ""
 "tin_number=TIN\n"
@@ -4209,17 +4257,27 @@ msgstr ""
 "father_name=Father Name\n"
 "tin_number=regex:\\b(\\d{10})\\b"
 
-#: loans/form_strings.py:551
+#: loans/form_strings.py:558
 msgid "— Default by level —"
 msgstr "— ቀዳማይ ብደረጃ —"
 
-#: loans/form_strings.py:552
+#: loans/form_strings.py:559
 msgid "— Unassigned —"
 msgstr "— ዘይተመደበ —"
 
-#: loans/form_strings.py:553
+#: loans/form_strings.py:560
 msgid "— as requested —"
 msgstr "— ከም ዝተሓተ —"
+
+#: loans/forms.py:1978
+msgid ""
+"That does not look like an OpenAI key (they start with “sk-” and have no "
+"spaces)."
+msgstr "እዚ ቁልፊ OpenAI ኣይመስልን (ብ“sk-” ይጅምሩ፣ ባዶ ቦታ የብሎምን)።"
+
+#: loans/forms.py:1984
+msgid "Use letters, numbers, dots, dashes or colons only."
+msgstr "ፊደላት፣ ቁጽርታት፣ ነጥቢ፣ ሰረዝ ወይ ክልተ ነጥቢ ጥራይ ተጠቐሙ።"
 
 #: loans/guarantor_views.py:40 loans/guarantor_views.py:66
 msgid "You cannot change guarantors on this loan."
@@ -4462,7 +4520,7 @@ msgstr "ተመሳሳሊ ክኸውን ይኽእል (ጉዳይ ተዓጽዩ)"
 msgid "Screening error"
 msgstr "ጌጋ ምርመራ"
 
-#: loans/kyc_status.py:112
+#: loans/kyc_status.py:112 templates/includes/agent_chat_widget.html:28
 msgid "Clear"
 msgstr "ጽሩይ"
 
@@ -4511,36 +4569,31 @@ msgstr "ብዘይ ንጥፈት ስለ ዝጸንሐ ግዜኹም ተወዲኡ። 
 msgid "Credit Committee Member (legacy)"
 msgstr "ኣባል ኮሚቴ ክረዲት (ናይ ቀደም)"
 
-#: loans/models.py:1152
-#| msgid "Not submitted yet"
+#: loans/models.py:1183
 msgid "Not submitted"
 msgstr "ኣይቀረበን"
 
-#: loans/models.py:1156 loans/models.py:3177
-#| msgid "Return to loan officer"
+#: loans/models.py:1187 loans/models.py:3208
 msgid "Returned to loan officer"
 msgstr "ናብ ሰራሕተኛ ልቓሕ ተመሊሱ"
 
-#: loans/models.py:1502
-#| msgid "Peer checks"
+#: loans/models.py:1533
 msgid "Pending checks"
 msgstr "ምርመራታት ይጽበ"
 
-#: loans/models.py:1503
+#: loans/models.py:1534
 msgid "Auto-passed (integrity OK)"
 msgstr "ብኣውቶማቲክ ሓሊፉ (ምሉእነት ጽቡቕ)"
 
-#: loans/models.py:1504
-#| msgid "Pending review"
+#: loans/models.py:1535
 msgid "Needs manual review"
 msgstr "ብኢድ ምርመራ የድልዮ"
 
-#: loans/models.py:1505
-#| msgid "Verified"
+#: loans/models.py:1536
 msgid "Verified authentic"
 msgstr "ሓቀኛ ምዃኑ ተረጋጊጹ"
 
-#: loans/models.py:1506
+#: loans/models.py:1537
 msgid "Rejected / not authentic"
 msgstr "ተነጺጉ / ሓቀኛ ኣይኮነን"
 
@@ -5589,29 +5642,29 @@ msgstr "ናሙና መወከሲ ተመርሚሩ — %(n)s ሓረግ(ታት) መ�
 msgid "Document type updated."
 msgstr "ዓይነት ሰነድ ተሓዲሱ።"
 
-#: loans/views_agent.py:96
+#: loans/views_agent.py:98
 msgid "Only branch managers can create loan requests."
 msgstr "ሕቶ ልቓሕ ክፈጥሩ ዝኽእሉ ኣመሓደርቲ ጨንፈር ጥራይ እዮም።"
 
-#: loans/views_agent.py:117
+#: loans/views_agent.py:119
 msgid "Invalid amount."
 msgstr "ዘይቅኑዕ መጠን።"
 
-#: loans/views_agent.py:142
+#: loans/views_agent.py:144
 #, python-format
 msgid "Agent created %(loan_request_code)s. Collateral left for field work."
 msgstr "ኤጀንት %(loan_request_code)s ፈጢሩ። ማሕጸ ንስራሕ መስክ ተሪፉ።"
 
-#: loans/views_agent.py:145
+#: loans/views_agent.py:147
 #, python-format
 msgid "Partial: %(error)s"
 msgstr "ፍርቂ: %(error)s"
 
-#: loans/views_agent.py:150
+#: loans/views_agent.py:152
 msgid "Applicant name is required."
 msgstr "ስም ተለቃሒ ግዴታ እዩ።"
 
-#: loans/views_agent.py:273
+#: loans/views_agent.py:275
 msgid "You can only view your own agent runs."
 msgstr "ክትርእዩ ትኽእሉ ናይ ገዛእ ርእስኹም ስራሓት ኤጀንት ጥራይ እዩ።"
 
@@ -5856,6 +5909,21 @@ msgid ""
 "Two-factor sign-in policy saved. It applies at each user’s next click or "
 "sign-in."
 msgstr "ፖሊሲ ክልተ ደረጃ ምእታው ተዓቂቡ። ኣብ ዝቕጽል ጠውቒ ወይ ምእታው ነፍሲ ወከፍ ተጠቃሚ ይጅምር።"
+
+#: loans/views_policy.py:184
+msgid "The key works: OpenAI answered."
+msgstr "እቲ ቁልፊ ይሰርሕ ኣሎ: OpenAI መሊሱ።"
+
+#: loans/views_policy.py:186
+#, python-format
+msgid "The key did not work: %(reason)s."
+msgstr "እቲ ቁልፊ ኣይሰርሐን: %(reason)s።"
+
+#: loans/views_policy.py:208
+#| msgid ""
+#| "Loan age alert limits saved. They apply from the next hourly check."
+msgid "AI assistant settings saved. They apply from the next question."
+msgstr "ኣቀማምጣ ሓጋዚ AI ተዓቒቡ። ካብ ዝቕጽል ሕቶ ይጀምር።"
 
 #: loans/views_risk.py:62
 msgid "Explain why the file is returned (at least 10 characters)."
@@ -6561,7 +6629,7 @@ msgid "Update password"
 msgstr "መሕለፊ ቃል ኣሐድስ"
 
 #: templates/applicant_portal/change_password.html:20
-#: templates/includes/agent_chat_widget.html:73
+#: templates/includes/agent_chat_widget.html:74
 #: templates/loans/committee_memo.html:83
 #: templates/loans/create_loan_request.html:140
 #: templates/loans/edit_approval_committee_level.html:103
@@ -7130,7 +7198,7 @@ msgstr "ሕቶ ልቓሕ ወስኹ"
 msgid "Add HO loan"
 msgstr "ናይ ቀ/ቤ/ጽ ልቓሕ ወስኹ"
 
-#: templates/base.html:161 templates/base.html:574 templates/base.html:794
+#: templates/base.html:161 templates/base.html:574 templates/base.html:798
 msgid "Unlock queue"
 msgstr "መስርዕ ምኽፋት"
 
@@ -7169,7 +7237,7 @@ msgstr "ክትትል"
 msgid "Collections"
 msgstr "ምእካብ"
 
-#: templates/base.html:201 templates/base.html:785 templates/home.html:117
+#: templates/base.html:201 templates/base.html:789 templates/home.html:117
 #: templates/loans/manage_approval_committees.html:3
 #: templates/loans/manage_approval_committees.html:11
 msgid "Approval committees"
@@ -7334,75 +7402,81 @@ msgstr "ፖሊሲ መስርሕ"
 msgid "Sign-in hours"
 msgstr "ሰዓታት ምእታው"
 
-#: templates/base.html:775
+#: templates/base.html:776 templates/loans/manage_ai_settings.html:2
+#: templates/loans/manage_ai_settings.html:20
+#| msgid "Assistant"
+msgid "AI assistant"
+msgstr "ሓጋዚ AI"
+
+#: templates/base.html:779
 msgid "Loan age alerts"
 msgstr "መጠንቀቕታ ዕድመ ልቓሕ"
 
-#: templates/base.html:777
+#: templates/base.html:781
 msgid "Daily digest"
 msgstr "መዓልታዊ ጽማቕ"
 
-#: templates/base.html:779
+#: templates/base.html:783
 msgid "Go-live status"
 msgstr "ኩነታት ምጅማር"
 
-#: templates/base.html:781
+#: templates/base.html:785
 msgid "Security audit"
 msgstr "ኦዲት ድሕንነት"
 
-#: templates/base.html:783
+#: templates/base.html:787
 msgid "Loan intake (online)"
 msgstr "ምቕባል ልቓሕ (ኦንላይን)"
 
-#: templates/base.html:787
+#: templates/base.html:791
 msgid "Collateral policy"
 msgstr "ፖሊሲ ማሕጸ"
 
-#: templates/base.html:790
+#: templates/base.html:794
 msgid "Estimation config"
 msgstr "ኣቀማምጣ ግምት"
 
-#: templates/base.html:801 templates/base.html:803 templates/base.html:890
-#: templates/base.html:891
+#: templates/base.html:805 templates/base.html:807 templates/base.html:894
+#: templates/base.html:895
 msgid "Collapse menu"
 msgstr "ምናው ኣጽብብ"
 
-#: templates/base.html:818
+#: templates/base.html:822
 #, python-format
 msgid "<strong>%(pl)s delegation request"
 msgid_plural "<strong>%(pl)s delegation requests"
 msgstr[0] "<strong>%(pl)s ሕቶ ውክልና"
 msgstr[1] "<strong>%(pl)s ሕቶታት ውክልና"
 
-#: templates/base.html:818
+#: templates/base.html:822
 msgid "awaiting approval"
 msgstr "ምጽዳቕ ይጽበ"
 
-#: templates/base.html:819 templates/loans/ci/manager.html:48
+#: templates/base.html:823 templates/loans/ci/manager.html:48
 msgid "Review"
 msgstr "ርኣዩ"
 
-#: templates/base.html:824
+#: templates/base.html:828
 msgid "Product license"
 msgstr "ፍቓድ ፍርያት"
 
-#: templates/base.html:830
+#: templates/base.html:834
 msgid "Acting by delegation"
 msgstr "ብውክልና ትሰርሑ ኣለኹም"
 
-#: templates/base.html:835
+#: templates/base.html:839
 msgid "Manage"
 msgstr "ኣመሓድሩ"
 
-#: templates/base.html:847 templates/login.html:288
+#: templates/base.html:851 templates/login.html:288
 msgid "Seqela Technologies"
 msgstr "Seqela Technologies"
 
-#: templates/base.html:847
+#: templates/base.html:851
 msgid ". All rights reserved."
 msgstr "። ኩሉ መሰላት ዝተሓለወ እዩ።"
 
-#: templates/base.html:890 templates/base.html:891
+#: templates/base.html:894 templates/base.html:895
 msgid "Expand menu"
 msgstr "ምናው ኣግፍሕ"
 
@@ -7944,7 +8018,8 @@ msgstr "መስርዕ ምጽዳቕ"
 msgid "Engineering & Collateral"
 msgstr "ምህንድስናን ማሕጸን"
 
-#: templates/home.html:32 templates/loans/view_loan_requests.html:23
+#: templates/home.html:32 templates/loans/manage_ai_settings.html:71
+#: templates/loans/view_loan_requests.html:23
 msgid "Use"
 msgstr "ተጠቐሙ"
 
@@ -8081,81 +8156,83 @@ msgid "DECSI Assist"
 msgstr "DECSI Assist"
 
 #: templates/includes/agent_chat_widget.html:22
+#: templates/loans/manage_ai_settings.html:24
 msgid "AI on"
 msgstr "AI ወሊዑ"
 
 #: templates/includes/agent_chat_widget.html:22
+#: templates/loans/manage_ai_settings.html:24
 msgid "Offline mode"
 msgstr "ብዘይ መስመር"
 
 #: templates/includes/agent_chat_widget.html:26
-msgid "New chat"
-msgstr "ሓድሽ ዝርርብ"
+msgid "Clear the chat and start again"
+msgstr "ዕላል ኣጽሪኻ እንደገና ጀምር"
 
-#: templates/includes/agent_chat_widget.html:29
+#: templates/includes/agent_chat_widget.html:30
 msgid "Expand"
 msgstr "ኣግፍሕ"
 
-#: templates/includes/agent_chat_widget.html:29
+#: templates/includes/agent_chat_widget.html:30
 msgid "Expand chat"
 msgstr "ዝርርብ ኣግፍሕ"
 
-#: templates/includes/agent_chat_widget.html:32
+#: templates/includes/agent_chat_widget.html:33
 msgid "Minimise (Esc)"
 msgstr "ኣንእስ (Esc)"
 
-#: templates/includes/agent_chat_widget.html:32
+#: templates/includes/agent_chat_widget.html:33
 msgid "Minimise chat"
 msgstr "ዝርርብ ኣንእስ"
 
-#: templates/includes/agent_chat_widget.html:40
+#: templates/includes/agent_chat_widget.html:41
 msgid "Loan draft"
 msgstr "ረቂቕ ልቓሕ"
 
-#: templates/includes/agent_chat_widget.html:51
+#: templates/includes/agent_chat_widget.html:52
 msgid "Hello,"
 msgstr "ሰላም፣"
 
-#: templates/includes/agent_chat_widget.html:63
+#: templates/includes/agent_chat_widget.html:64
 msgid ""
 "Sees only what your role can see. Never approves, votes or disburses. "
 "Changes wait for your Confirm."
 msgstr ""
 "ተራኹም ዝርእዮ ጥራይ ይርኢ። ፈጺሙ ኣየጽድቕን፣ ድምጺ ኣይህብን ወይ ኣይከፍልን። ለውጥታት ንናትኩም መረጋገጺ ይጽበዩ።"
 
-#: templates/includes/agent_chat_widget.html:68
+#: templates/includes/agent_chat_widget.html:69
 msgid "Needs your OK"
 msgstr "ናትኩም ፍቓድ የድልዮ"
 
-#: templates/includes/agent_chat_widget.html:72
+#: templates/includes/agent_chat_widget.html:73
 msgid "Confirm"
 msgstr "ኣረጋግጹ"
 
-#: templates/includes/agent_chat_widget.html:76
+#: templates/includes/agent_chat_widget.html:77
 msgid "Checking the loan hub…"
 msgstr "Loan hub ይመርመር ኣሎ…"
 
-#: templates/includes/agent_chat_widget.html:84
+#: templates/includes/agent_chat_widget.html:85
 msgid "Ask about your files, a loan ID or the rules…"
 msgstr "ብዛዕባ ፋይላትኩም፣ መለለዪ ልቓሕ ወይ ሕግታት ሕተቱ…"
 
-#: templates/includes/agent_chat_widget.html:84
+#: templates/includes/agent_chat_widget.html:85
 msgid "Message DECSI Assist"
 msgstr "ን DECSI Assist መልእኽቲ"
 
-#: templates/includes/agent_chat_widget.html:85
+#: templates/includes/agent_chat_widget.html:86
 msgid "Send"
 msgstr "ስደድ"
 
-#: templates/includes/agent_chat_widget.html:89
+#: templates/includes/agent_chat_widget.html:90
 msgid "Enter to send · Shift+Enter for a new line"
 msgstr "ንምልኣኽ Enter · ንሓድሽ መስመር Shift+Enter"
 
-#: templates/includes/agent_chat_widget.html:93
+#: templates/includes/agent_chat_widget.html:94
 msgid "Open DECSI Assist"
 msgstr "DECSI Assist ክፈቱ"
 
-#: templates/includes/agent_chat_widget.html:95
+#: templates/includes/agent_chat_widget.html:96
 msgid "Assist"
 msgstr "Assist"
 
@@ -12857,6 +12934,95 @@ msgstr "ኣባልነት ኮሚቴ ዝዳሎ ኣብ"
 #: templates/loans/loan_request_detail_manager.html:202
 msgid "Settings → Approval committees"
 msgstr "ኣቀማምጣ → ኮሚቴታት ምጽዳቕ"
+
+#: templates/loans/manage_ai_settings.html:21
+msgid ""
+"Add an OpenAI key so DECSI Assist can answer in full and the AI document "
+"checks can run. Without a key, Assist works in offline mode with fixed "
+"answers."
+msgstr ""
+"DECSI Assist ምሉእ መልሲ ክህብን ምርመራ ሰነዳት ብAI ክሰርሕን ቁልፊ OpenAI ወስኹ። ብዘይ ቁልፊ Assist"
+" ብዘይ መስመር ብዝተዳለዉ መልስታት ይሰርሕ።"
+
+#: templates/loans/manage_ai_settings.html:30
+#| msgid "Level settings"
+msgid "Server setting"
+msgstr "ኣቀማምጣ ሰርቨር"
+
+#: templates/loans/manage_ai_settings.html:30
+msgid ""
+"AGENT_LLM_PROVIDER=stub is set on the server, so Assist stays in offline "
+"mode whatever you save here."
+msgstr ""
+"ኣብ ሰርቨር AGENT_LLM_PROVIDER=stub ስለ ዝተቐመጠ፣ ኣብዚ ዝዓቐብኩምዎ ብዘየገድስ Assist ብዘይ መስመር"
+" ይጸንሕ።"
+
+#: templates/loans/manage_ai_settings.html:38
+#| msgid "Open menu"
+msgid "OpenAI key"
+msgstr "ቁልፊ OpenAI"
+
+#: templates/loans/manage_ai_settings.html:41
+#| msgid "Save memo"
+msgid "Saved here"
+msgstr "ኣብዚ ተዓቒቡ"
+
+#: templates/loans/manage_ai_settings.html:43
+#, python-format
+msgid "saved by %(who)s, %(when)s"
+msgstr "ብ%(who)s ተዓቒቡ፣ %(when)s"
+
+#: templates/loans/manage_ai_settings.html:45
+#| msgid "from the last save"
+msgid "From the server"
+msgstr "ካብ ሰርቨር"
+
+#: templates/loans/manage_ai_settings.html:46
+msgid ""
+"OPENAI_API_KEY is set in the server environment. A key saved here takes its "
+"place."
+msgstr "OPENAI_API_KEY ኣብ ኣከባቢ ሰርቨር ተቐሚጡ ኣሎ። ኣብዚ ዝተዓቕበ ቁልፊ ቦታኡ ይወስድ።"
+
+#: templates/loans/manage_ai_settings.html:48
+#| msgid "Factor key"
+msgid "No key"
+msgstr "ቁልፊ የለን"
+
+#: templates/loans/manage_ai_settings.html:55
+msgid "The key is stored encrypted and is never shown again."
+msgstr "እቲ ቁልፊ ተመስጢሩ ይዕቀብ፣ ደጊሙ ኣይርአን።"
+
+#: templates/loans/manage_ai_settings.html:64
+msgid "The server key is used again."
+msgstr "ቁልፊ ሰርቨር እንደገና ይጥቀም።"
+
+#: templates/loans/manage_ai_settings.html:64
+msgid "Assist goes back to offline mode."
+msgstr "Assist ናብ ብዘይ መስመር ይምለስ።"
+
+#: templates/loans/manage_ai_settings.html:82
+#, python-format
+#| msgid "Level settings"
+msgid "Server setting: %(m)s."
+msgstr "ኣቀማምጣ ሰርቨር: %(m)s።"
+
+#: templates/loans/manage_ai_settings.html:85
+msgid ""
+"Questions and the loan details Assist looks up are sent to OpenAI to get an "
+"answer. Check this fits DECSI's data policy before turning it on."
+msgstr ""
+"ሕቶታትን Assist ዝደልዮ ዝርዝር ልቓሕን መልሲ ንምርካብ ናብ OpenAI ይለኣኹ። ቅድሚ ምውላዕኩም ምስ ፖሊሲ ሓበሬታ"
+" DECSI ከም ዝሰማማዕ ኣረጋግጹ።"
+
+#: templates/loans/manage_ai_settings.html:89
+#| msgid "Level settings"
+msgid "Save AI settings"
+msgstr "ኣቀማምጣ AI ዓቅብ"
+
+#: templates/loans/manage_ai_settings.html:90
+#| msgid "At the desk"
+msgid "Test the key"
+msgstr "ቁልፊ ፈትን"
 
 #: templates/loans/manage_approval_committees.html:13
 msgid ""

@@ -36,8 +36,10 @@ MAX_HISTORY_MESSAGES = 48
 
 
 def resolve_llm_provider() -> str:
+    from loans.ai_settings import openai_api_key
+
     raw = (getattr(settings, 'AGENT_LLM_PROVIDER', None) or 'auto').strip().lower()
-    key = (getattr(settings, 'OPENAI_API_KEY', None) or '').strip()
+    key = openai_api_key()
     if raw == 'auto':
         return 'openai' if key else 'stub'
     if raw == 'openai' and not key:
@@ -108,9 +110,11 @@ def _parse_tool_args(raw: Any) -> Dict[str, Any]:
 
 def _openai_chat(messages: List[Dict[str, Any]], tools: Optional[List[Dict[str, Any]]] = None,
                  **extra) -> Dict[str, Any]:
-    api_key = (getattr(settings, 'OPENAI_API_KEY', None) or '').strip()
-    base = (getattr(settings, 'OPENAI_BASE_URL', None) or 'https://api.openai.com/v1').rstrip('/')
-    model = getattr(settings, 'OPENAI_MODEL', None) or 'gpt-4o-mini'
+    from loans.ai_settings import openai_api_key, openai_base_url, openai_model
+
+    api_key = openai_api_key()
+    base = openai_base_url()
+    model = openai_model()
     timeout = int(getattr(settings, 'AGENT_LLM_TIMEOUT', 90) or 90)
     url = f'{base}/chat/completions'
     headers = {
@@ -1139,6 +1143,6 @@ def _stub_turn(user, conversation, text: str) -> Dict[str, Any]:
         '• BM: “Loan for Acme PLC, 1.5m ETB” then “confirm”\n'
         '• LO: “Document checklist for LOAN-CODE” / “Read appraisal for LOAN-CODE”\n'
         '• “Pipeline report” · “Find loan Acme”\n'
-        'Or set OPENAI_API_KEY for full ChatGPT tool-calling.'
+        'An administrator can add an OpenAI key in Settings → AI assistant for full answers.'
     )
     return _stub_finish(conversation, text, reply, [], user)
