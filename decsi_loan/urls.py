@@ -68,6 +68,11 @@ _staff_auth_urlpatterns = [
         name='reset_user_mfa',
     ),
     path(
+        'security/users/<int:user_id>/set-password/',
+        staff_auth.set_user_password,
+        name='set_user_password',
+    ),
+    path(
         'security/users/<int:user_id>/unlock/',
         staff_auth.unlock_user,
         name='unlock_user',
