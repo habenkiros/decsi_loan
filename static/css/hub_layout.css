@@ -588,6 +588,17 @@ html.hub-sidebar-collapsed body.hub-shell > nav .hub-sidebar-toggle svg {
   }
 }
 
+/* ── Section headers ─────────────────────────────────────────────────────
+   styles.css paints every <header> green with white, centred text (the old site bar).
+   Inside the hub only the top bar should look like that; card and section headers
+   (e.g. the AI decision assist card) take their own styles. */
+:where(body.hub-shell) header:not(.hub-top) {
+  background: none;
+  color: inherit;
+  text-align: left;
+  padding: 0;
+}
+
 /* ── Page header ────────────────────────────────────────────────────────── */
 body.hub-shell > .container > h1:first-child,
 body.hub-shell > .container > h2:first-child {
