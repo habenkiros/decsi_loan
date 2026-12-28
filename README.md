@@ -333,7 +333,8 @@ decsi_loan/
 ├── collateral/                 # Valuation, field, policy, eng. QA
 ├── templates/ / static/        # UI, agent widget, maps JS
 ├── deploy/https/               # nginx + cert config for field HTTPS
-├── scripts/gen_field_https_certs.sh
+├── scripts/gen_field_https_certs.sh   # field CA + server cert
+├── scripts/field_https_refresh.sh     # re-sign cert on IP change (timer)
 ├── presentation/               # Excel/appraisal reference docs
 ├── docs/                       # PLSA and other product specs (related)
 ├── docker-compose.yml
@@ -387,10 +388,11 @@ docker compose exec web python manage.py createsuperuser
 
 ```bash
 ./scripts/gen_field_https_certs.sh
-docker compose -f docker-compose.yml -f docker-compose.https.yml up --build
+docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+./scripts/install_field_https_watch.sh   # follow IP changes automatically
 ```
 
-Open **https://\<any-server-lan-ip\>:8443** (install the field CA on phones). The cert covers current LAN addresses and each private /24, so DHCP does not require a baked IP. Local laptop can stay on **http://localhost:8000**.
+Open **https://\<any-server-lan-ip\>:8443** (install the field CA on phones once). The cert covers current LAN addresses and each private /24. Because a cert cannot hold a wildcard IP, `install_field_https_watch.sh` adds a systemd user timer that runs `scripts/field_https_refresh.sh` every 30 s: when the PC gets an address the cert does not cover (new network, DHCP), it re-signs the server cert with the same Field CA and reloads nginx. Phones trust the CA, so nothing is reinstalled on them. For it to run before anyone logs in: `sudo loginctl enable-linger $USER`. Local laptop can stay on **http://localhost:8000**.
 
 Default DB (compose):
 
