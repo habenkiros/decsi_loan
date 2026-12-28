@@ -1,12 +1,13 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Book a consultation{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Book a consultation" %}{% endblock %}
 {% block content %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Book a loan consultation</h1>
+  <h1 class="ap-hero-title">{% trans "Book a loan consultation" %}</h1>
   <p class="ap-sub">
-    Talk to a loan officer at the branch: join today's line or book a time. You get an SMS with your ticket
+    {% url 'applicant_portal:apply_start' as apply_url %}{% with open=open_hour|stringformat:"02d" close=close_hour|stringformat:"02d" %}{% blocktrans trimmed %}Talk to a loan officer at the branch: join today's line or book a time. You get an SMS with your ticket
     number and can follow your place from your phone. This is not a loan application — to apply for a loan
-    online, use <a href="{% url 'applicant_portal:apply_start' %}">Apply for a loan</a>. Queue hours: {{ open_hour|stringformat:"02d" }}:00–{{ close_hour|stringformat:"02d" }}:00, Monday to Saturday.
+    online, use <a href="{{ apply_url }}">Apply for a loan</a>. Queue hours: {{ open }}:00–{{ close }}:00, Monday to Saturday.{% endblocktrans %}{% endwith %}
   </p>
   {% if form.non_field_errors %}
   <ul class="ap-messages">{% for e in form.non_field_errors %}<li class="error">{{ e }}</li>{% endfor %}</ul>
@@ -25,9 +26,9 @@
       {% for e in field.errors %}<p class="ap-error">{{ e }}</p>{% endfor %}
     </div>
     {% endfor %}
-    <p class="ap-help" id="slot-help" hidden>Choose a branch and date to see free times (up to {{ days_ahead }} days ahead).</p>
+    <p class="ap-help" id="slot-help" hidden>{% blocktrans %}Choose a branch and date to see free times (up to {{ days_ahead }} days ahead).{% endblocktrans %}</p>
     <div class="ap-btn-row">
-      <button type="submit" class="ap-btn ap-btn-primary">Get my ticket</button>
+      <button type="submit" class="ap-btn ap-btn-primary">{% trans "Get my ticket" %}</button>
     </div>
   </form>
 </div>
@@ -76,14 +77,14 @@
   }
   function loadSlots() {
     if (!branch.value || !dateEl.value) {
-      timeEl.innerHTML = '<option value="">Choose branch and date</option>';
+      timeEl.innerHTML = '<option value="">' + '{% trans 'Choose branch and date' as js_s %}{{ js_s|escapejs }}' + '</option>';
       return;
     }
     fetch(slotsUrl + '?branch=' + encodeURIComponent(branch.value) + '&date=' + encodeURIComponent(dateEl.value))
       .then(function (r) { return r.json(); })
       .then(function (data) {
         var list = data.slots || [];
-        timeEl.innerHTML = list.length ? '' : '<option value="">No free times that day</option>';
+        timeEl.innerHTML = list.length ? '' : '<option value="">' + '{% trans 'No free times that day' as js_s %}{{ js_s|escapejs }}' + '</option>';
         list.forEach(function (t) {
           var o = document.createElement('option');
           o.value = t; o.textContent = t;

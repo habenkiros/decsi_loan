@@ -1,48 +1,49 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}My applications{% endblock %}
+{% load i18n customer_i18n %}
+{% block title %}{% trans "My applications" %}{% endblock %}
 {% block content %}
 <div class="ap-card ap-home-hero">
-  <h1 class="ap-hero-title">Hello, {{ applicant.full_name }}</h1>
+  <h1 class="ap-hero-title">{% blocktrans with name=applicant.full_name %}Hello, {{ name }}{% endblocktrans %}</h1>
   <p class="ap-sub">
-    Manage drafts, track submitted files, and open any application for a full status timeline — on phone or desktop.
+    {% trans "Manage drafts, track submitted files, and open any application for a full status timeline — on phone or desktop." %}
   </p>
   <div class="ap-btn-row" style="margin-top:0;">
-    <a class="ap-btn ap-btn-light" href="{% url 'applicant_portal:apply_start' %}">Start new application</a>
-    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:help_index' %}">Help</a>
+    <a class="ap-btn ap-btn-light" href="{% url 'applicant_portal:apply_start' %}">{% trans "Start new application" %}</a>
+    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:help_index' %}">{% trans "Help" %}</a>
   </div>
 </div>
 
 <div class="ap-card">
-  <h2 class="ap-section-title" style="font-size:1.15rem;margin:0 0 0.25rem;">Your applications</h2>
-  <p class="ap-help" style="margin-bottom:0.85rem;">Tap an item to see steps completed, queue ID, and what happens next.</p>
+  <h2 class="ap-section-title" style="font-size:1.15rem;margin:0 0 0.25rem;">{% trans "Your applications" %}</h2>
+  <p class="ap-help" style="margin-bottom:0.85rem;">{% trans "Tap an item to see steps completed, queue ID, and what happens next." %}</p>
   {% if rows %}
     {% for row in rows %}
     <div class="ap-app-card">
       <div>
-        <strong style="font-size:1.02rem;">{{ row.application.category.name|default:"Draft application" }}</strong>
+        <strong style="font-size:1.02rem;">{% if row.application.category %}{{ row.application.category.name }}{% else %}{% trans "Draft application" %}{% endif %}</strong>
         <div class="ap-app-meta">
-          Updated {{ row.application.updated_at|date:"M j, Y H:i" }}
-          {% if row.status.queue_id %} · Queue <span class="ap-queue" style="font-size:0.9rem;">{{ row.status.queue_id }}</span>{% endif %}
+          {% trans "Updated" %} {{ row.application.updated_at|cdate:"M j, Y H:i" }}
+          {% if row.status.queue_id %} · {% trans "Queue" %} <span class="ap-queue" style="font-size:0.9rem;">{{ row.status.queue_id }}</span>{% endif %}
         </div>
         <div style="margin-top:0.45rem;display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;">
           <span class="ap-status-chip tone-{{ row.status.tone }} {% if row.status.is_loan_approved %}ap-chip-approved{% endif %}">{{ row.status.pipeline_label }}</span>
           {% if row.status.amount_requested %}
-          <span class="ap-mini-req">Req {{ row.status.amount_requested }}</span>
+          <span class="ap-mini-req">{% trans "Requested" %} {{ row.status.amount_requested }}</span>
           {% endif %}
           {% if row.status.is_loan_approved and row.status.amount_approved %}
-          <span class="ap-mini-ok">OK {{ row.status.amount_approved }}</span>
+          <span class="ap-mini-ok">{% trans "Approved" %} {{ row.status.amount_approved }}</span>
           {% endif %}
         </div>
       </div>
       <div style="display:flex;flex-direction:column;gap:0.4rem;align-items:stretch;">
         <a class="ap-btn ap-btn-primary" style="padding:0.5rem 0.95rem;font-size:0.9rem;"
            href="{% url 'applicant_portal:apply_status' row.application.public_id %}">
-          View status
+          {% trans "View status" %}
         </a>
         {% if row.status.has_repayment_schedule %}
         <a class="ap-btn ap-btn-ghost" style="padding:0.5rem 0.95rem;font-size:0.9rem;"
            href="{% url 'applicant_portal:apply_schedule' row.application.public_id %}">
-          Schedule
+          {% trans "Schedule" %}
         </a>
         {% endif %}
       </div>
@@ -50,12 +51,12 @@
     {% endfor %}
   {% else %}
   <div class="ap-empty">
-    <strong>No applications yet</strong>
+    <strong>{% trans "No applications yet" %}</strong>
     <p class="ap-help" style="margin:0 auto;max-width:22rem;">
-      Start when you have your customer number and documents ready. You can save a draft and finish later.
+      {% trans "Start when you have your customer number and documents ready. You can save a draft and finish later." %}
     </p>
     <div class="ap-btn-row" style="justify-content:center;">
-      <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:apply_start' %}">Start application</a>
+      <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:apply_start' %}">{% trans "Start application" %}</a>
     </div>
   </div>
   {% endif %}

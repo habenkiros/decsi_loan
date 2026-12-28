@@ -15,6 +15,7 @@ from django import forms
 from django.core.files.base import ContentFile
 
 from loans.models import GUARANTOR_RELATIONSHIP_CHOICES, LoanGuarantor
+from django.utils.translation import gettext_lazy as _
 
 GUARANTOR_FILE_EXTENSIONS = ('pdf', 'jpg', 'jpeg', 'png', 'webp')
 GUARANTOR_FILE_MAX_MB = 10
@@ -26,32 +27,40 @@ def check_guarantor_file(raw: bytes, filename: str) -> List[str]:
 
     ext = (os.path.splitext(filename or '')[1] or '').lower().lstrip('.')
     if ext not in GUARANTOR_FILE_EXTENSIONS:
-        return [f'Use a PDF or photo ({", ".join(GUARANTOR_FILE_EXTENSIONS)}).']
+        return [_('Use a PDF or photo (%(types)s).') % {'types': ', '.join(GUARANTOR_FILE_EXTENSIONS)}]
     if not raw:
-        return ['File is empty.']
+        return [_('File is empty.')]
     if len(raw) > GUARANTOR_FILE_MAX_MB * 1024 * 1024:
-        return [f'File is too large. Maximum is {GUARANTOR_FILE_MAX_MB} MB.']
+        return [_('File is too large. Maximum is %(mb)s MB.') % {'mb': GUARANTOR_FILE_MAX_MB}]
     if not _mime_magic_ok(ext, raw[:16]):
-        return [f'File content does not match ".{ext}" (wrong type or renamed file).']
+        return [_('File content does not match ".%(ext)s" (wrong type or renamed file).') % {'ext': ext}]
     return []
 
 
 class GuarantorForm(forms.Form):
-    full_name = forms.CharField(label='Full name', max_length=255)
-    phone_number = forms.CharField(label='Mobile number', max_length=30)
-    relationship = forms.ChoiceField(label='Relationship to applicant', choices=GUARANTOR_RELATIONSHIP_CHOICES)
+    full_name = forms.CharField(label=_('Full name'), max_length=255)
+    phone_number = forms.CharField(label=_('Mobile number'), max_length=30)
+    relationship = forms.ChoiceField(label=_('Relationship to applicant'), choices=[
+        ('family', _('Family member')),
+        ('spouse', _('Spouse')),
+        ('friend', _('Friend / neighbour')),
+        ('employer', _('Employer')),
+        ('business', _('Business partner')),
+        ('salary', _('Salaried guarantor (salary deduction)')),
+        ('other', _('Other')),
+    ])
     id_number = forms.CharField(
-        label='ID number', max_length=80, required=False,
-        help_text='Fayda FIN, kebele ID or passport number.',
+        label=_('ID number'), max_length=80, required=False,
+        help_text=_('Fayda FIN, kebele ID or passport number.'),
     )
-    address = forms.CharField(label='Address', max_length=255, required=False)
+    address = forms.CharField(label=_('Address'), max_length=255, required=False)
     monthly_income_etb = forms.DecimalField(
-        label='Monthly income (ETB)', required=False, min_value=Decimal('0'),
+        label=_('Monthly income (ETB)'), required=False, min_value=Decimal('0'),
         max_digits=12, decimal_places=2,
     )
     guarantee_document = forms.FileField(
-        label='Guarantor ID or signed guarantee letter', required=False,
-        help_text='PDF or photo, up to 10 MB. Optional now; the branch can collect it later.',
+        label=_('Guarantor ID or signed guarantee letter'), required=False,
+        help_text=_('PDF or photo, up to 10 MB. Optional now; the branch can collect it later.'),
     )
 
     def __init__(self, *args, applicant_phone: str = '', input_class: str = 'form-control', **kwargs):
@@ -65,7 +74,7 @@ class GuarantorForm(forms.Form):
     def clean_full_name(self):
         name = ' '.join((self.cleaned_data.get('full_name') or '').split())
         if len(name) < 3:
-            raise forms.ValidationError('Enter the guarantor’s full name.')
+            raise forms.ValidationError(_('Enter the guarantor’s full name.'))
         return name
 
     def clean_phone_number(self):
@@ -74,7 +83,7 @@ class GuarantorForm(forms.Form):
         phone = normalize_phone(self.cleaned_data.get('phone_number') or '')
         validate_phone_format(phone)
         if self.applicant_phone and phone == normalize_phone(self.applicant_phone):
-            raise forms.ValidationError('A guarantor must be someone other than the applicant.')
+            raise forms.ValidationError(_('A guarantor must be someone other than the applicant.'))
         return phone
 
     def clean_guarantee_document(self):

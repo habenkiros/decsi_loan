@@ -90,6 +90,7 @@ class QueueTicket(models.Model):
     customer_name = models.CharField(max_length=255)
     phone_number = models.CharField(max_length=15)
     customer_number = models.CharField(max_length=40, blank=True)
+    language = models.CharField(max_length=5, default='ti', help_text='Language for this customer\'s SMS.')
     category = models.ForeignKey(
         'loans.LoanCategory', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
         verbose_name='Loan type',

@@ -93,6 +93,39 @@ a:hover { color: var(--accent); }
   margin-left: auto;
 }
 
+/* Language switch: ትግርኛ | English */
+.ap-lang {
+  display: inline-flex;
+  margin: 0;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.ap-lang button {
+  height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 0;
+  background: rgba(255, 255, 255, 0.06);
+  color: #e8f6ee;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ap-lang button + button { border-left: 1px solid rgba(255, 255, 255, 0.22); }
+.ap-lang button:hover { background: rgba(255, 255, 255, 0.16); }
+.ap-lang button.is-on { background: #e8f6ee; color: #064420; }
+.ap-lang-short { display: none; }
+@media (max-width: 560px) {
+  .ap-lang button { padding: 0 0.45rem; }
+  .ap-lang-full { display: none; }
+  .ap-lang-short { display: inline; }
+}
+/* Narrow phones: the language switch needs the room; the logo already names the product. */
+@media (max-width: 430px) {
+  .ap-brand > span { display: none; }
+}
+
 .ap-theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -1549,4 +1582,20 @@ html[data-theme="dark"] .ap-kyc-chip.is-bad { background: var(--soft); }
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
   overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Tigrinya (Ethiopic script): no wide letter-spacing or capitals — spacing pulls syllables apart. */
+html:lang(ti) .ap-brand-line,
+html:lang(ti) .ap-steps li,
+html:lang(ti) .ap-form-h,
+html:lang(ti) .ap-facts .k,
+html:lang(ti) .ap-milestone-kicker,
+html:lang(ti) .ap-mini-req,
+html:lang(ti) .ap-mini-ok,
+html:lang(ti) .ap-schedule-table th,
+html:lang(ti) .ap-schedule-table td::before,
+html:lang(ti) .ap-lp-hero-kicker,
+html:lang(ti) .ap-lp-scroll {
+  letter-spacing: normal;
+  text-transform: none;
 }

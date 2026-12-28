@@ -1,20 +1,21 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Application details{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Application details" %}{% endblock %}
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=1 %}
 <div class="ap-card ap-apply-card">
-  <h1 class="ap-hero-title">Loan details</h1>
-  <p class="ap-sub">District first, then branch. Document checklist follows the loan type.</p>
+  <h1 class="ap-hero-title">{% trans "Loan details" %}</h1>
+  <p class="ap-sub">{% trans "District first, then branch. Document checklist follows the loan type." %}</p>
   {% with snap=application.applicant.customer_profile_snapshot %}
   {% if snap.home_address %}
-  <p class="ap-help" style="margin:-0.35rem 0 0.85rem;">Address on file: {{ snap.home_address|truncatechars:80 }}</p>
+  <p class="ap-help" style="margin:-0.35rem 0 0.85rem;">{% trans "Address on file:" %} {{ snap.home_address|truncatechars:80 }}</p>
   {% endif %}
   {% endwith %}
   <form method="post" id="ap-details-form" class="ap-apply-form">
     {% csrf_token %}
     {{ form.non_field_errors }}
 
-    <h2 class="ap-form-h">You</h2>
+    <h2 class="ap-form-h">{% trans "You" %}</h2>
     <div class="ap-form-grid">
       <div class="ap-field">
         <label for="{{ form.applicant_name.id_for_label }}">{{ form.applicant_name.label }}</label>
@@ -38,7 +39,7 @@
       </div>
     </div>
 
-    <h2 class="ap-form-h">Product &amp; branch</h2>
+    <h2 class="ap-form-h">{% trans "Product & branch" %}</h2>
     <div class="ap-form-grid">
       <div class="ap-field">
         <label for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
@@ -63,18 +64,18 @@
       <section class="ap-field ap-field-full ap-product-info" id="ap-product-info" aria-live="polite" hidden>
         <h3 class="ap-product-info-title" data-pi="title"></h3>
         <p data-pi="summary"></p>
-        <div data-pi="eligibility-wrap"><h4>Who can apply</h4><ul data-pi="eligibility"></ul></div>
-        <div data-pi="documents-wrap"><h4>Documents you will need</h4><ul data-pi="documents"></ul></div>
-        <div data-pi="notes-wrap"><h4>Good to know</h4><ul data-pi="notes"></ul></div>
+        <div data-pi="eligibility-wrap"><h4>{% trans "Who can apply" %}</h4><ul data-pi="eligibility"></ul></div>
+        <div data-pi="documents-wrap"><h4>{% trans "Documents you will need" %}</h4><ul data-pi="documents"></ul></div>
+        <div data-pi="notes-wrap"><h4>{% trans "Good to know" %}</h4><ul data-pi="notes"></ul></div>
       </section>
     </div>
 
-    <h2 class="ap-form-h">Request</h2>
+    <h2 class="ap-form-h">{% trans "Request" %}</h2>
     <div class="ap-form-grid">
       <div class="ap-field">
         <label for="{{ form.amount_requested.id_for_label }}">{{ form.amount_requested.label }}</label>
         {{ form.amount_requested }}
-        <p class="ap-help">ETB, numbers only</p>
+        <p class="ap-help">{% trans "ETB, numbers only" %}</p>
         {{ form.amount_requested.errors }}
       </div>
       <div class="ap-field ap-field-full">
@@ -85,8 +86,8 @@
     </div>
 
     <div class="ap-btn-row">
-      <button class="ap-btn ap-btn-primary" type="submit">Save &amp; continue to documents</button>
-      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:home' %}">Back</a>
+      <button class="ap-btn ap-btn-primary" type="submit">{% trans "Save & continue to documents" %}</button>
+      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:home' %}">{% trans "Back" %}</a>
     </div>
   </form>
 </div>
@@ -120,7 +121,7 @@
     fillList('eligibility', data.eligibility, function (li, t) { li.textContent = t; });
     fillList('notes', data.notes, function (li, t) { li.textContent = t; });
     fillList('documents', data.documents, function (li, d) {
-      li.textContent = d.name + (d.required ? '' : ' (optional)');
+      li.textContent = d.name + (d.required ? '' : ' (' + '{% trans 'optional' as js_s %}{{ js_s|escapejs }}' + ')');
     });
     var empty = !data.summary && !(data.eligibility || []).length && !(data.notes || []).length && !(data.documents || []).length;
     panel.hidden = empty;
@@ -141,7 +142,7 @@
     branch.innerHTML = '';
     var opt0 = document.createElement('option');
     opt0.value = '';
-    opt0.textContent = '— Select branch —';
+    opt0.textContent = '— ' + '{% trans 'Select branch' as js_s %}{{ js_s|escapejs }}' + ' —';
     branch.appendChild(opt0);
     (items || []).forEach(function (b) {
       var o = document.createElement('option');

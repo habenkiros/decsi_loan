@@ -108,6 +108,10 @@ class ApplicantAccount(models.Model):
     )
     email = models.EmailField(blank=True)
     password_hash = models.CharField(max_length=128)
+    preferred_language = models.CharField(
+        max_length=5, default='ti', choices=[('ti', 'ትግርኛ'), ('en', 'English')],
+        help_text='Language for Digital Apply pages, SMS and notices.',
+    )
     is_active = models.BooleanField(default=True, db_index=True)
     terms_accepted_at = models.DateTimeField(null=True, blank=True)
     customer_profile_snapshot = models.JSONField(

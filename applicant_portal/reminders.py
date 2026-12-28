@@ -13,6 +13,9 @@ from django.conf import settings
 from django.db.models import F, Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _, ngettext
+
+from applicant_portal.language import customer_language
 
 from applicant_portal.models import OnlineApplication
 from applicant_portal.notify import notify_applicant
@@ -33,21 +36,26 @@ def _continue_url(app: OnlineApplication) -> str:
 
 
 def reminder_text(app: OnlineApplication, missing: List[str]) -> str:
-    product = app.category.name if app.category_id else 'your loan'
+    product = app.category.name if app.category_id else _('loan')
     lines = [
-        f'Dear {app.applicant_name or "applicant"},',
+        _('Dear %(name)s,') % {'name': app.applicant_name or _('applicant')},
         '',
-        f'Your DECSI {product} application is not finished. Still missing:',
+        _('Your DECSI %(product)s application is not finished. Still missing:') % {'product': product},
         *[f'- {name}' for name in missing],
         '',
-        f'Continue here: {_continue_url(app)}',
+        _('Continue here: %(url)s') % {'url': _continue_url(app)},
     ]
     return '\n'.join(lines)
 
 
 def sms_text(app: OnlineApplication, missing: List[str]) -> str:
-    shown = ', '.join(missing[:3]) + (f' and {len(missing) - 3} more' if len(missing) > 3 else '')
-    return f'DECSI: your loan application still needs: {shown}. Continue at {_continue_url(app)}'
+    shown = ', '.join(missing[:3])
+    if len(missing) > 3:
+        extra = len(missing) - 3
+        shown += ' ' + ngettext('and %(n)s more', 'and %(n)s more', extra) % {'n': extra}
+    return _('DECSI: your loan application still needs: %(docs)s. Continue at %(url)s') % {
+        'docs': shown, 'url': _continue_url(app),
+    }
 
 
 def due_applications(now=None, policy=None):
@@ -76,24 +84,25 @@ def due_applications(now=None, policy=None):
 def send_reminder(app: OnlineApplication, *, now=None) -> Optional[List[str]]:
     """Send one reminder if documents are missing. Returns the missing list, or None if nothing sent."""
     missing = [m for m in missing_required_documents(app) if m != 'Loan product not selected']
-    if not app.category_id:
-        missing = ['Loan product and required documents']
-    if not missing:
+    if not missing and app.category_id:
         return None
     sms_on = bool((getattr(settings, 'APPLICANT_SMS_URL', '') or '').strip())
-    notify_applicant(
-        app.applicant,
-        title='Your loan application is missing documents',
-        message=reminder_text(app, missing),
-        kind='warn',
-        application=app,
-        also_sms=False,
-    )
-    if sms_on:
-        from applicant_portal.notify import deliver_sms
+    with customer_language(getattr(app.applicant, 'preferred_language', None)):
+        if not app.category_id:
+            missing = [_('Loan product and required documents')]
+        notify_applicant(
+            app.applicant,
+            title=_('Your loan application is missing documents'),
+            message=reminder_text(app, missing),
+            kind='warn',
+            application=app,
+            also_sms=False,
+        )
+        if sms_on:
+            from applicant_portal.notify import deliver_sms
 
-        deliver_sms(app.phone_number or app.applicant.phone_number, sms_text(app, missing),
-                    subject='Missing documents')
+            deliver_sms(app.phone_number or app.applicant.phone_number, sms_text(app, missing),
+                        subject='Missing documents')
     # update() so updated_at (the applicant's last change) is not touched.
     OnlineApplication.objects.filter(pk=app.pk).update(
         last_reminder_at=now or timezone.now(),

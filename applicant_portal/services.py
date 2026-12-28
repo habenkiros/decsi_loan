@@ -9,12 +9,13 @@ from django.db import transaction
 from django.utils import timezone
 
 from applicant_portal.security import portal_enabled, processing_fee_amount  # noqa: F401
+from django.utils.translation import gettext as _, ngettext
 
 
 def default_collateral_type():
     from loans.models import CollateralType
 
-    obj, _ = CollateralType.objects.get_or_create(
+    obj, _created = CollateralType.objects.get_or_create(
         name='To be determined (online apply)',
     )
     return obj
@@ -71,23 +72,23 @@ def completeness(application) -> dict:
 
 def can_proceed_to_payment(application) -> Tuple[bool, str]:
     if not application.category_id or not application.branch_id:
-        return False, 'Complete product, branch, and amount first.'
+        return False, _('Complete product, branch, and amount first.')
     if not application.collateral_id:
-        return False, 'Select a collateral type.'
+        return False, _('Select a collateral type.')
     if not application.amount_requested or application.amount_requested <= 0:
-        return False, 'Enter a valid amount requested.'
+        return False, _('Enter a valid amount requested.')
     if not (application.applicant_name or '').strip():
-        return False, 'Enter applicant name.'
+        return False, _('Enter applicant name.')
     if not (application.phone_number or '').strip():
-        return False, 'Enter phone number.'
+        return False, _('Enter phone number.')
     if not (application.reason or '').strip():
-        return False, 'Enter loan purpose / reason.'
+        return False, _('Enter loan purpose / reason.')
     missing = missing_required_documents(application)
     if missing:
-        return False, 'Upload required documents: ' + ', '.join(missing)
+        return False, _('Upload required documents: %(docs)s') % {'docs': ', '.join(missing)}
     short = missing_guarantor_count(application)
     if short:
-        return False, f'Add {short} more guarantor{"s" if short != 1 else ""}.'
+        return False, ngettext('Add %(n)s more guarantor.', 'Add %(n)s more guarantors.', short) % {'n': short}
     return True, ''
 
 
@@ -96,9 +97,9 @@ def can_submit(application) -> Tuple[bool, str]:
     if not ok:
         return False, reason
     if not application.payment_satisfied():
-        return False, 'Pay the processing fee before submitting.'
+        return False, _('Pay the processing fee before submitting.')
     if application.loan_request_id:
-        return False, 'Already submitted.'
+        return False, _('Already submitted.')
     return True, ''
 
 
@@ -111,7 +112,7 @@ def mark_fee_paid(
     waive: bool = False,
 ) -> None:
     if application.loan_request_id:
-        raise ValueError('Application already submitted.')
+        raise ValueError(_('Application already submitted.'))
     if application.processing_fee_amount <= 0 or waive:
         application.payment_status = application.PAY_WAIVED
     else:
@@ -127,7 +128,7 @@ def mark_fee_paid(
     ])
     from django.conf import settings
     if getattr(settings, 'DECSI_AUTO_QUEUE_ON_PAID', True) and not application.loan_request_id:
-        ok, _ = can_submit(application)
+        ok, _reason = can_submit(application)
         if ok:
             submit_online_application(application)
 
@@ -217,7 +218,7 @@ def submit_online_application(application) -> object:
         try:
             from loans.models import LoanRequestBasicInfo
             from loans.services.appraisal_prefill import apply_fayda_profile
-            bi, _ = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan)
+            bi, _created = LoanRequestBasicInfo.objects.get_or_create(loan_request=loan)
             apply_fayda_profile(loan, bi, loan.fayda_kyc_snapshot, only_empty=True)
         except Exception:
             pass
@@ -299,18 +300,21 @@ def withdraw_application(application, *, reason: str = '') -> None:
             )
         )
         if advanced:
-            raise ValueError(
+            raise ValueError(_(
                 'This application is already being processed and cannot be withdrawn online. '
-                'Contact your branch.',
-            )
+                'Contact your branch.'
+            ))
     cancel_submitted_application(application, reason=reason or 'Withdrawn by applicant')
     try:
-        notify_applicant(
-            application.applicant,
-            title='Application withdrawn',
-            message=reason or 'You withdrew this application.',
-            kind='warn',
-            application=application,
-        )
+        from applicant_portal.language import customer_language
+
+        with customer_language(getattr(application.applicant, 'preferred_language', None)):
+            notify_applicant(
+                application.applicant,
+                title=_('Application withdrawn'),
+                message=reason or _('You withdrew this application.'),
+                kind='warn',
+                application=application,
+            )
     except Exception:
         pass

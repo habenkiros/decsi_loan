@@ -1,19 +1,20 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Documents{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Documents" %}{% endblock %}
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=2 %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Documents{% if completeness.guarantors_required %} and guarantors{% endif %}</h1>
+  <h1 class="ap-hero-title">{% if completeness.guarantors_required %}{% trans "Documents and guarantors" %}{% else %}{% trans "Documents" %}{% endif %}</h1>
   <p class="ap-sub">
-    Checklist for <strong>{{ application.category.name }}</strong>. Required files{% if completeness.guarantors_required %} and guarantors{% endif %} before payment.
+    {% with cat=application.category.name %}{% if completeness.guarantors_required %}{% blocktrans %}Checklist for <strong>{{ cat }}</strong>. Required files and guarantors before payment.{% endblocktrans %}{% else %}{% blocktrans %}Checklist for <strong>{{ cat }}</strong>. Required files before payment.{% endblocktrans %}{% endif %}{% endwith %}
   </p>
 
   <div class="ap-progress" id="ap-progress"
        data-done="{{ completeness.done }}" data-total="{{ completeness.total }}">
     <div class="ap-progress-head">
-      <strong><span id="ap-progress-pct">{{ completeness.percent }}</span>% complete</strong>
+      <strong>{% blocktrans with pct=completeness.percent %}<span id="ap-progress-pct">{{ pct }}</span>% complete{% endblocktrans %}</strong>
       <span class="ap-help" id="ap-progress-detail">
-        {% if completeness.total %}{{ completeness.done }} of {{ completeness.total }} required item{{ completeness.total|pluralize }}{% else %}Nothing required for this loan type{% endif %}
+        {% if completeness.total %}{% blocktrans with done=completeness.done count total=completeness.total %}{{ done }} of {{ total }} required item{% plural %}{{ done }} of {{ total }} required items{% endblocktrans %}{% else %}{% trans "Nothing required for this loan type" %}{% endif %}
       </span>
     </div>
     <div class="ap-progress-track" role="progressbar" aria-labelledby="ap-progress-pct"
@@ -21,13 +22,13 @@
       <div class="ap-progress-bar" id="ap-progress-bar" style="width: {{ completeness.percent }}%;"></div>
     </div>
     <p class="ap-help ap-progress-note" id="ap-progress-note" hidden></p>
-    <p class="ap-help ap-progress-note">Counts the items on your checklist. The branch still checks each file.</p>
+    <p class="ap-help ap-progress-note">{% trans "Counts the items on your checklist. The branch still checks each file." %}</p>
   </div>
 
   {% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}
 
   {% if missing %}
-  <p class="ap-help" style="color:var(--warn);">Still missing: {{ missing|join:", " }}</p>
+  <p class="ap-help" style="color:var(--warn);">{% trans "Still missing:" %} {{ missing|join:", " }}</p>
   {% endif %}
   <form method="post" enctype="multipart/form-data" id="ap-docs-form">
     {% csrf_token %}
@@ -35,18 +36,18 @@
     <table class="ap-table">
       <thead>
         <tr>
-          <th>Document</th>
-          <th>Required</th>
-          <th>Status</th>
-          <th>File</th>
+          <th>{% trans "Document" %}</th>
+          <th>{% trans "Required" %}</th>
+          <th>{% trans "Status" %}</th>
+          <th>{% trans "File" %}</th>
         </tr>
       </thead>
       <tbody>
         {% for row in rows %}
         <tr>
           <td>{{ row.item.name }}</td>
-          <td>{% if row.is_required %}<span class="ap-badge ap-badge-warn">Required</span>{% else %}<span class="ap-badge">Optional</span>{% endif %}</td>
-          <td>{% if row.have %}<span class="ap-badge ap-badge-ok">Uploaded</span>{% else %}—{% endif %}</td>
+          <td>{% if row.is_required %}<span class="ap-badge ap-badge-warn">{% trans "Required" %}</span>{% else %}<span class="ap-badge">{% trans "Optional" %}</span>{% endif %}</td>
+          <td>{% if row.have %}<span class="ap-badge ap-badge-ok">{% trans "Uploaded" %}</span>{% else %}—{% endif %}</td>
           <td>
             <label class="sr-only" for="doc-{{ row.item.id }}">{{ row.item.name }}</label>
             <input type="file" id="doc-{{ row.item.id }}" name="doc_type_{{ row.item.id }}" class="ap-input ap-doc-input"
@@ -54,19 +55,19 @@
                    accept=".pdf,.jpg,.jpeg,.png,.gif,.webp">
             {% if row.document %}
             <p class="ap-help ap-doc-have">{{ row.document.original_filename }}
-              <button type="submit" form="ap-remove-doc-{{ row.document.pk }}" class="ap-link-btn">Remove</button>
+              <button type="submit" form="ap-remove-doc-{{ row.document.pk }}" class="ap-link-btn">{% trans "Remove" %}</button>
             </p>
             {% endif %}
           </td>
         </tr>
         {% empty %}
-        <tr><td colspan="4">No documents configured for this loan type yet. Contact the branch.</td></tr>
+        <tr><td colspan="4">{% trans "No documents configured for this loan type yet. Contact the branch." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>
     <div class="ap-btn-row">
-      <button class="ap-btn ap-btn-primary" type="submit">Upload selected files</button>
-      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_details' application.public_id %}">Edit details</a>
+      <button class="ap-btn ap-btn-primary" type="submit">{% trans "Upload selected files" %}</button>
+      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_details' application.public_id %}">{% trans "Edit details" %}</a>
     </div>
   </form>
   {% for row in rows %}{% if row.document %}
@@ -78,11 +79,11 @@
   {% endif %}{% endfor %}
 
   <section class="ap-guarantors" id="guarantors" aria-labelledby="ap-guarantors-h">
-    <h2 class="ap-form-h" id="ap-guarantors-h">Guarantors</h2>
+    <h2 class="ap-form-h" id="ap-guarantors-h">{% trans "Guarantors" %}</h2>
     {% if completeness.guarantors_required %}
-    <p class="ap-help">This loan type needs <strong>{{ completeness.guarantors_required }}</strong> guarantor{{ completeness.guarantors_required|pluralize }}: someone who agrees to repay if you cannot. The branch will contact them.</p>
+    <p class="ap-help">{% blocktrans count n=completeness.guarantors_required %}This loan type needs <strong>{{ n }}</strong> guarantor: someone who agrees to repay if you cannot. The branch will contact them.{% plural %}This loan type needs <strong>{{ n }}</strong> guarantors: people who agree to repay if you cannot. The branch will contact them.{% endblocktrans %}</p>
     {% else %}
-    <p class="ap-help">Optional for this loan type. Adding a guarantor now saves time at the branch.</p>
+    <p class="ap-help">{% trans "Optional for this loan type. Adding a guarantor now saves time at the branch." %}</p>
     {% endif %}
     {% if guarantors %}
     <ul class="ap-guarantor-list">
@@ -90,13 +91,13 @@
       <li>
         <div>
           <strong>{{ g.full_name }}</strong> · {{ g.phone_number }}
-          <span class="ap-help">{% if g.id_number %}ID {{ g.id_number }} · {% endif %}{% if g.guarantee_document %}File: {{ g.guarantee_document_name }}{% else %}No file yet{% endif %}</span>
+          <span class="ap-help">{% if g.id_number %}{% trans "ID" %} {{ g.id_number }} · {% endif %}{% if g.guarantee_document %}{% trans "File:" %} {{ g.guarantee_document_name }}{% else %}{% trans "No file yet" %}{% endif %}</span>
         </div>
         <form method="post">
           {% csrf_token %}
           <input type="hidden" name="action" value="remove_guarantor">
           <input type="hidden" name="guarantor_id" value="{{ g.pk }}">
-          <button type="submit" class="ap-link-btn">Remove</button>
+          <button type="submit" class="ap-link-btn">{% trans "Remove" %}</button>
         </form>
       </li>
       {% endfor %}
@@ -104,7 +105,7 @@
     {% endif %}
     {% if guarantors|length < 5 %}
     <details class="ap-guarantor-add"{% if guarantor_form.errors or guarantors_short %} open{% endif %}>
-      <summary>Add a guarantor</summary>
+      <summary>{% trans "Add a guarantor" %}</summary>
       <form method="post" enctype="multipart/form-data" class="ap-apply-form">
         {% csrf_token %}
         <input type="hidden" name="action" value="add_guarantor">
@@ -119,7 +120,7 @@
           </div>
           {% endfor %}
         </div>
-        <div class="ap-btn-row"><button class="ap-btn ap-btn-primary" type="submit">Add guarantor</button></div>
+        <div class="ap-btn-row"><button class="ap-btn ap-btn-primary" type="submit">{% trans "Add guarantor" %}</button></div>
       </form>
     </details>
     {% endif %}
@@ -129,10 +130,10 @@
   <form method="post" style="margin-top:1rem;">
     {% csrf_token %}
     <input type="hidden" name="action" value="continue">
-    <button class="ap-btn ap-btn-primary" type="submit">Continue to processing fee</button>
+    <button class="ap-btn ap-btn-primary" type="submit">{% trans "Continue to processing fee" %}</button>
   </form>
   {% elif guarantors_short and not missing %}
-  <p class="ap-help" style="color:var(--warn);margin-top:1rem;">Add {{ guarantors_short }} more guarantor{{ guarantors_short|pluralize }} to continue.</p>
+  <p class="ap-help" style="color:var(--warn);margin-top:1rem;">{% blocktrans count n=guarantors_short %}Add {{ n }} more guarantor to continue.{% plural %}Add {{ n }} more guarantors to continue.{% endblocktrans %}</p>
   {% endif %}
 </div>
 <script>
@@ -157,9 +158,9 @@
     pctEl.textContent = pct;
     bar.style.width = pct + '%';
     track.setAttribute('aria-valuenow', pct);
-    if (total) detail.textContent = done + ' of ' + total + ' required item' + (total === 1 ? '' : 's');
+    if (total) detail.textContent = '{% trans '%(done)s of %(total)s required items' as js_s %}{{ js_s|escapejs }}'.replace('%(done)s', done).replace('%(total)s', total);
     if (picked) {
-      note.textContent = picked + ' file' + (picked === 1 ? '' : 's') + ' selected — press “Upload selected files” to save.';
+      note.textContent = '{% trans 'Files selected: %(n)s — press “Upload selected files” to save.' as js_s %}{{ js_s|escapejs }}'.replace('%(n)s', picked);
       note.hidden = false;
     } else {
       note.hidden = true;

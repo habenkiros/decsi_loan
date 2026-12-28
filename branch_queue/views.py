@@ -13,6 +13,7 @@ from branch_queue import services
 from branch_queue.forms import JoinQueueForm, WalkInForm
 from branch_queue.models import QueueTicket, QueueTicketEvent
 from loans.csv_safe import safe_row
+from django.utils.translation import gettext as _
 
 
 FINISHED_FILTERS = [
@@ -39,6 +40,7 @@ def join(request):
             note=data.get('note') or '',
             channel=QueueTicket.CHANNEL_ONLINE,
             appointment_at=data.get('appointment_at'),
+            language=getattr(request, 'LANGUAGE_CODE', ''),
         )
         if error:
             form.add_error(None, error)
@@ -67,12 +69,25 @@ def slots(request):
     return JsonResponse({'slots': [t.strftime('%H:%M') for t in services.available_slots(branch, day)]})
 
 
+def _status_label(ticket):
+    labels = {
+        QueueTicket.STATUS_BOOKED: _('Appointment booked'),
+        QueueTicket.STATUS_WAITING: _('Waiting'),
+        QueueTicket.STATUS_CALLED: _('Called to desk'),
+        QueueTicket.STATUS_SERVING: _('Being served'),
+        QueueTicket.STATUS_DONE: _('Done'),
+        QueueTicket.STATUS_NO_SHOW: _('No-show'),
+        QueueTicket.STATUS_CANCELLED: _('Cancelled'),
+    }
+    return labels.get(ticket.status) or ticket.get_status_display()
+
+
 def _ticket_payload(ticket):
     pos = services.position(ticket)
     return {
         'code': ticket.ticket_code,
         'status': ticket.status,
-        'status_label': ticket.get_status_display(),
+        'status_label': _status_label(ticket),
         'position': pos,
         'ahead': max(0, pos - 1) if pos else 0,
         'wait_minutes': services.estimated_wait_minutes(ticket),

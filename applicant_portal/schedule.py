@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
+from django.utils.translation import gettext as _, ngettext
 
 
 @dataclass
@@ -24,16 +25,24 @@ def _fmt_money(value) -> str:
     if value is None:
         return '—'
     try:
-        return f'{Decimal(str(value)):,.2f} ETB'
+        shown = f'{Decimal(str(value)):,.2f}'
     except Exception:
-        return f'{value} ETB'
+        shown = f'{value}'
+    return _('%(amount)s ETB') % {'amount': shown}
+
+
+def _months(term) -> str:
+    if not term:
+        return '—'
+    return ngettext('%(n)s month', '%(n)s months', int(term)) % {'n': term}
 
 
 def _fmt_date(value) -> str:
     if not value:
         return '—'
     try:
-        return value.strftime('%d %b %Y')
+        from applicant_portal.language import customer_date
+        return customer_date(value)
     except Exception:
         return str(value)
 
@@ -61,17 +70,17 @@ def build_repayment_schedule(application) -> ScheduleView:
     if not loan:
         return ScheduleView(
             available=False,
-            message='Submit your application first. A repayment schedule appears after credit approval.',
+            message=_('Submit your application first. A repayment schedule appears after credit approval.'),
         )
     if not can_show_schedule(loan):
         if loan.committee_status == LoanRequest.COMMITTEE_DECLINED:
             return ScheduleView(
                 available=False,
-                message='This application was not approved, so there is no repayment schedule.',
+                message=_('This application was not approved, so there is no repayment schedule.'),
             )
         return ScheduleView(
             available=False,
-            message=(
+            message=_(
                 'Your repayment schedule will appear here after credit approval, '
                 'once the branch prepares the amortization plan.'
             ),
@@ -90,12 +99,12 @@ def build_repayment_schedule(application) -> ScheduleView:
     if not entries:
         return ScheduleView(
             available=False,
-            message=(
+            message=_(
                 'Your loan was approved, but the repayment schedule is not ready yet. '
                 'Your branch is preparing installment dates and amounts.'
             ),
             amount_approved=_fmt_money(amount),
-            term_months=f'{term} months' if term else '—',
+            term_months=_months(term),
             annual_rate=f'{rate}%' if rate is not None else '—',
         )
 
@@ -127,10 +136,10 @@ def build_repayment_schedule(application) -> ScheduleView:
 
     return ScheduleView(
         available=True,
-        message='Official provisional schedule from branch credit prep. Confirm with your branch if anything differs at disbursement.',
+        message=_('Official provisional schedule from branch credit prep. Confirm with your branch if anything differs at disbursement.'),
         amount_approved=_fmt_money(amount),
-        term_months=f'{term} months' if term else '—',
-        annual_rate=f'{rate}% p.a.' if rate is not None else '—',
+        term_months=_months(term),
+        annual_rate=(_('%(rate)s%% a year') % {'rate': rate}) if rate is not None else '—',
         rows=rows,
         total_payment=_fmt_money(sum_pay),
         total_principal=_fmt_money(sum_prin),

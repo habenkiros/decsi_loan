@@ -1,33 +1,34 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Loan status{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Loan status" %}{% endblock %}
 {% block content %}
 {% if not status.is_submitted %}
 {% include "applicant_portal/_steps.html" with step=step %}
 {% endif %}
 
 {% if status.is_loan_requested or status.amount_requested %}
-<div class="ap-milestones" role="group" aria-label="Loan request and approval">
+<div class="ap-milestones" role="group" aria-label="{% trans 'Loan request and approval' %}">
   <div class="ap-milestone ap-milestone-request {% if status.is_loan_requested %}is-active{% endif %}">
-    <span class="ap-milestone-kicker">Loan requested</span>
+    <span class="ap-milestone-kicker">{% trans "Loan requested" %}</span>
     <span class="ap-milestone-amt">{{ status.amount_requested|default:"—" }}</span>
     {% if status.is_loan_requested %}
-    <span class="ap-milestone-state">Recorded · queue {{ status.queue_id|default:"—" }}</span>
+    <span class="ap-milestone-state">{% trans "Recorded · queue" %} {{ status.queue_id|default:"—" }}</span>
     {% else %}
-    <span class="ap-milestone-state">Not submitted yet</span>
+    <span class="ap-milestone-state">{% trans "Not submitted yet" %}</span>
     {% endif %}
   </div>
   <div class="ap-milestone {% if status.is_loan_approved %}ap-milestone-approved is-active{% elif status.is_credit_declined %}ap-milestone-declined{% else %}ap-milestone-wait{% endif %}">
-    <span class="ap-milestone-kicker">Loan approved</span>
+    <span class="ap-milestone-kicker">{% trans "Loan approved" %}</span>
     <span class="ap-milestone-amt">
       {% if status.is_loan_approved %}{{ status.amount_approved|default:status.amount_requested }}
-      {% elif status.is_credit_declined %}Not approved
-      {% else %}Pending{% endif %}
+      {% elif status.is_credit_declined %}{% trans "Not approved" %}
+      {% else %}{% trans "Pending" %}{% endif %}
     </span>
     <span class="ap-milestone-state">
-      {% if status.is_loan_approved and status.approval_date %}Credit decision · {{ status.approval_date }}
-      {% elif status.is_loan_approved %}Credit decision · approved
-      {% elif status.is_credit_declined %}Credit declined
-      {% else %}Awaiting credit decision{% endif %}
+      {% if status.is_loan_approved and status.approval_date %}{% trans "Credit decision" %} · {{ status.approval_date }}
+      {% elif status.is_loan_approved %}{% trans "Credit decision · approved" %}
+      {% elif status.is_credit_declined %}{% trans "Credit declined" %}
+      {% else %}{% trans "Awaiting credit decision" %}{% endif %}
     </span>
   </div>
 </div>
@@ -44,14 +45,14 @@
 
   {% if status.queue_id %}
   <p style="margin:1rem 0 0;">
-    <span class="ap-help" style="display:block;margin-bottom:0.2rem;">Your queue ID</span>
+    <span class="ap-help" style="display:block;margin-bottom:0.2rem;">{% trans "Your queue ID" %}</span>
     <span class="ap-queue">{{ status.queue_id }}</span>
   </p>
   {% endif %}
   {% if kyc_chips %}<div style="margin-top:0.85rem;">{% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}</div>{% endif %}
 
   {% if status.stages %}
-  <h2 style="margin:1.35rem 0 0.35rem;font-size:1rem;">Progress</h2>
+  <h2 style="margin:1.35rem 0 0.35rem;font-size:1rem;">{% trans "Progress" %}</h2>
   <ol class="ap-timeline">
     {% for stage in status.stages %}
     <li class="is-{{ stage.state }} {% if stage.key == 'decision' and status.is_loan_approved %}is-approved-marker{% endif %}">
@@ -63,10 +64,10 @@
   {% endif %}
 
   {% if status.facts %}
-  <h2 style="margin:1.35rem 0 0.35rem;font-size:1rem;">Details</h2>
+  <h2 style="margin:1.35rem 0 0.35rem;font-size:1rem;">{% trans "Details" %}</h2>
   <ul class="ap-facts">
     {% for fact in status.facts %}
-    <li {% if fact.label == 'Loan requested' %}class="ap-fact-request"{% elif fact.label == 'Loan approved' %}class="ap-fact-approved"{% endif %}>
+    <li {% if fact.key == 'requested' %}class="ap-fact-request"{% elif fact.key == 'approved' %}class="ap-fact-approved"{% endif %}>
       <span class="k">{{ fact.label }}</span>
       <span class="v">{{ fact.value }}</span>
     </li>
@@ -76,28 +77,28 @@
 
   <div class="ap-btn-row">
     {% if status.can_continue_draft and continue_url %}
-    <a class="ap-btn ap-btn-primary" href="{{ continue_url }}">Continue application</a>
+    <a class="ap-btn ap-btn-primary" href="{{ continue_url }}">{% trans "Continue application" %}</a>
     {% endif %}
     {% if status.has_repayment_schedule %}
     <a class="ap-btn {% if status.schedule_ready %}ap-btn-primary{% else %}ap-btn-ghost{% endif %}"
        href="{% url 'applicant_portal:apply_schedule' application.public_id %}">
-      {% if status.schedule_ready %}Repayment schedule{% else %}Repayment schedule{% endif %}
+      {% trans "Repayment schedule" %}
     </a>
     {% endif %}
-    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:home' %}">All applications</a>
+    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:home' %}">{% trans "All applications" %}</a>
     {% if status.is_submitted %}
-    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_status' application.public_id %}">Refresh</a>
+    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_status' application.public_id %}">{% trans "Refresh" %}</a>
     {% endif %}
   </div>
   {% if can_withdraw and application.status != 'cancelled' %}
   <form method="post" action="{% url 'applicant_portal:apply_withdraw' application.public_id %}"
         style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--line);"
-        onsubmit="return confirm('Withdraw this application? You cannot undo this online.');">
+        onsubmit="return confirm('{% trans 'Withdraw this application? You cannot undo this online.' as js_s %}{{ js_s|escapejs }}');">
     {% csrf_token %}
-    <label for="id_withdraw_reason">Withdraw application (optional note)</label>
-    <input class="ap-input" type="text" name="reason" id="id_withdraw_reason" maxlength="255" placeholder="e.g. Applying at branch instead">
+    <label for="id_withdraw_reason">{% trans "Withdraw application (optional note)" %}</label>
+    <input class="ap-input" type="text" name="reason" id="id_withdraw_reason" maxlength="255" placeholder="{% trans 'e.g. Applying at branch instead' %}">
     <div class="ap-btn-row">
-      <button type="submit" class="ap-btn ap-btn-ghost" style="color:var(--warn);border-color:#f0c4c4;">Withdraw</button>
+      <button type="submit" class="ap-btn ap-btn-ghost" style="color:var(--warn);border-color:#f0c4c4;">{% trans "Withdraw" %}</button>
     </div>
   </form>
   {% endif %}

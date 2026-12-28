@@ -58,6 +58,12 @@ def login_applicant(request, account) -> None:
     request.session[SESSION_APPLICANT_KEY] = account.pk
     request.session[SESSION_ACTIVITY_KEY] = timezone.now().timestamp()
     register_successful_login(account, request)
+    try:
+        # SMS and notices follow the language the customer is using the portal in.
+        from applicant_portal.language import remember_for_account
+        remember_for_account(account, request)
+    except Exception:
+        pass
 
 
 def logout_applicant(request, *, account=None, reason: str = 'logout') -> None:

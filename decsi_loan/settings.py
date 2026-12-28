@@ -82,6 +82,8 @@ MIDDLEWARE = [
     # Who made the request, for the loan stage history written from model signals
     'loans.current_user.CurrentUserMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    # Tigrinya / English on customer pages only; the staff hub stays English
+    'applicant_portal.language.CustomerLanguageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # On-prem product license (Ed25519); blocks app when missing/expired past grace
     'loans.license_middleware.LicenseEnforcementMiddleware',
@@ -188,6 +190,25 @@ CSRF_FAILURE_VIEW = 'decsi_loan.csrf_views.csrf_failure'
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
 
 LANGUAGE_CODE = 'en-us'
+
+# Customer-facing pages (Digital Apply, the consultation queue) are in Tigrinya by default,
+# with English one tap away. The staff hub stays in English. See applicant_portal.language.
+LANGUAGES = [
+    ('ti', 'ትግርኛ'),
+    ('en', 'English'),
+]
+CUSTOMER_DEFAULT_LANGUAGE = os.getenv('CUSTOMER_DEFAULT_LANGUAGE', 'ti').strip() or 'ti'
+LOCALE_PATHS = [BASE_DIR / 'locale']
+LANGUAGE_COOKIE_NAME = 'decsi_lang'
+LANGUAGE_COOKIE_AGE = 60 * 60 * 24 * 365
+LANGUAGE_COOKIE_SAMESITE = 'Lax'
+
+# Django has no built-in entry for Tigrinya.
+import django.conf.locale  # noqa: E402
+
+django.conf.locale.LANG_INFO.setdefault('ti', {
+    'bidi': False, 'code': 'ti', 'name': 'Tigrinya', 'name_local': 'ትግርኛ',
+})
 
 TIME_ZONE = os.getenv('TIME_ZONE', 'Africa/Addis_Ababa').strip() or 'Africa/Addis_Ababa'
 

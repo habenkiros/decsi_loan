@@ -1,0 +1,2692 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: DECSI Loan Hub customer pages\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-28 13:28+0300\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: Tigrinya (draft — needs DECSI review)\n"
+"Language: ti\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#: applicant_portal/forms.py:69
+msgid "DECSI customer number"
+msgstr "ቁጽሪ ዓሚል ደደቢት"
+
+#: applicant_portal/forms.py:75
+msgid "Your bank customer ID"
+msgstr "ናይ ባንክኹም ቁጽሪ ዓሚል"
+
+#: applicant_portal/forms.py:78
+msgid ""
+"Required. We load your name and phone from DECSI when the core-banking API "
+"is available."
+msgstr "ግድነት እዩ። ስርዓት ባንክ ምስ ዝራኸብ፡ ስምኩምን ስልክኹምን ካብ ደደቢት ነምጽኦ።"
+
+#: applicant_portal/forms.py:83
+msgid "Fayda National ID (FIN)"
+msgstr "ሃገራዊ መንነት ፋይዳ (FIN)"
+
+#: applicant_portal/forms.py:88
+msgid "12-digit Fayda ID"
+msgstr "12 ኣሃዝ ዘለዎ ቁጽሪ ፋይዳ"
+
+#: applicant_portal/forms.py:91
+msgid ""
+"Optional unless the bank requires it. Verify with OTP to lock your official "
+"identity."
+msgstr "ባንኪ እንተዘይጠሊቡ ኣማራጺ እዩ። ወግዓዊ መንነትኩም ንምርግጋጽ ብ OTP ኣረጋግጹ።"
+
+#: applicant_portal/forms.py:95 branch_queue/forms.py:11
+#: loans/guarantors.py:41
+msgid "Full name"
+msgstr "ምሉእ ስም"
+
+#: applicant_portal/forms.py:102
+msgid "Filled from DECSI when found — edit only if your record is wrong."
+msgstr "ካብ ደደቢት ምስ ተረኽበ ባዕሉ ይመልእ — መዝገብኩም ጌጋ እንተኾይኑ ጥራይ ኣስተኻኽሉ።"
+
+#: applicant_portal/forms.py:106 branch_queue/forms.py:12
+#: loans/guarantors.py:42
+msgid "Mobile number"
+msgstr "ቁጽሪ ሞባይል"
+
+#: applicant_portal/forms.py:115
+msgid ""
+"Must match your mobile on file with DECSI when core banking is connected."
+msgstr "ስርዓት ባንክ ምስ ዝራኸብ፡ ኣብ ደደቢት ምስ ዝተመዝገበ ሞባይልኩም ክሰማማዕ ኣለዎ።"
+
+#: applicant_portal/forms.py:118 applicant_portal/forms.py:342
+#: templates/applicant_portal/base.html:47
+msgid "Password"
+msgstr "መሕለፊ ቃል"
+
+#: applicant_portal/forms.py:125
+msgid "Confirm password"
+msgstr "መሕለፊ ቃል ኣረጋግጹ"
+
+#: applicant_portal/forms.py:133
+msgid "I accept the terms of digital application and privacy notice."
+msgstr "ናይ ዲጂታል ምምልካት ውዕላትን ናይ ብሕትና መግለጺን እቕበል እየ።"
+
+#: applicant_portal/forms.py:142 applicant_portal/forms.py:449
+#: applicant_portal/forms.py:512
+msgid "Required:"
+msgstr "ዘድሊ፦"
+
+#: applicant_portal/forms.py:165
+msgid "An account with this phone already exists. Sign in instead."
+msgstr "በዚ ስልኪ ዝተኸፍተ ሕሳብ ኣሎ። ኣብ ክንዲኡ እተዉ።"
+
+#: applicant_portal/forms.py:180
+msgid "An account with this customer number already exists. Sign in instead."
+msgstr "በዚ ቁጽሪ ዓሚል ዝተኸፍተ ሕሳብ ኣሎ። ኣብ ክንዲኡ እተዉ።"
+
+#: applicant_portal/forms.py:193
+msgid "Enter your Fayda National ID (12-digit FIN) and verify it."
+msgstr "ሃገራዊ መንነት ፋይዳኹም (12 ኣሃዝ FIN) ኣእትዩ ኣረጋግጹ።"
+
+#: applicant_portal/forms.py:204
+msgid "Enter your full name."
+msgstr "ምሉእ ስምኩም ኣእትዉ።"
+
+#: applicant_portal/forms.py:210
+msgid "Registration blocked."
+msgstr "ምምዝጋብ ተኸልኪሉ።"
+
+#: applicant_portal/forms.py:214 applicant_portal/forms.py:474
+#: applicant_portal/forms.py:527
+msgid "Passwords do not match."
+msgstr "መሕለፊ ቃላት ኣይሰማምዑን።"
+
+#: applicant_portal/forms.py:226
+msgid "You must accept the terms to register."
+msgstr "ንምምዝጋብ ነቲ ውዕላት ክትቕበሉ ኣለኩም።"
+
+#: applicant_portal/forms.py:243
+msgid ""
+"This phone does not match DECSI records for this customer number. Use the "
+"mobile number on your account or visit a branch to update it."
+msgstr ""
+"እዚ ስልኪ ምስቲ ኣብ ደደቢት ንዚ ቁጽሪ ዓሚል ዝተመዝገበ ኣይሰማማዕን። ኣብ ሕሳብኩም ዘሎ ቁጽሪ ሞባይል ተጠቐሙ ወይ "
+"ንምቕያሩ ናብ ጨንፈር ኪዱ።"
+
+#: applicant_portal/forms.py:260
+msgid ""
+"Verify your Fayda National ID with the OTP sent to your registered mobile."
+msgstr "ናብ ዝተመዝገበ ሞባይልኩም ብዝተላእከ OTP ሃገራዊ መንነት ፋይዳኹም ኣረጋግጹ።"
+
+#: applicant_portal/forms.py:263
+msgid "Verify the same Fayda ID you entered."
+msgstr "ነቲ ዘእተኹምዎ ቁጽሪ ፋይዳ ኣረጋግጹ።"
+
+#: applicant_portal/forms.py:333 applicant_portal/forms.py:402
+#: applicant_portal/forms.py:427
+msgid "Phone or customer number"
+msgstr "ስልኪ ወይ ቁጽሪ ዓሚል"
+
+#: applicant_portal/forms.py:337
+msgid "09… or customer number"
+msgstr "09… ወይ ቁጽሪ ዓሚል"
+
+#: applicant_portal/forms.py:339
+msgid "Mobile number or core-banking customer number."
+msgstr "ቁጽሪ ሞባይል ወይ ናይ ባንክ ቁጽሪ ዓሚል።"
+
+#: applicant_portal/forms.py:383
+msgid "Enter a valid phone or customer number."
+msgstr "ቅኑዕ ስልኪ ወይ ቁጽሪ ዓሚል ኣእትዉ።"
+
+#: applicant_portal/forms.py:390
+msgid "Invalid credentials."
+msgstr "ዘእተኹምዎ ሓበሬታ ጌጋ እዩ።"
+
+#: applicant_portal/forms.py:432
+msgid "6-digit code"
+msgstr "6 ኣሃዝ ዘለዎ ኮድ"
+
+#: applicant_portal/forms.py:438 applicant_portal/forms.py:494
+msgid "New password"
+msgstr "ሓድሽ መሕለፊ ቃል"
+
+#: applicant_portal/forms.py:442 applicant_portal/forms.py:501
+msgid "Confirm new password"
+msgstr "ሓድሽ መሕለፊ ቃል ኣረጋግጹ"
+
+#: applicant_portal/forms.py:469
+msgid "Account not found."
+msgstr "ሕሳብ ኣይተረኽበን።"
+
+#: applicant_portal/forms.py:487
+msgid "Current password"
+msgstr "ናይ ሕጂ መሕለፊ ቃል"
+
+#: applicant_portal/forms.py:519
+msgid "Current password is incorrect."
+msgstr "ናይ ሕጂ መሕለፊ ቃል ጌጋ እዩ።"
+
+#: applicant_portal/forms.py:544
+msgid "New password must be different from the current one."
+msgstr "ሓድሽ መሕለፊ ቃል ካብቲ ናይ ሕጂ ዝተፈልየ ክኸውን ኣለዎ።"
+
+#: applicant_portal/forms.py:556 branch_queue/forms.py:40
+msgid "District"
+msgstr "ወረዳ"
+
+#: applicant_portal/forms.py:557
+msgid "— Select district —"
+msgstr "— ወረዳ ምረጹ —"
+
+#: applicant_portal/forms.py:579
+msgid "Applicant name"
+msgstr "ስም ኣመልካቲ"
+
+#: applicant_portal/forms.py:580
+msgid "Phone number"
+msgstr "ቁጽሪ ስልኪ"
+
+#: applicant_portal/forms.py:581 applicant_portal/security.py:93
+#: templates/applicant_portal/landing.html:59
+msgid "Customer number"
+msgstr "ቁጽሪ ዓሚል"
+
+#: applicant_portal/forms.py:582
+msgid "Customer history"
+msgstr "ታሪኽ ዓሚል"
+
+#: applicant_portal/forms.py:583 branch_queue/forms.py:16
+msgid "Loan type"
+msgstr "ዓይነት ልቓሕ"
+
+#: applicant_portal/forms.py:584
+msgid "Collateral"
+msgstr "ማሕጸ"
+
+#: applicant_portal/forms.py:585 applicant_portal/status.py:246
+#: applicant_portal/status.py:404 branch_queue/forms.py:41
+msgid "Branch"
+msgstr "ጨንፈር"
+
+#: applicant_portal/forms.py:586 applicant_portal/status.py:245
+msgid "Amount requested"
+msgstr "ዝተሓተተ መጠን"
+
+#: applicant_portal/forms.py:587
+msgid "Purpose of the loan"
+msgstr "ዕላማ ልቓሕ"
+
+#: applicant_portal/forms.py:608
+msgid "— Select loan type —"
+msgstr "— ዓይነት ልቓሕ ምረጹ —"
+
+#: applicant_portal/forms.py:609
+msgid "— Select collateral type —"
+msgstr "— ዓይነት ማሕጸ ምረጹ —"
+
+#: applicant_portal/forms.py:637
+msgid "— Select branch —"
+msgstr "— ጨንፈር ምረጹ —"
+
+#: applicant_portal/forms.py:648
+msgid "Digits only"
+msgstr "ኣሃዛት ጥራይ"
+
+#: applicant_portal/forms.py:665
+msgid "New customer"
+msgstr "ሓድሽ ዓሚል"
+
+#: applicant_portal/forms.py:665
+msgid "Existing customer"
+msgstr "ነባሪ ዓሚል"
+
+#: applicant_portal/forms.py:684 applicant_portal/security.py:103
+msgid "Customer number is required."
+msgstr "ቁጽሪ ዓሚል የድሊ።"
+
+#: applicant_portal/forms.py:695
+msgid "Amount must be a number — letters are not allowed."
+msgstr "መጠን ቁጽሪ ክኸውን ኣለዎ — ፊደላት ኣይፍቀዱን።"
+
+#: applicant_portal/forms.py:697
+msgid "Amount may only contain digits and a decimal point."
+msgstr "መጠን ኣሃዛትን ነጥቢ ዓስርዮሽን ጥራይ ክሕዝ ይኽእል።"
+
+#: applicant_portal/forms.py:700
+msgid "Enter a positive loan amount."
+msgstr "ካብ ዜሮ ዝበዝሕ መጠን ልቓሕ ኣእትዉ።"
+
+#: applicant_portal/forms.py:708
+msgid "Select a branch that belongs to the chosen district."
+msgstr "ኣብቲ ዝመረጽኩምዎ ወረዳ ዘሎ ጨንፈር ምረጹ።"
+
+#: applicant_portal/notify.py:219
+msgid "LOAN REQUESTED"
+msgstr "ልቓሕ ተሓቲቱ"
+
+#: applicant_portal/notify.py:221
+#, python-format
+msgid ""
+"Your loan request is recorded. Amount requested: %(requested)s ETB. Queue "
+"ID: %(qid)s. Keep this ID for all branch enquiries."
+msgstr ""
+"ሕቶ ልቓሕኩም ተመዝጊቡ። ዝተሓተተ መጠን፦ %(requested)s ብር። ቁጽሪ ተርታ፦ %(qid)s። ንኹሉ ሕቶ ጨንፈር "
+"ነዚ ቁጽሪ ሓዝዎ።"
+
+#: applicant_portal/notify.py:233
+msgid "Loan request accepted for processing"
+msgstr "ሕቶ ልቓሕ ንመስርሕ ተቐባልነት ረኺቡ"
+
+#: applicant_portal/notify.py:235
+#, python-format
+msgid ""
+"Branch intake accepted your loan request %(qid)s (requested %(requested)s "
+"ETB). Processing continues toward credit decision."
+msgstr ""
+"ጨንፈር ንሕቶ ልቓሕኩም %(qid)s ተቐቢሉ (ዝተሓተተ %(requested)s ብር)። መስርሕ ናብ ውሳነ ልቓሕ ይቕጽል "
+"ኣሎ።"
+
+#: applicant_portal/notify.py:248
+msgid "LOAN APPROVED"
+msgstr "ልቓሕ ጸዲቑ"
+
+#: applicant_portal/notify.py:250
+#, python-format
+msgid ""
+"Credit decision: LOAN APPROVED. Approved amount: %(final)s ETB (you "
+"requested %(requested)s ETB). Queue ID: %(qid)s. Sign in to Digital Apply to"
+" view your repayment schedule when ready."
+msgstr ""
+"ውሳነ ልቓሕ፦ ልቓሕ ጸዲቑ። ዝጸደቐ መጠን፦ %(final)s ብር (ዝሓተትኩምዎ %(requested)s ብር)። ቁጽሪ "
+"ተርታ፦ %(qid)s። ሰሌዳ ምምላስ ልቓሕ ምስ ተዳለወ ንምርኣዩ ናብ ዲጂታል ምምልካት እተዉ።"
+
+#: applicant_portal/notify.py:263
+msgid "Loan not approved"
+msgstr "ልቓሕ ኣይጸደቐን"
+
+#: applicant_portal/notify.py:265
+#, python-format
+msgid ""
+"Credit decision: not approved for queue %(qid)s (requested %(requested)s "
+"ETB). Contact your branch for details."
+msgstr ""
+"ውሳነ ልቓሕ፦ ቁጽሪ ተርታ %(qid)s ኣይጸደቐን (ዝተሓተተ %(requested)s ብር)። ንዝርዝር ጨንፈርኩም ርኸቡ።"
+
+#: applicant_portal/password_reset.py:40
+#, python-format
+msgid ""
+"Your Digital Apply reset code is %(code)s. Valid for %(minutes)s minutes. If"
+" you did not request this, ignore."
+msgstr ""
+"ናይ ዲጂታል ምምልካት ኮድ ምሕዳስ መሕለፊ ቃልኩም %(code)s እዩ። ን %(minutes)s ደቓይቕ ይሰርሕ። "
+"እንተዘይሓቲትኩም ሸለል በልዎ።"
+
+#: applicant_portal/password_reset.py:46
+msgid "Password reset code sent"
+msgstr "ኮድ ምሕዳስ መሕለፊ ቃል ተላኢኹ"
+
+#: applicant_portal/password_reset.py:47
+#, python-format
+msgid ""
+"A 6-digit code was sent to %(phone)s. It expires in %(minutes)s minutes."
+msgstr "6 ኣሃዝ ዘለዎ ኮድ ናብ %(phone)s ተላኢኹ። ድሕሪ %(minutes)s ደቓይቕ ግዜኡ ይውዳእ።"
+
+#: applicant_portal/reminders.py:39
+msgid "loan"
+msgstr "ልቓሕ"
+
+#: applicant_portal/reminders.py:41
+#, python-format
+msgid "Dear %(name)s,"
+msgstr "ክቡር/ክብርቲ %(name)s፡"
+
+#: applicant_portal/reminders.py:41
+msgid "applicant"
+msgstr "ኣመልካቲ"
+
+#: applicant_portal/reminders.py:43
+#, python-format
+msgid "Your DECSI %(product)s application is not finished. Still missing:"
+msgstr "ናይ ደደቢት %(product)s ምልክታኹም ኣይተዛዘመን። ገና ዝጎደሉ፦"
+
+#: applicant_portal/reminders.py:46
+#, python-format
+msgid "Continue here: %(url)s"
+msgstr "ኣብዚ ቀጽሉ፦ %(url)s"
+
+#: applicant_portal/reminders.py:55
+#, python-format
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] "ከምኡ’ውን %(n)s ካልእ"
+msgstr[1] "ከምኡ’ውን %(n)s ካልኦት"
+
+#: applicant_portal/reminders.py:56
+#, python-format
+msgid ""
+"DECSI: your loan application still needs: %(docs)s. Continue at %(url)s"
+msgstr "ደደቢት፦ ምልክታ ልቓሕኩም ገና እዚ የድልዮ፦ %(docs)s። ኣብዚ ቀጽሉ፦ %(url)s"
+
+#: applicant_portal/reminders.py:92
+msgid "Loan product and required documents"
+msgstr "ዓይነት ልቓሕን ዘድልዩ ሰነዳትን"
+
+#: applicant_portal/reminders.py:95
+msgid "Your loan application is missing documents"
+msgstr "ምልክታ ልቓሕኩም ዝጎደሉ ሰነዳት ኣለዉዎ"
+
+#: applicant_portal/schedule.py:31 applicant_portal/status.py:49
+#, python-format
+msgid "%(amount)s ETB"
+msgstr "%(amount)s ብር"
+
+#: applicant_portal/schedule.py:37
+#, python-format
+#| msgid "and %(n)s more"
+#| msgid_plural "and %(n)s more"
+msgid "%(n)s month"
+msgid_plural "%(n)s months"
+msgstr[0] "%(n)s ወርሒ"
+msgstr[1] "%(n)s ኣዋርሕ"
+
+#: applicant_portal/schedule.py:72
+msgid ""
+"Submit your application first. A repayment schedule appears after credit "
+"approval."
+msgstr "መጀመርታ ምልክታኹም ኣቕርቡ። ሰሌዳ ምምላስ ልቓሕ ድሕሪ ምጽዳቕ ልቓሕ ይርአ።"
+
+#: applicant_portal/schedule.py:78
+msgid "This application was not approved, so there is no repayment schedule."
+msgstr "እዚ ምልክታ ስለ ዘይጸደቐ ሰሌዳ ምምላስ ልቓሕ የብሉን።"
+
+#: applicant_portal/schedule.py:83
+msgid ""
+"Your repayment schedule will appear here after credit approval, once the "
+"branch prepares the amortization plan."
+msgstr "ሰሌዳ ምምላስ ልቓሕኩም ድሕሪ ምጽዳቕ ልቓሕ፡ ጨንፈር መደብ ክፍሊት ምስ ኣዳለወ ኣብዚ ክርአ እዩ።"
+
+#: applicant_portal/schedule.py:102
+msgid ""
+"Your loan was approved, but the repayment schedule is not ready yet. Your "
+"branch is preparing installment dates and amounts."
+msgstr "ልቓሕኩም ጸዲቑ፡ ሰሌዳ ምምላስ ግን ገና ኣይተዳለወን። ጨንፈርኩም ዕለታትን መጠናትን ክፍሊት የዳሉ ኣሎ።"
+
+#: applicant_portal/schedule.py:138
+msgid ""
+"Official provisional schedule from branch credit prep. Confirm with your "
+"branch if anything differs at disbursement."
+msgstr ""
+"ካብ ምድላው ልቓሕ ጨንፈር ዝመጸ ወግዓዊ ግዝያዊ ሰሌዳ። ኣብ እዋን ክፍሊት ፍልልይ እንተሃልዩ ምስ ጨንፈርኩም ኣረጋግጹ።"
+
+#: applicant_portal/schedule.py:141
+#, python-format
+msgid "%(rate)s%% a year"
+msgstr "ዓመታዊ %(rate)s%%"
+
+#: applicant_portal/security.py:34
+#, python-format
+msgid "%(field)s must not contain letters."
+msgstr "%(field)s ፊደላት ክሕዝ የብሉን።"
+
+#: applicant_portal/security.py:41
+msgid "Mobile number must not contain letters."
+msgstr "ቁጽሪ ሞባይል ፊደላት ክሕዝ የብሉን።"
+
+#: applicant_portal/security.py:44
+msgid ""
+"Mobile number may only include digits and an optional + (e.g. 0911… or "
+"+2519…)."
+msgstr "ቁጽሪ ሞባይል ኣሃዛትን ኣማራጺ + ጥራይ ክሕዝ ይኽእል (ንኣብነት 0911… ወይ +2519…)።"
+
+#: applicant_portal/security.py:81
+msgid "Mobile number is required."
+msgstr "ቁጽሪ ሞባይል የድሊ።"
+
+#: applicant_portal/security.py:85
+msgid ""
+"Enter a valid Ethiopian mobile number (e.g. 0911222333, 911222333, 07…, 7…, "
+"or +2519… / +2517…)."
+msgstr ""
+"ቅኑዕ ናይ ኢትዮጵያ ቁጽሪ ሞባይል ኣእትዉ (ንኣብነት 0911222333፡ 911222333፡ 07…፡ 7… ወይ +2519… /"
+" +2517…)።"
+
+#: applicant_portal/security.py:96
+msgid "Customer number may only contain digits (spaces or dashes optional)."
+msgstr "ቁጽሪ ዓሚል ኣሃዛት ጥራይ ክሕዝ ይኽእል (ባዶ ቦታ ወይ ሰረዝ ኣማራጺ እዩ)።"
+
+#: applicant_portal/security.py:105
+msgid "Customer number must be 3–40 digits (letters not allowed)."
+msgstr "ቁጽሪ ዓሚል ካብ 3 ክሳብ 40 ኣሃዛት ክኸውን ኣለዎ (ፊደላት ኣይፍቀዱን)።"
+
+#: applicant_portal/security.py:127
+#, python-format
+msgid "At least %(n)s characters"
+msgstr "እንተወሓደ %(n)s ፊደላት"
+
+#: applicant_portal/security.py:129
+msgid "one uppercase letter"
+msgstr "ሓደ ዓቢ ፊደል (A–Z)"
+
+#: applicant_portal/security.py:131
+msgid "one lowercase letter"
+msgstr "ሓደ ንእሽቶ ፊደል (a–z)"
+
+#: applicant_portal/security.py:133
+msgid "one number"
+msgstr "ሓደ ቁጽሪ"
+
+#: applicant_portal/security.py:135
+msgid "one special character (!@#$%…)"
+msgstr "ሓደ ፍሉይ ምልክት (!@#$%…)"
+
+#: applicant_portal/security.py:136
+msgid "not a common password or your phone number"
+msgstr "ልሙድ መሕለፊ ቃል ወይ ቁጽሪ ስልክኹም ኣይኹን"
+
+#: applicant_portal/security.py:153
+#, python-format
+msgid "Password must be at least %(n)s characters."
+msgstr "መሕለፊ ቃል እንተወሓደ %(n)s ፊደላት ክኸውን ኣለዎ።"
+
+#: applicant_portal/security.py:155
+msgid "Include at least one uppercase letter."
+msgstr "እንተወሓደ ሓደ ዓቢ ፊደል (A–Z) ኣእትዉ።"
+
+#: applicant_portal/security.py:157
+msgid "Include at least one lowercase letter."
+msgstr "እንተወሓደ ሓደ ንእሽቶ ፊደል (a–z) ኣእትዉ።"
+
+#: applicant_portal/security.py:159
+msgid "Include at least one number."
+msgstr "እንተወሓደ ሓደ ቁጽሪ ኣእትዉ።"
+
+#: applicant_portal/security.py:161
+msgid "Include at least one special character (e.g. !@#$%)."
+msgstr "እንተወሓደ ሓደ ፍሉይ ምልክት ኣእትዉ (ንኣብነት !@#$%)።"
+
+#: applicant_portal/security.py:165
+msgid "This password is too common. Choose a stronger one."
+msgstr "እዚ መሕለፊ ቃል ኣዝዩ ልሙድ እዩ። ዝሓይል ምረጹ።"
+
+#: applicant_portal/security.py:169
+msgid "Password must not contain your phone number."
+msgstr "መሕለፊ ቃል ቁጽሪ ስልክኹም ክሕዝ የብሉን።"
+
+#: applicant_portal/security.py:174
+msgid "Password must not contain your name."
+msgstr "መሕለፊ ቃል ስምኩም ክሕዝ የብሉን።"
+
+#: applicant_portal/security.py:178
+msgid "Avoid long runs of the same character (e.g. aaaa)."
+msgstr "ተመሳሳሊ ፊደል ብተደጋጋሚ ኣይትጠቐሙ (ንኣብነት aaaa)።"
+
+#: applicant_portal/services.py:75
+msgid "Complete product, branch, and amount first."
+msgstr "መጀመርታ ዓይነት ልቓሕ፡ ጨንፈርን መጠንን ምልኡ።"
+
+#: applicant_portal/services.py:77
+msgid "Select a collateral type."
+msgstr "ዓይነት ማሕጸ ምረጹ።"
+
+#: applicant_portal/services.py:79
+msgid "Enter a valid amount requested."
+msgstr "ቅኑዕ ዝተሓተተ መጠን ኣእትዉ።"
+
+#: applicant_portal/services.py:81
+msgid "Enter applicant name."
+msgstr "ስም ኣመልካቲ ኣእትዉ።"
+
+#: applicant_portal/services.py:83
+msgid "Enter phone number."
+msgstr "ቁጽሪ ስልኪ ኣእትዉ።"
+
+#: applicant_portal/services.py:85
+msgid "Enter loan purpose / reason."
+msgstr "ዕላማ / ምኽንያት ልቓሕ ኣእትዉ።"
+
+#: applicant_portal/services.py:88
+#, python-format
+msgid "Upload required documents: %(docs)s"
+msgstr "ዘድልዩ ሰነዳት ጽዓኑ፦ %(docs)s"
+
+#: applicant_portal/services.py:91
+#, python-format
+msgid "Add %(n)s more guarantor."
+msgid_plural "Add %(n)s more guarantors."
+msgstr[0] "ካልእ %(n)s ዋሕስ ወስኹ።"
+msgstr[1] "ካልኦት %(n)s ዋሕሳት ወስኹ።"
+
+#: applicant_portal/services.py:100
+msgid "Pay the processing fee before submitting."
+msgstr "ቅድሚ ምቕራብ ክፍሊት ኣገልግሎት ክፈሉ።"
+
+#: applicant_portal/services.py:102
+msgid "Already submitted."
+msgstr "ቀሪቡ እዩ።"
+
+#: applicant_portal/services.py:115
+msgid "Application already submitted."
+msgstr "እዚ ምልክታ ቀሪቡ እዩ።"
+
+#: applicant_portal/services.py:304
+msgid ""
+"This application is already being processed and cannot be withdrawn online. "
+"Contact your branch."
+msgstr "እዚ ምልክታ ኣብ መስርሕ ስለ ዘሎ ብኦንላይን ክስሓብ ኣይክእልን። ጨንፈርኩም ርኸቡ።"
+
+#: applicant_portal/services.py:314
+msgid "Application withdrawn"
+msgstr "ምልክታ ተሰሒቡ"
+
+#: applicant_portal/services.py:315
+msgid "You withdrew this application."
+msgstr "ነዚ ምልክታ ሰሒብኩምዎ።"
+
+#: applicant_portal/status.py:124
+msgid "Application not approved"
+msgstr "ምልክታ ኣይጸደቐን"
+
+#: applicant_portal/status.py:125
+msgid ""
+"This loan request was closed without approval. Visit your branch for "
+"details."
+msgstr "እዚ ሕቶ ልቓሕ ከይጸደቐ ተዓጽዩ። ንዝርዝር ናብ ጨንፈርኩም ኪዱ።"
+
+#: applicant_portal/status.py:127
+msgid "Closed"
+msgstr "ተዓጽዩ"
+
+#: applicant_portal/status.py:129 applicant_portal/status.py:188
+#: applicant_portal/status.py:279 applicant_portal/status.py:405
+#: templates/applicant_portal/apply_schedule.html:15
+#: templates/applicant_portal/apply_status.html:12
+msgid "Loan requested"
+msgstr "ልቓሕ ተሓቲቱ"
+
+#: applicant_portal/status.py:130
+#: templates/applicant_portal/apply_status.html:24
+msgid "Not approved"
+msgstr "ኣይጸደቐን"
+
+#: applicant_portal/status.py:130
+msgid "Contact your branch for more information."
+msgstr "ንተወሳኺ ሓበሬታ ጨንፈርኩም ርኸቡ።"
+
+#: applicant_portal/status.py:138
+msgid "Credit decision: not approved"
+msgstr "ውሳነ ልቓሕ፦ ኣይጸደቐን"
+
+#: applicant_portal/status.py:140
+#, python-format
+msgid ""
+"You requested %(requested)s. Credit review did not approve this loan. Your "
+"branch can explain the outcome."
+msgstr ""
+"%(requested)s ሓቲትኩም። ገምጋም ልቓሕ ነዚ ልቓሕ ኣየጽደቖን። ጨንፈርኩም ነቲ ውጽኢት ክገልጸልኩም ይኽእል።"
+
+#: applicant_portal/status.py:144
+msgid "Declined"
+msgstr "ተነጺጉ"
+
+#: applicant_portal/status.py:152
+msgid "Loan disbursed"
+msgstr "ልቓሕ ተኸፊሉ"
+
+#: applicant_portal/status.py:154
+#, python-format
+msgid ""
+"LOAN APPROVED for %(amount)s. Funds have been released according to DECSI "
+"records. Use your repayment schedule for installments."
+msgstr ""
+"ልቓሕ ን %(amount)s ጸዲቑ። ከም መዝገብ ደደቢት ገንዘብ ተለቒቑ። ንክፍሊታት ሰሌዳ ምምላስ ልቓሕኩም ተጠቐሙ።"
+
+#: applicant_portal/status.py:158 applicant_portal/status.py:284
+#: applicant_portal/status.py:329
+msgid "Disbursed"
+msgstr "ተኸፊሉ"
+
+#: applicant_portal/status.py:161 applicant_portal/status.py:172
+#: applicant_portal/status.py:369 applicant_portal/status.py:410
+#: templates/applicant_portal/apply_schedule.html:19
+#: templates/applicant_portal/apply_status.html:21
+msgid "Loan approved"
+msgstr "ልቓሕ ጸዲቑ"
+
+#: applicant_portal/status.py:163
+#, python-format
+msgid "LOAN APPROVED — credit decision confirmed for %(amount)s."
+msgstr "ልቓሕ ጸዲቑ — ውሳነ ልቓሕ ን %(amount)s ተረጋጊጹ።"
+
+#: applicant_portal/status.py:166
+msgid "Your repayment schedule is ready to view."
+msgstr "ሰሌዳ ምምላስ ልቓሕኩም ንምርኣይ ተዳልዩ ኣሎ።"
+
+#: applicant_portal/status.py:168
+msgid ""
+"Your branch is preparing the repayment schedule and disbursement steps."
+msgstr "ጨንፈርኩም ሰሌዳ ምምላስ ልቓሕን ስጉምትታት ክፍሊትን የዳሉ ኣሎ።"
+
+#: applicant_portal/status.py:186 applicant_portal/status.py:202
+msgid "In progress"
+msgstr "ኣብ መስርሕ"
+
+#: applicant_portal/status.py:190
+#, python-format
+msgid ""
+"Your loan request of %(requested)s is with DECSI. Keep your queue ID for "
+"branch enquiries."
+msgstr "ናይ %(requested)s ሕቶ ልቓሕኩም ኣብ ደደቢት ኣሎ። ንሕቶታት ጨንፈር ቁጽሪ ተርታኹም ሓዝዎ።"
+
+#: applicant_portal/status.py:195
+#, python-format
+msgid "LOAN REQUESTED: %(requested)s."
+msgstr "ልቓሕ ተሓቲቱ፦ %(requested)s።"
+
+#: applicant_portal/status.py:196
+msgid "In branch processing until credit approval."
+msgstr "ክሳብ ምጽዳቕ ልቓሕ ኣብ መስርሕ ጨንፈር ኣሎ።"
+
+#: applicant_portal/status.py:210
+msgid "Complete loan details"
+msgstr "ዝርዝር ልቓሕ ምልኡ"
+
+#: applicant_portal/status.py:211
+msgid "Upload documents"
+msgstr "ሰነዳት ጽዓኑ"
+
+#: applicant_portal/status.py:212
+msgid "Pay processing fee"
+msgstr "ክፍሊት ኣገልግሎት ክፈሉ"
+
+#: applicant_portal/status.py:213
+msgid "Application cancelled"
+msgstr "ምልክታ ተሰሪዙ"
+
+#: applicant_portal/status.py:217
+msgid "Continue your application"
+msgstr "ምልክታኹም ቀጽሉ"
+
+#: applicant_portal/status.py:220
+#: templates/applicant_portal/apply_details.html:3
+msgid "Application details"
+msgstr "ዝርዝር ምልክታ"
+
+#: applicant_portal/status.py:221 applicant_portal/status.py:239
+#: templates/applicant_portal/_steps.html:4
+#: templates/applicant_portal/apply_documents.html:3
+#: templates/applicant_portal/apply_documents.html:7
+msgid "Documents"
+msgstr "ሰነዳት"
+
+#: applicant_portal/status.py:222
+#: templates/applicant_portal/apply_payment.html:3
+#: templates/applicant_portal/apply_payment.html:15
+msgid "Processing fee"
+msgstr "ክፍሊት ኣገልግሎት"
+
+#: applicant_portal/status.py:223 applicant_portal/status.py:422
+msgid "Submitted"
+msgstr "ቀሪቡ"
+
+#: applicant_portal/status.py:224 applicant_portal/status.py:227
+#: branch_queue/views.py:80
+msgid "Cancelled"
+msgstr "ተሰሪዙ"
+
+#: applicant_portal/status.py:229
+msgid ""
+"This application is not yet a formal loan request. Finish the steps to "
+"submit and get a queue ID."
+msgstr "እዚ ምልክታ ገና ወግዓዊ ሕቶ ልቓሕ ኣይኮነን። ንምቕራብን ቁጽሪ ተርታ ንምርካብን ነቶም ስጉምትታት ዛዝሙ።"
+
+#: applicant_portal/status.py:231
+msgid "This draft was cancelled."
+msgstr "እዚ ንድፊ ተሰሪዙ።"
+
+#: applicant_portal/status.py:238 templates/applicant_portal/_steps.html:3
+#: templates/applicant_portal/apply_status.html:67
+msgid "Details"
+msgstr "ዝርዝር"
+
+#: applicant_portal/status.py:240 templates/applicant_portal/_steps.html:5
+msgid "Fee"
+msgstr "ክፍሊት"
+
+#: applicant_portal/status.py:241
+msgid "Loan request"
+msgstr "ሕቶ ልቓሕ"
+
+#: applicant_portal/status.py:244 applicant_portal/status.py:403
+msgid "Product"
+msgstr "ዓይነት ልቓሕ"
+
+#: applicant_portal/status.py:244 applicant_portal/status.py:246
+msgid "Not chosen yet"
+msgstr "ገና ኣይተመርጸን"
+
+#: applicant_portal/status.py:279
+msgid "Online request received and waiting in the branch queue."
+msgstr "ናይ ኦንላይን ሕቶ ተቐቢሉ ኣብ ተርታ ጨንፈር ይጽበ ኣሎ።"
+
+#: applicant_portal/status.py:280
+msgid "Branch intake"
+msgstr "ምቕባል ጨንፈር"
+
+#: applicant_portal/status.py:280
+msgid "Branch cooperative reviews your application."
+msgstr "ማሕበር ጨንፈር ንምልክታኹም ይግምግሞ ኣሎ።"
+
+#: applicant_portal/status.py:281
+msgid "Loan processing"
+msgstr "መስርሕ ልቓሕ"
+
+#: applicant_portal/status.py:281
+msgid "Officer reviews documents, collateral, and analysis."
+msgstr "ሰራሕተኛ ልቓሕ ሰነዳት፡ ማሕጸን ትንተናን ይግምግም ኣሎ።"
+
+#: applicant_portal/status.py:282
+#: templates/applicant_portal/apply_status.html:28
+msgid "Credit decision"
+msgstr "ውሳነ ልቓሕ"
+
+#: applicant_portal/status.py:282
+msgid "Credit approval process is underway."
+msgstr "መስርሕ ምጽዳቕ ልቓሕ ይካየድ ኣሎ።"
+
+#: applicant_portal/status.py:283
+msgid "Disbursement prep"
+msgstr "ምድላው ክፍሊት"
+
+#: applicant_portal/status.py:283
+msgid "Approved loan is prepared for payment."
+msgstr "ዝጸደቐ ልቓሕ ንክፍሊት ይዳሎ ኣሎ።"
+
+#: applicant_portal/status.py:284
+msgid "Loan amount has been disbursed."
+msgstr "መጠን ልቓሕ ተኸፊሉ።"
+
+#: applicant_portal/status.py:318
+msgid "Pending credit committee decision."
+msgstr "ውሳነ ኮሚቴ ልቓሕ ይጽበ ኣሎ።"
+
+#: applicant_portal/status.py:319
+msgid "LOAN APPROVED by credit committee."
+msgstr "ልቓሕ ብኮሚቴ ልቓሕ ጸዲቑ።"
+
+#: applicant_portal/status.py:320
+msgid "Returned to officer for corrections — still in progress."
+msgstr "ንምእራም ናብ ሰራሕተኛ ልቓሕ ተመሊሱ — ገና ኣብ መስርሕ ኣሎ።"
+
+#: applicant_portal/status.py:321
+msgid "Not approved by credit committee."
+msgstr "ብኮሚቴ ልቓሕ ኣይጸደቐን።"
+
+#: applicant_portal/status.py:322
+msgid "Waiting until appraisal is ready for credit review."
+msgstr "ገምጋም ንውሳነ ልቓሕ ክሳብ ዝዳሎ ይጽበ ኣሎ።"
+
+#: applicant_portal/status.py:323
+msgid "Credit review."
+msgstr "ገምጋም ልቓሕ።"
+
+#: applicant_portal/status.py:325
+msgid "Awaiting conditions"
+msgstr "ቅድመ-ኩነታት ይጽበ ኣሎ"
+
+#: applicant_portal/status.py:326
+msgid "Schedule confirmed"
+msgstr "ሰሌዳ ተረጋጊጹ"
+
+#: applicant_portal/status.py:327
+msgid "Ready for disbursement"
+msgstr "ንክፍሊት ድሉው"
+
+#: applicant_portal/status.py:328
+msgid "Partially disbursed"
+msgstr "ብኽፋል ተኸፊሉ"
+
+#: applicant_portal/status.py:334
+#, python-format
+msgid "LOAN REQUESTED on %(date)s."
+msgstr "ልቓሕ ብ %(date)s ተሓቲቱ።"
+
+#: applicant_portal/status.py:336
+msgid "LOAN REQUESTED — online application submitted."
+msgstr "ልቓሕ ተሓቲቱ — ናይ ኦንላይን ምልክታ ቀሪቡ።"
+
+#: applicant_portal/status.py:339
+msgid "Branch has accepted your request into the loan queue."
+msgstr "ጨንፈር ሕቶኹም ናብ ተርታ ልቓሕ ተቐቢሉዎ።"
+
+#: applicant_portal/status.py:341
+msgid "Waiting for branch cooperative intake approval."
+msgstr "ምቕባል ማሕበር ጨንፈር ይጽበ ኣሎ።"
+
+#: applicant_portal/status.py:344
+msgid "Appraisal completed; advancing to credit decision."
+msgstr "ገምጋም ተዛዚሙ፤ ናብ ውሳነ ልቓሕ ይሰጋገር ኣሎ።"
+
+#: applicant_portal/status.py:347
+msgid "Collateral / field work recorded."
+msgstr "ማሕጸ / ናይ መስክ ስራሕ ተመዝጊቡ።"
+
+#: applicant_portal/status.py:349
+msgid "Branch team is reviewing documents and preparing appraisal."
+msgstr "ጉጅለ ጨንፈር ሰነዳት ይግምግምን ገምጋም የዳሉን ኣሎ።"
+
+#: applicant_portal/status.py:355
+msgid "Not started yet."
+msgstr "ገና ኣይጀመረን።"
+
+#: applicant_portal/status.py:358
+#, python-format
+msgid "Disbursed on %(date)s"
+msgstr "ብ %(date)s ተኸፊሉ"
+
+#: applicant_portal/status.py:359
+msgid "Disbursed."
+msgstr "ተኸፊሉ።"
+
+#: applicant_portal/status.py:364
+msgid "Application not approved by credit review."
+msgstr "ምልክታ ብገምጋም ልቓሕ ኣይጸደቐን።"
+
+#: applicant_portal/status.py:402
+#: templates/applicant_portal/apply_schedule.html:37
+#: templates/applicant_portal/landing.html:99
+msgid "Queue ID"
+msgstr "ቁጽሪ ተርታ"
+
+#: applicant_portal/status.py:416
+msgid "Approved on"
+msgstr "ዝጸደቐሉ ዕለት"
+
+#: applicant_portal/status.py:429
+msgid "Loan officer"
+msgstr "ሰራሕተኛ ልቓሕ"
+
+#: applicant_portal/status.py:429
+msgid "Not assigned yet"
+msgstr "ገና ኣይተመደበን"
+
+#: applicant_portal/views.py:120
+msgid "Account created. Start your loan application when ready."
+msgstr "ሕሳብ ተኸፊቱ። ምስ ተዳለኹም ምልክታ ልቓሕኩም ጀምሩ።"
+
+#: applicant_portal/views.py:139
+#, python-format
+msgid "Welcome back, %(name)s."
+msgstr "እንቋዕ ብደሓን ተመለስኩም፡ %(name)s።"
+
+#: applicant_portal/views.py:150
+msgid "Signed out."
+msgstr "ወጺእኩም ኣለኹም።"
+
+#: applicant_portal/views.py:174
+msgid "Password updated."
+msgstr "መሕለፊ ቃል ተሓዲሱ።"
+
+#: applicant_portal/views.py:482
+msgid "Details saved. Upload your documents next."
+msgstr "ዝርዝር ተዓቂቡ። ቀጺልኩም ሰነዳትኩም ጽዓኑ።"
+
+#: applicant_portal/views.py:506
+msgid "Choose a loan product first."
+msgstr "መጀመርታ ዓይነት ልቓሕ ምረጹ።"
+
+#: applicant_portal/views.py:533
+msgid "You can name up to 5 guarantors."
+msgstr "ክሳብ 5 ዋሕሳት ክትውስኹ ትኽእሉ።"
+
+#: applicant_portal/views.py:537
+msgid "This guarantor is already on your application."
+msgstr "እዚ ዋሕስ ኣብ ምልክታኹም ኣሎ እዩ።"
+
+#: applicant_portal/views.py:540
+#, python-format
+msgid "Guarantor %(name)s added."
+msgstr "ዋሕስ %(name)s ተወሲኹ።"
+
+#: applicant_portal/views.py:542
+msgid "Check the guarantor details below."
+msgstr "ኣብ ታሕቲ ዘሎ ዝርዝር ዋሕስ ኣረጋግጹ።"
+
+#: applicant_portal/views.py:546
+msgid "Guarantor removed."
+msgstr "ዋሕስ ተኣልዩ።"
+
+#: applicant_portal/views.py:551
+msgid "File removed."
+msgstr "ፋይል ተኣልዩ።"
+
+#: applicant_portal/views.py:571
+msgid "That document is not required for this loan type."
+msgstr "እዚ ሰነድ ነዚ ዓይነት ልቓሕ ኣየድልን።"
+
+#: applicant_portal/views.py:579
+#, python-format
+msgid "%(doc)s: could not read file."
+msgstr "%(doc)s፦ ፋይል ክንብቦ ኣይከኣልናን።"
+
+#: applicant_portal/views.py:601
+#, python-format
+msgid "%(n)s document uploaded."
+msgid_plural "%(n)s documents uploaded."
+msgstr[0] "%(n)s ሰነድ ተጻዒኑ።"
+msgstr[1] "%(n)s ሰነዳት ተጻዒኖም።"
+
+#: applicant_portal/views.py:761
+#, python-format
+msgid "LOAN REQUESTED. Your queue ID is %(qid)s."
+msgstr "ልቓሕ ተሓቲቱ። ቁጽሪ ተርታኹም %(qid)s እዩ።"
+
+#: applicant_portal/views.py:841
+msgid "Application withdrawn."
+msgstr "ምልክታ ተሰሒቡ።"
+
+#: applicant_portal/views.py:875
+msgid ""
+"If that account exists, a reset code was sent to the registered phone (or "
+"logged for staff when SMS is not configured)."
+msgstr ""
+"እቲ ሕሳብ እንተሎ፡ ኮድ ምሕዳስ ናብቲ ዝተመዝገበ ስልኪ ተላኢኹ (SMS እንተዘይተዳለወ ንሰራሕተኛታት ይምዝገብ)።"
+
+#: applicant_portal/views.py:906
+msgid "Password updated. You can sign in."
+msgstr "መሕለፊ ቃል ተሓዲሱ። ክትኣትዉ ትኽእሉ ኢኹም።"
+
+#: applicant_portal/views.py:908
+msgid "Invalid or expired code."
+msgstr "ኮድ ጌጋ ወይ ግዜኡ ዝሓለፎ እዩ።"
+
+#: branch_queue/forms.py:14
+msgid "DECSI customer number (if you have one)"
+msgstr "ቁጽሪ ዓሚል ደደቢት (እንተሃልዩኩም)"
+
+#: branch_queue/forms.py:16
+msgid "Not sure yet"
+msgstr "ገና ኣይወሰንኩን"
+
+#: branch_queue/forms.py:17
+msgid "What do you need?"
+msgstr "እንታይ የድልየኩም?"
+
+#: branch_queue/forms.py:30 branch_queue/services.py:290
+msgid "Enter an Ethiopian mobile number (09… or 07…)."
+msgstr "ናይ ኢትዮጵያ ቁጽሪ ሞባይል ኣእትዉ (09… ወይ 07…)።"
+
+#: branch_queue/forms.py:43
+msgid "Join the line now"
+msgstr "ሕጂ ኣብ ተርታ ተጸንበሩ"
+
+#: branch_queue/forms.py:43
+msgid "Book an appointment"
+msgstr "ቆጸራ ሓዙ"
+
+#: branch_queue/forms.py:44
+msgid "When"
+msgstr "መዓስ"
+
+#: branch_queue/forms.py:47
+msgid "Time"
+msgstr "ሰዓት"
+
+#: branch_queue/forms.py:66
+msgid "Choose a branch in the selected district."
+msgstr "ኣብቲ ዝተመርጸ ወረዳ ዘሎ ጨንፈር ምረጹ።"
+
+#: branch_queue/forms.py:70
+msgid "Choose the appointment date and time."
+msgstr "ዕለትን ሰዓትን ቆጸራ ምረጹ።"
+
+#: branch_queue/forms.py:79
+msgid "Priority (elderly, disability, …)"
+msgstr ""
+
+#: branch_queue/forms.py:80
+msgid "Priority reason"
+msgstr ""
+
+#: branch_queue/services.py:255
+msgid "Choose a time later than now."
+msgstr "ካብ ሕጂ ዝደንጐየ ሰዓት ምረጹ።"
+
+#: branch_queue/services.py:257
+#, python-format
+msgid "Appointments can be booked up to %(n)s days ahead."
+msgstr "ቆጸራ ክሳብ %(n)s መዓልቲ ኣቐዲሙ ክሕዝ ይከኣል።"
+
+#: branch_queue/services.py:259
+msgid "Branches are closed on Sunday."
+msgstr "ጨናፍር ሰንበት ዕጹዋት እዮም።"
+
+#: branch_queue/services.py:261
+msgid "Choose one of the listed appointment times."
+msgstr "ካብቶም ዝተዘርዘሩ ሰዓታት ቆጸራ ሓደ ምረጹ።"
+
+#: branch_queue/services.py:263
+msgid "That time is fully booked. Choose another time."
+msgstr "እቲ ሰዓት ምሉእ ብምሉእ ተታሒዙ እዩ። ካልእ ሰዓት ምረጹ።"
+
+#: branch_queue/services.py:288
+msgid "Enter the customer name."
+msgstr "ስም ዓሚል ኣእትዉ።"
+
+#: branch_queue/services.py:300
+#, python-format
+msgid ""
+"The branch queue is open %(open)s:00–%(close)s:00. Book an appointment "
+"instead."
+msgstr "ተርታ ጨንፈር ካብ %(open)s:00 ክሳብ %(close)s:00 ክፉት እዩ። ኣብ ክንዲኡ ቆጸራ ሓዙ።"
+
+#: branch_queue/services.py:339
+#, python-format
+msgid ""
+"DECSI %(branch)s: appointment %(code)s booked for %(when)s. Please arrive 10"
+" minutes early. Track or cancel: %(url)s"
+msgstr ""
+"ደደቢት %(branch)s፦ ቆጸራ %(code)s ን %(when)s ተታሒዙ። በጃኹም 10 ደቒቕ ኣቐዲምኩም ምጹ። ንምክትታል"
+" ወይ ንምስራዝ፦ %(url)s"
+
+#: branch_queue/services.py:346
+#, python-format
+msgid ""
+"DECSI %(branch)s: your ticket is %(code)s. %(ahead)s ahead of you, about "
+"%(wait)s min. Track: %(url)s"
+msgstr ""
+"ደደቢት %(branch)s፦ ቲኬትኩም %(code)s እዩ። ቅድሜኹም %(ahead)s ሰባት ኣለዉ፡ ኣስታት %(wait)s "
+"ደቒቕ። ንምክትታል፦ %(url)s"
+
+#: branch_queue/services.py:375
+#, python-format
+msgid ""
+"DECSI %(branch)s: ticket %(code)s, you are number %(n)s in line. Please be "
+"ready."
+msgstr "ደደቢት %(branch)s፦ ቲኬት %(code)s፡ ኣብ ተርታ ቁጽሪ %(n)s ኢኹም። በጃኹም ተዳለዉ።"
+
+#: branch_queue/services.py:393
+#, python-format
+msgid ""
+"DECSI %(branch)s: ticket %(code)s, please come to the loan desk at %(desk)s "
+"now."
+msgstr "ደደቢት %(branch)s፦ ቲኬት %(code)s፡ በጃኹም ሕጂ ናብ ደስክ ልቓሕ %(desk)s ምጹ።"
+
+#: branch_queue/services.py:395
+#, python-format
+msgid "DECSI %(branch)s: ticket %(code)s, please come to the loan desk now."
+msgstr "ደደቢት %(branch)s፦ ቲኬት %(code)s፡ በጃኹም ሕጂ ናብ ደስክ ልቓሕ ምጹ።"
+
+#: branch_queue/services.py:463
+msgid "This ticket can no longer be cancelled."
+msgstr "እዚ ቲኬት ሕጂ ክስረዝ ኣይክእልን።"
+
+#: branch_queue/services.py:472
+msgid "Your ticket is cancelled."
+msgstr "ቲኬትኩም ተሰሪዙ።"
+
+#: branch_queue/views.py:74
+msgid "Appointment booked"
+msgstr "ቆጸራ ተታሒዙ"
+
+#: branch_queue/views.py:75
+msgid "Waiting"
+msgstr "ይጽበ ኣሎ"
+
+#: branch_queue/views.py:76
+msgid "Called to desk"
+msgstr "ናብ ደስክ ተጸዊዑ"
+
+#: branch_queue/views.py:77
+msgid "Being served"
+msgstr "ኣገልግሎት ይወሃብ ኣሎ"
+
+#: branch_queue/views.py:78
+msgid "Done"
+msgstr "ተዛዚሙ"
+
+#: branch_queue/views.py:79
+msgid "No-show"
+msgstr "ኣይመጽአን"
+
+#: loans/guarantors.py:30
+#, python-format
+msgid "Use a PDF or photo (%(types)s)."
+msgstr "PDF ወይ ስእሊ ተጠቐሙ (%(types)s)።"
+
+#: loans/guarantors.py:32
+msgid "File is empty."
+msgstr "ፋይል ባዶ እዩ።"
+
+#: loans/guarantors.py:34
+#, python-format
+msgid "File is too large. Maximum is %(mb)s MB."
+msgstr "ፋይል ኣዝዩ ዓቢ እዩ። እቲ ዝለዓለ %(mb)s MB እዩ።"
+
+#: loans/guarantors.py:36
+#, python-format
+msgid "File content does not match \".%(ext)s\" (wrong type or renamed file)."
+msgstr "ትሕዝቶ ፋይል ምስ \".%(ext)s\" ኣይሰማማዕን (ጌጋ ዓይነት ወይ ስሙ ዝተቐየረ ፋይል)።"
+
+#: loans/guarantors.py:43
+msgid "Relationship to applicant"
+msgstr "ዝምድና ምስ ኣመልካቲ"
+
+#: loans/guarantors.py:44
+msgid "Family member"
+msgstr "ኣባል ስድራ"
+
+#: loans/guarantors.py:45
+msgid "Spouse"
+msgstr "በዓል ቤት"
+
+#: loans/guarantors.py:46
+msgid "Friend / neighbour"
+msgstr "ዓርኪ / ጎረቤት"
+
+#: loans/guarantors.py:47
+msgid "Employer"
+msgstr "ኣስራሒ"
+
+#: loans/guarantors.py:48
+msgid "Business partner"
+msgstr "መሻርኽቲ ንግዲ"
+
+#: loans/guarantors.py:49
+msgid "Salaried guarantor (salary deduction)"
+msgstr "ደሞዝተኛ ዋሕስ (ካብ ደሞዝ ዝቑረጽ)"
+
+#: loans/guarantors.py:50
+msgid "Other"
+msgstr "ካልእ"
+
+#: loans/guarantors.py:53
+msgid "ID number"
+msgstr "ቁጽሪ መንነት"
+
+#: loans/guarantors.py:54
+msgid "Fayda FIN, kebele ID or passport number."
+msgstr "FIN ፋይዳ፡ መንነት ቀበሌ ወይ ቁጽሪ ፓስፖርት።"
+
+#: loans/guarantors.py:56 templates/applicant_portal/apply_start.html:19
+#: templates/applicant_portal/register.html:52
+#: templates/applicant_portal/register.html:62
+msgid "Address"
+msgstr "ኣድራሻ"
+
+#: loans/guarantors.py:58
+msgid "Monthly income (ETB)"
+msgstr "ወርሓዊ እቶት (ብር)"
+
+#: loans/guarantors.py:62
+msgid "Guarantor ID or signed guarantee letter"
+msgstr "መንነት ዋሕስ ወይ ዝተፈረመ ደብዳቤ ውሕስና"
+
+#: loans/guarantors.py:63
+msgid ""
+"PDF or photo, up to 10 MB. Optional now; the branch can collect it later."
+msgstr "PDF ወይ ስእሊ፡ ክሳብ 10 MB። ሕጂ ኣማራጺ እዩ፤ ጨንፈር ደሓር ክእክቦ ይኽእል።"
+
+#: loans/guarantors.py:77
+msgid "Enter the guarantor’s full name."
+msgstr "ምሉእ ስም ዋሕስ ኣእትዉ።"
+
+#: loans/guarantors.py:86
+msgid "A guarantor must be someone other than the applicant."
+msgstr "ዋሕስ ካብ ኣመልካቲ ዝተፈልየ ሰብ ክኸውን ኣለዎ።"
+
+#: loans/kyc_status.py:24 loans/kyc_status.py:26 loans/kyc_status.py:28
+#: loans/kyc_status.py:30 loans/kyc_status.py:32 loans/kyc_status.py:33
+msgid "Fayda KYC"
+msgstr "ፋይዳ KYC"
+
+#: loans/kyc_status.py:24 loans/kyc_status.py:93
+msgid "Verified"
+msgstr "ተረጋጊጹ"
+
+#: loans/kyc_status.py:26
+msgid "Details do not match"
+msgstr "ዝርዝር ኣይሰማማዕን"
+
+#: loans/kyc_status.py:28
+msgid "Failed"
+msgstr "ኣይተዓወተን"
+
+#: loans/kyc_status.py:30 templates/applicant_portal/apply_status.html:25
+msgid "Pending"
+msgstr "ይጽበ ኣሎ"
+
+#: loans/kyc_status.py:32
+msgid "Not verified yet"
+msgstr "ገና ኣይተረጋገጸን"
+
+#: loans/kyc_status.py:33
+msgid "Not done"
+msgstr "ኣይተገብረን"
+
+#: loans/kyc_status.py:50 loans/kyc_status.py:74 loans/kyc_status.py:100
+#: loans/kyc_status.py:104 loans/kyc_status.py:106 loans/kyc_status.py:109
+#: loans/kyc_status.py:111 loans/kyc_status.py:112
+msgid "AML / sanctions"
+msgstr "AML / እገዳታት"
+
+#: loans/kyc_status.py:50
+msgid "Part of branch review"
+msgstr "ክፋል ገምጋም ጨንፈር"
+
+#: loans/kyc_status.py:61 loans/kyc_status.py:64 loans/kyc_status.py:68
+#: loans/kyc_status.py:84 loans/kyc_status.py:86 loans/kyc_status.py:89
+#: loans/kyc_status.py:91 loans/kyc_status.py:93 loans/kyc_status.py:94
+msgid "Document check"
+msgstr "ምርመራ ሰነድ"
+
+#: loans/kyc_status.py:61
+msgid "No files yet"
+msgstr "ገና ፋይል የለን"
+
+#: loans/kyc_status.py:64
+#, python-format
+msgid "%(n)s required missing"
+msgstr "%(n)s ዘድሊ ጎዲሉ"
+
+#: loans/kyc_status.py:65
+#, python-format
+msgid "Uploaded files passed the file checks. Still missing: %(docs)s"
+msgstr "ዝተጻዕኑ ፋይላት ምርመራ ሓሊፎም። ገና ዝጎደሉ፦ %(docs)s"
+
+#: loans/kyc_status.py:68
+msgid "Files accepted"
+msgstr "ፋይላት ተቐቢሎም"
+
+#: loans/kyc_status.py:69
+msgid ""
+"All required files passed the file type, size and content checks. The branch"
+" confirms authenticity after you submit."
+msgstr ""
+"ኩሎም ዘድልዩ ፋይላት ምርመራ ዓይነት፡ ዓቐንን ትሕዝቶን ሓሊፎም። ድሕሪ ምቕራብኩም ጨንፈር ሓቅነቶም የረጋግጽ።"
+
+#: loans/kyc_status.py:74
+msgid "Checked after submit"
+msgstr "ድሕሪ ምቕራብ ይምርመር"
+
+#: loans/kyc_status.py:75
+msgid "Screening runs automatically when you submit."
+msgstr "ምስ ኣቕረብኩም ምርመራ ባዕሉ ይካየድ።"
+
+#: loans/kyc_status.py:84
+msgid "No files"
+msgstr "ፋይል የለን"
+
+#: loans/kyc_status.py:86
+msgid "Rejected file"
+msgstr "ዝተነጸገ ፋይል"
+
+#: loans/kyc_status.py:89
+#, python-format
+msgid "%(n)s to review"
+msgstr "%(n)s ንገምጋም"
+
+#: loans/kyc_status.py:91
+msgid "Checks running"
+msgstr "ምርመራ ይካየድ ኣሎ"
+
+#: loans/kyc_status.py:94
+msgid "Auto-passed"
+msgstr "ባዕሉ ሓሊፉ"
+
+#: loans/kyc_status.py:95
+msgid ""
+"Document check: integrity checks passed; staff verification may still be "
+"pending."
+msgstr "ምርመራ ሰነድ፦ ምርመራ ምሉእነት ሓሊፉ፤ ምርግጋጽ ሰራሕተኛ ገና ክጽበ ይኽእል።"
+
+#: loans/kyc_status.py:100
+#, python-format
+msgid "%(n)s open case"
+msgid_plural "%(n)s open cases"
+msgstr[0] "%(n)s ክፉት ጉዳይ"
+msgstr[1] "%(n)s ክፉታት ጉዳያት"
+
+#: loans/kyc_status.py:104 loans/kyc_status.py:111
+msgid "Not screened"
+msgstr "ኣይተመርመረን"
+
+#: loans/kyc_status.py:106
+msgid "Possible match (case closed)"
+msgstr "ተመሳሳሊ ክኸውን ይኽእል (ጉዳይ ተዓጽዩ)"
+
+#: loans/kyc_status.py:109
+msgid "Screening error"
+msgstr "ጌጋ ምርመራ"
+
+#: loans/kyc_status.py:112
+msgid "Clear"
+msgstr "ጽሩይ"
+
+#: loans/processing_fee.py:174
+msgid "Processing fee paid"
+msgstr "ክፍሊት ኣገልግሎት ተኸፊሉ"
+
+#: loans/processing_fee.py:175
+#, python-format
+msgid "Ado Pay payment confirmed. Reference: %(ref)s."
+msgstr "ክፍሊት Ado Pay ተረጋጊጹ። መወከሲ፦ %(ref)s።"
+
+#: loans/remote_sign.py:62
+msgid "This agreement was voided — generate a new one."
+msgstr ""
+
+#: loans/remote_sign.py:64
+msgid "Agreement text hash mismatch — regenerate the agreement."
+msgstr ""
+
+#: loans/remote_sign.py:68
+msgid "Invalid signer role."
+msgstr ""
+
+#: loans/remote_sign.py:77
+msgid "This signer role is not required on this agreement."
+msgstr ""
+
+#: loans/remote_sign.py:82
+msgid "Enter the full name of the person signing."
+msgstr ""
+
+#: loans/remote_sign.py:84
+msgid "Enter a mobile number for the OTP SMS."
+msgstr ""
+
+#: loans/remote_sign.py:91
+msgid "Record the borrower’s / guarantor’s ID number."
+msgstr ""
+
+#: loans/remote_sign.py:118
+#, python-format
+msgid ""
+"DECSI loan agreement OTP: %(code)s. Valid %(minutes)s min. Open the sign "
+"link from your officer to finish."
+msgstr ""
+"OTP ውዕል ልቓሕ ደደቢት፦ %(code)s። ን %(minutes)s ደቓይቕ ይሰርሕ። ንምዝዛም ነቲ ካብ ሰራሕተኛ ልቓሕኩም"
+" ዝረኸብኩምዎ መፈረሚ ሊንክ ክፈቱ።"
+
+#: loans/remote_sign.py:137
+msgid "This sign link was already used."
+msgstr "እዚ መፈረሚ ሊንክ ኣቐዲሙ ተሰሪሑሉ እዩ።"
+
+#: loans/remote_sign.py:139
+msgid "This OTP has expired. Ask the branch to send a new link."
+msgstr "ግዜ እዚ OTP ሓሊፉ። ጨንፈር ሓድሽ ሊንክ ክሰደልኩም ሕተቱ።"
+
+#: loans/remote_sign.py:141
+msgid "You must confirm you have read the agreement and intend to be bound."
+msgstr "ነቲ ውዕል ከም ዘንበብኩምዎን ክትእሰሩሉ ከም እትደልዩን ከተረጋግጹ ኣለኩም።"
+
+#: loans/remote_sign.py:143
+msgid "Incorrect OTP. Check the SMS and try again."
+msgstr "OTP ጌጋ እዩ። ነቲ SMS ርእዩ እንደገና ፈትኑ።"
+
+#: loans/remote_sign.py:147
+msgid "This agreement was voided."
+msgstr "እዚ ውዕል ተሰሪዙ።"
+
+#: loans/remote_sign.py:149
+msgid "Agreement changed after the OTP was sent — request a new link."
+msgstr "OTP ድሕሪ ምልኣኹ ውዕል ተቐይሩ — ሓድሽ ሊንክ ሕተቱ።"
+
+#: loans/remote_sign.py:151
+msgid "Agreement text hash mismatch — contact the branch."
+msgstr "ጽሑፍ ውዕል ኣይሰማማዕን — ጨንፈር ርኸቡ።"
+
+#: templates/applicant_portal/_kyc_chips.html:4
+msgid "Identity and document checks"
+msgstr "ምርመራ መንነትን ሰነዳትን"
+
+#: templates/applicant_portal/_steps.html:2
+msgid "Application steps"
+msgstr "ስጉምትታት ምልክታ"
+
+#: templates/applicant_portal/_steps.html:6
+msgid "Submit"
+msgstr "ምቕራብ"
+
+#: templates/applicant_portal/apply_details.html:7
+msgid "Loan details"
+msgstr "ዝርዝር ልቓሕ"
+
+#: templates/applicant_portal/apply_details.html:8
+msgid "District first, then branch. Document checklist follows the loan type."
+msgstr "መጀመርታ ወረዳ፡ ቀጺሉ ጨንፈር። ዝርዝር ሰነዳት ከም ዓይነት ልቓሕ ይቕየር።"
+
+#: templates/applicant_portal/apply_details.html:11
+msgid "Address on file:"
+msgstr "ዝተመዝገበ ኣድራሻ፦"
+
+#: templates/applicant_portal/apply_details.html:18
+msgid "You"
+msgstr "ብዛዕባኹም"
+
+#: templates/applicant_portal/apply_details.html:42
+msgid "Product & branch"
+msgstr "ዓይነት ልቓሕን ጨንፈርን"
+
+#: templates/applicant_portal/apply_details.html:67
+msgid "Who can apply"
+msgstr "መን ክምልከት ይኽእል"
+
+#: templates/applicant_portal/apply_details.html:68
+msgid "Documents you will need"
+msgstr "ዘድልዩኹም ሰነዳት"
+
+#: templates/applicant_portal/apply_details.html:69
+msgid "Good to know"
+msgstr "ክትፈልጥዎ ዘለኩም"
+
+#: templates/applicant_portal/apply_details.html:73
+msgid "Request"
+msgstr "ሕቶ"
+
+#: templates/applicant_portal/apply_details.html:78
+msgid "ETB, numbers only"
+msgstr "ብር፡ ኣሃዛት ጥራይ"
+
+#: templates/applicant_portal/apply_details.html:89
+msgid "Save & continue to documents"
+msgstr "ዓቂብኩም ናብ ሰነዳት ቀጽሉ"
+
+#: templates/applicant_portal/apply_details.html:90
+#: templates/applicant_portal/apply_submit.html:27
+msgid "Back"
+msgstr "ተመለስ"
+
+#: templates/applicant_portal/apply_details.html:124
+msgid "optional"
+msgstr "ኣማራጺ"
+
+#: templates/applicant_portal/apply_details.html:145
+msgid "Select branch"
+msgstr "ጨንፈር ምረጹ"
+
+#: templates/applicant_portal/apply_documents.html:7
+msgid "Documents and guarantors"
+msgstr "ሰነዳትን ዋሕሳትን"
+
+#: templates/applicant_portal/apply_documents.html:9
+#, python-format
+msgid ""
+"Checklist for <strong>%(cat)s</strong>. Required files and guarantors before"
+" payment."
+msgstr "ዝርዝር ን <strong>%(cat)s</strong>። ቅድሚ ክፍሊት ዘድልዩ ፋይላትን ዋሕሳትን።"
+
+#: templates/applicant_portal/apply_documents.html:9
+#, python-format
+msgid "Checklist for <strong>%(cat)s</strong>. Required files before payment."
+msgstr "ዝርዝር ን <strong>%(cat)s</strong>። ቅድሚ ክፍሊት ዘድልዩ ፋይላት።"
+
+#: templates/applicant_portal/apply_documents.html:15
+#, python-format
+msgid "<span id=\"ap-progress-pct\">%(pct)s</span>%% complete"
+msgstr "<span id=\"ap-progress-pct\">%(pct)s</span>%% ተዛዚሙ"
+
+#: templates/applicant_portal/apply_documents.html:17
+#, python-format
+msgid "%(done)s of %(total)s required item"
+msgid_plural "%(done)s of %(total)s required items"
+msgstr[0] "ካብ %(total)s ዘድሊ %(done)s ተማሊኡ"
+msgstr[1] "ካብ %(total)s ዘድልዩ %(done)s ተማሊኦም"
+
+#: templates/applicant_portal/apply_documents.html:17
+msgid "Nothing required for this loan type"
+msgstr "ነዚ ዓይነት ልቓሕ ዘድሊ የለን"
+
+#: templates/applicant_portal/apply_documents.html:25
+msgid "Counts the items on your checklist. The branch still checks each file."
+msgstr "ኣብ ዝርዝርኩም ዘለዉ ይቖጽር። ጨንፈር ነፍሲ ወከፍ ፋይል ገና ይርኢ።"
+
+#: templates/applicant_portal/apply_documents.html:31
+msgid "Still missing:"
+msgstr "ገና ዝጎደሉ፦"
+
+#: templates/applicant_portal/apply_documents.html:39
+msgid "Document"
+msgstr "ሰነድ"
+
+#: templates/applicant_portal/apply_documents.html:40
+#: templates/applicant_portal/apply_documents.html:49
+msgid "Required"
+msgstr "ግድነት"
+
+#: templates/applicant_portal/apply_documents.html:41
+#: templates/applicant_portal/register.html:61
+msgid "Status"
+msgstr "ኩነታት"
+
+#: templates/applicant_portal/apply_documents.html:42
+msgid "File"
+msgstr "ፋይል"
+
+#: templates/applicant_portal/apply_documents.html:49
+msgid "Optional"
+msgstr "ኣማራጺ"
+
+#: templates/applicant_portal/apply_documents.html:50
+msgid "Uploaded"
+msgstr "ተጻዒኑ"
+
+#: templates/applicant_portal/apply_documents.html:58
+#: templates/applicant_portal/apply_documents.html:100
+msgid "Remove"
+msgstr "ኣልግስ"
+
+#: templates/applicant_portal/apply_documents.html:64
+msgid "No documents configured for this loan type yet. Contact the branch."
+msgstr "ነዚ ዓይነት ልቓሕ ገና ዝተዳለወ ሰነድ የለን። ጨንፈር ርኸቡ።"
+
+#: templates/applicant_portal/apply_documents.html:69
+msgid "Upload selected files"
+msgstr "ዝተመርጹ ፋይላት ጽዓን"
+
+#: templates/applicant_portal/apply_documents.html:70
+msgid "Edit details"
+msgstr "ዝርዝር ኣስተኻኽል"
+
+#: templates/applicant_portal/apply_documents.html:82
+msgid "Guarantors"
+msgstr "ዋሕሳት"
+
+#: templates/applicant_portal/apply_documents.html:84
+#, python-format
+msgid ""
+"This loan type needs <strong>%(n)s</strong> guarantor: someone who agrees to"
+" repay if you cannot. The branch will contact them."
+msgid_plural ""
+"This loan type needs <strong>%(n)s</strong> guarantors: people who agree to "
+"repay if you cannot. The branch will contact them."
+msgstr[0] ""
+"እዚ ዓይነት ልቓሕ <strong>%(n)s</strong> ዋሕስ የድልዮ፦ ንስኹም እንተዘይከኢልኩም ክመልስ ዝሰማማዕ ሰብ። "
+"ጨንፈር ክረኽቦ እዩ።"
+msgstr[1] ""
+"እዚ ዓይነት ልቓሕ <strong>%(n)s</strong> ዋሕሳት የድልዮ፦ ንስኹም እንተዘይከኢልኩም ክመልሱ ዝሰማምዑ "
+"ሰባት። ጨንፈር ክረኽቦም እዩ።"
+
+#: templates/applicant_portal/apply_documents.html:86
+msgid ""
+"Optional for this loan type. Adding a guarantor now saves time at the "
+"branch."
+msgstr "ነዚ ዓይነት ልቓሕ ኣማራጺ እዩ። ሕጂ ዋሕስ ምውሳኽ ኣብ ጨንፈር ግዜ የዕቍብ።"
+
+#: templates/applicant_portal/apply_documents.html:94
+msgid "ID"
+msgstr "መንነት"
+
+#: templates/applicant_portal/apply_documents.html:94
+msgid "File:"
+msgstr "ፋይል፦"
+
+#: templates/applicant_portal/apply_documents.html:94
+msgid "No file yet"
+msgstr "ገና ፋይል የለን"
+
+#: templates/applicant_portal/apply_documents.html:108
+msgid "Add a guarantor"
+msgstr "ዋሕስ ወስኹ"
+
+#: templates/applicant_portal/apply_documents.html:123
+msgid "Add guarantor"
+msgstr "ዋሕስ ወስኽ"
+
+#: templates/applicant_portal/apply_documents.html:133
+msgid "Continue to processing fee"
+msgstr "ናብ ክፍሊት ኣገልግሎት ቀጽሉ"
+
+#: templates/applicant_portal/apply_documents.html:136
+#, python-format
+msgid "Add %(n)s more guarantor to continue."
+msgid_plural "Add %(n)s more guarantors to continue."
+msgstr[0] "ንምቕጻል ካልእ %(n)s ዋሕስ ወስኹ።"
+msgstr[1] "ንምቕጻል ካልኦት %(n)s ዋሕሳት ወስኹ።"
+
+#: templates/applicant_portal/apply_documents.html:161
+#, python-format
+msgid "%%(done)s of %%(total)s required items"
+msgstr "ካብ %%(total)s ዘድልዩ %%(done)s ተማሊኦም"
+
+#: templates/applicant_portal/apply_documents.html:163
+#, python-format
+msgid "Files selected: %%(n)s — press “Upload selected files” to save."
+msgstr "ዝተመርጹ ፋይላት፦ %%(n)s — ንምዕቃብ “ዝተመርጹ ፋይላት ጽዓን” ጠውቑ።"
+
+#: templates/applicant_portal/apply_payment.html:17
+msgid ""
+"Pay the application fee with <strong>Ado Pay</strong>, DECSI's mobile "
+"wallet, to continue."
+msgstr "ንምቕጻል ክፍሊት ምልክታ ብ <strong>Ado Pay</strong>፡ ናይ ደደቢት ሞባይል ቦርሳ፡ ክፈሉ።"
+
+#: templates/applicant_portal/apply_payment.html:19
+msgid "Demo mode"
+msgstr "ናይ ፈተነ ኣገባብ"
+
+#: templates/applicant_portal/apply_payment.html:19
+msgid "— Ado Pay is not connected yet; payments are simulated."
+msgstr "— Ado Pay ገና ኣይተራኸበን፤ ክፍሊታት ናይ ፈተነ እዮም።"
+
+#: templates/applicant_portal/apply_payment.html:26
+msgid "Fee paid"
+msgstr "ክፍሊት ተኸፊሉ"
+
+#: templates/applicant_portal/apply_payment.html:27
+msgid "Ref"
+msgstr "መወከሲ"
+
+#: templates/applicant_portal/apply_payment.html:30
+msgid "Continue to submit"
+msgstr "ናብ ምቕራብ ቀጽሉ"
+
+#: templates/applicant_portal/apply_payment.html:36
+#, python-format
+msgid ""
+"<strong>Check your phone.</strong> We sent a payment request to %(phone)s. "
+"Open the Ado Pay app, approve %(amount)s ETB, then tap <em>I approved "
+"it</em>."
+msgstr ""
+"<strong>ስልክኹም ርኣዩ።</strong> ናብ %(phone)s ሕቶ ክፍሊት ሰዲድና። Ado Pay ክፈቱ፡ "
+"%(amount)s ብር ኣጽድቑ፡ ድሕሪኡ <em>ኣጽዲቐዮ</em> ጠውቑ።"
+
+#: templates/applicant_portal/apply_payment.html:41
+msgid "I approved it — check payment"
+msgstr "ኣጽዲቐዮ — ክፍሊት ኣረጋግጽ"
+
+#: templates/applicant_portal/apply_payment.html:47
+msgid "1. Get a payment request in Ado Pay"
+msgstr "1. ኣብ Ado Pay ሕቶ ክፍሊት ተቐበሉ"
+
+#: templates/applicant_portal/apply_payment.html:48
+msgid "We send the fee to your Ado Pay app; you approve it with your PIN."
+msgstr "ነቲ ክፍሊት ናብ Ado Payኹም ንሰዶ፤ ንስኹም ብ PIN ተጽድቅዎ።"
+
+#: templates/applicant_portal/apply_payment.html:51
+msgid "Ado Pay phone number"
+msgstr "ቁጽሪ ስልኪ Ado Pay"
+
+#: templates/applicant_portal/apply_payment.html:56
+msgid "Send a new request"
+msgstr "ሓድሽ ሕቶ ስደድ"
+
+#: templates/applicant_portal/apply_payment.html:56
+msgid "Send payment request"
+msgstr "ሕቶ ክፍሊት ስደድ"
+
+#: templates/applicant_portal/apply_payment.html:63
+msgid "2. Or: already paid in Ado Pay?"
+msgstr "2. ወይ፦ ብ Ado Pay ከፊልኩም ዲኹም?"
+
+#: templates/applicant_portal/apply_payment.html:65
+#, python-format
+msgid ""
+"Pay %(fee)s ETB to DECSI merchant code <strong>%(code)s</strong> in the Ado "
+"Pay app, then enter the transaction reference from your receipt."
+msgstr ""
+"ኣብ Ado Pay %(fee)s ብር ናብ ናይ ደደቢት ኮድ ነጋዳይ <strong>%(code)s</strong> ክፈሉ፡ ድሕሪኡ"
+" ካብ ቅብሊትኩም መወከሲ ክፍሊት ኣእትዉ።"
+
+#: templates/applicant_portal/apply_payment.html:65
+msgid ""
+"If you paid DECSI from the Ado Pay app, enter the transaction reference from"
+" your receipt."
+msgstr "ካብ Ado Pay ንደደቢት ከፊልኩም እንተኾንኩም፡ ካብ ቅብሊትኩም መወከሲ ክፍሊት ኣእትዉ።"
+
+#: templates/applicant_portal/apply_payment.html:69
+msgid "Transaction reference"
+msgstr "መወከሲ ክፍሊት"
+
+#: templates/applicant_portal/apply_payment.html:72
+msgid "Verify reference"
+msgstr "መወከሲ ኣረጋግጽ"
+
+#: templates/applicant_portal/apply_payment.html:78
+msgid "Back to documents"
+msgstr "ናብ ሰነዳት ተመለስ"
+
+#: templates/applicant_portal/apply_schedule.html:3
+#: templates/applicant_portal/apply_schedule.html:9
+#: templates/applicant_portal/apply_status.html:85
+msgid "Repayment schedule"
+msgstr "ሰሌዳ ምምላስ ልቓሕ"
+
+#: templates/applicant_portal/apply_schedule.html:7
+#: templates/applicant_portal/apply_status.html:3
+msgid "Loan status"
+msgstr "ኩነታት ልቓሕ"
+
+#: templates/applicant_portal/apply_schedule.html:28
+msgid "Approved amount"
+msgstr "ዝጸደቐ መጠን"
+
+#: templates/applicant_portal/apply_schedule.html:31
+msgid "Term"
+msgstr "ግዜ ልቓሕ"
+
+#: templates/applicant_portal/apply_schedule.html:34
+msgid "Interest rate"
+msgstr "መጠን ወለድ"
+
+#: templates/applicant_portal/apply_schedule.html:45
+msgid "Installments"
+msgstr "ክፍሊታት"
+
+#: templates/applicant_portal/apply_schedule.html:51
+msgid "Due date"
+msgstr "ዕለት ክፍሊት"
+
+#: templates/applicant_portal/apply_schedule.html:52
+#: templates/applicant_portal/apply_schedule.html:63
+msgid "Payment"
+msgstr "ክፍሊት"
+
+#: templates/applicant_portal/apply_schedule.html:53
+#: templates/applicant_portal/apply_schedule.html:64
+msgid "Principal"
+msgstr "ርእሰ ገንዘብ"
+
+#: templates/applicant_portal/apply_schedule.html:54
+#: templates/applicant_portal/apply_schedule.html:65
+msgid "Interest"
+msgstr "ወለድ"
+
+#: templates/applicant_portal/apply_schedule.html:55
+#: templates/applicant_portal/apply_schedule.html:66
+msgid "Balance"
+msgstr "ዝተረፈ"
+
+#: templates/applicant_portal/apply_schedule.html:62
+msgid "Due"
+msgstr "ዕለት"
+
+#: templates/applicant_portal/apply_schedule.html:72
+msgid "Totals"
+msgstr "ድምር"
+
+#: templates/applicant_portal/apply_schedule.html:82
+msgid ""
+"This schedule is prepared by branch staff for your approved loan. Final "
+"booking may use core banking dates — ask your officer if numbers change at "
+"disbursement."
+msgstr ""
+"እዚ ሰሌዳ ብሰራሕተኛታት ጨንፈር ንዝጸደቐ ልቓሕኩም ዝተዳለወ እዩ። መወዳእታ ምዝገባ ዕለታት ስርዓት ባንክ ክጥቀም "
+"ይኽእል — ኣብ እዋን ክፍሊት ቁጽርታት እንተተቐይሮም ሰራሕተኛ ልቓሕኩም ሕተቱ።"
+
+#: templates/applicant_portal/apply_schedule.html:88
+msgid "Back to status"
+msgstr "ናብ ኩነታት ተመለስ"
+
+#: templates/applicant_portal/apply_schedule.html:89
+#: templates/applicant_portal/apply_status.html:88
+msgid "All applications"
+msgstr "ኩሎም ምልክታታት"
+
+#: templates/applicant_portal/apply_start.html:3
+msgid "New application"
+msgstr "ሓድሽ ምልክታ"
+
+#: templates/applicant_portal/apply_start.html:7
+msgid "Start a loan application"
+msgstr "ምልክታ ልቓሕ ጀምሩ"
+
+#: templates/applicant_portal/apply_start.html:9
+#, python-format
+msgid ""
+"You will enter details, upload documents for your loan type, then pay the "
+"processing fee of <strong>%(fee)s ETB</strong> via Ado Pay."
+msgstr ""
+"ዝርዝር ከተእትዉ፡ ነቲ ዓይነት ልቓሕኩም ዘድልዩ ሰነዳት ክትጽዕኑ፡ ድሕሪኡ ክፍሊት ኣገልግሎት <strong>%(fee)s "
+"ብር</strong> ብ Ado Pay ክትከፍሉ ኢኹም።"
+
+#: templates/applicant_portal/apply_start.html:14
+msgid "Your customer account"
+msgstr "ሕሳብ ዓሚልኩም"
+
+#: templates/applicant_portal/apply_start.html:16
+#: templates/applicant_portal/register.html:49
+#: templates/applicant_portal/register.html:59
+msgid "Name"
+msgstr "ስም"
+
+#: templates/applicant_portal/apply_start.html:17
+msgid "Customer no."
+msgstr "ቁጽሪ ዓሚል"
+
+#: templates/applicant_portal/apply_start.html:18
+#: templates/applicant_portal/register.html:50
+msgid "Phone"
+msgstr "ስልኪ"
+
+#: templates/applicant_portal/apply_start.html:21
+msgid "Source:"
+msgstr "ምንጪ፦"
+
+#: templates/applicant_portal/apply_start.html:21
+msgid "customer account"
+msgstr "ሕሳብ ዓሚል"
+
+#: templates/applicant_portal/apply_start.html:21
+msgid "(refreshed when you continue)"
+msgstr "(ምስ ቀጸልኩም ይሕደስ)"
+
+#: templates/applicant_portal/apply_start.html:26
+msgid "Continue"
+msgstr "ቀጽል"
+
+#: templates/applicant_portal/apply_status.html:10
+msgid "Loan request and approval"
+msgstr "ሕቶ ልቓሕን ምጽዳቕን"
+
+#: templates/applicant_portal/apply_status.html:15
+msgid "Recorded · queue"
+msgstr "ተመዝጊቡ · ቁጽሪ ተርታ"
+
+#: templates/applicant_portal/apply_status.html:17
+msgid "Not submitted yet"
+msgstr "ገና ኣይቀረበን"
+
+#: templates/applicant_portal/apply_status.html:29
+msgid "Credit decision · approved"
+msgstr "ውሳነ ልቓሕ · ጸዲቑ"
+
+#: templates/applicant_portal/apply_status.html:30
+msgid "Credit declined"
+msgstr "ልቓሕ ተነጺጉ"
+
+#: templates/applicant_portal/apply_status.html:31
+msgid "Awaiting credit decision"
+msgstr "ውሳነ ልቓሕ ይጽበ ኣሎ"
+
+#: templates/applicant_portal/apply_status.html:48
+msgid "Your queue ID"
+msgstr "ቁጽሪ ተርታኹም"
+
+#: templates/applicant_portal/apply_status.html:55
+msgid "Progress"
+msgstr "ምዕባለ"
+
+#: templates/applicant_portal/apply_status.html:80
+msgid "Continue application"
+msgstr "ምልክታ ቀጽል"
+
+#: templates/applicant_portal/apply_status.html:90
+msgid "Refresh"
+msgstr "ኣሐድስ"
+
+#: templates/applicant_portal/apply_status.html:96
+msgid "Withdraw this application? You cannot undo this online."
+msgstr "ነዚ ምልክታ ክትስሕብዎ ዲኹም? ብኦንላይን ክትምልስዎ ኣይትኽእሉን።"
+
+#: templates/applicant_portal/apply_status.html:98
+msgid "Withdraw application (optional note)"
+msgstr "ምልክታ ምስሓብ (ኣማራጺ መግለጺ)"
+
+#: templates/applicant_portal/apply_status.html:99
+msgid "e.g. Applying at branch instead"
+msgstr "ንኣብነት፦ ኣብ ክንዲኡ ኣብ ጨንፈር ይምልከት ኣለኹ"
+
+#: templates/applicant_portal/apply_status.html:101
+msgid "Withdraw"
+msgstr "ስሓብ"
+
+#: templates/applicant_portal/apply_submit.html:3
+#: templates/applicant_portal/apply_submit.html:25
+msgid "Submit application"
+msgstr "ምልክታ ኣቕርብ"
+
+#: templates/applicant_portal/apply_submit.html:7
+msgid "Review & submit"
+msgstr "ርኣዩ ኣቕርቡ"
+
+#: templates/applicant_portal/apply_submit.html:8
+msgid ""
+"Submitting creates a loan request in the selected branch queue and issues "
+"your queue ID."
+msgstr "ምቕራብ ኣብ ተርታ ናይቲ ዝተመርጸ ጨንፈር ሕቶ ልቓሕ ይፈጥርን ቁጽሪ ተርታ ይህበኩምን።"
+
+#: templates/applicant_portal/apply_submit.html:10
+msgid "Name:"
+msgstr "ስም፦"
+
+#: templates/applicant_portal/apply_submit.html:11
+msgid "Phone:"
+msgstr "ስልኪ፦"
+
+#: templates/applicant_portal/apply_submit.html:12
+msgid "Product:"
+msgstr "ዓይነት ልቓሕ፦"
+
+#: templates/applicant_portal/apply_submit.html:13
+msgid "Branch:"
+msgstr "ጨንፈር፦"
+
+#: templates/applicant_portal/apply_submit.html:14
+msgid "Amount:"
+msgstr "መጠን፦"
+
+#: templates/applicant_portal/apply_submit.html:15
+msgid "Fee:"
+msgstr "ክፍሊት፦"
+
+#: templates/applicant_portal/apply_submit.html:15
+msgid "Paid"
+msgstr "ተኸፊሉ"
+
+#: templates/applicant_portal/apply_submit.html:15
+msgid "Unpaid"
+msgstr "ኣይተኸፈለን"
+
+#: templates/applicant_portal/apply_submit.html:16
+msgid "Guarantors:"
+msgstr "ዋሕሳት፦"
+
+#: templates/applicant_portal/apply_submit.html:16
+msgid "None"
+msgstr "የለን"
+
+#: templates/applicant_portal/base.html:19
+msgid ""
+"Digital loan apply — register, upload documents, pay your fee, and track "
+"your application online."
+msgstr "ዲጂታል ምምልካት ልቓሕ — ተመዝገቡ፡ ሰነዳት ጽዓኑ፡ ክፍሊት ክፈሉ፡ ምልክታኹም ብኦንላይን ተኸታተሉ።"
+
+#: templates/applicant_portal/base.html:20
+msgid "Apply"
+msgstr "ምምልካት"
+
+#: templates/applicant_portal/base.html:35
+#: templates/applicant_portal/landing.html:10
+#: templates/applicant_portal/login.html:8
+#: templates/applicant_portal/register.html:8
+msgid "Digital Apply"
+msgstr "ዲጂታል ምምልካት"
+
+#: templates/applicant_portal/base.html:38
+msgid "Main"
+msgstr "ቀንዲ"
+
+#: templates/applicant_portal/base.html:39
+#: templates/applicant_portal/closed.html:15
+#: templates/applicant_portal/home.html:12
+msgid "Help"
+msgstr "ሓገዝ"
+
+#: templates/applicant_portal/base.html:40 templates/branch_queue/join.html:3
+msgid "Book a consultation"
+msgstr "ናይ ምኽሪ ቆጸራ"
+
+#: templates/applicant_portal/base.html:42
+#: templates/applicant_portal/home.html:3
+#: templates/applicant_portal/notices.html:50
+msgid "My applications"
+msgstr "ምልክታታተይ"
+
+#: templates/applicant_portal/base.html:44
+#: templates/applicant_portal/notices.html:3
+#: templates/applicant_portal/notices.html:8
+msgid "Notices"
+msgstr "መልእኽትታት"
+
+#: templates/applicant_portal/base.html:46
+msgid "New apply"
+msgstr "ሓድሽ ምልክታ"
+
+#: templates/applicant_portal/base.html:48
+msgid "Sign out"
+msgstr "ውጻእ"
+
+#: templates/applicant_portal/base.html:50
+#: templates/applicant_portal/closed.html:14
+#: templates/applicant_portal/login.html:3
+#: templates/applicant_portal/login.html:9
+#: templates/applicant_portal/login.html:24
+#: templates/applicant_portal/register.html:96
+msgid "Sign in"
+msgstr "እቶ"
+
+#: templates/applicant_portal/base.html:51
+#: templates/applicant_portal/login.html:25
+#: templates/applicant_portal/register.html:3
+#: templates/applicant_portal/register.html:95
+msgid "Register"
+msgstr "ተመዝገብ"
+
+#: templates/applicant_portal/base.html:60
+msgid "Use dark theme"
+msgstr "ጸሊም ገጽ ተጠቐም"
+
+#: templates/applicant_portal/base.html:60
+msgid "Dark theme"
+msgstr "ጸሊም ገጽ"
+
+#: templates/applicant_portal/base.html:71
+msgid "Open menu"
+msgstr "ዝርዝር ክፈት"
+
+#: templates/applicant_portal/base.html:94
+msgid "All rights reserved."
+msgstr "ኩሉ መሰላት ዝተሓለወ እዩ።"
+
+#: templates/applicant_portal/base.html:95
+#: templates/applicant_portal/login.html:30
+msgid "Help centre"
+msgstr "ማእከል ሓገዝ"
+
+#: templates/applicant_portal/base.html:98
+msgid ""
+"Digital Apply · secure online loan intake for customers · not staff login"
+msgstr "ዲጂታል ምምልካት · ውሑስ ናይ ኦንላይን ምቕባል ልቓሕ ንዓማዊል · መእተዊ ሰራሕተኛታት ኣይኮነን"
+
+#: templates/applicant_portal/change_password.html:3
+#: templates/applicant_portal/change_password.html:7
+msgid "Change password"
+msgstr "መሕለፊ ቃል ቀይር"
+
+#: templates/applicant_portal/change_password.html:19
+#: templates/applicant_portal/password_reset_confirm.html:20
+msgid "Update password"
+msgstr "መሕለፊ ቃል ኣሐድስ"
+
+#: templates/applicant_portal/change_password.html:20
+msgid "Cancel"
+msgstr "ሰርዝ"
+
+#: templates/applicant_portal/closed.html:3
+msgid "Portal closed"
+msgstr "ፖርታል ተዓጽዩ"
+
+#: templates/applicant_portal/closed.html:8
+msgid "Digital apply is temporarily closed"
+msgstr "ዲጂታል ምምልካት ንግዚኡ ተዓጽዩ ኣሎ"
+
+#: templates/applicant_portal/closed.html:10
+msgid ""
+"Online intake is not accepting new applications right now. Please visit your"
+" nearest branch, or check back later."
+msgstr "ሕጂ ሓደሽቲ ምልክታታት ብኦንላይን ኣይቅበልን። በጃኹም ናብ ዝቐረበኩም ጨንፈር ኪዱ ወይ ደሓር ተመለሱ።"
+
+#: templates/applicant_portal/closed.html:12
+msgid ""
+"Existing accounts may still sign in if the branch has reopened access for "
+"status checks."
+msgstr "ጨንፈር ንምርኣይ ኩነታት እንደገና እንተኸፊቱ፡ ዘለዉ ሕሳባት ክኣትዉ ይኽእሉ።"
+
+#: templates/applicant_portal/home.html:6
+#, python-format
+msgid "Hello, %(name)s"
+msgstr "ሰላም፡ %(name)s"
+
+#: templates/applicant_portal/home.html:8
+msgid ""
+"Manage drafts, track submitted files, and open any application for a full "
+"status timeline — on phone or desktop."
+msgstr ""
+"ንድፍታት ኣመሓድሩ፡ ዝቐረቡ ፋይላት ተኸታተሉ፡ ንምሉእ ታሪኽ ኩነታት ዝኾነ ምልክታ ክፈቱ — ብስልኪ ወይ ብኮምፒዩተር።"
+
+#: templates/applicant_portal/home.html:11
+msgid "Start new application"
+msgstr "ሓድሽ ምልክታ ጀምር"
+
+#: templates/applicant_portal/home.html:17
+msgid "Your applications"
+msgstr "ምልክታታትኩም"
+
+#: templates/applicant_portal/home.html:18
+msgid "Tap an item to see steps completed, queue ID, and what happens next."
+msgstr "ዝተዛዘሙ ስጉምትታት፡ ቁጽሪ ተርታን ቀጺሉ እንታይ ከም ዝኸውን ንምርኣይ ሓደ ጠውቑ።"
+
+#: templates/applicant_portal/home.html:23
+msgid "Draft application"
+msgstr "ንድፊ ምልክታ"
+
+#: templates/applicant_portal/home.html:25
+msgid "Updated"
+msgstr "ዝተሓደሰ"
+
+#: templates/applicant_portal/home.html:26
+msgid "Queue"
+msgstr "ተርታ"
+
+#: templates/applicant_portal/home.html:31
+msgid "Requested"
+msgstr "ዝተሓተተ"
+
+#: templates/applicant_portal/home.html:34
+msgid "Approved"
+msgstr "ዝጸደቐ"
+
+#: templates/applicant_portal/home.html:41
+msgid "View status"
+msgstr "ኩነታት ርአ"
+
+#: templates/applicant_portal/home.html:46
+msgid "Schedule"
+msgstr "ሰሌዳ"
+
+#: templates/applicant_portal/home.html:54
+msgid "No applications yet"
+msgstr "ገና ምልክታ የለን"
+
+#: templates/applicant_portal/home.html:56
+msgid ""
+"Start when you have your customer number and documents ready. You can save a"
+" draft and finish later."
+msgstr "ቁጽሪ ዓሚልኩምን ሰነዳትኩምን ምስ ኣዳለኹም ጀምሩ። ንድፊ ዓቂብኩም ደሓር ክትዛዝምዎ ትኽእሉ።"
+
+#: templates/applicant_portal/home.html:59
+msgid "Start application"
+msgstr "ምልክታ ጀምር"
+
+#: templates/applicant_portal/landing.html:3
+msgid "Welcome"
+msgstr "እንቋዕ ብደሓን መጻእኩም"
+
+#: templates/applicant_portal/landing.html:12
+msgid "AI-powered"
+msgstr ""
+
+#: templates/applicant_portal/landing.html:13
+msgid "Credit Intelligence"
+msgstr ""
+
+#: templates/applicant_portal/landing.html:16
+msgid ""
+"Start your loan from your phone or computer — match documents to your "
+"product, pay the processing fee online, and keep a queue ID for branch "
+"follow-up."
+msgstr ""
+"ልቓሕኩም ካብ ስልኪ ወይ ኮምፒዩተር ጀምሩ — ሰነዳት ምስ ዓይነት ልቓሕ ኣሰማምዑ፡ ክፍሊት ኣገልግሎት ብኦንላይን ክፈሉ፡"
+" ንክትትል ጨንፈር ቁጽሪ ተርታ ሓዙ።"
+
+#: templates/applicant_portal/landing.html:19
+msgid "Create account"
+msgstr "ሕሳብ ክፈት"
+
+#: templates/applicant_portal/landing.html:20
+msgid "I already have an account"
+msgstr "ሕሳብ ኣለኒ"
+
+#: templates/applicant_portal/landing.html:22
+msgid "Scroll for how it works"
+msgstr "ከመይ ከም ዝሰርሕ ንምርኣይ ንታሕቲ ውረዱ"
+
+#: templates/applicant_portal/landing.html:26
+msgid "Four clear steps"
+msgstr "ኣርባዕተ ንጹራት ስጉምትታት"
+
+#: templates/applicant_portal/landing.html:28
+msgid ""
+"No branch visit just to start. Finish at your pace; pick up with staff using"
+" your queue ID."
+msgstr "ንምጅማር ጥራይ ናብ ጨንፈር ምኻድ ኣየድልን። ብናትኩም ቅልጣፈ ዛዝሙ፤ ብቁጽሪ ተርታ ምስ ሰራሕተኛታት ቀጽሉ።"
+
+#: templates/applicant_portal/landing.html:32
+msgid "Register once"
+msgstr "ሓንሳብ ተመዝገቡ"
+
+#: templates/applicant_portal/landing.html:33
+msgid ""
+"Use your mobile number and DECSI customer number so we can match your core-"
+"banking profile when available."
+msgstr "ስርዓት ባንክ ምስ ዝራኸብ መዝገብኩም ክንረክብ፡ ቁጽሪ ሞባይልኩምን ቁጽሪ ዓሚል ደደቢትን ተጠቐሙ።"
+
+#: templates/applicant_portal/landing.html:36
+msgid "Choose your loan"
+msgstr "ልቓሕኩም ምረጹ"
+
+#: templates/applicant_portal/landing.html:37
+msgid ""
+"Select product, preferred branch, amount, and purpose — then upload only the"
+" documents for that loan type."
+msgstr ""
+"ዓይነት ልቓሕ፡ ዝመረጽኩምዎ ጨንፈር፡ መጠንን ዕላማን ምረጹ — ድሕሪኡ ነቲ ዓይነት ልቓሕ ዘድልዩ ሰነዳት ጥራይ ጽዓኑ።"
+
+#: templates/applicant_portal/landing.html:40
+msgid "Pay the fee"
+msgstr "ክፍሊት ክፈሉ"
+
+#: templates/applicant_portal/landing.html:41
+msgid ""
+"Complete the processing fee online through a secure payment partner. You "
+"will get confirmation before submit."
+msgstr "ክፍሊት ኣገልግሎት ብውሑስ መኸፈሊ ብኦንላይን ክፈሉ። ቅድሚ ምቕራብ መረጋገጺ ክትረኽቡ ኢኹም።"
+
+#: templates/applicant_portal/landing.html:44
+msgid "Track status"
+msgstr "ኩነታት ተኸታተሉ"
+
+#: templates/applicant_portal/landing.html:45
+msgid ""
+"Submit to receive a queue ID. Check progress any time from My applications "
+"on phone or desktop."
+msgstr "ቁጽሪ ተርታ ንምርካብ ኣቕርቡ። ኣብ ዝኾነ እዋን ካብ ምልክታታተይ ብስልኪ ወይ ብኮምፒዩተር ምዕባለ ርኣዩ።"
+
+#: templates/applicant_portal/landing.html:51
+msgid "What you will need"
+msgstr "ዘድልየኩም"
+
+#: templates/applicant_portal/landing.html:53
+msgid "Have these ready before you begin so your application moves smoothly."
+msgstr "ምልክታኹም ብዘይ ጸገም ክቕጽል ቅድሚ ምጅማርኩም እዚኣቶም ኣዳልዉ።"
+
+#: templates/applicant_portal/landing.html:60
+msgid ""
+"Your DECSI customer number from the branch or passbook — used to look up "
+"your registered name and phone."
+msgstr ""
+"ካብ ጨንፈር ወይ ደብተር ቁጠባ ዝረኸብኩምዎ ቁጽሪ ዓሚል ደደቢት — ዝተመዝገበ ስምኩምን ስልክኹምን ንምርካብ ይጠቅም።"
+
+#: templates/applicant_portal/landing.html:66
+msgid "Active mobile"
+msgstr "ዝሰርሕ ሞባይል"
+
+#: templates/applicant_portal/landing.html:67
+msgid ""
+"A working phone number you can access for sign-in, password recovery, and "
+"status updates."
+msgstr "ንምእታው፡ ንምምላስ መሕለፊ ቃልን ንሓበሬታ ኩነታትን እትጥቀሙሉ ዝሰርሕ ቁጽሪ ስልኪ።"
+
+#: templates/applicant_portal/landing.html:73
+msgid "Required documents"
+msgstr "ዘድልዩ ሰነዳት"
+
+#: templates/applicant_portal/landing.html:74
+msgid ""
+"ID and product-specific files (clear photos or PDFs). The form lists exactly"
+" what each loan type needs."
+msgstr ""
+"መንነትን ንዓይነት ልቓሕ ዘድልዩ ፋይላትን (ንጹራት ስእልታት ወይ PDF)። እቲ ፎርም ነፍሲ ወከፍ ዓይነት ልቓሕ እንታይ"
+" ከም ዘድልዮ ብልክዕ ይዝርዝር።"
+
+#: templates/applicant_portal/landing.html:80
+msgid "Payment method"
+msgstr "ኣገባብ ክፍሊት"
+
+#: templates/applicant_portal/landing.html:81
+msgid ""
+"Ability to pay the listed processing fee online when you reach the fee step."
+msgstr "ናብ ስጉምቲ ክፍሊት ምስ በጻሕኩም ነቲ ዝተዘርዘረ ክፍሊት ኣገልግሎት ብኦንላይን ክትከፍሉ ምኽኣል።"
+
+#: templates/applicant_portal/landing.html:86
+msgid "Works on phone & PC"
+msgstr "ብስልክን ኮምፒዩተርን ይሰርሕ"
+
+#: templates/applicant_portal/landing.html:87
+msgid "Drafts you can resume"
+msgstr "ክትቅጽልዎም እትኽእሉ ንድፍታት"
+
+#: templates/applicant_portal/landing.html:88
+msgid "Secure status tracking"
+msgstr "ውሑስ ክትትል ኩነታት"
+
+#: templates/applicant_portal/landing.html:93
+msgid "After you submit"
+msgstr "ድሕሪ ምቕራብኩም"
+
+#: templates/applicant_portal/landing.html:95
+msgid ""
+"Online apply starts intake — credit decisions and disbursement still follow "
+"branch and policy checks."
+msgstr "ናይ ኦንላይን ምምልካት ምቕባል ይጅምር — ውሳነ ልቓሕን ክፍሊትን ግን ገና ብምርመራ ጨንፈርን ፖሊሲን ይኸዱ።"
+
+#: templates/applicant_portal/landing.html:100
+msgid ""
+"Keep the queue ID you receive at submit. Branch staff use it to find your "
+"file quickly."
+msgstr ""
+"ኣብ እዋን ምቕራብ ዝረኸብኩምዎ ቁጽሪ ተርታ ሓዝዎ። ሰራሕተኛታት ጨንፈር ፋይልኩም ቀልጢፎም ንምርካብ ይጥቀምሉ።"
+
+#: templates/applicant_portal/landing.html:103
+msgid "Loan officer review"
+msgstr "ገምጋም ሰራሕተኛ ልቓሕ"
+
+#: templates/applicant_portal/landing.html:104
+msgid ""
+"Your application is routed for review. You can open My applications any time"
+" to see stage updates."
+msgstr "ምልክታኹም ንገምጋም ይለኣኽ። ሓበሬታ ደረጃ ንምርኣይ ኣብ ዝኾነ እዋን ምልክታታተይ ክትከፍቱ ትኽእሉ።"
+
+#: templates/applicant_portal/landing.html:107
+msgid "Branch when needed"
+msgstr "ኣድላዪ ምስ ዝኸውን ጨንፈር"
+
+#: templates/applicant_portal/landing.html:108
+msgid ""
+"You may be asked to visit for identity, collateral, or signatures. Bring "
+"your queue ID and ID."
+msgstr "ንመንነት፡ ማሕጸ ወይ ፊርማ ናብ ጨንፈር ክትመጹ ክሕተት ይኽእል። ቁጽሪ ተርታኹምን መንነትኩምን ሒዝኩም ምጹ።"
+
+#: templates/applicant_portal/landing.html:114
+msgid "Ready when you are"
+msgstr "ምስ ተዳለኹም ንጅምር"
+
+#: templates/applicant_portal/landing.html:116
+msgid ""
+"Create a free applicant account, or sign in if you already started. For "
+"staff systems, use the hub — not this portal."
+msgstr ""
+"ብነጻ ሕሳብ ኣመልካቲ ክፈቱ፡ ወይ ጀሚርኩም እንተኾንኩም እተዉ። ሰራሕተኛታት ነቲ ናይ ሰራሕተኛ ስርዓት ይጠቀሙ — ነዚ "
+"ፖርታል ኣይኮነን።"
+
+#: templates/applicant_portal/landing.html:119
+msgid "Start digital apply"
+msgstr "ዲጂታል ምምልካት ጀምር"
+
+#: templates/applicant_portal/landing.html:120
+msgid "Help & guidance"
+msgstr "ሓገዝን መምርሕን"
+
+#: templates/applicant_portal/login.html:11
+msgid ""
+"Enter the mobile number or customer number you registered with. This portal "
+"is for customers only — staff use the hub."
+msgstr ""
+"ዝተመዝገብኩምሉ ቁጽሪ ሞባይል ወይ ቁጽሪ ዓሚል ኣእትዉ። እዚ ፖርታል ንዓማዊል ጥራይ እዩ — ሰራሕተኛታት ነቲ ናይ "
+"ሰራሕተኛ ስርዓት ይጠቀሙ።"
+
+#: templates/applicant_portal/login.html:29
+msgid "Forgot password?"
+msgstr "መሕለፊ ቃል ረሲዕኩም?"
+
+#: templates/applicant_portal/login.html:30
+msgid "Need help?"
+msgstr "ሓገዝ የድልየኩም?"
+
+#: templates/applicant_portal/notices.html:10
+msgid "Payment, submit, and status updates for your Digital Apply account."
+msgstr "ንሕሳብ ዲጂታል ምምልካትኩም ሓበሬታ ክፍሊት፡ ምቕራብን ኩነታትን።"
+
+#: templates/applicant_portal/notices.html:11
+#, python-format
+msgid "%(n)s unread"
+msgid_plural "%(n)s unread"
+msgstr[0] "%(n)s ዘይተነበበ"
+msgstr[1] "%(n)s ዘይተነበቡ"
+
+#: templates/applicant_portal/notices.html:17
+msgid "Mark all read"
+msgstr "ኩሉ ከም ዝተነበበ ምልክት ግበር"
+
+#: templates/applicant_portal/notices.html:28
+msgid "Unread"
+msgstr "ዘይተነበበ"
+
+#: templates/applicant_portal/notices.html:34
+msgid "View application"
+msgstr "ምልክታ ርአ"
+
+#: templates/applicant_portal/notices.html:42
+msgid "No notices yet"
+msgstr "ገና መልእኽቲ የለን"
+
+#: templates/applicant_portal/notices.html:44
+msgid ""
+"You will see updates here when you submit, pay, or when your file moves in "
+"the branch queue."
+msgstr "ምስ ኣቕረብኩም፡ ምስ ከፈልኩም ወይ ፋይልኩም ኣብ ተርታ ጨንፈር ምስ ተሰጋገረ ኣብዚ ሓበሬታ ክትርእዩ ኢኹም።"
+
+#: templates/applicant_portal/password_reset_confirm.html:3
+#: templates/applicant_portal/password_reset_confirm.html:7
+msgid "Enter reset code"
+msgstr "ኮድ ምሕዳስ ኣእትዉ"
+
+#: templates/applicant_portal/password_reset_confirm.html:8
+msgid "Use the 6-digit code and choose a new password."
+msgstr "6 ኣሃዝ ዘለዎ ኮድ ተጠቒምኩም ሓድሽ መሕለፊ ቃል ምረጹ።"
+
+#: templates/applicant_portal/password_reset_confirm.html:21
+msgid "Resend code"
+msgstr "ኮድ እንደገና ስደድ"
+
+#: templates/applicant_portal/password_reset_request.html:3
+msgid "Forgot password"
+msgstr "መሕለፊ ቃል ረሲዐ"
+
+#: templates/applicant_portal/password_reset_request.html:7
+msgid "Reset password"
+msgstr "መሕለፊ ቃል ኣሐድስ"
+
+#: templates/applicant_portal/password_reset_request.html:8
+msgid ""
+"Enter your phone or customer number. We will send a 6-digit code by SMS "
+"(when SMS is configured)."
+msgstr "ስልክኹም ወይ ቁጽሪ ዓሚልኩም ኣእትዉ። 6 ኣሃዝ ዘለዎ ኮድ ብ SMS ክንሰደልኩም ኢና (SMS ምስ ዝዳሎ)።"
+
+#: templates/applicant_portal/password_reset_request.html:19
+msgid "Send code"
+msgstr "ኮድ ስደድ"
+
+#: templates/applicant_portal/password_reset_request.html:20
+msgid "Back to sign in"
+msgstr "ናብ መእተዊ ተመለስ"
+
+#: templates/applicant_portal/register.html:9
+msgid "Create your account"
+msgstr "ሕሳብኩም ክፈቱ"
+
+#: templates/applicant_portal/register.html:11
+msgid ""
+"Start with your <strong>DECSI customer number</strong> and verify your "
+"<strong>Fayda National ID</strong>. We load your official name and mobile "
+"when the ID matches."
+msgstr ""
+"ብ<strong>ቁጽሪ ዓሚል ደደቢት</strong> ጀምሩ፡ <strong>ሃገራዊ መንነት ፋይዳ</strong>ኹም ኣረጋግጹ። "
+"መንነት ምስ ተሰማምዐ ወግዓዊ ስምኩምን ሞባይልኩምን ነምጽእ።"
+
+#: templates/applicant_portal/register.html:24
+msgid "Look up"
+msgstr "ድለ"
+
+#: templates/applicant_portal/register.html:35
+msgid "Verify Fayda"
+msgstr "ፋይዳ ኣረጋግጽ"
+
+#: templates/applicant_portal/register.html:40
+msgid "Demo FIN 214365870041 · OTP 123456 when mock is on."
+msgstr "ናይ ፈተነ FIN 214365870041 · OTP 123456 (ኣብ ናይ ፈተነ ኣገባብ)።"
+
+#: templates/applicant_portal/register.html:42
+msgid "OTP from Fayda"
+msgstr "OTP ካብ ፋይዳ"
+
+#: templates/applicant_portal/register.html:43
+msgid "Confirm OTP"
+msgstr "OTP ኣረጋግጽ"
+
+#: templates/applicant_portal/register.html:44
+msgid "Send OTP"
+msgstr "OTP ስደድ"
+
+#: templates/applicant_portal/register.html:47
+msgid "Fayda eKYC"
+msgstr "ፋይዳ eKYC"
+
+#: templates/applicant_portal/register.html:51
+msgid "Gender / DOB"
+msgstr "ጾታ / ዕለት ልደት"
+
+#: templates/applicant_portal/register.html:57
+msgid "Customer record"
+msgstr "መዝገብ ዓሚል"
+
+#: templates/applicant_portal/register.html:60
+msgid "Phone on file"
+msgstr "ዝተመዝገበ ስልኪ"
+
+#: templates/applicant_portal/register.html:100
+msgid ""
+"By registering you create a customer account for Digital Apply only. Staff "
+"should not register here."
+msgstr "ብምምዝጋብ ንዲጂታል ምምልካት ጥራይ ዝኸውን ሕሳብ ዓሚል ትኸፍቱ። ሰራሕተኛታት ኣብዚ ክምዝገቡ የብሎምን።"
+
+#: templates/applicant_portal/register.html:133
+msgid "Enter your customer number first."
+msgstr "መጀመርታ ቁጽሪ ዓሚልኩም ኣእትዉ።"
+
+#: templates/applicant_portal/register.html:136
+msgid "Looking up customer…"
+msgstr "ዓሚል ይድለ ኣሎ…"
+
+#: templates/applicant_portal/register.html:147
+msgid "Customer not found."
+msgstr "ዓሚል ኣይተረኽበን።"
+
+#: templates/applicant_portal/register.html:151
+msgid "Loaded from DECSI core banking. Confirm details, then set a password."
+msgstr "ካብ ስርዓት ባንክ ደደቢት መጺኡ። ዝርዝር ኣረጋጊጽኩም መሕለፊ ቃል ኣቐምጡ።"
+
+#: templates/applicant_portal/register.html:151
+msgid "Loaded from the demo profile. Confirm details, then set a password."
+msgstr "ካብ ናይ ፈተነ መዝገብ መጺኡ። ዝርዝር ኣረጋጊጽኩም መሕለፊ ቃል ኣቐምጡ።"
+
+#: templates/applicant_portal/register.html:155
+msgid "Lookup failed. Try again."
+msgstr "ምድላይ ኣይተዓወተን። እንደገና ፈትኑ።"
+
+#: templates/branch_queue/join.html:6
+msgid "Book a loan consultation"
+msgstr "ናይ ልቓሕ ምኽሪ ቆጸራ ሓዙ"
+
+#: templates/branch_queue/join.html:8
+#, python-format
+msgid ""
+"Talk to a loan officer at the branch: join today's line or book a time. You "
+"get an SMS with your ticket number and can follow your place from your "
+"phone. This is not a loan application — to apply for a loan online, use <a "
+"href=\"%(apply_url)s\">Apply for a loan</a>. Queue hours: "
+"%(open)s:00–%(close)s:00, Monday to Saturday."
+msgstr ""
+"ኣብ ጨንፈር ምስ ሰራሕተኛ ልቓሕ ተዘራረቡ፦ ኣብ ናይ ሎሚ ተርታ ተጸንበሩ ወይ ሰዓት ሓዙ። ቁጽሪ ቲኬትኩም ዝሓዘ SMS "
+"ክትቕበሉን ቦታኹም ካብ ስልክኹም ክትከታተሉን ኢኹም። እዚ ምልክታ ልቓሕ ኣይኮነን — ብኦንላይን ንልቓሕ ንምምልካት <a "
+"href=\"%(apply_url)s\">ንልቓሕ ተመልከቱ</a> ተጠቐሙ። ሰዓታት ተርታ፦ "
+"%(open)s:00–%(close)s:00፡ ካብ ሰኑይ ክሳብ ቀዳም።"
+
+#: templates/branch_queue/join.html:29
+#, python-format
+msgid ""
+"Choose a branch and date to see free times (up to %(days_ahead)s days "
+"ahead)."
+msgstr "ነጻ ሰዓታት ንምርኣይ ጨንፈርን ዕለትን ምረጹ (ክሳብ %(days_ahead)s መዓልቲ ኣቐዲሙ)።"
+
+#: templates/branch_queue/join.html:31
+msgid "Get my ticket"
+msgstr "ቲኬተይ ሃበኒ"
+
+#: templates/branch_queue/join.html:80
+msgid "Choose branch and date"
+msgstr "ጨንፈርን ዕለትን ምረጹ"
+
+#: templates/branch_queue/join.html:87
+msgid "No free times that day"
+msgstr "በታ መዓልቲ ነጻ ሰዓት የለን"
+
+#: templates/branch_queue/ticket_status.html:3
+#, python-format
+msgid "Consultation ticket %(code)s"
+msgstr "ቲኬት ምኽሪ %(code)s"
+
+#: templates/branch_queue/ticket_status.html:7
+msgid "Your consultation ticket number"
+msgstr "ቁጽሪ ቲኬት ምኽሪኹም"
+
+#: templates/branch_queue/ticket_status.html:14
+#, python-format
+msgid ""
+"<strong id=\"q-ahead\">%(ahead)s</strong> ahead of you · about <strong "
+"id=\"q-wait\">%(wait)s</strong> min"
+msgstr ""
+"ቅድሜኹም <strong id=\"q-ahead\">%(ahead)s</strong> ሰባት · ኣስታት <strong "
+"id=\"q-wait\">%(wait)s</strong> ደቒቕ"
+
+#: templates/branch_queue/ticket_status.html:17
+msgid "Please stay near the branch. We will SMS you when you are almost next."
+msgstr "በጃኹም ጥቓ ጨንፈር ጽንሑ። ተራኹም ክበጽሕ ምስ ቀረበ ብ SMS ክንሕብረኩም ኢና።"
+
+#: templates/branch_queue/ticket_status.html:19
+#, python-format
+msgid "It's your turn — please go to the loan desk (%(desk)s) now."
+msgstr "ተራኹም እዩ — በጃኹም ሕጂ ናብ ደስክ ልቓሕ (%(desk)s) ኪዱ።"
+
+#: templates/branch_queue/ticket_status.html:19
+msgid "It's your turn — please go to the loan desk now."
+msgstr "ተራኹም እዩ — በጃኹም ሕጂ ናብ ደስክ ልቓሕ ኪዱ።"
+
+#: templates/branch_queue/ticket_status.html:21
+msgid "You are being served."
+msgstr "ኣገልግሎት ይወሃበኩም ኣሎ።"
+
+#: templates/branch_queue/ticket_status.html:23
+msgid "Appointment:"
+msgstr "ቆጸራ፦"
+
+#: templates/branch_queue/ticket_status.html:24
+msgid "Arrive 10 minutes early and tell the branch staff your ticket number."
+msgstr "10 ደቒቕ ኣቐዲምኩም ምጹ፡ ቁጽሪ ቲኬትኩም ንሰራሕተኛታት ጨንፈር ንገሩ።"
+
+#: templates/branch_queue/ticket_status.html:26
+msgid "Thank you for visiting DECSI."
+msgstr "ናብ ደደቢት ስለ ዝመጻእኩም ነመስግን።"
+
+#: templates/branch_queue/ticket_status.html:28
+msgid "This ticket is no longer active."
+msgstr "እዚ ቲኬት ድሕሪ ሕጂ ኣይሰርሕን።"
+
+#: templates/branch_queue/ticket_status.html:36
+msgid "Cancel your place in the queue?"
+msgstr "ቦታኹም ኣብ ተርታ ክትሰርዙ ዲኹም?"
+
+#: templates/branch_queue/ticket_status.html:36
+msgid "Cancel my ticket"
+msgstr "ቲኬተይ ሰርዝ"
+
+#: templates/branch_queue/ticket_status.html:39
+msgid "Keep this page open or use the link in your SMS."
+msgstr "ነዚ ገጽ ክፉት ግደፍዎ ወይ ኣብ SMS ዘሎ ሊንክ ተጠቐሙ።"
+
+#: templates/loans/remote_agreement_sign.html:7
+msgid "Sign loan agreement · DECSI"
+msgstr "ውዕል ልቓሕ ምፍራም · ደደቢት"
+
+#: templates/loans/remote_agreement_sign.html:27
+msgid "Remote agreement signature"
+msgstr "ብርሑቕ ፊርማ ውዕል"
+
+#: templates/loans/remote_agreement_sign.html:29
+msgid "Signer role:"
+msgstr "ተራ ፈራሚ፦"
+
+#: templates/loans/remote_agreement_sign.html:36
+msgid "Signature recorded. You can close this page."
+msgstr "ፊርማ ተመዝጊቡ። ነዚ ገጽ ክትዕጽውዎ ትኽእሉ።"
+
+#: templates/loans/remote_agreement_sign.html:39
+msgid "Content hash:"
+msgstr "መለለዪ ትሕዝቶ (hash)፦"
+
+#: templates/loans/remote_agreement_sign.html:43
+msgid "6-digit OTP from SMS"
+msgstr "6 ኣሃዝ ዘለዎ OTP ካብ SMS"
+
+#: templates/loans/remote_agreement_sign.html:47
+#, python-format
+msgid ""
+"I have read the agreement. I am %(name)s, I sign of my own free will, and I "
+"intend to be legally bound. This remote OTP acceptance is bound to the "
+"content hash above (not a PKI qualified e-sign)."
+msgstr ""
+"ነቲ ውዕል ኣንቢበዮ እየ። ኣነ %(name)s እየ፡ ብናይ ገዛእ ርእሰይ ድሌት እፍርም፡ ብሕጊ ክእሰር ድማ እደሊ። እዚ "
+"ብ OTP ዝተገብረ ብርሑቕ ምቕባል ምስቲ ኣብ ላዕሊ ዘሎ መለለዪ ትሕዝቶ ዝተኣሰረ እዩ (ብ PKI ዝተረጋገጸ "
+"ኤሌክትሮኒካዊ ፊርማ ኣይኮነን)።"
+
+#: templates/loans/remote_agreement_sign.html:49
+msgid "Confirm signature"
+msgstr "ፊርማ ኣረጋግጽ"

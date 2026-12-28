@@ -196,6 +196,7 @@ class FaydaPortalTests(TestCase):
     @override_settings(FAYDA_BASE_URL='', FAYDA_FORCE_MOCK=True, FAYDA_REQUIRE_OTP=False)
     def test_portal_lookup_and_register_page(self):
         client = Client()
+        client.cookies['decsi_lang'] = 'en'
         res = client.get(reverse('applicant_portal:register'))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Fayda National ID')

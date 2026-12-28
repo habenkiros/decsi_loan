@@ -187,6 +187,7 @@ class RemoteOtpSignTests(TestCase):
             created_by=self.officer,
         )
         client = Client()
+        client.cookies['decsi_lang'] = 'en'
         resp = client.get(path)
         self.assertEqual(resp.status_code, 200)
         resp2 = client.post(path, {

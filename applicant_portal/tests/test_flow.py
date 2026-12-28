@@ -33,6 +33,8 @@ User = get_user_model()
 class ApplicantPortalFlowTests(TestCase):
     def setUp(self):
         self.client = Client()
+        # These tests check the English wording; customer pages default to Tigrinya.
+        self.client.cookies['decsi_lang'] = 'en'
         ApplicantPortalSettings.objects.update_or_create(
             pk=1,
             defaults={
@@ -156,7 +158,7 @@ class ApplicantPortalFlowTests(TestCase):
         res = self.client.get(reverse('applicant_portal:apply_details', args=[app.public_id]))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'ap-form-grid')
-        self.assertContains(res, 'Product &amp; branch')
+        self.assertContains(res, 'Product & branch')
         self.assertContains(res, 'class="ap-form-h"')
         self.assertNotContains(res, 'Choose district and branch carefully')
 

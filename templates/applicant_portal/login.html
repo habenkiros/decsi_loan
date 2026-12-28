@@ -1,14 +1,14 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Sign in{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Sign in" %}{% endblock %}
 {% block wrap_class %}ap-narrow{% endblock %}
 {% block content %}
 <div class="ap-card">
   <div class="ap-auth-intro">
-    <p class="ap-lp-hero-kicker" style="color:var(--accent);margin-bottom:0.5rem;">Digital Apply</p>
-    <h1 class="ap-hero-title">Sign in</h1>
+    <p class="ap-lp-hero-kicker" style="color:var(--accent);margin-bottom:0.5rem;">{% trans "Digital Apply" %}</p>
+    <h1 class="ap-hero-title">{% trans "Sign in" %}</h1>
     <p class="ap-sub">
-      Enter the mobile number or customer number you registered with.
-      This portal is for customers only — staff use the hub.
+      {% trans "Enter the mobile number or customer number you registered with. This portal is for customers only — staff use the hub." %}
     </p>
   </div>
   <form method="post" autocomplete="on">
@@ -21,13 +21,13 @@
       {{ field.errors }}
     {% endfor %}
     <div class="ap-btn-row">
-      <button class="ap-btn ap-btn-primary" type="submit">Sign in</button>
-      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:register' %}">Register</a>
+      <button class="ap-btn ap-btn-primary" type="submit">{% trans "Sign in" %}</button>
+      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:register' %}">{% trans "Register" %}</a>
     </div>
   </form>
   <div class="ap-auth-aside">
-    <a href="{% url 'applicant_portal:password_reset_request' %}">Forgot password?</a>
-    · Need help? <a href="{% url 'applicant_portal:help_index' %}">Help centre</a>
+    <a href="{% url 'applicant_portal:password_reset_request' %}">{% trans "Forgot password?" %}</a>
+    · {% trans "Need help?" %} <a href="{% url 'applicant_portal:help_index' %}">{% trans "Help centre" %}</a>
   </div>
 </div>
 {% endblock %}

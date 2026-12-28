@@ -1,18 +1,18 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Portal closed{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Portal closed" %}{% endblock %}
 {% block wrap_class %}ap-narrow{% endblock %}
 {% block content %}
 <div class="ap-card" style="text-align:center;">
   <div class="ap-closed-icon" aria-hidden="true">◆</div>
-  <h1 class="ap-hero-title">Digital apply is temporarily closed</h1>
+  <h1 class="ap-hero-title">{% trans "Digital apply is temporarily closed" %}</h1>
   <p class="ap-sub" style="margin-bottom:0.5rem;">
-    Online intake is not accepting new applications right now. Please visit your nearest branch,
-    or check back later.
+    {% trans "Online intake is not accepting new applications right now. Please visit your nearest branch, or check back later." %}
   </p>
-  <p class="ap-help">Existing accounts may still sign in if the branch has reopened access for status checks.</p>
+  <p class="ap-help">{% trans "Existing accounts may still sign in if the branch has reopened access for status checks." %}</p>
   <div class="ap-btn-row" style="justify-content:center;">
-    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:login' %}">Sign in</a>
-    <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:help_index' %}">Help</a>
+    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:login' %}">{% trans "Sign in" %}</a>
+    <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:help_index' %}">{% trans "Help" %}</a>
   </div>
 </div>
 {% endblock %}

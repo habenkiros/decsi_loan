@@ -9,6 +9,8 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from django.utils.translation import gettext as _, ngettext
+
 OK, WARN, BAD, NEUTRAL = 'ok', 'warn', 'bad', 'neutral'
 
 
@@ -19,16 +21,16 @@ def _chip(key, label, state, text, title=''):
 def _fayda_chip(status: str, fin: str = '') -> dict:
     status = (status or '').strip().lower()
     if status == 'verified':
-        return _chip('fayda', 'Fayda KYC', OK, 'Verified')
+        return _chip('fayda', _('Fayda KYC'), OK, _('Verified'))
     if status == 'mismatch':
-        return _chip('fayda', 'Fayda KYC', BAD, 'Details do not match')
+        return _chip('fayda', _('Fayda KYC'), BAD, _('Details do not match'))
     if status == 'failed':
-        return _chip('fayda', 'Fayda KYC', BAD, 'Failed')
+        return _chip('fayda', _('Fayda KYC'), BAD, _('Failed'))
     if status == 'pending':
-        return _chip('fayda', 'Fayda KYC', WARN, 'Pending')
+        return _chip('fayda', _('Fayda KYC'), WARN, _('Pending'))
     if fin:
-        return _chip('fayda', 'Fayda KYC', WARN, 'Not verified yet')
-    return _chip('fayda', 'Fayda KYC', NEUTRAL, 'Not done')
+        return _chip('fayda', _('Fayda KYC'), WARN, _('Not verified yet'))
+    return _chip('fayda', _('Fayda KYC'), NEUTRAL, _('Not done'))
 
 
 def _sanctions_enabled() -> bool:
@@ -45,7 +47,7 @@ def chips_for_application(application) -> List[dict]:
         # Never show screening results or open cases to the applicant (no tipping-off).
         chips = [c for c in chips_for_loan(application.loan_request) if c['key'] != 'aml']
         if _sanctions_enabled():
-            chips.append(_chip('aml', 'AML / sanctions', NEUTRAL, 'Part of branch review'))
+            chips.append(_chip('aml', _('AML / sanctions'), NEUTRAL, _('Part of branch review')))
         return chips
 
     acct = application.applicant if application.applicant_id else None
@@ -56,23 +58,21 @@ def chips_for_application(application) -> List[dict]:
     uploaded = application.documents.count()
     missing = missing_required_documents(application) if application.category_id else []
     if not uploaded:
-        chips.append(_chip('documents', 'Document check', NEUTRAL, 'No files yet'))
+        chips.append(_chip('documents', _('Document check'), NEUTRAL, _('No files yet')))
     elif missing:
         chips.append(_chip(
-            'documents', 'Document check', WARN, f'{len(missing)} required missing',
-            title='Uploaded files passed the file checks. Still missing: ' + ', '.join(missing),
+            'documents', _('Document check'), WARN, _('%(n)s required missing') % {'n': len(missing)},
+            title=_('Uploaded files passed the file checks. Still missing: %(docs)s') % {'docs': ', '.join(missing)},
         ))
     else:
-        chips.append(_chip(
-            'documents', 'Document check', OK, 'Files accepted',
-            title='All required files passed the file type, size and content checks. '
-                  'The branch confirms authenticity after you submit.',
+        chips.append(_chip('documents', _('Document check'), OK, _('Files accepted'),
+            title=_('All required files passed the file type, size and content checks. '
+                    'The branch confirms authenticity after you submit.'),
         ))
 
     if _sanctions_enabled():
-        chips.append(_chip(
-            'aml', 'AML / sanctions', NEUTRAL, 'Checked after submit',
-            title='Screening runs automatically when you submit.',
+        chips.append(_chip('aml', _('AML / sanctions'), NEUTRAL, _('Checked after submit'),
+            title=_('Screening runs automatically when you submit.'),
         ))
     return chips
 
@@ -81,35 +81,35 @@ def chips_for_application(application) -> List[dict]:
 
 def _documents_chip(statuses: List[str]) -> dict:
     if not statuses:
-        return _chip('documents', 'Document check', NEUTRAL, 'No files')
+        return _chip('documents', _('Document check'), NEUTRAL, _('No files'))
     if 'rejected' in statuses:
-        return _chip('documents', 'Document check', BAD, 'Rejected file')
+        return _chip('documents', _('Document check'), BAD, _('Rejected file'))
     if 'needs_review' in statuses:
         n = statuses.count('needs_review')
-        return _chip('documents', 'Document check', WARN, f'{n} to review')
+        return _chip('documents', _('Document check'), WARN, _('%(n)s to review') % {'n': n})
     if 'pending' in statuses:
-        return _chip('documents', 'Document check', NEUTRAL, 'Checks running')
+        return _chip('documents', _('Document check'), NEUTRAL, _('Checks running'))
     if all(s == 'verified' for s in statuses):
-        return _chip('documents', 'Document check', OK, 'Verified')
-    return _chip('documents', 'Document check', OK, 'Auto-passed',
-                 title='Document check: integrity checks passed; staff verification may still be pending.')
+        return _chip('documents', _('Document check'), OK, _('Verified'))
+    return _chip('documents', _('Document check'), OK, _('Auto-passed'),
+                 title=_('Document check: integrity checks passed; staff verification may still be pending.'))
 
 
 def _aml_chip(latest_screen, open_cases: int, enabled: bool) -> Optional[dict]:
     if open_cases:
-        return _chip('aml', 'AML / sanctions', BAD, f'{open_cases} open case{"s" if open_cases != 1 else ""}')
+        return _chip('aml', _('AML / sanctions'), BAD, ngettext('%(n)s open case', '%(n)s open cases', open_cases) % {'n': open_cases})
     if latest_screen is None:
         if not enabled:
             return None
-        return _chip('aml', 'AML / sanctions', NEUTRAL, 'Not screened')
+        return _chip('aml', _('AML / sanctions'), NEUTRAL, _('Not screened'))
     if latest_screen.get('hit'):
-        return _chip('aml', 'AML / sanctions', WARN, 'Possible match (case closed)')
+        return _chip('aml', _('AML / sanctions'), WARN, _('Possible match (case closed)'))
     meta = latest_screen.get('metadata') or {}
     if meta.get('error') or meta.get('live_error'):
-        return _chip('aml', 'AML / sanctions', WARN, 'Screening error')
+        return _chip('aml', _('AML / sanctions'), WARN, _('Screening error'))
     if meta.get('skipped'):
-        return _chip('aml', 'AML / sanctions', NEUTRAL, 'Not screened')
-    return _chip('aml', 'AML / sanctions', OK, 'Clear')
+        return _chip('aml', _('AML / sanctions'), NEUTRAL, _('Not screened'))
+    return _chip('aml', _('AML / sanctions'), OK, _('Clear'))
 
 
 _OPEN_CASE_STATUSES = ('open', 'investigating', 'escalated')

@@ -9,6 +9,7 @@ from typing import List, Optional, Tuple
 
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 # Sequences / common weak passwords refused by policy
 _COMMON_PASSWORDS = frozenset({
@@ -30,17 +31,17 @@ def client_user_agent(request) -> str:
 
 def assert_no_letters(raw: str, field_label: str = 'This field') -> None:
     if re.search(r'[A-Za-z]', raw or ''):
-        raise ValidationError(f'{field_label} must not contain letters.')
+        raise ValidationError(_('%(field)s must not contain letters.') % {'field': field_label})
 
 
 def assert_phone_raw_chars(raw: str) -> None:
     """Phone may only use digits, optional +, spaces, dashes, parentheses."""
     s = raw or ''
     if re.search(r'[A-Za-z]', s):
-        raise ValidationError('Mobile number must not contain letters.')
+        raise ValidationError(_('Mobile number must not contain letters.'))
     if re.search(r'[^\d+\s\-().]', s.strip()):
         raise ValidationError(
-            'Mobile number may only include digits and an optional + (e.g. 0911… or +2519…).',
+            _('Mobile number may only include digits and an optional + (e.g. 0911… or +2519…).'),
         )
 
 
@@ -77,31 +78,31 @@ def normalize_phone(raw: str) -> str:
 
 def validate_phone_format(phone: str) -> None:
     if not phone:
-        raise ValidationError('Mobile number is required.')
+        raise ValidationError(_('Mobile number is required.'))
     # Ethio Telecom 09… and Safaricom 07… (after normalize)
     if not re.fullmatch(r'0[97]\d{8}', phone):
-        raise ValidationError(
+        raise ValidationError(_(
             'Enter a valid Ethiopian mobile number '
-            '(e.g. 0911222333, 911222333, 07…, 7…, or +2519… / +2517…).',
-        )
+            '(e.g. 0911222333, 911222333, 07…, 7…, or +2519… / +2517…).'
+        ))
 
 
 def normalize_customer_number(raw: str) -> str:
     """Customer numbers are numeric only (no letters)."""
     s = (raw or '').strip()
-    assert_no_letters(s, 'Customer number')
+    assert_no_letters(s, _('Customer number'))
     # Digits only after stripping spaces/dashes that CBS UIs often insert
     if re.search(r'[^\d\s\-]', s):
-        raise ValidationError('Customer number may only contain digits (spaces or dashes optional).')
+        raise ValidationError(_('Customer number may only contain digits (spaces or dashes optional).'))
     digits = re.sub(r'\D', '', s)
     return digits
 
 
 def validate_customer_number_format(cn: str) -> None:
     if not cn:
-        raise ValidationError('Customer number is required.')
+        raise ValidationError(_('Customer number is required.'))
     if not re.fullmatch(r'\d{3,40}', cn):
-        raise ValidationError('Customer number must be 3–40 digits (letters not allowed).')
+        raise ValidationError(_('Customer number must be 3–40 digits (letters not allowed).'))
 
 def get_portal_settings():
     from applicant_portal.models import ApplicantPortalSettings
@@ -123,16 +124,16 @@ def processing_fee_amount() -> Decimal:
 
 def password_policy_hints(policy=None) -> List[str]:
     policy = policy or get_portal_settings()
-    hints = [f'At least {policy.min_password_length} characters']
+    hints = [_('At least %(n)s characters') % {'n': policy.min_password_length}]
     if policy.require_uppercase:
-        hints.append('one uppercase letter')
+        hints.append(_('one uppercase letter'))
     if policy.require_lowercase:
-        hints.append('one lowercase letter')
+        hints.append(_('one lowercase letter'))
     if policy.require_digit:
-        hints.append('one number')
+        hints.append(_('one number'))
     if policy.require_special:
-        hints.append('one special character (!@#$%…)')
-    hints.append('not a common password or your phone number')
+        hints.append(_('one special character (!@#$%…)'))
+    hints.append(_('not a common password or your phone number'))
     return hints
 
 
@@ -149,32 +150,32 @@ def validate_applicant_password(
 
     min_len = int(policy.min_password_length or 10)
     if len(password) < min_len:
-        errors.append(f'Password must be at least {min_len} characters.')
+        errors.append(_('Password must be at least %(n)s characters.') % {'n': min_len})
     if policy.require_uppercase and not re.search(r'[A-Z]', password):
-        errors.append('Include at least one uppercase letter.')
+        errors.append(_('Include at least one uppercase letter.'))
     if policy.require_lowercase and not re.search(r'[a-z]', password):
-        errors.append('Include at least one lowercase letter.')
+        errors.append(_('Include at least one lowercase letter.'))
     if policy.require_digit and not re.search(r'\d', password):
-        errors.append('Include at least one number.')
+        errors.append(_('Include at least one number.'))
     if policy.require_special and not re.search(r'[^A-Za-z0-9]', password):
-        errors.append('Include at least one special character (e.g. !@#$%).')
+        errors.append(_('Include at least one special character (e.g. !@#$%).'))
 
     lower = password.lower()
     if lower in _COMMON_PASSWORDS or lower.replace(' ', '') in _COMMON_PASSWORDS:
-        errors.append('This password is too common. Choose a stronger one.')
+        errors.append(_('This password is too common. Choose a stronger one.'))
 
     phone_digits = re.sub(r'\D', '', phone or '')
     if phone_digits and len(phone_digits) >= 6 and phone_digits in re.sub(r'\D', '', password):
-        errors.append('Password must not contain your phone number.')
+        errors.append(_('Password must not contain your phone number.'))
 
     # Block full name token if long enough
     for part in re.split(r'[\s\-_\.]+', (full_name or '').lower()):
         if len(part) >= 4 and part in lower:
-            errors.append('Password must not contain your name.')
+            errors.append(_('Password must not contain your name.'))
             break
 
     if re.search(r'(.)\1{3,}', password):
-        errors.append('Avoid long runs of the same character (e.g. aaaa).')
+        errors.append(_('Avoid long runs of the same character (e.g. aaaa).'))
 
     if errors:
         raise ValidationError(errors)
@@ -203,7 +204,7 @@ def log_auth_event(
 def _get_ip_throttle(ip: str):
     from applicant_portal.models import ApplicantIpThrottle
 
-    row, _ = ApplicantIpThrottle.objects.get_or_create(ip_address=ip)
+    row, _created = ApplicantIpThrottle.objects.get_or_create(ip_address=ip)
     return row
 
 

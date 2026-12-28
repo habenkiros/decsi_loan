@@ -45,6 +45,7 @@ from applicant_portal.services import (
     submit_online_application,
     withdraw_application,
 )
+from django.utils.translation import gettext as _, ngettext
 
 
 def _portal_or_closed(request):
@@ -116,7 +117,7 @@ def register(request):
                 phone=account.phone_number,
             )
             login_applicant(request, account)
-            messages.success(request, 'Account created. Start your loan application when ready.')
+            messages.success(request, _('Account created. Start your loan application when ready.'))
             return redirect('applicant_portal:home')
     return render(request, 'applicant_portal/register.html', {
         'form': form,
@@ -135,7 +136,7 @@ def login_view(request):
     form = ApplicantLoginForm(request.POST or None, request=request)
     if request.method == 'POST' and form.is_valid():
         login_applicant(request, form.account)
-        messages.success(request, f'Welcome back, {form.account.full_name}.')
+        messages.success(request, _('Welcome back, %(name)s.') % {'name': form.account.full_name})
         next_url = (request.GET.get('next') or '').strip()
         if next_url.startswith('/') and not next_url.startswith('//'):
             return redirect(next_url)
@@ -146,7 +147,7 @@ def login_view(request):
 def logout_view(request):
     account = get_portal_applicant(request)
     logout_applicant(request, account=account, reason='logout')
-    messages.info(request, 'Signed out.')
+    messages.info(request, _('Signed out.'))
     return redirect('applicant_portal:landing')
 
 
@@ -170,7 +171,7 @@ def change_password(request):
         )
         # Re-login with fresh session after password change
         login_applicant(request, request.portal_applicant)
-        messages.success(request, 'Password updated.')
+        messages.success(request, _('Password updated.'))
         return redirect('applicant_portal:home')
     return render(request, 'applicant_portal/change_password.html', {
         'form': form,
@@ -478,7 +479,7 @@ def apply_details(request, public_id):
         app.refresh_from_db()
         app.status = OnlineApplication.STATUS_DOCUMENTS
         app.save(update_fields=['status', 'updated_at'])
-        messages.success(request, 'Details saved. Upload your documents next.')
+        messages.success(request, _('Details saved. Upload your documents next.'))
         return redirect('applicant_portal:apply_documents', public_id=app.public_id)
     product_info = {
         str(cat.pk): cat.applicant_info_payload()
@@ -502,7 +503,7 @@ def apply_documents(request, public_id):
     if app.loan_request_id:
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
     if not app.category_id:
-        messages.warning(request, 'Choose a loan product first.')
+        messages.warning(request, _('Choose a loan product first.'))
         return redirect('applicant_portal:apply_details', public_id=app.public_id)
 
     from loans.document_checklist import checklist_for_category
@@ -529,25 +530,25 @@ def apply_documents(request, public_id):
                 applicant_phone=app.phone_number or app.applicant.phone_number, input_class='ap-input',
             )
             if app.guarantors.count() >= 5:
-                messages.error(request, 'You can name up to 5 guarantors.')
+                messages.error(request, _('You can name up to 5 guarantors.'))
                 return docs_url
             if guarantor_form.is_valid():
                 if app.guarantors.filter(phone_number=guarantor_form.cleaned_data['phone_number']).exists():
-                    guarantor_form.add_error('phone_number', 'This guarantor is already on your application.')
+                    guarantor_form.add_error('phone_number', _('This guarantor is already on your application.'))
                 else:
                     g = guarantor_form.apply_to(OnlineApplicationGuarantor(application=app))
-                    messages.success(request, f'Guarantor {g.full_name} added.')
+                    messages.success(request, _('Guarantor %(name)s added.') % {'name': g.full_name})
                     return docs_url
-            messages.error(request, 'Check the guarantor details below.')
+            messages.error(request, _('Check the guarantor details below.'))
         elif action == 'remove_guarantor':
-            deleted, _ = app.guarantors.filter(pk=request.POST.get('guarantor_id') or 0).delete()
+            deleted, _detail = app.guarantors.filter(pk=request.POST.get('guarantor_id') or 0).delete()
             if deleted:
-                messages.success(request, 'Guarantor removed.')
+                messages.success(request, _('Guarantor removed.'))
             return docs_url
         elif action == 'remove_document':
-            deleted, _ = app.documents.filter(pk=request.POST.get('document_id') or 0).delete()
+            deleted, _detail = app.documents.filter(pk=request.POST.get('document_id') or 0).delete()
             if deleted:
-                messages.success(request, 'File removed.')
+                messages.success(request, _('File removed.'))
             return docs_url
         elif action == 'continue':
             ok, reason = can_proceed_to_payment(app)
@@ -567,7 +568,7 @@ def apply_documents(request, public_id):
                 except ValueError:
                     continue
                 if tid not in {i.id for i in checklist}:
-                    messages.error(request, 'That document is not required for this loan type.')
+                    messages.error(request, _('That document is not required for this loan type.'))
                     continue
                 try:
                     doc_type = LoanApplicationDocumentType.objects.get(pk=tid)
@@ -575,7 +576,7 @@ def apply_documents(request, public_id):
                     continue
                 raw = _read_upload_bytes(f)
                 if not raw:
-                    messages.error(request, f'{doc_type.name}: could not read file.')
+                    messages.error(request, _('%(doc)s: could not read file.') % {'doc': doc_type.name})
                     continue
                 ok, errs = validate_upload_bytes(raw, f.name, doc_type, loan_request=None)
                 if not ok:
@@ -597,7 +598,7 @@ def apply_documents(request, public_id):
             if uploaded:
                 app.status = OnlineApplication.STATUS_DOCUMENTS
                 app.save(update_fields=['status', 'updated_at'])
-                messages.success(request, f'{uploaded} document(s) uploaded.')
+                messages.success(request, ngettext('%(n)s document uploaded.', '%(n)s documents uploaded.', uploaded) % {'n': uploaded})
             return redirect('applicant_portal:apply_documents', public_id=app.public_id)
 
     rows = []
@@ -757,7 +758,7 @@ def apply_submit(request, public_id):
             return redirect('applicant_portal:apply_submit', public_id=app.public_id)
         messages.success(
             request,
-            f'LOAN REQUESTED. Your queue ID is {loan.loan_request_id}.',
+            _('LOAN REQUESTED. Your queue ID is %(qid)s.') % {'qid': loan.loan_request_id},
         )
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
@@ -837,7 +838,7 @@ def apply_withdraw(request, public_id):
     reason = (request.POST.get('reason') or '').strip()
     try:
         withdraw_application(app, reason=reason)
-        messages.info(request, 'Application withdrawn.')
+        messages.info(request, _('Application withdrawn.'))
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
@@ -871,7 +872,7 @@ def password_reset_request(request):
                 debug_code = code
         messages.success(
             request,
-            'If that account exists, a reset code was sent to the registered phone (or logged for staff when SMS is not configured).',
+            _('If that account exists, a reset code was sent to the registered phone (or logged for staff when SMS is not configured).'),
         )
         if debug_code:
             messages.info(request, f'DEBUG only — reset code: {debug_code}')
@@ -902,9 +903,9 @@ def password_reset_confirm(request):
                 account=form.account,
                 phone=form.account.phone_number,
             )
-            messages.success(request, 'Password updated. You can sign in.')
+            messages.success(request, _('Password updated. You can sign in.'))
             return redirect('applicant_portal:login')
-        messages.error(request, 'Invalid or expired code.')
+        messages.error(request, _('Invalid or expired code.'))
     return render(request, 'applicant_portal/password_reset_confirm.html', {
         'form': form,
         'password_hints': form.fields['new_password'].help_text if form else '',

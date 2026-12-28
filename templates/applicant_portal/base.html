@@ -1,6 +1,6 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
+{% load static i18n %}
+{% get_current_language as LANG %}<!DOCTYPE html>
+<html lang="{{ LANG }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,10 +16,10 @@
     } catch (e) {}
   })();
   </script>
-  <meta name="description" content="Digital loan apply — register, upload documents, pay your fee, and track your application online.">
-  <title>{% block title %}Apply{% endblock %} · AI-powered Credit Intelligence</title>
+  <meta name="description" content="{% trans 'Digital loan apply — register, upload documents, pay your fee, and track your application online.' %}">
+  <title>{% block title %}{% trans "Apply" %}{% endblock %} · AI-powered Credit Intelligence</title>
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}?v=hub-m10">
-  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-5">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-9">
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/password_toggle.css' %}?v=1">
   <script defer src="{% static 'js/password_toggle.js' %}?v=1"></script>
@@ -32,27 +32,32 @@
           <img class="ap-brand-seqela" src="{% static 'brand/creditnexa_compact.png' %}" alt="CreditNexa">
           <span>
             <span class="ap-brand-product">AI-powered Credit Intelligence</span>
-            <span class="ap-brand-line">Digital Apply</span>
+            <span class="ap-brand-line">{% trans "Digital Apply" %}</span>
           </span>
         </a>
-        <nav class="ap-nav" id="ap-main-nav" aria-label="Main">
-          <a href="{% url 'applicant_portal:help_index' %}">Help</a>
-          <a href="{% url 'branch_queue:join' %}">Book a consultation</a>
+        <nav class="ap-nav" id="ap-main-nav" aria-label="{% trans 'Main' %}">
+          <a href="{% url 'applicant_portal:help_index' %}">{% trans "Help" %}</a>
+          <a href="{% url 'branch_queue:join' %}">{% trans "Book a consultation" %}</a>
           {% if request.session.applicant_portal_account_id %}
-            <a href="{% url 'applicant_portal:home' %}">My applications</a>
+            <a href="{% url 'applicant_portal:home' %}">{% trans "My applications" %}</a>
             <a href="{% url 'applicant_portal:notices' %}">
-              Notices{% if applicant_unread_notices %} ({{ applicant_unread_notices }}){% endif %}
+              {% trans "Notices" %}{% if applicant_unread_notices %} ({{ applicant_unread_notices }}){% endif %}
             </a>
-            <a href="{% url 'applicant_portal:apply_start' %}">New apply</a>
-            <a href="{% url 'applicant_portal:change_password' %}">Password</a>
-            <a href="{% url 'applicant_portal:logout' %}">Sign out</a>
+            <a href="{% url 'applicant_portal:apply_start' %}">{% trans "New apply" %}</a>
+            <a href="{% url 'applicant_portal:change_password' %}">{% trans "Password" %}</a>
+            <a href="{% url 'applicant_portal:logout' %}">{% trans "Sign out" %}</a>
           {% else %}
-            <a href="{% url 'applicant_portal:login' %}">Sign in</a>
-            <a class="ap-nav-cta" href="{% url 'applicant_portal:register' %}">Register</a>
+            <a href="{% url 'applicant_portal:login' %}">{% trans "Sign in" %}</a>
+            <a class="ap-nav-cta" href="{% url 'applicant_portal:register' %}">{% trans "Register" %}</a>
           {% endif %}
         </nav>
         <div class="ap-top-tools">
-          <button type="button" class="ap-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Use dark theme" title="Dark theme">
+          <form class="ap-lang" method="post" action="{% url 'applicant_portal:set_language' %}">
+            {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" name="lang" value="ti" lang="ti" aria-label="ትግርኛ" {% if LANG == 'ti' %}aria-pressed="true" class="is-on"{% endif %}><span class="ap-lang-full">ትግርኛ</span><span class="ap-lang-short" aria-hidden="true">ትግ</span></button>
+            <button type="submit" name="lang" value="en" lang="en" aria-label="English" {% if LANG == 'en' %}aria-pressed="true" class="is-on"{% endif %}><span class="ap-lang-full">English</span><span class="ap-lang-short" aria-hidden="true">EN</span></button>
+          </form>
+          <button type="button" class="ap-theme-toggle" data-theme-toggle aria-pressed="false" aria-label="{% trans 'Use dark theme' %}" title="{% trans 'Dark theme' %}">
             <span class="ap-theme-icon-moon" aria-hidden="true">
               <svg viewBox="0 0 24 24"><path d="M21 14.3A9 9 0 1 1 9.7 3 7 7 0 0 0 21 14.3z"/></svg>
             </span>
@@ -63,7 +68,7 @@
               </svg>
             </span>
           </button>
-          <button type="button" class="ap-nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="ap-main-nav">
+          <button type="button" class="ap-nav-toggle" aria-label="{% trans 'Open menu' %}" aria-expanded="false" aria-controls="ap-main-nav">
             <span></span><span></span><span></span>
           </button>
         </div>
@@ -86,11 +91,11 @@
         </a>
         <span class="ap-footer-copy">
           &copy; <a href="https://seqela.com" target="_blank" rel="noopener noreferrer">Seqela Technologies</a>.
-          All rights reserved.
-          · <a href="{% url 'applicant_portal:help_index' %}">Help centre</a>
+          {% trans "All rights reserved." %}
+          · <a href="{% url 'applicant_portal:help_index' %}">{% trans "Help centre" %}</a>
         </span>
         <p class="ap-footer-meta">
-          Digital Apply · secure online loan intake for customers · not staff login
+          {% trans "Digital Apply · secure online loan intake for customers · not staff login" %}
         </p>
       </div>
     </footer>

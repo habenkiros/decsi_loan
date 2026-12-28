@@ -5,6 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
+from django.utils.translation import gettext as _
+
+from applicant_portal.language import customer_date
+
 
 @dataclass
 class Stage:
@@ -41,9 +45,10 @@ def _fmt_amount(value) -> str:
     if value is None:
         return '—'
     try:
-        return f'{value:,.2f} ETB'
+        shown = f'{value:,.2f}'
     except Exception:
-        return f'{value} ETB'
+        shown = f'{value}'
+    return _('%(amount)s ETB') % {'amount': shown}
 
 
 def _approved_amount(loan):
@@ -66,7 +71,7 @@ def _approval_date_str(loan) -> str:
     if not dt:
         return ''
     try:
-        return dt.strftime('%d %b %Y')
+        return customer_date(dt)
     except Exception:
         return str(dt)
 
@@ -118,13 +123,13 @@ def build_applicant_status(application) -> ApplicantStatus:
     # Rejected early
     if (loan.status or '').lower() == 'rejected':
         return ApplicantStatus(
-            headline='Application not approved',
-            summary='This loan request was closed without approval. Visit your branch for details.',
+            headline=_('Application not approved'),
+            summary=_('This loan request was closed without approval. Visit your branch for details.'),
             tone='warn',
-            pipeline_label='Closed',
+            pipeline_label=_('Closed'),
             stages=[
-                Stage('submit', 'Loan requested', 'done'),
-                Stage('closed', 'Not approved', 'blocked', 'Contact your branch for more information.'),
+                Stage('submit', _('Loan requested'), 'done'),
+                Stage('closed', _('Not approved'), 'blocked', _('Contact your branch for more information.')),
             ],
             **base_kw,
         )
@@ -132,13 +137,13 @@ def build_applicant_status(application) -> ApplicantStatus:
     # Committee declined
     if loan.committee_status == LoanRequest.COMMITTEE_DECLINED:
         return ApplicantStatus(
-            headline='Credit decision: not approved',
-            summary=(
-                f'You requested {requested}. Credit review did not approve this loan. '
+            headline=_('Credit decision: not approved'),
+            summary=_(
+                'You requested %(requested)s. Credit review did not approve this loan. '
                 'Your branch can explain the outcome.'
-            ),
+            ) % {'requested': requested},
             tone='warn',
-            pipeline_label='Declined',
+            pipeline_label=_('Declined'),
             stages=_pipeline_stages(loan, terminal='declined'),
             **base_kw,
         )
@@ -146,26 +151,27 @@ def build_applicant_status(application) -> ApplicantStatus:
     # Credit approved — critical milestone
     if loan.committee_status == LoanRequest.COMMITTEE_APPROVED or loan.disbursed_at:
         if loan.disbursement_status == LoanRequest.DISBURSE_DISBURSED or loan.disbursed_at:
-            headline = 'Loan disbursed'
-            summary = (
-                f'LOAN APPROVED for {approved_str or requested}. '
+            headline = _('Loan disbursed')
+            summary = _(
+                'LOAN APPROVED for %(amount)s. '
                 'Funds have been released according to DECSI records. Use your repayment schedule for installments.'
-            )
+            ) % {'amount': approved_str or requested}
             tone = 'done'
-            label = 'Disbursed'
+            label = _('Disbursed')
             terminal = 'disbursed'
         else:
-            headline = 'Loan approved'
+            headline = _('Loan approved')
             summary = (
-                f'LOAN APPROVED — credit decision confirmed for {approved_str or requested}. '
+                _('LOAN APPROVED — credit decision confirmed for %(amount)s.') % {'amount': approved_str or requested}
+                + ' '
                 + (
-                    'Your repayment schedule is ready to view.'
+                    _('Your repayment schedule is ready to view.')
                     if sched_ready
-                    else 'Your branch is preparing the repayment schedule and disbursement steps.'
+                    else _('Your branch is preparing the repayment schedule and disbursement steps.')
                 )
             )
             tone = 'ok'
-            label = 'Loan approved'
+            label = _('Loan approved')
             terminal = None
         return ApplicantStatus(
             headline=headline,
@@ -179,22 +185,23 @@ def build_applicant_status(application) -> ApplicantStatus:
     # Progress through pipeline (still loan requested, not yet credit approved)
     stages = _pipeline_stages(loan)
     current = next((s for s in stages if s.state == 'current'), stages[-1] if stages else None)
-    headline = current.label if current else 'In progress'
+    headline = current.label if current else _('In progress')
     if current and current.key == 'submitted':
-        headline = 'Loan requested'
+        headline = _('Loan requested')
     summary = current.detail if current and current.detail else (
-        f'Your loan request of {requested} is with DECSI. Keep your queue ID for branch enquiries.'
+        _('Your loan request of %(requested)s is with DECSI. Keep your queue ID for branch enquiries.')
+        % {'requested': requested}
     )
     if loan.committee_status != LoanRequest.COMMITTEE_APPROVED:
         summary = (
-            f'LOAN REQUESTED: {requested}. '
-            + (summary or 'In branch processing until credit approval.')
+            _('LOAN REQUESTED: %(requested)s.') % {'requested': requested} + ' '
+            + (summary or _('In branch processing until credit approval.'))
         )
     return ApplicantStatus(
         headline=headline,
         summary=summary,
         tone='progress' if current and current.key != 'disbursed' else 'ok',
-        pipeline_label=current.label if current else 'In progress',
+        pipeline_label=current.label if current else _('In progress'),
         stages=stages,
         **base_kw,
     )
@@ -202,36 +209,43 @@ def build_applicant_status(application) -> ApplicantStatus:
 
 def _draft_status(application) -> ApplicantStatus:
     stage_map = {
-        application.STATUS_DRAFT: ('Complete loan details', 'details'),
-        application.STATUS_DOCUMENTS: ('Upload documents', 'documents'),
-        application.STATUS_PAYMENT: ('Pay processing fee', 'payment'),
-        application.STATUS_CANCELLED: ('Application cancelled', ''),
+        application.STATUS_DRAFT: (_('Complete loan details'), 'details'),
+        application.STATUS_DOCUMENTS: (_('Upload documents'), 'documents'),
+        application.STATUS_PAYMENT: (_('Pay processing fee'), 'payment'),
+        application.STATUS_CANCELLED: (_('Application cancelled'), ''),
     }
     label, url = stage_map.get(
         application.status,
-        ('Continue your application', 'details'),
+        (_('Continue your application'), 'details'),
     )
+    status_names = {
+        application.STATUS_DRAFT: _('Application details'),
+        application.STATUS_DOCUMENTS: _('Documents'),
+        application.STATUS_PAYMENT: _('Processing fee'),
+        application.STATUS_SUBMITTED: _('Submitted'),
+        application.STATUS_CANCELLED: _('Cancelled'),
+    }
     return ApplicantStatus(
-        headline=label if application.status != application.STATUS_CANCELLED else 'Cancelled',
+        headline=label if application.status != application.STATUS_CANCELLED else _('Cancelled'),
         summary=(
-            'This application is not yet a formal loan request. Finish the steps to submit and get a queue ID.'
+            _('This application is not yet a formal loan request. Finish the steps to submit and get a queue ID.')
             if application.status != application.STATUS_CANCELLED
-            else 'This draft was cancelled.'
+            else _('This draft was cancelled.')
         ),
         tone='progress' if application.status != application.STATUS_CANCELLED else 'warn',
         queue_id='',
-        pipeline_label=application.get_status_display(),
+        pipeline_label=status_names.get(application.status) or application.get_status_display(),
         amount_requested=_fmt_amount(application.amount_requested),
         stages=[
-            Stage('draft', 'Details', _draft_state(application, application.STATUS_DRAFT)),
-            Stage('docs', 'Documents', _draft_state(application, application.STATUS_DOCUMENTS)),
-            Stage('fee', 'Fee', _draft_state(application, application.STATUS_PAYMENT)),
-            Stage('submit', 'Loan request', 'upcoming'),
+            Stage('draft', _('Details'), _draft_state(application, application.STATUS_DRAFT)),
+            Stage('docs', _('Documents'), _draft_state(application, application.STATUS_DOCUMENTS)),
+            Stage('fee', _('Fee'), _draft_state(application, application.STATUS_PAYMENT)),
+            Stage('submit', _('Loan request'), 'upcoming'),
         ],
         facts=[
-            {'label': 'Product', 'value': getattr(application.category, 'name', None) or 'Not chosen yet'},
-            {'label': 'Amount requested', 'value': _fmt_amount(application.amount_requested)},
-            {'label': 'Branch', 'value': getattr(application.branch, 'name', None) or 'Not chosen yet'},
+            {'key': 'product', 'label': _('Product'), 'value': getattr(application.category, 'name', None) or _('Not chosen yet')},
+            {'key': 'requested', 'label': _('Amount requested'), 'value': _fmt_amount(application.amount_requested)},
+            {'key': 'branch', 'label': _('Branch'), 'value': getattr(application.branch, 'name', None) or _('Not chosen yet')},
         ],
         can_continue_draft=application.status != application.STATUS_CANCELLED,
         continue_url_name=url,
@@ -264,12 +278,12 @@ def _pipeline_stages(loan, terminal: Optional[str] = None) -> List[Stage]:
     from loans.models import LoanRequest
 
     defs = [
-        ('submitted', 'Loan requested', 'Online request received and waiting in the branch queue.'),
-        ('intake', 'Branch intake', 'Branch cooperative reviews your application.'),
-        ('processing', 'Loan processing', 'Officer reviews documents, collateral, and analysis.'),
-        ('decision', 'Credit decision', 'Credit approval process is underway.'),
-        ('disbursement', 'Disbursement prep', 'Approved loan is prepared for payment.'),
-        ('disbursed', 'Disbursed', 'Loan amount has been disbursed.'),
+        ('submitted', _('Loan requested'), _('Online request received and waiting in the branch queue.')),
+        ('intake', _('Branch intake'), _('Branch cooperative reviews your application.')),
+        ('processing', _('Loan processing'), _('Officer reviews documents, collateral, and analysis.')),
+        ('decision', _('Credit decision'), _('Credit approval process is underway.')),
+        ('disbursement', _('Disbursement prep'), _('Approved loan is prepared for payment.')),
+        ('disbursed', _('Disbursed'), _('Loan amount has been disbursed.')),
     ]
 
     if terminal == 'declined':
@@ -303,45 +317,58 @@ def _pipeline_stages(loan, terminal: Optional[str] = None) -> List[Stage]:
             current_idx = 1
 
     decision_detail = {
-        LoanRequest.COMMITTEE_PENDING: 'Pending credit committee decision.',
-        LoanRequest.COMMITTEE_APPROVED: 'LOAN APPROVED by credit committee.',
-        LoanRequest.COMMITTEE_RETURNED: 'Returned to officer for corrections — still in progress.',
-        LoanRequest.COMMITTEE_DECLINED: 'Not approved by credit committee.',
-        '': 'Waiting until appraisal is ready for credit review.',
-    }.get(loan.committee_status or '', 'Credit review.')
+        LoanRequest.COMMITTEE_PENDING: _('Pending credit committee decision.'),
+        LoanRequest.COMMITTEE_APPROVED: _('LOAN APPROVED by credit committee.'),
+        LoanRequest.COMMITTEE_RETURNED: _('Returned to officer for corrections — still in progress.'),
+        LoanRequest.COMMITTEE_DECLINED: _('Not approved by credit committee.'),
+        '': _('Waiting until appraisal is ready for credit review.'),
+    }.get(loan.committee_status or '', _('Credit review.'))
+    disbursement_names = {
+        LoanRequest.DISBURSE_AWAITING_CONDITIONS: _('Awaiting conditions'),
+        LoanRequest.DISBURSE_SCHEDULE_CONFIRMED: _('Schedule confirmed'),
+        LoanRequest.DISBURSE_READY: _('Ready for disbursement'),
+        LoanRequest.DISBURSE_PARTIAL: _('Partially disbursed'),
+        LoanRequest.DISBURSE_DISBURSED: _('Disbursed'),
+    }
 
     detail_overrides = {
         'submitted': (
-            f'LOAN REQUESTED on {loan.date_requested.strftime("%d %b %Y")}.'
+            _('LOAN REQUESTED on %(date)s.') % {'date': customer_date(loan.date_requested)}
             if loan.date_requested
-            else 'LOAN REQUESTED — online application submitted.'
+            else _('LOAN REQUESTED — online application submitted.')
         ),
         'intake': (
-            'Branch has accepted your request into the loan queue.'
+            _('Branch has accepted your request into the loan queue.')
             if loan.queue_approved
-            else 'Waiting for branch cooperative intake approval.'
+            else _('Waiting for branch cooperative intake approval.')
         ),
         'processing': (
-            'Appraisal completed; advancing to credit decision.'
+            _('Appraisal completed; advancing to credit decision.')
             if loan.appraisal_completed_at
             else (
-                'Collateral / field work recorded.'
+                _('Collateral / field work recorded.')
                 if loan.collateral_submitted_at
-                else 'Branch team is reviewing documents and preparing appraisal.'
+                else _('Branch team is reviewing documents and preparing appraisal.')
             )
         ),
         'decision': decision_detail,
-        'disbursement': loan.get_disbursement_status_display() if loan.disbursement_status else 'Not started yet.',
-        'disbursed': loan.disbursed_at.strftime('Disbursed on %d %b %Y') if loan.disbursed_at else 'Disbursed.',
+        'disbursement': (
+            disbursement_names.get(loan.disbursement_status) or loan.get_disbursement_status_display()
+            if loan.disbursement_status else _('Not started yet.')
+        ),
+        'disbursed': (
+            _('Disbursed on %(date)s') % {'date': customer_date(loan.disbursed_at)}
+            if loan.disbursed_at else _('Disbursed.')
+        ),
     }
 
     if terminal == 'declined':
-        detail_overrides['decision'] = 'Application not approved by credit review.'
+        detail_overrides['decision'] = _('Application not approved by credit review.')
 
     # After credit approval, mark decision stage done with LOAN APPROVED label
     decision_label_override = None
     if loan.committee_status == LoanRequest.COMMITTEE_APPROVED:
-        decision_label_override = 'Loan approved'
+        decision_label_override = _('Loan approved')
 
     stages: List[Stage] = []
     for i, (key, label, default_detail) in enumerate(defs):
@@ -374,31 +401,34 @@ def _common_facts(application, loan, *, approved_str: str = '') -> List[Dict[str
         officer = (u.get_full_name() or u.username) if u else ''
 
     facts = [
-        {'label': 'Queue ID', 'value': loan.loan_request_id},
-        {'label': 'Product', 'value': getattr(loan.category, 'name', None) or '—'},
-        {'label': 'Branch', 'value': getattr(loan.branch, 'name', None) or '—'},
-        {'label': 'Loan requested', 'value': _fmt_amount(loan.amount_requested)},
+        {'key': 'queue', 'label': _('Queue ID'), 'value': loan.loan_request_id},
+        {'key': 'product', 'label': _('Product'), 'value': getattr(loan.category, 'name', None) or '—'},
+        {'key': 'branch', 'label': _('Branch'), 'value': getattr(loan.branch, 'name', None) or '—'},
+        {'key': 'requested', 'label': _('Loan requested'), 'value': _fmt_amount(loan.amount_requested)},
     ]
     if loan.committee_status == LoanRequest.COMMITTEE_APPROVED or approved_str:
         facts.append({
-            'label': 'Loan approved',
+            'key': 'approved',
+            'label': _('Loan approved'),
             'value': approved_str or _fmt_amount(loan.committee_final_amount),
         })
         if loan.committee_decided_at:
             facts.append({
-                'label': 'Approved on',
-                'value': loan.committee_decided_at.strftime('%d %b %Y'),
+                'key': 'approved_on',
+                'label': _('Approved on'),
+                'value': customer_date(loan.committee_decided_at),
             })
     facts.extend([
         {
-            'label': 'Submitted',
+            'key': 'submitted',
+            'label': _('Submitted'),
             'value': (
-                application.submitted_at.strftime('%d %b %Y, %H:%M')
+                customer_date(application.submitted_at, with_time=True)
                 if application.submitted_at
-                else (loan.date_requested.strftime('%d %b %Y') if loan.date_requested else '—')
+                else (customer_date(loan.date_requested) if loan.date_requested else '—')
             ),
         },
-        {'label': 'Loan officer', 'value': officer or 'Not assigned yet'},
+        {'key': 'officer', 'label': _('Loan officer'), 'value': officer or _('Not assigned yet')},
     ])
     return facts
 

@@ -31,18 +31,24 @@ def issue_password_reset(account, *, request=None) -> str:
         expires_at=timezone.now() + timedelta(minutes=OTP_MINUTES),
         request_ip=client_ip(request) if request is not None else None,
     )
-    body = (
-        f'Your Digital Apply reset code is {code}. '
-        f'Valid for {OTP_MINUTES} minutes. If you did not request this, ignore.'
-    )
-    deliver_sms(account.phone_number, body, subject='Password reset')
-    notify_applicant(
-        account,
-        title='Password reset code sent',
-        message=f'A 6-digit code was sent to {account.phone_number}. '
-                f'It expires in {OTP_MINUTES} minutes.',
-        kind='info',
-    )
+    from django.utils.translation import gettext as _
+
+    from applicant_portal.language import customer_language
+
+    with customer_language(getattr(account, 'preferred_language', None)):
+        body = _(
+            'Your Digital Apply reset code is %(code)s. '
+            'Valid for %(minutes)s minutes. If you did not request this, ignore.'
+        ) % {'code': code, 'minutes': OTP_MINUTES}
+        deliver_sms(account.phone_number, body, subject='Password reset')
+        notify_applicant(
+            account,
+            title=_('Password reset code sent'),
+            message=_('A 6-digit code was sent to %(phone)s. It expires in %(minutes)s minutes.') % {
+                'phone': account.phone_number, 'minutes': OTP_MINUTES,
+            },
+            kind='info',
+        )
     return code  # only used in tests / secure debug when DEBUG
 
 

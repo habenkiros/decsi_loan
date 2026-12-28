@@ -11,6 +11,7 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.core.files.base import ContentFile
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext as _
 
 OTP_MINUTES = 30
 
@@ -25,6 +26,18 @@ def _client_ip(request) -> Optional[str]:
         return None
     forwarded = (request.META.get('HTTP_X_FORWARDED_FOR') or '').split(',')[0].strip()
     return forwarded or request.META.get('REMOTE_ADDR')
+
+
+def _signer_language(agreement) -> str:
+    """The borrower's Digital Apply language when the loan came online; else the customer default."""
+    try:
+        from applicant_portal.notify import linked_online_application
+        app = linked_online_application(agreement.loan_request)
+        if app and app.applicant_id:
+            return app.applicant.preferred_language
+    except Exception:
+        pass
+    return ''
 
 
 def issue_remote_sign_challenge(
@@ -46,13 +59,13 @@ def issue_remote_sign_challenge(
     from applicant_portal.notify import deliver_sms
 
     if agreement.status == LoanAgreement.STATUS_VOID:
-        raise ValueError('This agreement was voided — generate a new one.')
+        raise ValueError(_('This agreement was voided — generate a new one.'))
     if agreement.content_hash != hash_body(agreement.body_text):
-        raise ValueError('Agreement text hash mismatch — regenerate the agreement.')
+        raise ValueError(_('Agreement text hash mismatch — regenerate the agreement.'))
 
     valid_roles = {c[0] for c in LoanAgreementSignature.ROLE_CHOICES}
     if role not in valid_roles:
-        raise ValueError('Invalid signer role.')
+        raise ValueError(_('Invalid signer role.'))
 
     required_map = {
         LoanAgreementSignature.ROLE_BORROWER: agreement.require_borrower,
@@ -61,21 +74,21 @@ def issue_remote_sign_challenge(
         LoanAgreementSignature.ROLE_BRANCH_MANAGER: agreement.require_branch_manager,
     }
     if not required_map.get(role):
-        raise ValueError('This signer role is not required on this agreement.')
+        raise ValueError(_('This signer role is not required on this agreement.'))
 
     name = (signer_name or '').strip()
     phone = (signer_phone or '').strip()
     if len(name) < 2:
-        raise ValueError('Enter the full name of the person signing.')
+        raise ValueError(_('Enter the full name of the person signing.'))
     if len(phone) < 9:
-        raise ValueError('Enter a mobile number for the OTP SMS.')
+        raise ValueError(_('Enter a mobile number for the OTP SMS.'))
 
     id_no = (signer_id_number or '').strip()
     if role in (
         LoanAgreementSignature.ROLE_BORROWER,
         LoanAgreementSignature.ROLE_GUARANTOR,
     ) and len(id_no) < 3:
-        raise ValueError('Record the borrower’s / guarantor’s ID number.')
+        raise ValueError(_('Record the borrower’s / guarantor’s ID number.'))
 
     # Invalidate open challenges for same role
     LoanAgreementRemoteChallenge.objects.filter(
@@ -98,10 +111,13 @@ def issue_remote_sign_challenge(
         request_ip=_client_ip(request),
     )
     path = reverse('remote_agreement_sign', args=[token])
-    body = (
-        f'DECSI loan agreement OTP: {code}. '
-        f'Valid {OTP_MINUTES} min. Open the sign link from your officer to finish.'
-    )
+    from applicant_portal.language import customer_language
+
+    with customer_language(_signer_language(agreement)):
+        body = _(
+            'DECSI loan agreement OTP: %(code)s. '
+            'Valid %(minutes)s min. Open the sign link from your officer to finish.'
+        ) % {'code': code, 'minutes': OTP_MINUTES}
     deliver_sms(phone, body, subject='Agreement OTP')
     return challenge, code, path
 
@@ -118,21 +134,21 @@ def complete_remote_sign(
     from loans.models import LoanAgreement, LoanAgreementSignature
 
     if challenge.consumed_at:
-        raise ValueError('This sign link was already used.')
+        raise ValueError(_('This sign link was already used.'))
     if challenge.expires_at <= timezone.now():
-        raise ValueError('This OTP has expired. Ask the branch to send a new link.')
+        raise ValueError(_('This OTP has expired. Ask the branch to send a new link.'))
     if not declaration_accepted:
-        raise ValueError('You must confirm you have read the agreement and intend to be bound.')
+        raise ValueError(_('You must confirm you have read the agreement and intend to be bound.'))
     if not check_password((otp or '').strip(), challenge.otp_hash):
-        raise ValueError('Incorrect OTP. Check the SMS and try again.')
+        raise ValueError(_('Incorrect OTP. Check the SMS and try again.'))
 
     agreement = challenge.agreement
     if agreement.status == LoanAgreement.STATUS_VOID:
-        raise ValueError('This agreement was voided.')
+        raise ValueError(_('This agreement was voided.'))
     if agreement.content_hash != challenge.content_hash:
-        raise ValueError('Agreement changed after the OTP was sent — request a new link.')
+        raise ValueError(_('Agreement changed after the OTP was sent — request a new link.'))
     if agreement.content_hash != hash_body(agreement.body_text):
-        raise ValueError('Agreement text hash mismatch — contact the branch.')
+        raise ValueError(_('Agreement text hash mismatch — contact the branch.'))
 
     agreement.signatures.filter(role=challenge.role, is_valid=True).update(is_valid=False)
 

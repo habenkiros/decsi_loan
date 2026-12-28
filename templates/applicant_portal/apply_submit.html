@@ -1,18 +1,19 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Submit application{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Submit application" %}{% endblock %}
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=4 %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Review &amp; submit</h1>
-  <p class="ap-sub">Submitting creates a loan request in the selected branch queue and issues your queue ID.</p>
+  <h1 class="ap-hero-title">{% trans "Review & submit" %}</h1>
+  <p class="ap-sub">{% trans "Submitting creates a loan request in the selected branch queue and issues your queue ID." %}</p>
   <ul style="margin:0;padding-left:1.1rem;line-height:1.6;color:var(--muted);">
-    <li><strong>Name:</strong> {{ application.applicant_name }}</li>
-    <li><strong>Phone:</strong> {{ application.phone_number }}</li>
-    <li><strong>Product:</strong> {{ application.category.name }}</li>
-    <li><strong>Branch:</strong> {{ application.branch.name }}</li>
-    <li><strong>Amount:</strong> {{ application.amount_requested }} ETB</li>
-    <li><strong>Fee:</strong> {% if application.payment_satisfied %}<span class="ap-badge ap-badge-ok">Paid</span>{% else %}Unpaid{% endif %}</li>
-    <li><strong>Guarantors:</strong> {% for g in guarantors %}{{ g.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}None{% endfor %}</li>
+    <li><strong>{% trans "Name:" %}</strong> {{ application.applicant_name }}</li>
+    <li><strong>{% trans "Phone:" %}</strong> {{ application.phone_number }}</li>
+    <li><strong>{% trans "Product:" %}</strong> {{ application.category.name }}</li>
+    <li><strong>{% trans "Branch:" %}</strong> {{ application.branch.name }}</li>
+    <li><strong>{% trans "Amount:" %}</strong> {{ application.amount_requested }} ETB</li>
+    <li><strong>{% trans "Fee:" %}</strong> {% if application.payment_satisfied %}<span class="ap-badge ap-badge-ok">{% trans "Paid" %}</span>{% else %}{% trans "Unpaid" %}{% endif %}</li>
+    <li><strong>{% trans "Guarantors:" %}</strong> {% for g in guarantors %}{{ g.full_name }}{% if not forloop.last %}, {% endif %}{% empty %}{% trans "None" %}{% endfor %}</li>
   </ul>
   <div style="margin-top:0.85rem;">{% include "applicant_portal/_kyc_chips.html" with chips=kyc_chips %}</div>
   {% if not can_submit %}
@@ -21,9 +22,9 @@
   <form method="post" class="ap-btn-row">
     {% csrf_token %}
     <button class="ap-btn ap-btn-primary" type="submit" {% if not can_submit %}disabled{% endif %}>
-      Submit application
+      {% trans "Submit application" %}
     </button>
-    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_payment' application.public_id %}">Back</a>
+    <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:apply_payment' application.public_id %}">{% trans "Back" %}</a>
   </form>
 </div>
 {% endblock %}

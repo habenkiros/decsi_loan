@@ -1,6 +1,7 @@
-<ul class="ap-steps" aria-label="Application steps">
-  <li class="{% if step == 1 %}is-active{% elif step > 1 %}is-done{% endif %}">1 · Details</li>
-  <li class="{% if step == 2 %}is-active{% elif step > 2 %}is-done{% endif %}">2 · Documents</li>
-  <li class="{% if step == 3 %}is-active{% elif step > 3 %}is-done{% endif %}">3 · Fee</li>
-  <li class="{% if step == 4 %}is-active{% elif step > 4 %}is-done{% endif %}">4 · Submit</li>
+{% load i18n %}
+<ul class="ap-steps" aria-label="{% trans 'Application steps' %}">
+  <li class="{% if step == 1 %}is-active{% elif step > 1 %}is-done{% endif %}">1 · {% trans "Details" %}</li>
+  <li class="{% if step == 2 %}is-active{% elif step > 2 %}is-done{% endif %}">2 · {% trans "Documents" %}</li>
+  <li class="{% if step == 3 %}is-active{% elif step > 3 %}is-done{% endif %}">3 · {% trans "Fee" %}</li>
+  <li class="{% if step == 4 %}is-active{% elif step > 4 %}is-done{% endif %}">4 · {% trans "Submit" %}</li>
 </ul>

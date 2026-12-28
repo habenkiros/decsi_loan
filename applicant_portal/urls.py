@@ -2,11 +2,13 @@ from django.urls import path
 
 from applicant_portal import help_views as applicant_help
 from applicant_portal import views
+from applicant_portal.language import set_language
 
 app_name = 'applicant_portal'
 
 urlpatterns = [
     path('', views.landing, name='landing'),
+    path('language/', set_language, name='set_language'),
     path('help/', applicant_help.help_index, name='help_index'),
     path('help/screenshots/<str:name>', applicant_help.help_screenshot, name='help_screenshot'),
     path('help/<slug:slug>/', applicant_help.help_chapter, name='help_chapter'),

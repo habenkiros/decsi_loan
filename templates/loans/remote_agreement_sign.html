@@ -1,10 +1,10 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="en">
+{% load static i18n %}
+{% get_current_language as LANG %}<!DOCTYPE html>
+<html lang="{{ LANG }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign loan agreement · DECSI</title>
+  <title>{% trans "Sign loan agreement · DECSI" %}</title>
   <link rel="stylesheet" href="{% static 'css/loan_workbench.css' %}">
   <style>
     body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 1.5rem auto; padding: 0 1rem; color: #0e2418; }
@@ -18,30 +18,35 @@
   </style>
 </head>
 <body>
+  <form method="post" action="{% url 'applicant_portal:set_language' %}" style="text-align:right;margin:0 0 0.6rem;">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" name="lang" value="ti" lang="ti" style="font-weight:{% if LANG == 'ti' %}700{% else %}400{% endif %};">ትግርኛ</button>
+    <button type="submit" name="lang" value="en" lang="en" style="font-weight:{% if LANG == 'en' %}700{% else %}400{% endif %};">English</button>
+  </form>
   <div class="hero">
-    <h1 style="margin:0 0 0.35rem;font-size:1.25rem;">Remote agreement signature</h1>
+    <h1 style="margin:0 0 0.35rem;font-size:1.25rem;">{% trans "Remote agreement signature" %}</h1>
     <p style="margin:0;">{{ agreement.title }} · {{ loan_request.loan_request_id }}</p>
-    <p style="margin:0.35rem 0 0;font-size:0.9rem;">Signer role: <strong>{{ challenge.get_role_display }}</strong> · {{ challenge.signer_name }}</p>
+    <p style="margin:0.35rem 0 0;font-size:0.9rem;">{% trans "Signer role:" %} <strong>{{ challenge.get_role_display }}</strong> · {{ challenge.signer_name }}</p>
   </div>
 
   {% if error %}
   <div class="err">{{ error }}</div>
   {% endif %}
   {% if done %}
-  <div class="ok">Signature recorded. You can close this page.</div>
+  <div class="ok">{% trans "Signature recorded. You can close this page." %}</div>
   {% else %}
   <div class="body">{{ agreement.body_text|truncatechars:4000 }}</div>
-  <p style="font-size:0.75rem;color:#555;word-break:break-all;">Content hash: {{ agreement.content_hash }}</p>
+  <p style="font-size:0.75rem;color:#555;word-break:break-all;">{% trans "Content hash:" %} {{ agreement.content_hash }}</p>
 
   <form method="post">
     {% csrf_token %}
-    <label for="otp">6-digit OTP from SMS</label>
+    <label for="otp">{% trans "6-digit OTP from SMS" %}</label>
     <input id="otp" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code">
     <label style="font-weight:500;display:flex;gap:0.5rem;align-items:flex-start;margin-top:1rem;">
       <input type="checkbox" name="declaration_accepted" value="1" required style="margin-top:0.25rem;">
-      <span>I have read the agreement. I am {{ challenge.signer_name }}, I sign of my own free will, and I intend to be legally bound. This remote OTP acceptance is bound to the content hash above (not a PKI qualified e-sign).</span>
+      <span>{% blocktrans with name=challenge.signer_name %}I have read the agreement. I am {{ name }}, I sign of my own free will, and I intend to be legally bound. This remote OTP acceptance is bound to the content hash above (not a PKI qualified e-sign).{% endblocktrans %}</span>
     </label>
-    <button type="submit" class="btn">Confirm signature</button>
+    <button type="submit" class="btn">{% trans "Confirm signature" %}</button>
   </form>
   {% endif %}
 <script src="{% static 'js/csrf_refresh.js' %}"></script>

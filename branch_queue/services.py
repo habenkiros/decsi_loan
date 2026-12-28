@@ -15,6 +15,9 @@ from django.urls import reverse
 from django.utils import timezone
 
 from branch_queue.models import BranchQueueCounter, QueueTicket, QueueTicketEvent
+from django.utils.translation import gettext as _
+
+from applicant_portal.language import customer_language, default_language, normalise
 
 logger = logging.getLogger(__name__)
 
@@ -102,7 +105,7 @@ def _sms(ticket: QueueTicket, body: str) -> None:
 # --------------------------------------------------------------------------- numbering & order
 
 def _next_number(branch, service_date: date) -> int:
-    counter, _ = BranchQueueCounter.objects.select_for_update().get_or_create(
+    counter, _created = BranchQueueCounter.objects.select_for_update().get_or_create(
         branch=branch, service_date=service_date,
     )
     counter.last_number = F('last_number') + 1
@@ -249,15 +252,15 @@ def _validate_appointment(branch, when: datetime) -> Optional[str]:
     local = timezone.localtime(when)
     today = timezone.localdate()
     if local <= timezone.localtime():
-        return 'Choose a time later than now.'
+        return _('Choose a time later than now.')
     if local.date() > today + timedelta(days=booking_days_ahead()):
-        return f'Appointments can be booked up to {booking_days_ahead()} days ahead.'
+        return _('Appointments can be booked up to %(n)s days ahead.') % {'n': booking_days_ahead()}
     if local.weekday() == 6:
-        return 'Branches are closed on Sunday.'
+        return _('Branches are closed on Sunday.')
     if local.time() not in slot_times(local.date()):
-        return 'Choose one of the listed appointment times.'
+        return _('Choose one of the listed appointment times.')
     if slot_taken(branch, when) >= slot_capacity():
-        return 'That time is fully booked. Choose another time.'
+        return _('That time is fully booked. Choose another time.')
     return None
 
 
@@ -274,6 +277,7 @@ def join_queue(
     channel: str = QueueTicket.CHANNEL_WALK_IN,
     appointment_at: Optional[datetime] = None,
     user=None,
+    language: str = '',
 ) -> Tuple[Optional[QueueTicket], str]:
     """Create a ticket. Returns (ticket, error). Re-uses an open ticket for the same phone."""
     from loans.services.adopay import normalize_phone
@@ -281,9 +285,9 @@ def join_queue(
     name = (customer_name or '').strip()
     phone = (phone_number or '').strip()
     if not name:
-        return None, 'Enter the customer name.'
+        return None, _('Enter the customer name.')
     if not normalize_phone(phone):
-        return None, 'Enter an Ethiopian mobile number (09… or 07…).'
+        return None, _('Enter an Ethiopian mobile number (09… or 07…).')
     if appointment_at:
         err = _validate_appointment(branch, appointment_at)
         if err:
@@ -292,10 +296,9 @@ def join_queue(
     else:
         now = timezone.localtime()
         if channel == QueueTicket.CHANNEL_ONLINE and not (open_hour() <= now.hour < close_hour()):
-            return None, (
-                f'The branch queue is open {open_hour():02d}:00–{close_hour():02d}:00. '
-                'Book an appointment instead.'
-            )
+            return None, _(
+                'The branch queue is open %(open)s:00–%(close)s:00. Book an appointment instead.'
+            ) % {'open': f'{open_hour():02d}', 'close': f'{close_hour():02d}'}
         service_date = timezone.localdate()
 
     existing = QueueTicket.objects.filter(
@@ -318,6 +321,7 @@ def join_queue(
             customer_number=(customer_number or '').strip()[:40],
             category=category,
             note=(note or '').strip()[:255],
+            language=normalise(language) if language else default_language(),
             appointment_at=appointment_at,
             checked_in_at=None if appointment_at else timezone.now(),
             created_by=user if getattr(user, 'is_authenticated', False) else None,
@@ -328,19 +332,21 @@ def join_queue(
         except Exception:
             logger.exception('Eligibility check failed for ticket %s', ticket.pk)
 
-    if appointment_at:
-        when = timezone.localtime(appointment_at).strftime('%d %b %H:%M')
-        _sms(ticket, (
-            f'DECSI {branch.name}: appointment {ticket.ticket_code} booked for {when}. '
-            f'Please arrive 10 minutes early. Track or cancel: {_status_url(ticket)}'
-        ))
-    else:
-        wait = estimated_wait_minutes(ticket)
-        ahead = max(0, position(ticket) - 1)
-        _sms(ticket, (
-            f'DECSI {branch.name}: your ticket is {ticket.ticket_code}. {ahead} ahead of you, '
-            f'about {wait or 0} min. Track: {_status_url(ticket)}'
-        ))
+    with customer_language(ticket.language):
+        if appointment_at:
+            when = timezone.localtime(appointment_at).strftime('%d/%m %H:%M')
+            _sms(ticket, _(
+                'DECSI %(branch)s: appointment %(code)s booked for %(when)s. '
+                'Please arrive 10 minutes early. Track or cancel: %(url)s'
+            ) % {'branch': branch.name, 'code': ticket.ticket_code, 'when': when, 'url': _status_url(ticket)})
+        else:
+            wait = estimated_wait_minutes(ticket)
+            ahead = max(0, position(ticket) - 1)
+            _sms(ticket, _(
+                'DECSI %(branch)s: your ticket is %(code)s. %(ahead)s ahead of you, '
+                'about %(wait)s min. Track: %(url)s'
+            ) % {'branch': branch.name, 'code': ticket.ticket_code, 'ahead': ahead, 'wait': wait or 0,
+                 'url': _status_url(ticket)})
     return ticket, ''
 
 
@@ -365,7 +371,10 @@ def _notify_near_turn(branch, service_date: date) -> None:
     for idx, t in enumerate(waiting_line(branch, service_date)[:2], start=1):
         if t.near_turn_notified:
             continue
-        _sms(t, f'DECSI {branch.name}: ticket {t.ticket_code}, you are number {idx} in line. Please be ready.')
+        with customer_language(t.language):
+            _sms(t, _('DECSI %(branch)s: ticket %(code)s, you are number %(n)s in line. Please be ready.') % {
+                'branch': branch.name, 'code': t.ticket_code, 'n': idx,
+            })
         t.near_turn_notified = True
         t.save(update_fields=['near_turn_notified'])
 
@@ -378,8 +387,13 @@ def call_ticket(ticket: QueueTicket, user, *, desk: str = '') -> Tuple[bool, str
     ticket.served_by = user
     ticket.desk = (desk or ticket.desk or '').strip()[:40]
     ticket.save(update_fields=['status', 'called_at', 'served_by', 'desk'])
-    where = f' at {ticket.desk}' if ticket.desk else ''
-    _sms(ticket, f'DECSI {ticket.branch.name}: ticket {ticket.ticket_code}, please come to the loan desk{where} now.')
+    with customer_language(ticket.language):
+        fields = {'branch': ticket.branch.name, 'code': ticket.ticket_code, 'desk': ticket.desk}
+        if ticket.desk:
+            msg = _('DECSI %(branch)s: ticket %(code)s, please come to the loan desk at %(desk)s now.') % fields
+        else:
+            msg = _('DECSI %(branch)s: ticket %(code)s, please come to the loan desk now.') % fields
+        _sms(ticket, msg)
     _notify_near_turn(ticket.branch, ticket.service_date)
     return True, f'Called {ticket.ticket_code} ({ticket.customer_name}).'
 
@@ -446,7 +460,7 @@ def mark_no_show(ticket: QueueTicket, *, reason: str = '', user=None) -> Tuple[b
 
 def cancel_ticket(ticket: QueueTicket, *, by_customer: bool = False, user=None) -> Tuple[bool, str]:
     if not ticket.is_open or ticket.status == QueueTicket.STATUS_SERVING:
-        return False, 'This ticket can no longer be cancelled.'
+        return False, _('This ticket can no longer be cancelled.')
     log_event(
         ticket, QueueTicketEvent.CANCELLED, None if by_customer else user,
         reason='Cancelled by the customer' if by_customer else '', from_position=position(ticket) or None,
@@ -455,7 +469,7 @@ def cancel_ticket(ticket: QueueTicket, *, by_customer: bool = False, user=None) 
     ticket.completed_at = timezone.now()
     ticket.save(update_fields=['status', 'completed_at'])
     if by_customer:
-        return True, 'Your ticket is cancelled.'
+        return True, _('Your ticket is cancelled.')
     return True, f'{ticket.ticket_code} cancelled.'
 
 

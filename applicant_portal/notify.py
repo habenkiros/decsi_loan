@@ -198,9 +198,13 @@ def linked_online_application(loan):
 
 def notify_applicant_loan_event(loan, *, event: str) -> None:
     """
-    Critical customer notices for loan requested / approved.
+    Critical customer notices for loan requested / approved, in the customer's language.
     event: requested | approved | declined | intake
     """
+    from django.utils.translation import gettext as _
+
+    from applicant_portal.language import customer_language
+
     app = linked_online_application(loan)
     if not app or not app.applicant_id:
         return
@@ -208,62 +212,63 @@ def notify_applicant_loan_event(loan, *, event: str) -> None:
     qid = loan.loan_request_id
     requested = loan.amount_requested
 
-    if event == 'requested':
-        notify_applicant(
-            account,
-            title='LOAN REQUESTED',
-            message=(
-                f'Your loan request is recorded. Amount requested: {requested} ETB. '
-                f'Queue ID: {qid}. Keep this ID for all branch enquiries.'
-            ),
-            kind='success',
-            application=app,
-            also_sms=True,
-        )
-        return
+    with customer_language(getattr(account, 'preferred_language', None)):
+        if event == 'requested':
+            notify_applicant(
+                account,
+                title=_('LOAN REQUESTED'),
+                message=_(
+                    'Your loan request is recorded. Amount requested: %(requested)s ETB. '
+                    'Queue ID: %(qid)s. Keep this ID for all branch enquiries.'
+                ) % {'requested': requested, 'qid': qid},
+                kind='success',
+                application=app,
+                also_sms=True,
+            )
+            return
 
-    if event == 'intake':
-        notify_applicant(
-            account,
-            title='Loan request accepted for processing',
-            message=(
-                f'Branch intake accepted your loan request {qid} '
-                f'(requested {requested} ETB). Processing continues toward credit decision.'
-            ),
-            kind='info',
-            application=app,
-            also_sms=True,
-        )
-        return
+        if event == 'intake':
+            notify_applicant(
+                account,
+                title=_('Loan request accepted for processing'),
+                message=_(
+                    'Branch intake accepted your loan request %(qid)s '
+                    '(requested %(requested)s ETB). Processing continues toward credit decision.'
+                ) % {'requested': requested, 'qid': qid},
+                kind='info',
+                application=app,
+                also_sms=True,
+            )
+            return
 
-    if event == 'approved':
-        final = loan.committee_final_amount or requested
-        notify_applicant(
-            account,
-            title='LOAN APPROVED',
-            message=(
-                f'Credit decision: LOAN APPROVED. Approved amount: {final} ETB '
-                f'(you requested {requested} ETB). Queue ID: {qid}. '
-                f'Sign in to Digital Apply to view your repayment schedule when ready.'
-            ),
-            kind='success',
-            application=app,
-            also_sms=True,
-        )
-        return
+        if event == 'approved':
+            final = loan.committee_final_amount or requested
+            notify_applicant(
+                account,
+                title=_('LOAN APPROVED'),
+                message=_(
+                    'Credit decision: LOAN APPROVED. Approved amount: %(final)s ETB '
+                    '(you requested %(requested)s ETB). Queue ID: %(qid)s. '
+                    'Sign in to Digital Apply to view your repayment schedule when ready.'
+                ) % {'final': final, 'requested': requested, 'qid': qid},
+                kind='success',
+                application=app,
+                also_sms=True,
+            )
+            return
 
-    if event == 'declined':
-        notify_applicant(
-            account,
-            title='Loan not approved',
-            message=(
-                f'Credit decision: not approved for queue {qid} '
-                f'(requested {requested} ETB). Contact your branch for details.'
-            ),
-            kind='warn',
-            application=app,
-            also_sms=True,
-        )
+        if event == 'declined':
+            notify_applicant(
+                account,
+                title=_('Loan not approved'),
+                message=_(
+                    'Credit decision: not approved for queue %(qid)s '
+                    '(requested %(requested)s ETB). Contact your branch for details.'
+                ) % {'requested': requested, 'qid': qid},
+                kind='warn',
+                application=app,
+                also_sms=True,
+            )
 
 
 def cancel_submitted_application(application, *, reason: str = '') -> None:

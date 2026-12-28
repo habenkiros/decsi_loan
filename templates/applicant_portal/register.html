@@ -1,15 +1,15 @@
 {% extends "applicant_portal/base.html" %}
-{% load static %}
-{% block title %}Register{% endblock %}
+{% load static i18n %}
+{% block title %}{% trans "Register" %}{% endblock %}
 {% block wrap_class %}ap-narrow{% endblock %}
 {% block content %}
 <div class="ap-card">
   <div class="ap-auth-intro">
-    <p class="ap-lp-hero-kicker" style="color:var(--accent);margin-bottom:0.5rem;">Digital Apply</p>
-    <h1 class="ap-hero-title">Create your account</h1>
+    <p class="ap-lp-hero-kicker" style="color:var(--accent);margin-bottom:0.5rem;">{% trans "Digital Apply" %}</p>
+    <h1 class="ap-hero-title">{% trans "Create your account" %}</h1>
     <p class="ap-sub">
-      Start with your <strong>DECSI customer number</strong> and verify your
-      <strong>Fayda National ID</strong>. We load your official name and mobile when the ID matches.
+      {% blocktrans trimmed %}Start with your <strong>DECSI customer number</strong> and verify your
+      <strong>Fayda National ID</strong>. We load your official name and mobile when the ID matches.{% endblocktrans %}
     </p>
   </div>
   <form method="post" autocomplete="off" id="ap-register-form">
@@ -21,7 +21,7 @@
     <div class="ap-field-row">
       {{ form.customer_number }}
       <button type="button" class="ap-btn ap-btn-ghost" id="ap-lookup-btn" style="white-space:nowrap;">
-        Look up
+        {% trans "Look up" %}
       </button>
     </div>
     {% if form.customer_number.help_text %}<p class="ap-help">{{ form.customer_number.help_text }}</p>{% endif %}
@@ -32,34 +32,34 @@
     <div class="ap-field-row">
       {{ form.fayda_fin }}
       <button type="button" class="ap-btn ap-btn-ghost" id="ap-fayda-lookup-btn" style="white-space:nowrap;">
-        Verify Fayda
+        {% trans "Verify Fayda" %}
       </button>
     </div>
     {% if form.fayda_fin.help_text %}<p class="ap-help">{{ form.fayda_fin.help_text }}</p>{% endif %}
     {{ form.fayda_fin.errors }}
-    <p class="ap-help" id="ap-fayda-status" style="min-height:1.2em;">Demo FIN 214365870041 · OTP 123456 when mock is on.</p>
+    <p class="ap-help" id="ap-fayda-status" style="min-height:1.2em;">{% trans "Demo FIN 214365870041 · OTP 123456 when mock is on." %}</p>
     <div id="ap-fayda-otp" class="ap-field-row" hidden>
-      <input type="text" id="ap-fayda-otp-input" class="ap-input" inputmode="numeric" autocomplete="one-time-code" placeholder="OTP from Fayda">
-      <button type="button" class="ap-btn ap-btn-primary" id="ap-fayda-otp-btn" style="white-space:nowrap;">Confirm OTP</button>
-      <button type="button" class="ap-btn ap-btn-ghost" id="ap-fayda-send-otp-btn" style="white-space:nowrap;">Send OTP</button>
+      <input type="text" id="ap-fayda-otp-input" class="ap-input" inputmode="numeric" autocomplete="one-time-code" placeholder="{% trans 'OTP from Fayda' %}">
+      <button type="button" class="ap-btn ap-btn-primary" id="ap-fayda-otp-btn" style="white-space:nowrap;">{% trans "Confirm OTP" %}</button>
+      <button type="button" class="ap-btn ap-btn-ghost" id="ap-fayda-send-otp-btn" style="white-space:nowrap;">{% trans "Send OTP" %}</button>
     </div>
     <div id="ap-fayda-card" class="ap-card ap-card-soft" hidden style="margin:0.75rem 0;padding:0.85rem 1rem;">
-      <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">Fayda eKYC</strong>
+      <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">{% trans "Fayda eKYC" %}</strong>
       <ul class="ap-facts" style="margin:0;">
-        <li><span class="k">Name</span><span class="v" id="ap-fayda-name">—</span></li>
-        <li><span class="k">Phone</span><span class="v" id="ap-fayda-phone">—</span></li>
-        <li><span class="k">Gender / DOB</span><span class="v" id="ap-fayda-demo">—</span></li>
-        <li><span class="k">Address</span><span class="v" id="ap-fayda-addr">—</span></li>
+        <li><span class="k">{% trans "Name" %}</span><span class="v" id="ap-fayda-name">—</span></li>
+        <li><span class="k">{% trans "Phone" %}</span><span class="v" id="ap-fayda-phone">—</span></li>
+        <li><span class="k">{% trans "Gender / DOB" %}</span><span class="v" id="ap-fayda-demo">—</span></li>
+        <li><span class="k">{% trans "Address" %}</span><span class="v" id="ap-fayda-addr">—</span></li>
       </ul>
     </div>
 
     <div id="ap-profile-card" class="ap-card ap-card-soft" style="display:none;margin:0.75rem 0;padding:0.85rem 1rem;">
-      <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">Customer record</strong>
+      <strong style="display:block;margin-bottom:0.35rem;color:var(--accent-deep);">{% trans "Customer record" %}</strong>
       <ul class="ap-facts" style="margin:0;">
-        <li><span class="k">Name</span><span class="v" id="ap-prof-name">—</span></li>
-        <li><span class="k">Phone on file</span><span class="v" id="ap-prof-phone">—</span></li>
-        <li><span class="k">Status</span><span class="v" id="ap-prof-status">—</span></li>
-        <li><span class="k">Address</span><span class="v" id="ap-prof-address">—</span></li>
+        <li><span class="k">{% trans "Name" %}</span><span class="v" id="ap-prof-name">—</span></li>
+        <li><span class="k">{% trans "Phone on file" %}</span><span class="v" id="ap-prof-phone">—</span></li>
+        <li><span class="k">{% trans "Status" %}</span><span class="v" id="ap-prof-status">—</span></li>
+        <li><span class="k">{% trans "Address" %}</span><span class="v" id="ap-prof-address">—</span></li>
       </ul>
     </div>
 
@@ -92,13 +92,12 @@
     {{ form.website }}
 
     <div class="ap-btn-row">
-      <button class="ap-btn ap-btn-primary" type="submit">Register</button>
-      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:login' %}">Sign in</a>
+      <button class="ap-btn ap-btn-primary" type="submit">{% trans "Register" %}</button>
+      <a class="ap-btn ap-btn-ghost" href="{% url 'applicant_portal:login' %}">{% trans "Sign in" %}</a>
     </div>
   </form>
   <div class="ap-auth-aside">
-    By registering you create a customer account for Digital Apply only.
-    Staff should not register here.
+    {% trans "By registering you create a customer account for Digital Apply only. Staff should not register here." %}
   </div>
 </div>
 <script>
@@ -131,10 +130,10 @@
   function lookup() {
     var val = (cn.value || '').trim();
     if (!val) {
-      setStatus('Enter your customer number first.', false);
+      setStatus('{% trans 'Enter your customer number first.' as js_s %}{{ js_s|escapejs }}', false);
       return;
     }
-    setStatus('Looking up customer…', true);
+    setStatus('{% trans 'Looking up customer…' as js_s %}{{ js_s|escapejs }}', true);
     btn.disabled = true;
     fetch('{% url "applicant_portal:ajax_lookup_customer" %}?customer_number=' + encodeURIComponent(val), {
       headers: { 'Accept': 'application/json' },
@@ -145,16 +144,15 @@
         btn.disabled = false;
         if (!res.ok || !res.body.ok) {
           card.style.display = 'none';
-          setStatus((res.body && res.body.error) || 'Customer not found.', false);
+          setStatus((res.body && res.body.error) || '{% trans 'Customer not found.' as js_s %}{{ js_s|escapejs }}', false);
           return;
         }
         fill(res.body.profile);
-        var live = res.body.live ? 'DECSI core banking' : 'demo profile';
-        setStatus('Loaded from ' + live + '. Confirm details, then set a password.', true);
+        setStatus(res.body.live ? '{% trans 'Loaded from DECSI core banking. Confirm details, then set a password.' as js_s %}{{ js_s|escapejs }}' : '{% trans 'Loaded from the demo profile. Confirm details, then set a password.' as js_s %}{{ js_s|escapejs }}', true);
       })
       .catch(function () {
         btn.disabled = false;
-        setStatus('Lookup failed. Try again.', false);
+        setStatus('{% trans 'Lookup failed. Try again.' as js_s %}{{ js_s|escapejs }}', false);
       });
   }
 

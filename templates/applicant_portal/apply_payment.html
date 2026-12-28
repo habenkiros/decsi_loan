@@ -1,5 +1,6 @@
 {% extends "applicant_portal/base.html" %}
-{% block title %}Processing fee{% endblock %}
+{% load i18n %}
+{% block title %}{% trans "Processing fee" %}{% endblock %}
 {% block extra_head %}
 <style>
   .ado-box { border: 1px solid var(--line, #d6dbd8); border-radius: 8px; padding: 0.9rem 1rem; margin: 0.9rem 0; }
@@ -11,71 +12,70 @@
 {% block content %}
 {% include "applicant_portal/_steps.html" with step=3 %}
 <div class="ap-card">
-  <h1 class="ap-hero-title">Processing fee</h1>
+  <h1 class="ap-hero-title">{% trans "Processing fee" %}</h1>
   <p class="ap-sub">
-    Pay the application fee with <strong>Ado Pay</strong>, DECSI's mobile wallet, to continue.
+    {% blocktrans trimmed %}Pay the application fee with <strong>Ado Pay</strong>, DECSI's mobile wallet, to continue.{% endblocktrans %}
     {% if not adopay_live %}
-    <span class="ap-badge ap-badge-warn">Demo mode</span> — Ado Pay is not connected yet; payments are simulated.
+    <span class="ap-badge ap-badge-warn">{% trans "Demo mode" %}</span> {% trans "— Ado Pay is not connected yet; payments are simulated." %}
     {% endif %}
   </p>
   <p style="font-size:1.25rem;font-weight:700;color:var(--accent-deep);">
     {{ fee }} ETB
   </p>
   {% if paid %}
-  <p><span class="ap-badge ap-badge-ok">Fee paid</span>
-    {% if application.payment_reference %} · Ref {{ application.payment_reference }}{% endif %}
+  <p><span class="ap-badge ap-badge-ok">{% trans "Fee paid" %}</span>
+    {% if application.payment_reference %} · {% trans "Ref" %} {{ application.payment_reference }}{% endif %}
   </p>
   <div class="ap-btn-row">
-    <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:apply_submit' application.public_id %}">Continue to submit</a>
+    <a class="ap-btn ap-btn-primary" href="{% url 'applicant_portal:apply_submit' application.public_id %}">{% trans "Continue to submit" %}</a>
   </div>
   {% else %}
 
   {% if pending_payment %}
   <div class="ado-wait" role="status">
-    <strong>Check your phone.</strong> We sent a payment request to
-    {{ pending_payment.phone_number|default:application.phone_number }}. Open the Ado Pay app, approve
-    {{ pending_payment.amount }} ETB, then tap <em>I approved it</em>.
+    {% with phone=pending_payment.phone_number|default:application.phone_number amount=pending_payment.amount %}{% blocktrans trimmed %}<strong>Check your phone.</strong> We sent a payment request to
+    {{ phone }}. Open the Ado Pay app, approve
+    {{ amount }} ETB, then tap <em>I approved it</em>.{% endblocktrans %}{% endwith %}
     <form method="post" style="margin-top:0.6rem;">
       {% csrf_token %}
-      <button class="ap-btn ap-btn-primary" type="submit" name="action" value="check">I approved it — check payment</button>
+      <button class="ap-btn ap-btn-primary" type="submit" name="action" value="check">{% trans "I approved it — check payment" %}</button>
     </form>
   </div>
   {% endif %}
 
   <div class="ado-box">
-    <h2>1. Get a payment request in Ado Pay</h2>
-    <p class="ap-help">We send the fee to your Ado Pay app; you approve it with your PIN.</p>
+    <h2>{% trans "1. Get a payment request in Ado Pay" %}</h2>
+    <p class="ap-help">{% trans "We send the fee to your Ado Pay app; you approve it with your PIN." %}</p>
     <form method="post">
       {% csrf_token %}
-      <label for="ado-phone">Ado Pay phone number</label><br>
+      <label for="ado-phone">{% trans "Ado Pay phone number" %}</label><br>
       <input id="ado-phone" type="tel" name="phone" inputmode="tel" autocomplete="tel"
              value="{{ application.phone_number }}" placeholder="09XXXXXXXX" required>
       <div class="ap-btn-row" style="margin-top:0.6rem;">
         <button class="ap-btn {% if pending_payment %}ap-btn-ghost{% else %}ap-btn-primary{% endif %}" type="submit" name="action" value="request">
-          {% if pending_payment %}Send a new request{% else %}Send payment request{% endif %}
+          {% if pending_payment %}{% trans "Send a new request" %}{% else %}{% trans "Send payment request" %}{% endif %}
         </button>
       </div>
     </form>
   </div>
 
   <div class="ado-box">
-    <h2>2. Or: already paid in Ado Pay?</h2>
+    <h2>{% trans "2. Or: already paid in Ado Pay?" %}</h2>
     <p class="ap-help">
-      {% if adopay_merchant_code %}Pay {{ fee }} ETB to DECSI merchant code <strong>{{ adopay_merchant_code }}</strong> in the Ado Pay app, then{% else %}If you paid DECSI from the Ado Pay app,{% endif %}
-      enter the transaction reference from your receipt.
+      {% if adopay_merchant_code %}{% blocktrans with code=adopay_merchant_code %}Pay {{ fee }} ETB to DECSI merchant code <strong>{{ code }}</strong> in the Ado Pay app, then enter the transaction reference from your receipt.{% endblocktrans %}{% else %}{% trans "If you paid DECSI from the Ado Pay app, enter the transaction reference from your receipt." %}{% endif %}
     </p>
     <form method="post">
       {% csrf_token %}
-      <label for="ado-ref">Transaction reference</label><br>
+      <label for="ado-ref">{% trans "Transaction reference" %}</label><br>
       <input id="ado-ref" type="text" name="reference" autocomplete="off" maxlength="64" required>
       <div class="ap-btn-row" style="margin-top:0.6rem;">
-        <button class="ap-btn ap-btn-ghost" type="submit" name="action" value="reference">Verify reference</button>
+        <button class="ap-btn ap-btn-ghost" type="submit" name="action" value="reference">{% trans "Verify reference" %}</button>
       </div>
     </form>
   </div>
 
   <p class="ap-help">
-    <a href="{% url 'applicant_portal:apply_documents' application.public_id %}">Back to documents</a>
+    <a href="{% url 'applicant_portal:apply_documents' application.public_id %}">{% trans "Back to documents" %}</a>
   </p>
   {% endif %}
 </div>

@@ -163,16 +163,20 @@ def _apply_paid_to_target(target, payment: ProcessingFeePayment) -> None:
         'status', 'updated_at',
     ])
     try:
+        from django.utils.translation import gettext as _
+
+        from applicant_portal.language import customer_language
         from applicant_portal.notify import notify_applicant
 
-        notify_applicant(
-            target.applicant,
-            title='Processing fee paid',
-            message=f'Ado Pay payment confirmed. Reference: {ref}.',
-            kind='success',
-            application=target,
-            also_sms=True,
-        )
+        with customer_language(getattr(target.applicant, 'preferred_language', None)):
+            notify_applicant(
+                target.applicant,
+                title=_('Processing fee paid'),
+                message=_('Ado Pay payment confirmed. Reference: %(ref)s.') % {'ref': ref},
+                kind='success',
+                application=target,
+                also_sms=True,
+            )
     except Exception:
         logger.exception('Fee-paid notice failed for %s', target.public_id)
 
