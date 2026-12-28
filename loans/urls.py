@@ -10,6 +10,7 @@ from . import views_management_report
 from . import views_loan_age
 from . import views_digest
 from . import views_memo
+from . import views_peer
 from . import views_cooperative
 from . import views_book
 from . import views_compliance
@@ -207,6 +208,7 @@ urlpatterns = [
         name='committee_appraisal_pack',
     ),
     path('committee_memo/<int:loan_request_id>/', views_memo.committee_memo_view, name='committee_memo'),
+    path('reports/unusual_files/', views_peer.peer_checks_report, name='peer_checks_report'),
     path(
         'loan_request/<int:loan_request_id>/appraisal/step/3/template.xlsx',
         views.sheet3_template_download,

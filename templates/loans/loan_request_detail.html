@@ -70,6 +70,7 @@
 
   {% include "loans/_loan_amount_milestones.html" %}
   {% include "loans/_loan_risk_strip.html" %}
+  {% include "loans/_peer_checks.html" %}
   {% if compliance_cases %}
   <a href="#compliance" class="lw-inline-alert bad" data-tab-link="compliance">
     <strong>{{ compliance_cases|length }}</strong> fraud / AML case{{ compliance_cases|length|pluralize }} — open the Compliance tab

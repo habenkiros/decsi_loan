@@ -191,6 +191,8 @@ def _card_data(name: str, out: Dict[str, Any]) -> Dict[str, Any]:
             'stages_now', 'detail_url')}
     if name == 'process_rules':
         card['chain'] = out.get('approval_chain') or []
+    if name == 'peer_checks' and out.get('findings') is not None and out.get('loan_request_id'):
+        card['more_url'] = out.get('detail_url')
     if name == 'committee_memo':
         def fig(v, fmt):
             return fmt.format(v) if v is not None else '—'
@@ -804,6 +806,23 @@ def _stub_role_intent(user, conversation, text: str, tlow: str):
         return _stub_finish(conversation, text, reply, audit, user)
 
     code = _LOAN_CODE_RE.search(text)
+    unusual = any(k in tlow for k in ('unusual', 'suspicious', 'odd', 'outlier', 'peer', 'copied', 'red flag'))
+    if 'peer_checks' in allowed and unusual:
+        out, audit = run('peer_checks', {'loan_code': code.group(1)} if code else {})
+        if not out.get('ok'):
+            return _stub_finish(conversation, text, out.get('error', 'Not available.'), audit, user)
+        if code:
+            fs = out.get('findings') or []
+            reply = (f"**{out['loan_request_id']}** against {out.get('compared_with', 'similar loans')}:\n"
+                     + ('\n'.join(f"- **{f['title']}** — {f['detail']}" for f in fs) if fs
+                        else (out.get('note') or 'Nothing unusual: the figures are in the usual range for similar loans.')))
+        else:
+            reply = (f"**{out['count']} of {out['checked']} open file(s)** in {out['scope']} have unusual figures"
+                     f" ({out['to_check']} to check)." if out['count'] else
+                     f"Nothing unusual among {out['checked']} open file(s) in {out['scope']}.")
+            for o in out.get('officer_patterns') or []:
+                reply += f"\n- **{o['officer']}** ({o['branch']}): " + '; '.join(o['notes'])
+        return _stub_finish(conversation, text, reply, audit, user)
     if code and 'committee_memo' in allowed and 'memo' in tlow:
         out, audit = run('committee_memo', {'loan_code': code.group(1)})
         if not out.get('ok'):

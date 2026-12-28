@@ -180,9 +180,9 @@ a.dai-row:hover { background: var(--dai-surface-2); }
 .dai-meter.is-due_soon i { background: #d99a00; }
 .dai-meter.is-overdue i, .dai-meter.is-escalated i { background: var(--dai-bad); }
 .dai-badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; background: var(--dai-ok-bg); color: var(--dai-ok); }
-.dai-badge.is-due_soon { background: var(--dai-warn-bg); color: var(--dai-warn); }
+.dai-badge.is-due_soon, .dai-badge.is-unusual { background: var(--dai-warn-bg); color: var(--dai-warn); }
 .dai-badge.is-overdue { background: var(--dai-bad-bg); color: var(--dai-bad); }
-.dai-badge.is-escalated { background: #c62828; color: #fff; }
+.dai-badge.is-escalated, .dai-badge.is-check { background: #c62828; color: #fff; }
 .dai-more { display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-top: 1px solid var(--dai-line); background: var(--dai-surface-2); font-size: 12.5px; color: var(--dai-muted); }
 .dai-more a { color: var(--dai-brand); font-weight: 600; text-decoration: none; }
 html[data-theme="dark"] .dai-more a { color: #6fd39a; }

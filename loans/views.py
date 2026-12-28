@@ -8,6 +8,7 @@ from django.urls import reverse
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_http_methods, require_POST
+from .peer_checks import peer_context
 from .services import fetch_customer_by_number
 from django.utils import timezone
 from .forms import (
@@ -1286,6 +1287,7 @@ def loan_request_detail(request, loan_request_id):
         'committee_tally': committee_tally,
         'decision_card': decision_card,
         'risk_summary': risk_summary,
+        'peer': peer_context(loan_request) if appraisal else None,
         'compliance_cases': compliance_cases,
         'can_open_compliance_case': can_open_compliance_case,
         'default_tab': default_tab,
@@ -2604,6 +2606,7 @@ def loan_request_detail_manager(request, loan_request_id):
         'can_return_to_officer': can_return,
         'scorecard': scorecard,
         'evidence': evidence,
+        'peer': peer_context(loan_request),
     })
 
 

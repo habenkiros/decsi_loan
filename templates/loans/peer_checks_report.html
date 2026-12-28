@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Unusual files{% endblock %}
+{% block extra_head %}
+<style>
+  .uf { display:grid; gap:16px; }
+  .uf-head { display:flex; flex-wrap:wrap; gap:10px 20px; align-items:flex-end; justify-content:space-between; }
+  .uf-head h1 { margin:0; }
+  .uf-head p { margin:4px 0 0; color:var(--c-muted, #5d6b63); max-width:720px; }
+  .uf-filters { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .uf-filters select { width:auto !important; min-width:150px; display:inline-block; }
+  .uf-tiles { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+  .uf-tile { border:1px solid var(--c-border, #dbe3de); border-radius:10px; padding:12px 14px; background:var(--c-surface, #fff); }
+  .uf-tile .n { font-size:24px; font-weight:700; color:var(--c-ink, #14231a); font-variant-numeric:tabular-nums; }
+  .uf-tile.bad .n { color:var(--c-danger, #b42318); }
+  .uf-tile .l { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--c-muted, #5d6b63); }
+  .uf-card { border:1px solid var(--c-border, #dbe3de); border-radius:12px; background:var(--c-surface, #fff); overflow:hidden; }
+  .uf-card h2 { margin:0; padding:12px 16px; font-size:16px; border-bottom:1px solid var(--c-border, #dbe3de); }
+  .uf-row { display:grid; grid-template-columns:minmax(180px, 260px) 1fr; gap:6px 18px; padding:12px 16px; border-top:1px solid var(--c-border, #dbe3de); }
+  .uf-row:first-of-type { border-top:0; }
+  .uf-row .who a { font-weight:700; }
+  .uf-row .who div { font-size:13px; color:var(--c-muted, #5d6b63); }
+  .uf-f { margin:0 0 6px; font-size:14px; }
+  .uf-f:last-child { margin-bottom:0; }
+  .uf-f p { margin:2px 0 0; font-size:13px; color:var(--c-text, #243229); }
+  .uf-sev { display:inline-block; font-size:11px; font-weight:700; text-transform:uppercase; padding:1px 8px; border-radius:999px; margin-right:6px; vertical-align:1px; }
+  .uf-sev.high { background:#c62828; color:#fff; } .uf-sev.medium { background:var(--c-warning-bg, #fff4d6); color:var(--c-warning, #8a5a00); }
+  .uf-sev.low { background:var(--c-surface-2, #eef0f3); color:var(--c-muted, #5d6b63); }
+  .uf-empty { padding:18px 16px; color:var(--c-muted, #5d6b63); }
+  @media (max-width: 640px) { .uf-row { grid-template-columns:1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<div class="uf">
+  <div class="uf-head">
+    <div>
+      <h1>Unusual files</h1>
+      <p>Each appraisal compared with similar loans (same sector, district and size), plus files whose cash-flow figures match another applicant's, and files sitting just above the DSCR and cover minimums. {{ scope }}.</p>
+    </div>
+    <form method="get" class="uf-filters">
+      <select name="which" class="form-control" onchange="this.form.submit()">
+        <option value="open" {% if which == 'open' %}selected{% endif %}>Open files</option>
+        <option value="all" {% if which == 'all' %}selected{% endif %}>All files</option>
+      </select>
+      <select name="level" class="form-control" onchange="this.form.submit()">
+        <option value="any" {% if level == 'any' %}selected{% endif %}>Any finding</option>
+        <option value="high" {% if level == 'high' %}selected{% endif %}>Only "check" findings</option>
+      </select>
+      <noscript><button class="btn btn-green" type="submit">Show</button></noscript>
+    </form>
+  </div>
+
+  <div class="uf-tiles">
+    <div class="uf-tile"><div class="n">{{ checked }}</div><div class="l">Files checked</div></div>
+    <div class="uf-tile{% if flagged %} bad{% endif %}"><div class="n">{{ flagged }}</div><div class="l">With findings</div></div>
+    <div class="uf-tile{% if flagged_high %} bad{% endif %}"><div class="n">{{ flagged_high }}</div><div class="l">To check</div></div>
+    <div class="uf-tile{% if officers %} bad{% endif %}"><div class="n">{{ officers|length }}</div><div class="l">Officer patterns</div></div>
+  </div>
+
+  {% if officers %}
+  <section class="uf-card">
+    <h2>Officer patterns</h2>
+    {% for o in officers %}
+    <div class="uf-row">
+      <div class="who"><strong>{{ o.officer }}</strong><div>{{ o.branch }} · {{ o.files }} file{{ o.files|pluralize }}</div></div>
+      <div>{% for n in o.notes %}<div class="uf-f"><span class="uf-sev {{ o.severity }}">{% if o.severity == 'high' %}check{% else %}{{ o.severity }}{% endif %}</span>{{ n }}.</div>{% endfor %}</div>
+    </div>
+    {% endfor %}
+  </section>
+  {% endif %}
+
+  <section class="uf-card">
+    <h2>Files</h2>
+    {% for x in files %}
+    <div class="uf-row">
+      <div class="who">
+        <a href="{% url 'loan_request_detail' x.row.pk %}">{{ x.row.code }}</a>
+        <div>{{ x.row.branch }}{% if x.row.officer %} · {{ x.row.officer }}{% endif %}</div>
+        <div>{{ x.row.amount_text }} · vs {{ x.peer_count }} {{ x.peer_group }}</div>
+      </div>
+      <div>{% for f in x.findings %}<div class="uf-f"><span class="uf-sev {{ f.severity }}">{% if f.severity == 'high' %}check{% else %}{{ f.severity }}{% endif %}</span><strong>{{ f.title }}</strong><p>{{ f.detail }}</p></div>{% endfor %}</div>
+    </div>
+    {% empty %}
+    <div class="uf-empty">No unusual files{% if which == 'open' %} among open files{% endif %} in your scope.</div>
+    {% endfor %}
+  </section>
+  <p class="help">These are prompts to look closer, not verdicts: an unusual figure can be right. Checks compare against {{ total_index }} appraised file{{ total_index|pluralize }} and get sharper as more are appraised.</p>
+</div>
+{% endblock %}

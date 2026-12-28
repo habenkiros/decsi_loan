@@ -13,9 +13,9 @@ COMMON_TOOLS = {'my_work', 'loan_summary', 'find_loans', 'process_rules'}
 # Read tools for roles with report access (scoped by the reporting rules).
 REPORT_TOOLS = {'pipeline_report', 'loan_ageing', 'portfolio_summary', 'turnaround'}
 # Committee members (any role sitting on a committee level).
-COMMITTEE_TOOLS = {'committee_queue', 'committee_memo'}
+COMMITTEE_TOOLS = {'committee_queue', 'committee_memo', 'peer_checks'}
 # Loan-file coaching for the people who prepare files.
-FILE_TOOLS = {'document_checklist', 'file_blockers', 'read_appraisal'}
+FILE_TOOLS = {'document_checklist', 'file_blockers', 'read_appraisal', 'peer_checks'}
 # Draft a loan application (branch managers); the create itself needs Confirm.
 CREATE_TOOLS = {'lookup_workspace', 'get_story', 'update_story', 'clear_story', 'commit_story', 'bootstrap_loan'}
 
@@ -27,7 +27,7 @@ ROLE_EXTRA_TOOLS: Dict[str, Set[str]] = {
     'loan_officer': FILE_TOOLS | {'register_collateral'},
     'credit_loan_officer': FILE_TOOLS | {'register_collateral'},
     'credit_head': FILE_TOOLS | {'committee_memo'},
-    'risk_compliance': {'risk_queue', 'read_appraisal', 'file_blockers'},
+    'risk_compliance': {'risk_queue', 'read_appraisal', 'file_blockers', 'peer_checks'},
     'legal_officer': {'legal_queue'},
     'admin': FILE_TOOLS | {'committee_memo'},
     'superadmin': FILE_TOOLS | {'committee_memo'},
@@ -63,14 +63,14 @@ ROLE_SUGGESTIONS: Dict[str, List[str]] = {
     'branch_manager': ['What is waiting on me?', 'Which branch files are late?', 'How long do our loans take?'],
     'district_manager': ['What is waiting on me?', 'Escalated files in my district', 'Which branches are slow?'],
     'cooperative_manager': ['What is waiting on me?', 'How long are files waiting at intake?'],
-    'risk_compliance': ['Files awaiting risk sign-off', 'Overdue risk reviews'],
+    'risk_compliance': ['Files awaiting risk sign-off', 'Overdue risk reviews', 'Which files look unusual?'],
     'legal_officer': ['Legal clearance queue', 'Overdue legal clearances'],
     'finance_manager': ['What is waiting on me?', 'Portfolio summary'],
     'ceo': ['Portfolio summary', 'Where do loans slow down?', 'Escalated files', 'Management committee queue'],
     'vp': ['Portfolio summary', 'Escalated files', 'Management committee queue'],
     'vp_operations': ['Where do loans slow down?', 'Escalated files', 'Portfolio summary'],
     'board_member': ['Portfolio summary', 'Management committee queue'],
-    'credit_head': ['What is waiting on me?', 'Committee queue', 'Overdue files'],
+    'credit_head': ['What is waiting on me?', 'Committee queue', 'Overdue files', 'Which files look unusual?'],
     'engineering_head': ['Overdue valuations', 'What is waiting on me?'],
     'engineer': ['What is waiting on me?'],
 }
@@ -97,6 +97,9 @@ def allowed_tools(user) -> Set[str]:
         tools |= REPORT_TOOLS
     if role in ('superadmin', 'admin') or user_is_approval_participant(user):
         tools |= COMMITTEE_TOOLS
+    from loans.peer_checks import user_can_see_peer_report
+    if user_can_see_peer_report(user):
+        tools.add('peer_checks')
     if 'commit_story' in tools or 'bootstrap_loan' in tools:
         from loans.agent_permissions import user_can_create_loan_via_agent
         if not user_can_create_loan_via_agent(user):

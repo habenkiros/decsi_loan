@@ -147,6 +147,7 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_group_lending': False,
         'nav_show_branch_queue': False,
         'nav_show_loan_search': False,
+        'nav_show_peer_checks': False,
         'nav_role': '',
     }
     if user is None or not getattr(user, 'is_authenticated', False):
@@ -181,6 +182,7 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_group_lending': _show_group_lending(user),
         'nav_show_branch_queue': _show_branch_queue(user),
         'nav_show_loan_search': _show_loan_search(user),
+        'nav_show_peer_checks': _show_peer_checks(user),
         'nav_role': role,
     }
 
@@ -188,3 +190,8 @@ def nav_flags_for(user) -> Dict[str, Any]:
 def _org_wide_reporter(user) -> bool:
     from loans.reporting import is_org_wide_reporter
     return is_org_wide_reporter(user)
+
+
+def _show_peer_checks(user) -> bool:
+    from loans.peer_checks import user_can_see_peer_report
+    return user_can_see_peer_report(user)

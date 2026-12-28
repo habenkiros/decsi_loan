@@ -94,6 +94,10 @@ def gather_facts(loan) -> Dict[str, Any]:
     open_items = [{'title': bl.get('title') or bl.get('label') or '', 'severity': bl.get('severity', '')}
                   for bl in blockers[:8] if (bl.get('title') or bl.get('label'))]
 
+    from loans.peer_checks import peer_context
+    peer = peer_context(loan) or {}
+    peer_findings = [{k: x[k] for k in ('severity', 'title', 'detail')} for x in peer.get('findings') or []]
+
     guarantors = list(loan.guarantors.values_list('monthly_income_etb', flat=True))
     days_open = (timezone.now() - loan.date_requested).days if loan.date_requested else None
 
@@ -151,6 +155,9 @@ def gather_facts(loan) -> Dict[str, Any]:
         'conditions': conditions,
         'open_items': open_items,
         'open_compliance_cases': loan.compliance_cases.exclude(status='closed').count(),
+        # compared with similar loans (loans.peer_checks)
+        'peer_findings': peer_findings,
+        'peer_group': f"{peer.get('peer_count', 0)} {peer.get('peer_group', '')}".strip() if peer.get('peer_group') else '',
         # approval
         'approval_chain': chain,
         'routing_amount': routing_amount,
@@ -195,6 +202,9 @@ def _collateral_line(f) -> str:
 def rule_questions(f) -> List[str]:
     """Points for the committee to check, from the facts."""
     q = []
+    for p in f.get('peer_findings') or []:
+        if p['severity'] in ('high', 'medium'):
+            q.append(f"{p['title']}: {p['detail']}")
     if f['dscr'] is not None and f['dscr'] < float(DSCR_COMFORT):
         q.append('Repayment margin is thin: how would repayments be met if sales drop?')
     if f['stressed_dscr'] is not None and f['stressed_dscr'] < 1:

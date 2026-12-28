@@ -110,6 +110,17 @@
       </div>
     </section>
 
+    {% if f.peer_group %}
+    <section class="cm-sec">
+      <h2>Compared with similar loans</h2>
+      {% if f.peer_findings %}
+      <ul class="cm-list">{% for p in f.peer_findings %}<li><strong>{{ p.title }}</strong>{% if p.severity == 'high' %}<span class="cm-tag red">check</span>{% endif %} — {{ p.detail }}</li>{% endfor %}</ul>
+      {% else %}
+      <p style="margin:0;">Nothing unusual against {{ f.peer_group }}.</p>
+      {% endif %}
+    </section>
+    {% endif %}
+
     {% if f.recommendation_comment or f.strengths or f.weaknesses %}
     <section class="cm-sec">
       <h2>The loan officer's view</h2>

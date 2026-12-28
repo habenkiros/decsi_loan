@@ -137,6 +137,42 @@ def tool_loan_ageing(user, args: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+# --------------------------------------------------------------------------- peer checks
+def tool_peer_checks(user, args: Dict[str, Any], conversation=None) -> Dict[str, Any]:
+    """Unusual figures on one file against similar loans, or the unusual files in the user's scope."""
+    from loans.agent_permissions import resolve_loan_for_agent
+    from loans.peer_checks import peer_context, user_can_see_peer_report
+
+    code = str(args.get('loan_code') or '').strip()
+    if code:
+        loan, err = resolve_loan_for_agent(user, loan_code=code, conversation=conversation)
+        if err:
+            return {'ok': False, 'error': err}
+        d = peer_context(loan)
+        if d is None or d.get('no_figures'):
+            return {'ok': True, 'loan_request_id': loan.loan_request_id, 'findings': [],
+                    'note': 'No appraisal figures on this file yet, so there is nothing to compare.'}
+        return {'ok': True, 'loan_request_id': loan.loan_request_id, 'compared_with': f"{d['peer_count']} {d['peer_group']}",
+                'findings': d['findings'], 'enough_peers': d['enough_peers'],
+                'detail_url': reverse('loan_request_detail', args=[loan.pk]) + '#peer-checks',
+                'guidance': 'Prompts to look closer, not verdicts; an unusual figure can be right.'}
+    if not user_can_see_peer_report(user):
+        return {'ok': False, 'error': 'Give a loan ID; the unusual-files list is for risk, credit and management.'}
+    from loans.views_peer import peer_checks_data
+    d = peer_checks_data(user, {'which': 'open'})
+    items = []
+    for x in d['files'][:MAX_ROWS]:
+        r = x['row']
+        items.append({'loan_request_id': r.code, 'branch': r.branch, 'amount_requested': r.amount,
+                      'stage': '; '.join(f.title for f in x['findings'][:2]),
+                      'status': 'check' if x['high'] else 'unusual',
+                      'detail_url': reverse('loan_request_detail', args=[r.pk])})
+    return {'ok': True, 'scope': d['scope'], 'checked': d['checked'], 'count': d['flagged'],
+            'to_check': d['flagged_high'], 'items': items,
+            'officer_patterns': [{'officer': o['officer'], 'branch': o['branch'], 'notes': o['notes']} for o in d['officers'][:5]],
+            'report_url': reverse('peer_checks_report')}
+
+
 # --------------------------------------------------------------------------- committee memo
 def tool_committee_memo(user, args: Dict[str, Any], conversation=None) -> Dict[str, Any]:
     """The one-page committee memo for a loan: the latest draft, redrafted if the file has changed."""
@@ -363,6 +399,16 @@ ROLE_TOOL_SPECS: List[Dict[str, Any]] = [
             'date_to': {'type': 'string', 'description': 'YYYY-MM-DD'},
             'district_id': {'type': 'string'}, 'branch_id': {'type': 'string'},
             'group': {'type': 'string', 'enum': ['branch', 'district', 'officer']},
+        }},
+    }},
+    {'type': 'function', 'function': {
+        'name': 'peer_checks',
+        'description': 'Unusual figures: with loan_code, how one file compares with similar loans (income, margin, '
+                       'DSCR, collateral cover far from the usual; figures copied from another applicant; DSCR and '
+                       'cover just above the minimum). Without loan_code, the unusual open files and officer '
+                       'patterns in the user\'s scope (risk, credit and management only).',
+        'parameters': {'type': 'object', 'properties': {
+            'loan_code': {'type': 'string', 'description': 'Loan ID, e.g. HK-000000035 (optional)'},
         }},
     }},
     {'type': 'function', 'function': {

@@ -17,6 +17,7 @@
     loan_ageing: 'Checked stage ages',
     turnaround: 'Read stage turnaround',
     committee_memo: 'Draft committee memo',
+    peer_checks: 'Compare with similar loans',
     portfolio_summary: 'Read portfolio figures',
     committee_queue: 'Checked your committee queue',
     risk_queue: 'Checked the risk queue',
@@ -32,7 +33,7 @@
     commit_story: 'Loan application',
     bootstrap_loan: 'Loan application',
   };
-  var STATUS_LABELS = { ok: 'On time', due_soon: 'Due soon', overdue: 'Overdue', escalated: 'Escalated' };
+  var STATUS_LABELS = { ok: 'On time', due_soon: 'Due soon', overdue: 'Overdue', escalated: 'Escalated', check: 'Check', unusual: 'Unusual' };
 
   function ready(fn) {
     if (document.readyState !== 'loading') fn();
@@ -82,6 +83,7 @@
     if (/reports\/management/.test(path)) return 'Management report';
     if (/reports\/turnaround/.test(path)) return 'Turnaround report';
     if (/committee_memo\//.test(path)) return 'Open committee memo';
+    if (/unusual_files/.test(path)) return 'Unusual files report';
     if (/export|xlsx|excel/i.test(path)) return 'Download Excel';
     if (/view_loan_requests_manager/.test(path)) return 'Committee queue';
     if (/appraisal/.test(path)) return 'Open appraisal';
