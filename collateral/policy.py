@@ -28,6 +28,9 @@ class CollateralPolicy:
     group_min_coverage_ratio: Decimal = Decimal('1.00')
     group_count_savings: bool = True
     valuation_override_tolerance_pct: int = 15
+    photo_max_age_days: int = 3
+    block_submit_on_old_photos: bool = False
+    block_submit_on_reused_photos: bool = False
 
 
 _DEFAULT = CollateralPolicy(
@@ -77,6 +80,9 @@ def get_collateral_policy(*, refresh: bool = False) -> CollateralPolicy:
                 group_min_coverage_ratio=row.group_min_coverage_ratio,
                 group_count_savings=row.group_count_savings,
                 valuation_override_tolerance_pct=row.valuation_override_tolerance_pct,
+                photo_max_age_days=row.photo_max_age_days,
+                block_submit_on_old_photos=row.block_submit_on_old_photos,
+                block_submit_on_reused_photos=row.block_submit_on_reused_photos,
             )
             return _cache
     except Exception:

@@ -9,7 +9,12 @@
  * submit fails ("CSRF verification failed"), and cached pages show old data.
  * Static files stay cache-first.
  */
-const CACHE_NAME = 'collateral-field-v16';
+const CACHE_NAME = 'collateral-field-v17';
+// Map tiles live in their own cache so app updates do not throw them away.
+// Viewed tiles are kept, and "Save map for offline" fetches the area around a site.
+const TILE_CACHE = 'collateral-tiles-v1';
+const TILE_HOSTS = ['basemaps.cartocdn.com', 'server.arcgisonline.com'];
+const MAX_TILES = 3000;
 const NETWORK_TIMEOUT_MS = 4000;
 const OFFLINE_SHELL = '/collateral/offline/shell/';
 const PRECACHE = [
@@ -47,7 +52,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE_NAME && k !== TILE_CACHE).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
@@ -131,9 +136,75 @@ function cacheOrNetwork(request) {
   });
 }
 
+function isTile(url) {
+  return TILE_HOSTS.some((h) => url.hostname === h || url.hostname.endsWith('.' + h));
+}
+
+/** One cache key per tile: CARTO serves the same tile from a., b., c. and d. */
+function tileKey(url) {
+  const u = new URL(url);
+  if (u.hostname.endsWith('basemaps.cartocdn.com')) u.hostname = 'a.basemaps.cartocdn.com';
+  return u.href;
+}
+
+let tilePuts = 0;
+function trimTiles(cache) {
+  return cache.keys().then((keys) => {
+    const extra = keys.length - MAX_TILES;
+    if (extra <= 0) return;
+    return Promise.all(keys.slice(0, extra).map((k) => cache.delete(k)));
+  });
+}
+
+function storeTile(cache, key, response) {
+  if (!response || (!response.ok && response.type !== 'opaque')) return Promise.resolve(false);
+  return cache.put(key, response).then(() => {
+    tilePuts += 1;
+    if (tilePuts % 100 === 0) trimTiles(cache);
+    return true;
+  }).catch(() => false);
+}
+
+/** Cached tile first (works with no signal); otherwise fetch and keep it. */
+function tileFromCache(request) {
+  const key = tileKey(request.url);
+  return caches.open(TILE_CACHE).then((cache) =>
+    cache.match(key).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        storeTile(cache, key, response.clone());
+        return response;
+      }).catch(() => Response.error());
+    })
+  );
+}
+
+/** Fetch a list of tile URLs into the cache; returns how many are now stored. */
+async function saveTiles(urls) {
+  const cache = await caches.open(TILE_CACHE);
+  let saved = 0;
+  let failed = 0;
+  for (const u of urls.slice(0, 600)) {
+    const key = tileKey(u);
+    if (await cache.match(key)) { saved += 1; continue; }
+    let res = null;
+    try { res = await fetch(u, { mode: 'cors', credentials: 'omit' }); } catch (e) { res = null; }
+    if (!res || !res.ok) {
+      try { res = await fetch(u, { mode: 'no-cors', credentials: 'omit' }); } catch (e) { res = null; }
+    }
+    if (await storeTile(cache, key, res)) saved += 1; else failed += 1;
+  }
+  await trimTiles(cache);
+  return { saved, failed };
+}
+
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
+  if (isTile(url)) {
+    event.respondWith(tileFromCache(event.request));
+    return;
+  }
   if (url.pathname.indexOf('/collateral/') !== 0 && url.pathname.indexOf('/static/') !== 0) return;
   if (url.pathname.indexOf('/offline/sync') !== -1) return;
   if (url.pathname.indexOf('/offline/ping') !== -1) return;
@@ -151,6 +222,14 @@ self.addEventListener('fetch', (event) => {
 
 self.addEventListener('message', (event) => {
   if (!event.data) return;
+  if (event.data.type === 'CACHE_TILES' && Array.isArray(event.data.urls)) {
+    const port = event.ports && event.ports[0];
+    event.waitUntil(
+      saveTiles(event.data.urls).then((result) => { if (port) port.postMessage(result); })
+        .catch(() => { if (port) port.postMessage({ saved: 0, failed: event.data.urls.length }); })
+    );
+    return;
+  }
   if (event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();
   }

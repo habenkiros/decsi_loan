@@ -64,6 +64,11 @@ def compute_coverage_adequacy(loan_request) -> Dict[str, Any]:
     warnings.extend(exif_flags['warnings'])
     blockers.extend(exif_flags['blockers'])
 
+    photo_flags = _photo_integrity_flags(loan_request, policy)
+    flags.extend(photo_flags['flags'])
+    warnings.extend(photo_flags['warnings'])
+    blockers.extend(photo_flags['blockers'])
+
     return {
         'amount_requested': amount,
         'grand_total': grand,
@@ -225,5 +230,57 @@ def _exif_gps_flags(loan_request, policy) -> Dict[str, List]:
 
     for item in OtherCollateralItem.objects.filter(loan_request=loan_request):
         check_imgs(f'Asset "{item.name}"', OtherCollateralItemImage.objects.filter(item=item))
+
+    return {'flags': flags, 'warnings': warnings, 'blockers': blockers}
+
+
+def _photo_integrity_flags(loan_request, policy) -> Dict[str, List]:
+    """Photos that match another loan's, or that the camera took well before the visit."""
+    from collateral.models import (
+        Building, BuildingImage, LandValuation, LandValuationImage,
+        OtherCollateralItem, OtherCollateralItemImage,
+    )
+    from collateral.photo_integrity import photo_age_days
+
+    flags: List[Dict[str, str]] = []
+    warnings: List[str] = []
+    blockers: List[str] = []
+    max_age = policy.photo_max_age_days
+
+    def check_imgs(label, qs):
+        for img in qs:
+            matches = img.reuse_matches or []
+            if matches:
+                loans = sorted({m.get('loan_code') or str(m.get('loan_request_id')) for m in matches})
+                msg = (
+                    f'{label}: photo "{img.get_photo_type_display()}" matches a photo on '
+                    f'{"loan" if len(loans) == 1 else "loans"} {", ".join(loans)}.'
+                )
+                flags.append({'level': 'block' if policy.block_submit_on_reused_photos else 'warn',
+                              'key': 'photo_reused', 'message': msg})
+                warnings.append(msg)
+                if policy.block_submit_on_reused_photos:
+                    blockers.append(msg)
+            age = photo_age_days(img)
+            if age is not None and age > max_age:
+                msg = (
+                    f'{label}: photo "{img.get_photo_type_display()}" was taken {age} days before the '
+                    f'visit (camera date {img.taken_at:%d/%m/%Y}; limit {max_age} days).'
+                )
+                flags.append({'level': 'block' if policy.block_submit_on_old_photos else 'warn',
+                              'key': 'photo_old', 'message': msg})
+                warnings.append(msg)
+                if policy.block_submit_on_old_photos:
+                    blockers.append(msg)
+
+    for b in Building.objects.filter(loan_request=loan_request):
+        check_imgs(f'Building "{b.name}"', BuildingImage.objects.filter(building=b).select_related('building'))
+
+    land = LandValuation.objects.filter(loan_request=loan_request).first()
+    if land:
+        check_imgs('Land', LandValuationImage.objects.filter(land_valuation=land).select_related('land_valuation'))
+
+    for item in OtherCollateralItem.objects.filter(loan_request=loan_request):
+        check_imgs(f'Asset "{item.name}"', OtherCollateralItemImage.objects.filter(item=item).select_related('item'))
 
     return {'flags': flags, 'warnings': warnings, 'blockers': blockers}

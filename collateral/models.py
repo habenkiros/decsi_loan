@@ -267,6 +267,21 @@ class BuildingImage(models.Model):
         max_digits=12, decimal_places=1, null=True, blank=True,
         help_text='Distance between browser capture GPS and photo EXIF GPS (metres).',
     )
+    # Photo checks (collateral/photo_integrity.py)
+    image_sha256 = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    image_dhash = models.CharField(
+        max_length=16, blank=True, default='', db_index=True,
+        help_text='Picture fingerprint: near-identical photos share it even after resizing.',
+    )
+    taken_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the camera says the photo was taken (EXIF, else the file time).',
+    )
+    taken_at_source = models.CharField(max_length=10, blank=True, default='')
+    reuse_matches = models.JSONField(
+        default=list, blank=True,
+        help_text='Photos on other loans that look the same as this one.',
+    )
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
     )
@@ -367,6 +382,21 @@ class LandValuationImage(models.Model):
     browser_vs_exif_distance_m = models.DecimalField(
         max_digits=12, decimal_places=1, null=True, blank=True,
         help_text='Distance between browser capture GPS and photo EXIF GPS (metres).',
+    )
+    # Photo checks (collateral/photo_integrity.py)
+    image_sha256 = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    image_dhash = models.CharField(
+        max_length=16, blank=True, default='', db_index=True,
+        help_text='Picture fingerprint: near-identical photos share it even after resizing.',
+    )
+    taken_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the camera says the photo was taken (EXIF, else the file time).',
+    )
+    taken_at_source = models.CharField(max_length=10, blank=True, default='')
+    reuse_matches = models.JSONField(
+        default=list, blank=True,
+        help_text='Photos on other loans that look the same as this one.',
     )
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -489,6 +519,21 @@ class OtherCollateralItemImage(models.Model):
     browser_vs_exif_distance_m = models.DecimalField(
         max_digits=12, decimal_places=1, null=True, blank=True,
         help_text='Distance between browser capture GPS and photo EXIF GPS (metres).',
+    )
+    # Photo checks (collateral/photo_integrity.py)
+    image_sha256 = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    image_dhash = models.CharField(
+        max_length=16, blank=True, default='', db_index=True,
+        help_text='Picture fingerprint: near-identical photos share it even after resizing.',
+    )
+    taken_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the camera says the photo was taken (EXIF, else the file time).',
+    )
+    taken_at_source = models.CharField(max_length=10, blank=True, default='')
+    reuse_matches = models.JSONField(
+        default=list, blank=True,
+        help_text='Photos on other loans that look the same as this one.',
     )
     uploaded_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -615,6 +660,18 @@ class CollateralPolicyConfig(models.Model):
     group_count_savings = models.BooleanField(
         default=True,
         help_text='Group loans: count members’ compulsory savings as part of the group’s cover.',
+    )
+    photo_max_age_days = models.PositiveSmallIntegerField(
+        default=3,
+        help_text='Flag photos the camera took more than this many days before the site visit.',
+    )
+    block_submit_on_old_photos = models.BooleanField(
+        default=False,
+        help_text='If enabled, photos older than the limit block collateral submit.',
+    )
+    block_submit_on_reused_photos = models.BooleanField(
+        default=False,
+        help_text='If enabled, a photo that matches one on another loan blocks collateral submit.',
     )
     valuation_override_tolerance_pct = models.PositiveSmallIntegerField(
         default=15,

@@ -312,6 +312,7 @@ class CollateralPolicyConfigForm(forms.ModelForm):
             'require_movable_photo_types', 'exif_gps_mismatch_warn_m',
             'block_submit_on_exif_gps_mismatch',
             'group_min_coverage_ratio', 'group_count_savings', 'valuation_override_tolerance_pct',
+            'photo_max_age_days', 'block_submit_on_old_photos', 'block_submit_on_reused_photos',
         ]
         widgets = {
             'group_min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),

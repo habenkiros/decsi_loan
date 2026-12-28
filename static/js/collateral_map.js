@@ -2,7 +2,8 @@
  * Collateral location map.
  * - Gebeta tiles (Phase 2): MapLibre GL + Gebeta style JSON (Bearer API key)
  *   Docs: https://docs.gebeta.app/docs · https://github.com/AfriGebeta/gebeta-tiles-js
- * - Fallback: Leaflet + CARTO Voyager / Esri (never tile.openstreetmap.org — OSM blocks apps)
+ * - Fallback: Leaflet + Esri street / satellite (never tile.openstreetmap.org — OSM blocks apps;
+ *   CARTO's free basemaps now need an API key)
  */
 (function (global) {
   'use strict';
@@ -294,17 +295,9 @@
     var map = L.map(container, { scrollWheelZoom: true });
     // Do NOT use tile.openstreetmap.org — OSM blocks bulk/app use with 403
     // (osm.wiki/Blocked). Use policy-friendly hosted layers instead.
+    // CARTO's free basemaps now answer every tile with an "API key required"
+    // image, so Esri's street map is the default.
     var street = L.tileLayer(
-      'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-      {
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> ' +
-          '&copy; <a href="https://carto.com/attributions">CARTO</a>',
-        subdomains: 'abcd',
-        maxZoom: 20,
-      }
-    );
-    var streetEsri = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       { attribution: 'Tiles &copy; Esri', maxZoom: 19 }
     );
@@ -314,7 +307,7 @@
     );
     street.addTo(map);
     L.control.layers(
-      { 'Street map': street, 'Street (Esri)': streetEsri, 'Satellite': satellite },
+      { 'Street map': street, 'Satellite': satellite },
       null,
       { collapsed: true, position: 'topright' }
     ).addTo(map);
@@ -330,8 +323,73 @@
       });
       container.title = (container.title || '') + ' Tap the map or drag the pin to the exact spot.';
     }
+    addOfflineTilesControl(map, data);
     setTimeout(function () { map.invalidateSize(); }, 200);
     return maps[mapKey];
+  }
+
+  /* ---------- Map for offline use ----------
+   * Tiles the officer has looked at are kept by the offline app's service worker.
+   * This button also fetches the area around the site (about 400 m, zoom 14–18,
+   * street and satellite) while there is signal, so the map still shows in the field.
+   */
+  var OFFLINE_RADIUS_M = 400;
+
+  function tileRange(lat, lon, z, radiusM) {
+    var n = Math.pow(2, z);
+    var rad = lat * Math.PI / 180;
+    var x = Math.floor((lon + 180) / 360 * n);
+    var y = Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n);
+    var tileM = 40075016 * Math.cos(rad) / n;
+    var r = Math.max(1, Math.ceil(radiusM / tileM));
+    return { x0: Math.max(0, x - r), x1: Math.min(n - 1, x + r), y0: Math.max(0, y - r), y1: Math.min(n - 1, y + r) };
+  }
+
+  function offlineTileUrls(lat, lon) {
+    var urls = [];
+    for (var z = 14; z <= 18; z++) {
+      var t = tileRange(lat, lon, z, OFFLINE_RADIUS_M);
+      for (var x = t.x0; x <= t.x1; x++) {
+        for (var y = t.y0; y <= t.y1; y++) {
+          urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/' + z + '/' + y + '/' + x);
+          urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x);
+        }
+      }
+    }
+    return urls;
+  }
+
+  function addOfflineTilesControl(map, data) {
+    var site = null;
+    (data.markers || []).forEach(function (m) { if (m.kind === 'site' && m.lat != null && m.lon != null) site = m; });
+    var sw = global.navigator && global.navigator.serviceWorker;
+    if (!site || !sw || !sw.controller || !global.L || !global.L.Control) return;
+    var Ctl = global.L.Control.extend({
+      options: { position: 'bottomleft' },
+      onAdd: function () {
+        var box = global.L.DomUtil.create('div', 'leaflet-bar collateral-map-offline');
+        var btn = global.L.DomUtil.create('button', 'collateral-map-offline-btn', box);
+        btn.type = 'button';
+        btn.textContent = 'Save map for offline';
+        btn.title = 'Keep the map around this site on the phone, for use without signal';
+        global.L.DomEvent.disableClickPropagation(box);
+        global.L.DomEvent.on(btn, 'click', function () {
+          if (!sw.controller) return;
+          var urls = offlineTileUrls(Number(site.lat), Number(site.lon));
+          btn.disabled = true;
+          btn.textContent = 'Saving map…';
+          var channel = new MessageChannel();
+          channel.port1.onmessage = function (ev) {
+            var r = ev.data || {};
+            btn.disabled = false;
+            btn.textContent = r.saved ? ('Map saved (' + r.saved + ' tiles)') : 'Could not save — try with signal';
+          };
+          sw.controller.postMessage({ type: 'CACHE_TILES', urls: urls }, [channel.port2]);
+        });
+        return box;
+      },
+    });
+    new Ctl().addTo(map);
   }
 
   /* ---------- Google Maps backend ---------- */

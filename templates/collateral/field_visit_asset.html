@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ visit_title }} – {{ visit_subject }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-3">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -208,6 +208,7 @@
           · <span class="{% if img.browser_vs_exif_distance_m > 200 %}field-gps-warn-text{% endif %}">EXIF ±{{ img.browser_vs_exif_distance_m }} m</span>
           {% endif %}
         </small>
+        {% include "collateral/_photo_checks.html" %}
         {% if not locked %}
         <form method="post" action="{% if visit_kind == 'land' %}{% url 'collateral:land_image_delete' img.id %}{% else %}{% url 'collateral:other_image_delete' img.id %}{% endif %}" onsubmit="return confirm('Remove this photo?');">
           {% csrf_token %}
@@ -289,7 +290,7 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% if step == 1 %}
 <script>window.COLLATERAL_SITE_MAP_ID = '{% if visit_kind == "land" %}land-field-map{% else %}other-field-map{% endif %}';</script>
 {% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-gps-2"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-photo-3"></script>
 {% if visit_kind == 'land' %}
 {% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
 {% else %}

@@ -108,6 +108,12 @@
           {% if form.exif_gps_mismatch_warn_m.help_text %}<span class="help">{{ form.exif_gps_mismatch_warn_m.help_text }}</span>{% endif %}
           {{ form.exif_gps_mismatch_warn_m.errors }}
         </div>
+        <div class="da-field">
+          <label for="{{ form.photo_max_age_days.id_for_label }}">{{ form.photo_max_age_days.label }}</label>
+          {{ form.photo_max_age_days }}
+          {% if form.photo_max_age_days.help_text %}<span class="help">{{ form.photo_max_age_days.help_text }}</span>{% endif %}
+          {{ form.photo_max_age_days.errors }}
+        </div>
       </div>
     </section>
 
@@ -159,6 +165,20 @@
           <div>
             <label for="{{ form.block_submit_on_exif_gps_mismatch.id_for_label }}">{{ form.block_submit_on_exif_gps_mismatch.label }}</label>
             {% if form.block_submit_on_exif_gps_mismatch.help_text %}<span class="help">{{ form.block_submit_on_exif_gps_mismatch.help_text }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="da-check">
+          {{ form.block_submit_on_reused_photos }}
+          <div>
+            <label for="{{ form.block_submit_on_reused_photos.id_for_label }}">{{ form.block_submit_on_reused_photos.label }}</label>
+            {% if form.block_submit_on_reused_photos.help_text %}<span class="help">{{ form.block_submit_on_reused_photos.help_text }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="da-check">
+          {{ form.block_submit_on_old_photos }}
+          <div>
+            <label for="{{ form.block_submit_on_old_photos.id_for_label }}">{{ form.block_submit_on_old_photos.label }}</label>
+            {% if form.block_submit_on_old_photos.help_text %}<span class="help">{{ form.block_submit_on_old_photos.help_text }}</span>{% endif %}
           </div>
         </div>
       </div>

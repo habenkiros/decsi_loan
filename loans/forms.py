@@ -145,6 +145,11 @@ class CustomUserCreationForm(UserCreationForm):
         apply_form_control(self)
 
 class CustomUserChangeForm(UserChangeForm):
+    # Django's UserChangeForm adds a read-only password field whose help text
+    # links to "../password/", which only exists inside Django admin. Staff set
+    # passwords from the "Set new password" page instead (set_user_password).
+    password = None
+
     class Meta:
         model = CustomUser
         fields = ['username', 'email', 'role', 'phone_number', 'department', 'district', 'branch']

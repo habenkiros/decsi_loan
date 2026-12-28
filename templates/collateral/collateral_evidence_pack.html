@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Collateral evidence — {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-gps-2">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-3">
 {% include "collateral/_map_assets.html" %}
 <style>
 @media print {
@@ -56,7 +56,7 @@
   <h3>Field photos ({{ bdata.images|length }})</h3>
   <div class="pack-photo-grid">
     {% for img in bdata.images %}
-    <div><img src="{{ img.image.url }}" alt=""><small>{{ img.get_photo_type_display }}{% if img.gps_lat %} · GPS{% endif %}</small></div>
+    <div><img src="{{ img.image.url }}" alt=""><small>{{ img.get_photo_type_display }}{% if img.gps_lat %} · GPS{% endif %}</small>{% if img.reuse_matches %}<span class="field-photo-flag field-photo-flag--bad">Same photo as loan {{ img.reuse_matches.0.loan_code }}</span>{% endif %}</div>
     {% endfor %}
   </div>
   {% endif %}
@@ -69,7 +69,7 @@
   <p>Size {{ land_data.land.land_size_sqm|default:"—" }} sqm × {{ land_data.land.unit_price_per_sqm|default:"—" }}/sqm
     = <strong>{{ land_data.land.total_value|floatformat:"2g"|default:"—" }}</strong></p>
   {% include "collateral/_collateral_location_map.html" with map_id="pack-land-map" map_config_id="pack-land-map-data" map_data=land_data.map_data map_title="Plot location" compact=True %}
-  <div class="pack-photo-grid">{% for img in land_data.images %}<div><img src="{{ img.image.url }}" alt=""></div>{% endfor %}</div>
+  <div class="pack-photo-grid">{% for img in land_data.images %}<div><img src="{{ img.image.url }}" alt="">{% if img.reuse_matches %}<span class="field-photo-flag field-photo-flag--bad">Same photo as loan {{ img.reuse_matches.0.loan_code }}</span>{% endif %}</div>{% endfor %}</div>
 </div>
 {% endif %}
 
@@ -80,7 +80,7 @@
   {% with oid=o.item.id %}
   {% include "collateral/_collateral_location_map.html" with map_id="pack-other-"|add:oid map_config_id="pack-other-data-"|add:oid map_data=o.map_data compact=True %}
   {% endwith %}
-  <div class="pack-photo-grid">{% for img in o.images %}<div><img src="{{ img.image.url }}" alt=""></div>{% endfor %}</div>
+  <div class="pack-photo-grid">{% for img in o.images %}<div><img src="{{ img.image.url }}" alt="">{% if img.reuse_matches %}<span class="field-photo-flag field-photo-flag--bad">Same photo as loan {{ img.reuse_matches.0.loan_code }}</span>{% endif %}</div>{% endfor %}</div>
 </div>
 {% endfor %}
 

@@ -1,5 +1,5 @@
 {% load static %}
-{# Map engines: Google Maps (keyed), Gebeta/MapLibre (keyed), Leaflet+CARTO (free), or manual coords. #}
+{# Map engines: Google Maps (keyed), Gebeta/MapLibre (keyed), Leaflet+Esri, or manual coords. #}
 {% if map_provider.map_tiles_provider == 'gebeta' and map_provider.gebeta_maps_configured %}
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
@@ -30,4 +30,4 @@ if (window.L && L.Icon && L.Icon.Default) {
   L.Icon.Default.imagePath = "{% static 'vendor/leaflet/images/' %}";
 }
 </script>
-<script src="{% static 'js/collateral_map.js' %}?v=map-drag-2"></script>
+<script src="{% static 'js/collateral_map.js' %}?v=map-esri-4"></script>

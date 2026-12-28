@@ -458,7 +458,7 @@
    * Read the GPS tags from the original file first and send them alongside.
    * Only plain JPEG/EXIF is parsed; anything else just reports no location.
    */
-  function parseExifGps(buf) {
+  function parseExif(buf) {
     var v = new DataView(buf);
     if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return null;
     var off = 2;
@@ -467,12 +467,48 @@
       var marker = v.getUint8(off + 1);
       var size = v.getUint16(off + 2);
       if (marker === 0xE1 && off + 10 <= v.byteLength && v.getUint32(off + 4) === 0x45786966) {
-        return gpsFromTiff(v, off + 10, Math.min(off + 2 + size, v.byteLength));
+        return exifFromTiff(v, off + 10, Math.min(off + 2 + size, v.byteLength));
       }
       if (marker === 0xDA) return null; // image data starts; no EXIF before it
       off += 2 + size;
     }
     return null;
+  }
+
+  /** {gps: {lat, lon}|null, taken: 'YYYY-MM-DDTHH:MM:SS'|null} from a TIFF/EXIF block. */
+  function exifFromTiff(v, tiff, end) {
+    if (tiff + 8 > end) return null;
+    var le = v.getUint16(tiff) === 0x4949;
+    function u16(o) { return v.getUint16(o, le); }
+    function u32(o) { return v.getUint32(o, le); }
+    function entries(ifd) {
+      var out = {};
+      if (ifd < tiff || ifd + 2 > end) return out;
+      var n = u16(ifd);
+      for (var i = 0; i < n; i++) {
+        var e = ifd + 2 + i * 12;
+        if (e + 12 > end) break;
+        out[u16(e)] = { type: u16(e + 2), count: u32(e + 4), at: e + 8 };
+      }
+      return out;
+    }
+    function ascii(e) {
+      if (!e || e.type !== 2 || e.count < 19) return null;
+      var o = e.count > 4 ? tiff + u32(e.at) : e.at;
+      if (o + 19 > end) return null;
+      var str = '';
+      for (var i = 0; i < 19; i++) str += String.fromCharCode(v.getUint8(o + i));
+      var m = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})$/.exec(str);
+      if (!m || m[1] === '0000') return null;
+      return m[1] + '-' + m[2] + '-' + m[3] + 'T' + m[4] + ':' + m[5] + ':' + m[6];
+    }
+    var ifd0 = entries(tiff + u32(tiff + 4));
+    var taken = null;
+    if (ifd0[0x8769]) taken = ascii(entries(tiff + u32(ifd0[0x8769].at))[0x9003]);
+    if (!taken) taken = ascii(ifd0[0x0132]);
+    var gps = null;
+    try { gps = gpsFromTiff(v, tiff, end); } catch (e) { gps = null; }
+    return { gps: gps, taken: taken };
   }
 
   function gpsFromTiff(v, tiff, end) {
@@ -519,12 +555,12 @@
     return { lat: lat, lon: lon };
   }
 
-  function readPhotoExifGps(file) {
+  function readPhotoExif(file) {
     return new Promise(function (resolve) {
       if (!file || !file.slice || typeof FileReader === 'undefined') return resolve(null);
       var reader = new FileReader();
       reader.onload = function () {
-        try { resolve(parseExifGps(reader.result)); } catch (e) { resolve(null); }
+        try { resolve(parseExif(reader.result)); } catch (e) { resolve(null); }
       };
       reader.onerror = function () { resolve(null); };
       // EXIF sits at the start of the file; 256 KB covers phone camera headers.
@@ -544,11 +580,23 @@
     el.value = value;
   }
 
+  /*
+   * Camera date and file time. client_captured_at is clamped to "now" when the
+   * file is old (offline uploads), so it cannot show a photo picked from the
+   * gallery. The camera's own EXIF date and the raw file time are sent as well;
+   * the server flags photos taken well before the visit.
+   */
   function stampExifGps(input, file) {
     var form = input.form;
     setFormHidden(form, 'client_exif_gps_lat', '');
     setFormHidden(form, 'client_exif_gps_lon', '');
-    return readPhotoExifGps(file).then(function (gps) {
+    setFormHidden(form, 'client_exif_taken_at', '');
+    var mod = (file && file.lastModified) ? new Date(file.lastModified) : null;
+    setFormHidden(form, 'client_file_modified', mod && !isNaN(mod.getTime()) ? mod.toISOString() : '');
+    return readPhotoExif(file).then(function (exif) {
+      if (!exif) return null;
+      if (exif.taken) setFormHidden(form, 'client_exif_taken_at', exif.taken);
+      var gps = exif.gps;
       if (!gps) return null;
       setFormHidden(form, 'client_exif_gps_lat', gps.lat.toFixed(8));
       setFormHidden(form, 'client_exif_gps_lon', gps.lon.toFixed(8));
@@ -946,7 +994,9 @@
   }
 
   // For browser checks and tests; the page itself does not use it.
-  window.CollateralFieldGps = { parseExifGps: parseExifGps, combineFixes: combineFixes, capture: captureGpsPromise };
+  window.CollateralFieldGps = {
+    parseExif: parseExif,
+    parseExifGps: function (buf) { var r = parseExif(buf); return r ? r.gps : null; }, combineFixes: combineFixes, capture: captureGpsPromise };
 
   document.addEventListener('DOMContentLoaded', function () {
     initSecureContextBanner();

@@ -1,0 +1,13 @@
+{% comment %}Reused / old photo badges for one photo. Expects img (a collateral photo) and row (from _annotate_image_distances).{% endcomment %}
+{% if img.reuse_matches %}
+<span class="field-photo-flag field-photo-flag--bad" title="{% for m in img.reuse_matches %}{{ m.match }}: loan {{ m.loan_code }}{% if not forloop.last %}; {% endif %}{% endfor %}">
+  Same photo as loan {{ img.reuse_matches.0.loan_code }}{% if img.reuse_matches|length > 1 %} +{{ img.reuse_matches|length|add:"-1" }}{% endif %}
+</span>
+{% endif %}
+{% if row.too_old_days %}
+<span class="field-photo-flag field-photo-flag--warn" title="Camera date {{ img.taken_at|date:'d/m/Y H:i' }}">
+  Taken {{ row.too_old_days }} days before the visit
+</span>
+{% elif img.taken_at %}
+<span class="field-photo-taken">Taken {{ img.taken_at|date:"d/m/Y H:i" }}{% if img.taken_at_source == 'file' %} (file time){% endif %}</span>
+{% endif %}

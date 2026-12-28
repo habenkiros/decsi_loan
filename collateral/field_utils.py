@@ -110,6 +110,8 @@ def _save_field_image(
         return False, err
     from collateral.exif_gps import apply_exif_gps_to_image
     exif_warn = apply_exif_gps_to_image(img, upload, post)
+    from collateral.photo_integrity import apply_photo_checks
+    check_warnings = apply_photo_checks(img, upload, post, loan_request.pk)
     img.save()
     log_collateral_event(
         loan_request,
@@ -129,8 +131,24 @@ def _save_field_image(
                 str(img.browser_vs_exif_distance_m)
                 if img.browser_vs_exif_distance_m is not None else None
             ),
+            'taken_at': img.taken_at.isoformat() if img.taken_at else None,
+            'taken_at_source': img.taken_at_source,
+            'image_sha256': img.image_sha256,
+            'reuse_matches': [
+                {'loan': m['loan_code'], 'kind': m['kind'], 'image_id': m['image_id'], 'match': m['match']}
+                for m in img.reuse_matches
+            ],
         },
     )
+    if img.reuse_matches:
+        log_collateral_event(
+            loan_request,
+            'photo_reuse_detected',
+            user=user,
+            subject_type=subject_type,
+            subject_id=img.pk,
+            payload={'matches': img.reuse_matches[:5]},
+        )
     if img.gps_weak_acknowledged:
         log_collateral_event(
             loan_request,
@@ -141,8 +159,9 @@ def _save_field_image(
             payload={'context': 'photo', 'note': img.gps_attestation_note[:500]},
         )
     msg = 'Photo saved.'
-    if exif_warn:
-        msg = f'Photo saved. Warning: {exif_warn}'
+    notes = ([exif_warn] if exif_warn else []) + check_warnings
+    if notes:
+        msg = 'Photo saved. Warning: ' + '; '.join(notes) + '.'
     return True, msg
 
 

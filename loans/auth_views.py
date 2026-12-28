@@ -579,3 +579,30 @@ def unlock_user(request, user_id):
     )
     messages.success(request, _('Unlocked account “%(username)s”.') % {'username': target.username})
     return redirect('edit_user', user_id=target.pk)
+
+
+@login_required
+@user_passes_test(can_manage_users)
+@require_http_methods(['GET', 'POST'])
+def set_user_password(request, user_id):
+    """Administrator: set a new password for another user (forgotten password, new starter)."""
+    target = get_object_or_404(CustomUser, pk=user_id)
+    if not can_manage_account(request.user, target):
+        messages.error(request, _('Only a Super Administrator can change a Super Administrator account.'))
+        return redirect('manage_users')
+    if target.pk == request.user.pk:
+        return redirect('password_change')
+    form = SetPasswordForm(target, request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        clear_user_lockout(target)
+        log_security_event(
+            SecurityAuditLog.EVT_PASSWORD_CHANGED,
+            request=request,
+            user=target,
+            username=target.username,
+            detail={'set_by': request.user.username, 'set_by_id': request.user.pk},
+        )
+        messages.success(request, _('New password set for “%(username)s”. Give it to them privately.') % {'username': target.username})
+        return redirect('edit_user', user_id=target.pk)
+    return render(request, 'security/set_user_password.html', {'form': form, 'edited_user': target})

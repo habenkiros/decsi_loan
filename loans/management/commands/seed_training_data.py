@@ -236,18 +236,33 @@ def _png(width=320, height=240, seed=0):
         cv.rect(20, height - 18, width - 20, height - 16, label)
         return cv.png(seed)
 
-    # site photo: sky, ground, a house
-    cv = _Canvas(width, height, (186, 214, 238))
-    ground = int(height * 0.68)
-    cv.rect(0, ground, width, height, (150, 170, 110))
-    shift = seed % 40
-    hx0, hx1 = width // 4 + shift - 20, width * 3 // 4 + shift - 20
-    cv.rect(hx0, ground - 70, hx1, ground, (226, 214, 190))         # walls
-    for k in range(26):                                              # roof
-        cv.rect(hx0 - 8 + k * 3, ground - 70 - k * 2, hx1 + 8 - k * 3, ground - 68 - k * 2, (150, 70, 50))
-    cv.rect((hx0 + hx1) // 2 - 10, ground - 36, (hx0 + hx1) // 2 + 10, ground, (110, 80, 60))  # door
-    cv.rect(hx0 + 14, ground - 56, hx0 + 38, ground - 36, (120, 160, 200))                    # windows
-    cv.rect(hx1 - 38, ground - 56, hx1 - 14, ground - 36, (120, 160, 200))
+    # site photo: sky, ground, a house — each seed a different scene, so the
+    # reused-photo check does not see the training photos as copies.
+    import random
+
+    rnd = random.Random(seed * 7919 + 17)
+    sky = (rnd.randint(150, 210), rnd.randint(190, 230), rnd.randint(220, 250))
+    cv = _Canvas(width, height, sky)
+    ground = int(height * rnd.uniform(0.45, 0.8))
+    cv.rect(0, ground, width, height, (rnd.randint(110, 170), rnd.randint(130, 180), rnd.randint(70, 120)))
+    for _ in range(rnd.randint(3, 7)):                               # trees, neighbours, shadows
+        x = rnd.randint(0, width - 20)
+        w, h = rnd.randint(10, 70), rnd.randint(15, 110)
+        shade = rnd.randint(30, 200)
+        cv.rect(x, max(0, ground - h), x + w, ground + rnd.randint(0, 25), (shade // 2, shade, shade // 3))
+    hw, hh = rnd.randint(width // 4, width * 2 // 3), rnd.randint(45, max(50, ground - 30))
+    hx0 = rnd.randint(0, max(1, width - hw)); hx1 = hx0 + hw
+    wall = (rnd.randint(170, 240), rnd.randint(150, 230), rnd.randint(120, 210))
+    cv.rect(hx0, ground - hh, hx1, ground, wall)
+    roof = (rnd.randint(90, 180), rnd.randint(40, 100), rnd.randint(30, 80))
+    steps = rnd.randint(10, 30)
+    for k in range(steps):
+        cv.rect(hx0 - 8 + k * 3, ground - hh - k * 2, hx1 + 8 - k * 3, ground - hh + 2 - k * 2, roof)
+    for _ in range(rnd.randint(1, 4)):                               # windows / door
+        wx = rnd.randint(hx0 + 4, max(hx0 + 5, hx1 - 28))
+        wy = rnd.randint(ground - hh + 6, max(ground - hh + 7, ground - 24))
+        cv.rect(wx, wy, wx + rnd.randint(12, 26), wy + rnd.randint(12, 24),
+                (rnd.randint(60, 140), rnd.randint(90, 170), rnd.randint(120, 220)))
     cv.rect(0, height - 26, width, height, (255, 255, 255))
     cv.text(8, height - 20, 'TRAINING SAMPLE', label)
     return cv.png(seed)

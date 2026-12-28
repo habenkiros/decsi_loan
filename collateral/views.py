@@ -988,15 +988,20 @@ def valuation_add_multiple(request, building_id):
 
 
 def _annotate_image_distances(site_lat, site_lon, images):
-    max_d = get_collateral_policy().photo_max_distance_from_site_m
+    from collateral.photo_integrity import photo_age_days
+
+    policy = get_collateral_policy()
+    max_d = policy.photo_max_distance_from_site_m
     rows = []
     for img in images:
         dist = haversine_m(site_lat, site_lon, img.gps_lat, img.gps_lon)
         far = dist is not None and dist > max_d
+        age = photo_age_days(img)
         rows.append({
             'image': img,
             'distance_m': round(dist) if dist is not None else None,
             'far_from_site': far,
+            'too_old_days': age if age is not None and age > policy.photo_max_age_days else None,
         })
     return rows
 
