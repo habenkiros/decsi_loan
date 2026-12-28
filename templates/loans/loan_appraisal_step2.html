@@ -108,9 +108,9 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
         <div class="field">{{ form.nbe_report_date_received.label_tag }}{{ form.nbe_report_date_received }}</div>
         <div class="field">{{ form.total_number_repaid_loans.label_tag }}{{ form.total_number_repaid_loans }}</div>
         <div class="field">
-          <label>Credit history score (of {{ qual_credit_max|floatformat:"0" }})</label>
-          <div class="form-control" style="background:transparent;"><strong id="credit-history-live">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</strong></div>
-          <small class="help">From the status of each existing loan below: Regular 3, Settled on time 5, Settled late 0, Irregular −5, Defaulted −15. Capped at 10; counts in the 100.</small>
+          <label>Credit history score (of {{ qual_credit_max|floatformat:"0" }}) <span class="lw-fold-hint">worked out for you</span></label>
+          <div style="padding:0.45rem 0; font-size:1.15rem;"><strong id="credit-history-live">{% if qual_result.credit_history_score is not None %}{{ qual_result.credit_history_score|floatformat:"2g" }}{% else %}0{% endif %}</strong></div>
+          <small class="help">Not typed in: it comes from the NBE report's loans you list under <a href="#existing-loans" onclick="var d=document.getElementById('existing-loans'); if (d) d.open = true;">Existing loans / leases</a> below. Regular 3, Settled on time 5, Settled late 0, Irregular −5, Defaulted −15; capped at 10, counts in the 100.</small>
         </div>
       </div>
     </div>
@@ -157,7 +157,7 @@ html[data-theme="dark"] .sheet2-pass-box label { color: #cfe9d7; }
       </div>
     </details>
 
-    <details class="lw-fold">
+    <details class="lw-fold" id="existing-loans">
       <summary>Existing loans / leases <span class="lw-fold-hint">scores credit history</span></summary>
       <div class="lw-fold-body">
       {{ credit_formset.management_form }}

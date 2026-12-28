@@ -208,3 +208,37 @@ class DisbursementTrackTests(TestCase):
         self.assertContains(detail, 'class="lw-fold"')
         self.assertContains(detail, 'Closing pack')
         self.assertContains(detail, 'id="pa-disburse"')
+
+
+class PostApprovalAfterDisbursementTests(TestCase):
+    """The file's officer and branch manager can still open the track (read-only) once disbursed."""
+
+    def test_officer_keeps_read_only_view(self):
+        from decimal import Decimal
+        from django.contrib.auth import get_user_model
+        from django.test import Client
+        from django.urls import reverse
+        from loans.models import Branch, CollateralType, District, LoanCategory, LoanRequest
+
+        User = get_user_model()
+        branch = Branch.objects.create(name='PA Branch', district=District.objects.create(name='PA District'))
+        other = Branch.objects.create(name='PA Other', district=branch.district)
+        lo = User.objects.create_user(username='pa_lo', password='x', phone_number='0919000001', role='loan_officer', branch=branch)
+        lo2 = User.objects.create_user(username='pa_lo2', password='x', phone_number='0919000002', role='loan_officer', branch=branch)
+        bm = User.objects.create_user(username='pa_bm', password='x', phone_number='0919000003', role='branch_manager', branch=branch)
+        bm2 = User.objects.create_user(username='pa_bm2', password='x', phone_number='0919000004', role='branch_manager', branch=other)
+        loan = LoanRequest.objects.create(
+            loan_request_id='PA-0001', applicant_name='PA Applicant', phone_number='0915000099',
+            amount_requested=Decimal('100000'), reason='WC', category=LoanCategory.objects.create(name='PA Cat'),
+            collateral=CollateralType.objects.create(name='PA Coll'), branch=branch, assigned_loan_officer=lo,
+            committee_status=LoanRequest.COMMITTEE_APPROVED, disbursement_status=LoanRequest.DISBURSE_DISBURSED,
+        )
+        url = reverse('post_approval_detail', args=[loan.pk])
+        c = Client()
+        with self.settings(MFA_REQUIRED=False, MFA_REQUIRED_ROLES=[]):
+            for user, ok in ((lo, True), (bm, True), (lo2, False), (bm2, False)):
+                c.force_login(user)
+                res = c.get(url)
+                self.assertEqual(res.status_code, 200 if ok else 302, user.username)
+                if ok:
+                    self.assertNotContains(res, 'name="disbursement_notes"')  # no disburse form

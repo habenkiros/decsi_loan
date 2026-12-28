@@ -2883,6 +2883,12 @@ def _can_view_post_approval(user, loan_request) -> bool:
     role = getattr(user, 'role', None)
     if role in ('risk_compliance', 'auditor') or role in CustomUser.MANAGEMENT_VP_ROLES:
         return True
+    # The officer who owns the file, and the branch manager, keep a read-only view after
+    # disbursement (conditions, schedule, booking reference); actions are gated separately.
+    if role in ('loan_officer', 'credit_loan_officer') and loan_request.assigned_loan_officer_id == user.id:
+        return True
+    if role == 'branch_manager' and user.branch_id and loan_request.branch_id == user.branch_id:
+        return True
     return post_approval_queue_queryset(user).filter(pk=loan_request.pk).exists()
 
 
