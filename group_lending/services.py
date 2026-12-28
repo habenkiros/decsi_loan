@@ -21,11 +21,12 @@ from group_lending.models import (
     LoanGroup,
 )
 
-GROUP_STAFF_ROLES = {
-    'loan_officer', 'credit_loan_officer', 'branch_manager', 'accountant', 'cooperative_manager',
-}
+# Group loan requests are handled by branch managers (their branch) and district managers
+# (their district) only. System superusers keep access for administration. The member loans
+# themselves still go through the normal pipeline (officer, committee, disbursement).
+GROUP_STAFF_ROLES = {'branch_manager'}
 GROUP_DISTRICT_ROLES = {'district_manager'}
-GROUP_HO_ROLES = {'credit_head', 'admin', 'superadmin'}
+GROUP_HO_ROLES = set()
 
 GUARANTEE_COLLATERAL_NAME = 'Group guarantee (joint liability)'
 
@@ -39,6 +40,9 @@ def max_members() -> int:
 
 
 # --------------------------------------------------------------------------- access
+
+GROUP_ACCESS_MESSAGE = 'Group loan requests are handled by branch and district managers.'
+
 
 def user_can_use_group_lending(user) -> bool:
     if not getattr(user, 'is_authenticated', False):

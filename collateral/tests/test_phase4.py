@@ -235,6 +235,8 @@ class GroupCoverTests(TestCase):
         self.cat = LoanCategory.objects.create(name='Solidarity GC', lending_model=LoanCategory.LENDING_SOLIDARITY)
         self.lo = User.objects.create_user(username='gc_lo', password='x', role='loan_officer',
                                            phone_number='0911660001', branch=self.branch, district=district)
+        User.objects.create_user(username='gc_bm', password='x', role='branch_manager',
+                                 phone_number='0911660002', branch=self.branch, district=district)
         group = LoanGroup.objects.create(name='Mekdes', branch=self.branch, kebele='K1')
         members = [
             GroupMember.objects.create(group=group, full_name=n, phone_number=f'09116601{i:02d}',
@@ -281,7 +283,7 @@ class GroupCoverTests(TestCase):
         self.assertEqual(cover['status'], 'low')
 
     def test_detail_page_shows_cover(self):
-        self.client.login(username='gc_lo', password='x')
+        self.client.login(username='gc_bm', password='x')  # group requests: branch and district managers
         res = self.client.get(reverse('group_lending:application_detail', args=[self.app.pk]))
         self.assertContains(res, 'Group collateral cover')
         self.assertContains(res, 'Cover too low')

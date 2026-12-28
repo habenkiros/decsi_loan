@@ -14,8 +14,13 @@
   {% if group_application %}
   <div class="lw-panel" style="margin:0 0 0.75rem;padding:0.6rem 0.9rem;border-left:4px solid #2f6fb0;">
     <strong>{{ group_application.category.get_lending_model_display }}</strong> —
+    {% if group_application_open %}
     group <a href="{% url 'group_lending:application_detail' group_application.pk %}">{{ group_application.group.name }} · cycle {{ group_application.cycle_number }}</a>.
     Appraise this file with the simplified group appraisal, not Sheets 1–7.
+    {% else %}
+    group {{ group_application.group.name }} · cycle {{ group_application.cycle_number }}.
+    The group request and its simplified group appraisal are handled by the branch or district manager.
+    {% endif %}
   </div>
   {% endif %}
 

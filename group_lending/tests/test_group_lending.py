@@ -58,7 +58,7 @@ class GroupLendingFlowTests(TestCase):
             phone_number='0911500002', branch=self.branch, district=self.district,
         )
         self.outsider = User.objects.create_user(
-            username='gl_out', password='x', role='loan_officer',
+            username='gl_out', password='x', role='branch_manager',
             phone_number='0911500003', branch=self.other_branch, district=self.district,
         )
         level, _ = ApprovalCommitteeLevel.objects.update_or_create(
@@ -243,8 +243,35 @@ class GroupLendingFlowTests(TestCase):
         resp = self.client.get(reverse('group_lending:group_detail', args=[self.group.pk]))
         self.assertEqual(resp.status_code, 404)
 
+    def test_only_branch_and_district_managers_open_group_requests(self):
+        from django.urls import reverse as r
+        app = self._open(self.solidarity)
+        urls = [r('group_lending:group_list'), r('group_lending:group_detail', args=[self.group.pk]),
+                r('group_lending:application_detail', args=[app.pk])]
+        n = iter(range(10, 99))
+        for role in ('loan_officer', 'credit_loan_officer', 'accountant', 'cooperative_manager', 'credit_head',
+                     'risk_compliance', 'ceo'):
+            u = User.objects.create_user(username=f'gl_{role}', password='x', role=role, phone_number=f'09115009{next(n)}',
+                                         branch=self.branch, district=self.district)
+            self.client.force_login(u)
+            for url in urls:
+                resp = self.client.get(url)
+                self.assertRedirects(resp, r('home'), fetch_redirect_response=False, msg_prefix=f'{role} {url}')
+        dm = User.objects.create_user(username='gl_dm', password='x', role='district_manager',
+                                      phone_number='0911500099', district=self.district)
+        for manager in (self.bm, dm):
+            self.client.force_login(manager)
+            for url in urls:
+                self.assertEqual(self.client.get(url).status_code, 200, f'{manager.username} {url}')
+        # The member loan's officer still works the file, but sees the group by name only.
+        line = app.member_lines.first()
+        self.client.force_login(self.lo)
+        page = self.client.get(r('loan_request_detail', args=[line.loan_request_id]))
+        self.assertContains(page, 'handled by the branch or district manager')
+        self.assertNotContains(page, r('group_lending:application_detail', args=[app.pk]))
+
     def test_pages_render_and_start_via_ui(self):
-        self.client.login(username='gl_lo', password='x')
+        self.client.login(username='gl_bm', password='x')
         self.assertEqual(self.client.get(reverse('group_lending:group_list')).status_code, 200)
         detail = reverse('group_lending:group_detail', args=[self.group.pk])
         self.assertContains(self.client.get(detail), 'Tsehay Women')
@@ -287,7 +314,7 @@ class GroupLendingFlowTests(TestCase):
         self.members[0].savings_balance = Decimal('12500')
         self.members[0].save()
         app = self._open(self.solidarity)
-        self.client.force_login(self.lo)
+        self.client.force_login(self.bm)
 
         html = self.client.get(reverse('group_lending:group_detail', args=[self.group.pk])).content.decode()
         self.assertIn('13,500.00', html)  # group savings: 12,500 + 500 + 500
@@ -302,7 +329,7 @@ class GroupLendingFlowTests(TestCase):
         self.assertNotIn('18000.00', html)
 
     def test_group_list_shows_new_group_form_with_field_layout(self):
-        self.client.force_login(self.lo)
+        self.client.force_login(self.bm)
         html = self.client.get(reverse('group_lending:group_list')).content.decode()
         self.assertIn('id="new-group"', html)
         self.assertIn('class="form-grid"', html)

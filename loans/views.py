@@ -1010,6 +1010,14 @@ def _user_can_collect_processing_fee(user, loan_request) -> bool:
     return getattr(user, 'role', None) == 'accountant' and user.branch_id == loan_request.branch_id
 
 
+def _user_can_open_group(user, group_application) -> bool:
+    try:
+        from group_lending.services import user_can_manage_group
+        return user_can_manage_group(user, group_application.group)
+    except Exception:
+        return False
+
+
 def _group_application_for(loan_request):
     try:
         from group_lending.services import group_application_for_loan
@@ -1220,6 +1228,7 @@ def loan_request_detail(request, loan_request_id):
     if collateral_readiness:
         from collateral.coverage import compute_coverage_adequacy
         coverage = compute_coverage_adequacy(loan_request)
+    group_application = _group_application_for(loan_request)
     decision_card = None
     if appraisal:
         from .ci_decision import build_application_decision
@@ -1272,7 +1281,8 @@ def loan_request_detail(request, loan_request_id):
         'requested_type_ids': requested_type_ids,
         'doc_readiness': doc_readiness,
         **_processing_fee_context(user, loan_request),
-        'group_application': _group_application_for(loan_request),
+        'group_application': group_application,
+        'group_application_open': bool(group_application) and _user_can_open_group(user, group_application),
         'collateral_readiness': collateral_readiness,
         'collateral_totals': collateral_totals,
         'collateral_blockers': collateral_blockers,

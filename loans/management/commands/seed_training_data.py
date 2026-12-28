@@ -493,15 +493,16 @@ class Command(BaseCommand):
         from group_lending.models import GroupMember, LoanGroup
 
         branch, lo = users['branch'], users['lo']
+        bm = users['bm']  # group loan requests are for branch and district managers
         if not LoanGroup.objects.filter(branch=branch).exists():
-            driver.post(lo, '/hub/groups/', {
+            driver.post(bm, '/hub/groups/', {
                 'name': f'Selam Women Traders {n:02d}', 'branch': branch.pk, 'kebele': 'Hawelti 05',
                 'meeting_day': 'Tuesday', 'formed_on': (date.today() - timedelta(days=400)).isoformat(),
                 'notes': 'Savings group, meets weekly at the kebele hall.',
             }, label='create savings group', expect_change=lambda: LoanGroup.objects.filter(branch=branch).exists())
             group = LoanGroup.objects.filter(branch=branch).latest('pk')
             for k, (name, role, business, saving) in enumerate(self.GROUP_MEMBERS, start=1):
-                driver.post(lo, f'/hub/groups/{group.pk}/', {
+                driver.post(bm, f'/hub/groups/{group.pk}/', {
                     'action': 'add_member', 'm-full_name': name, 'm-phone_number': f'0915{n:02d}{k:04d}', 'm-role': role,
                     'm-business_activity': business, 'm-savings_balance': saving,
                 }, label='add group member')

@@ -1,7 +1,9 @@
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required, user_passes_test
+from functools import wraps
+
+from django.contrib.auth.decorators import login_required
 from django.http import Http404
 from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
@@ -18,6 +20,17 @@ from group_lending.models import (
     GroupMember,
     LoanGroup,
 )
+
+
+def managers_only(view):
+    """Branch and district managers only; everyone else goes home with a short message."""
+    @wraps(view)
+    def wrapped(request, *args, **kwargs):
+        if not services.user_can_use_group_lending(request.user):
+            messages.warning(request, services.GROUP_ACCESS_MESSAGE)
+            return redirect('home')
+        return view(request, *args, **kwargs)
+    return wrapped
 
 
 def _decimal(raw):
@@ -48,7 +61,7 @@ def _get_application(user, pk) -> GroupLoanApplication:
 
 
 @login_required
-@user_passes_test(services.user_can_use_group_lending)
+@managers_only
 @require_http_methods(['GET', 'POST'])
 def group_list(request):
     groups = services.groups_visible_to(request.user)
@@ -75,7 +88,7 @@ def group_list(request):
 
 
 @login_required
-@user_passes_test(services.user_can_use_group_lending)
+@managers_only
 @require_http_methods(['GET', 'POST'])
 def group_detail(request, pk):
     group = _get_group(request.user, pk)
@@ -144,7 +157,7 @@ def group_detail(request, pk):
 
 
 @login_required
-@user_passes_test(services.user_can_use_group_lending)
+@managers_only
 @require_http_methods(['GET', 'POST'])
 def application_detail(request, pk):
     app = _get_application(request.user, pk)
