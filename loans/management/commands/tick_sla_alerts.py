@@ -39,6 +39,14 @@ class Command(BaseCommand):
                 self.stdout.write('cbs figures are stale: Finance notified')
         except Exception as exc:
             self.stderr.write(f'cbs import folder failed: {exc}')
+        from loans.collections_followup import refresh_all, send_due_sms
+
+        try:
+            got = refresh_all()  # collections stages, deadlines, promises
+            sms = send_due_sms()
+            self.stdout.write(f"collections: loans={got['loans']} late={got['late']} sms={sms['sent']}")
+        except Exception as exc:
+            self.stderr.write(f'collections follow-up failed: {exc}')
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "
             f"overdue={counts['overdue']} escalated={counts['escalated']}"

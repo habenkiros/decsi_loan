@@ -591,6 +591,8 @@ def apply_batch(batch, user) -> Dict[str, Any]:
             refresh_attention(loan)
         except Exception:
             logger.warning('collateral attention refresh failed for loan %s', loan.pk, exc_info=True)
+    from loans.collections_followup import refresh_loans
+    refresh_loans(touched)  # collections stages, deadlines and promises
     return batch.summary
 
 

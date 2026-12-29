@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Collections policy{% endblock %}
+{% block content %}
+<style>
+  .cp-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(15rem,1fr)); gap:0.6rem 1rem; }
+  .cp-grid label { display:block; font-size:0.85rem; }
+  .cp-sms td { vertical-align:top; }
+</style>
+<p class="help"><a href="{% url 'collections_desk' %}">Collections desk</a></p>
+<h1>Collections policy</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <h3>Stages (days past due)</h3>
+    <div class="cp-grid">
+      <div><label>Reminder: 1 to</label><input type="number" min="1" name="reminder_max_days" value="{{ policy.reminder_max_days }}" class="form-control"></div>
+      <div><label>Demand: up to</label><input type="number" min="2" name="demand_max_days" value="{{ policy.demand_max_days }}" class="form-control"></div>
+      <div><label>Escalated to Branch Manager: up to (then Recovery)</label><input type="number" min="3" name="escalated_max_days" value="{{ policy.escalated_max_days }}" class="form-control"></div>
+    </div>
+    <h3 style="margin-top:1rem;">Days to complete the required action</h3>
+    <div class="cp-grid">
+      <div><label>Reminder: call or SMS</label><input type="number" min="0" name="reminder_action_days" value="{{ policy.reminder_action_days }}" class="form-control"></div>
+      <div><label>Demand: notice and visit</label><input type="number" min="0" name="demand_action_days" value="{{ policy.demand_action_days }}" class="form-control"></div>
+      <div><label>Escalated: Branch Manager visit or review</label><input type="number" min="0" name="escalated_action_days" value="{{ policy.escalated_action_days }}" class="form-control"></div>
+      <div><label>Recovery: workout, legal referral or write-off request</label><input type="number" min="0" name="recovery_action_days" value="{{ policy.recovery_action_days }}" class="form-control"></div>
+    </div>
+    <h3 style="margin-top:1rem;">Promises and demand notice</h3>
+    <div class="cp-grid">
+      <div><label>A payment this % below the promise still counts as kept</label><input type="number" min="0" max="50" name="promise_tolerance_percent" value="{{ policy.promise_tolerance_percent }}" class="form-control"></div>
+      <div><label>Flag to Branch Manager after this many broken promises</label><input type="number" min="1" name="broken_promises_flag" value="{{ policy.broken_promises_flag }}" class="form-control"></div>
+      <div><label>Demand notice: pay within (days)</label><input type="number" min="1" name="demand_pay_days" value="{{ policy.demand_pay_days }}" class="form-control"></div>
+    </div>
+    <label style="margin-top:0.6rem;display:block;">Demand notice text <small>({name} {days} {amount} {branch} {pay_by} {loan})</small></label>
+    <textarea name="demand_letter_text" rows="4" class="form-control">{{ policy.demand_letter_text }}</textarea>
+  </div>
+  <div class="lw-panel">
+    <h3>Reminder SMS</h3>
+    <div class="cp-grid">
+      <div><label><input type="checkbox" name="sms_enabled" value="1"{% if policy.sms_enabled %} checked{% endif %}> Send reminder SMS to borrowers</label></div>
+      <div><label>Days before a due date</label><input type="number" min="0" max="14" name="sms_days_before_due" value="{{ policy.sms_days_before_due }}" class="form-control"></div>
+      <div><label>Send from (hour)</label><input type="number" min="0" max="23" name="sms_quiet_start_hour" value="{{ policy.sms_quiet_start_hour }}" class="form-control"></div>
+      <div><label>Send until (hour)</label><input type="number" min="1" max="24" name="sms_quiet_end_hour" value="{{ policy.sms_quiet_end_hour }}" class="form-control"></div>
+      <div><label>Language when the customer's is not known</label><select name="sms_default_language" class="form-control"><option value="ti"{% if policy.sms_default_language == 'ti' %} selected{% endif %}>ትግርኛ</option><option value="en"{% if policy.sms_default_language == 'en' %} selected{% endif %}>English</option></select></div>
+      <div><label>Phone shown in SMS ({branch_phone})</label><input type="text" name="sms_contact_phone" maxlength="30" value="{{ policy.sms_contact_phone }}" class="form-control"></div>
+    </div>
+    <p class="help">At most one SMS per borrower per day. Placeholders: {name} {amount} {date} {days} {branch} {branch_phone} {loan}.</p>
+    <table class="table cp-sms">
+      <tr><th>Message</th><th>English</th><th>ትግርኛ</th></tr>
+      {% for r in sms_rows %}
+      <tr><td>{{ r.label }}</td>
+        <td><textarea name="sms_{{ r.kind }}_en" rows="3" class="form-control" maxlength="480">{{ r.en }}</textarea></td>
+        <td><textarea name="sms_{{ r.kind }}_ti" rows="3" class="form-control" maxlength="480">{{ r.ti }}</textarea></td></tr>
+      {% endfor %}
+    </table>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

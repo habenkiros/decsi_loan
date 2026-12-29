@@ -11,6 +11,7 @@ from . import views_loan_age
 from . import views_digest
 from . import views_memo
 from . import views_cbs_import
+from . import views_collections
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -79,6 +80,15 @@ urlpatterns = [
         name='monitoring_watchlist',
     ),
     path('collections/', views_book.collections_desk, name='collections_desk'),
+    path('collections/mine/', views_collections.my_collections, name='my_collections'),
+    path('collections/scoreboard/', views_collections.scoreboard, name='collections_scoreboard'),
+    path('collections/policy/', views_collections.policy_edit, name='collections_policy'),
+    path('collections/<int:loan_request_id>/promise/', views_collections.promise_add, name='collections_promise_add'),
+    path('collections/<int:loan_request_id>/promise/<int:promise_id>/cancel/', views_collections.promise_cancel,
+         name='collections_promise_cancel'),
+    path('collections/<int:loan_request_id>/sms/', views_collections.sms_toggle, name='collections_sms_toggle'),
+    path('collections/<int:loan_request_id>/demand-notice/', views_collections.demand_notice,
+         name='collections_demand_notice'),
     path(
         'collections/<int:loan_request_id>/',
         views_book.collections_loan,

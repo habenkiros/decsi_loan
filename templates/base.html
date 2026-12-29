@@ -155,6 +155,12 @@
                     {% include "includes/nav_icon.html" with icon="building" only %}
                     {% trans "Collateral" %}
                 </a>
+                {% if user.role == 'loan_officer' or user.role == 'branch_manager' %}
+                <a href="{% url 'my_collections' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% if user.role == 'loan_officer' %}{% trans "My collections" %}{% else %}{% trans "Collections follow-up" %}{% endif %}
+                </a>
+                {% endif %}
                 {% if user.role == 'branch_manager' %}
                 <a href="{% url 'collateral:unlock_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="unlock" only %}

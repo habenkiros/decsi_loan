@@ -21,24 +21,107 @@
   </form>
 </div>
 
+{% load humanize %}
+<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="case">
+  <h2 style="font-size:1.1rem;margin-top:0;">Follow-up stage</h2>
+  {% if case.stage == 'current' %}
+  <p><span class="lw-badge lw-ok">Current</span> No follow-up needed.</p>
+  {% else %}
+  <p><strong>{{ case.get_stage_display }}</strong> since {{ case.stage_since|date:"d M Y" }} · {{ case.days_past_due }} days past due
+    {% if case.flagged %} · <span class="lw-badge lw-bad">{{ case.broken_promises }} broken promises</span>{% endif %}</p>
+  <p>Required: <strong>{{ case_required }}</strong>{% if case.action_due_by %} by {{ case.action_due_by|date:"d M Y" }}{% endif %} —
+    {% if case.action_done %}<span class="lw-badge lw-ok">done</span>
+    {% elif case.paused_by_promise %}<span class="lw-badge lw-warn">paused: open promise to pay</span>
+    {% elif case.action_late %}<span class="lw-badge lw-bad">late</span> still needs {{ case_missing|join:", " }}
+    {% else %}<span class="lw-badge lw-warn">to do</span>: {{ case_missing|join:", " }}{% endif %}</p>
+  <form method="post" action="{% url 'collections_demand_notice' loan_request.id %}" target="_blank" style="display:inline;">
+    {% csrf_token %}<button type="submit" class="btn btn-gray">Print demand notice (PDF)</button>
+  </form>
+  <span class="help">Printing records a demand-notice action.</span>
+  {% endif %}
+</div>
+
+<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="promises">
+  <h2 style="font-size:1.1rem;margin-top:0;">Promises to pay</h2>
+  {% if open_promise %}
+  <p>Open: <strong>ETB {{ open_promise.amount|floatformat:2|intcomma }}</strong> by <strong>{{ open_promise.promised_date|date:"d M Y" }}</strong> ({{ open_promise.get_channel_display }}). Checked against the first CBS file after that date.</p>
+  <form method="post" action="{% url 'collections_promise_cancel' loan_request.id open_promise.id %}" style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+    {% csrf_token %}<input type="text" name="reason" class="form-control" style="max-width:20rem;" placeholder="Reason for cancelling">
+    <button type="submit" class="btn btn-gray">Cancel promise</button>
+  </form>
+  {% elif case.stage != 'current' %}
+  <form method="post" action="{% url 'collections_promise_add' loan_request.id %}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">
+    {% csrf_token %}
+    <div><label>Amount (ETB)</label><input type="number" step="0.01" min="1" name="amount" class="form-control" required{% if cbs_position.overdue_amount %} value="{{ cbs_position.overdue_amount|stringformat:'s' }}"{% endif %}></div>
+    <div><label>Will pay by</label><input type="date" name="promised_date" class="form-control" required></div>
+    <div><label>Contact</label><select name="channel" class="form-control">{% for v, l in promise_channels %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    <div style="flex:1;min-width:12rem;"><label>Note</label><input type="text" name="note" class="form-control"></div>
+    <div><button type="submit" class="btn btn-green">Record promise</button></div>
+  </form>
+  {% endif %}
+  {% if promises %}
+  <table class="table" style="margin-top:0.6rem;"><tr><th>Made</th><th>Amount</th><th>By</th><th>Status</th><th>Check</th></tr>
+    {% for p in promises %}<tr><td>{{ p.made_on|date:"d M Y" }}{% if p.made_by %} · {{ p.made_by.get_full_name|default:p.made_by.username }}{% endif %}</td>
+      <td>{{ p.amount|floatformat:2|intcomma }}</td><td>{{ p.promised_date|date:"d M Y" }}</td>
+      <td><span class="lw-badge {% if p.status == 'kept' %}lw-ok{% elif p.status == 'broken' %}lw-bad{% elif p.status == 'open' %}lw-warn{% endif %}">{{ p.get_status_display }}</span></td>
+      <td>{{ p.check_note }}</td></tr>{% endfor %}
+  </table>
+  {% endif %}
+</div>
+
 <div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
   <h2 style="font-size:1.1rem;margin-top:0;">Collection actions</h2>
-  <form method="post" action="{% url 'collections_add_action' loan_request.id %}">
+  <form method="post" action="{% url 'collections_add_action' loan_request.id %}" id="action-form">
     {% csrf_token %}
-    <select name="kind" class="form-control" style="max-width:16rem;">
-      <option value="reminder">Reminder</option>
-      <option value="demand">Demand notice</option>
-      <option value="visit">Collection visit</option>
-      <option value="legal_referral">Legal referral</option>
-    </select>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+      <div><label>Action</label><select name="kind" class="form-control" id="action-kind">{% for v, l in action_kinds %}{% if v != 'bm_review' or user.role == 'branch_manager' or user.is_superuser %}<option value="{{ v }}">{{ l }}</option>{% endif %}{% endfor %}</select></div>
+      <div><label>Result</label><select name="result" class="form-control"><option value="">—</option>{% for v, l in action_results %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+    </div>
     <label>Notes</label>
     <textarea name="notes" class="form-control" rows="2" required></textarea>
+    <input type="hidden" name="gps_lat"><input type="hidden" name="gps_lon"><input type="hidden" name="gps_accuracy">
+    <p class="help" id="gps-note">For a visit, the phone's location is recorded with the note.</p>
     <p><button type="submit" class="btn btn-green">Record action</button></p>
   </form>
+  <script>
+  (function () {
+    var form = document.getElementById('action-form'), kind = document.getElementById('action-kind'), note = document.getElementById('gps-note');
+    function locate() {
+      if (kind.value !== 'visit' || !navigator.geolocation) return;
+      note.textContent = 'Getting the location…';
+      navigator.geolocation.getCurrentPosition(function (p) {
+        form.gps_lat.value = p.coords.latitude.toFixed(7); form.gps_lon.value = p.coords.longitude.toFixed(7);
+        form.gps_accuracy.value = Math.round(p.coords.accuracy);
+        note.textContent = 'Location recorded (±' + Math.round(p.coords.accuracy) + ' m).';
+      }, function () { note.textContent = 'Location not available; the visit is saved without it.'; },
+      {enableHighAccuracy: true, timeout: 15000, maximumAge: 60000});
+    }
+    kind.addEventListener('change', locate); locate();
+  })();
+  </script>
   {% for a in actions %}
-  <p><strong>{{ a.get_kind_display }}</strong> · {{ a.created_at|date:"Y-m-d H:i" }}{% if a.recorded_by %} · {{ a.recorded_by.username }}{% endif %}<br>{{ a.notes }}</p>
+  <p><strong>{{ a.get_kind_display }}</strong>{% if a.result %} · {{ a.get_result_display }}{% endif %} · {{ a.created_at|date:"Y-m-d H:i" }}{% if a.recorded_by %} · {{ a.recorded_by.get_full_name|default:a.recorded_by.username }}{% endif %}{% if a.gps_lat %} · <a href="https://www.openstreetmap.org/?mlat={{ a.gps_lat }}&amp;mlon={{ a.gps_lon }}#map=17/{{ a.gps_lat }}/{{ a.gps_lon }}" target="_blank" rel="noopener">location</a>{% endif %}<br>{{ a.notes }}</p>
   {% empty %}
   <p class="help">No actions yet.</p>
+  {% endfor %}
+</div>
+
+<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="sms">
+  <h2 style="font-size:1.1rem;margin-top:0;">Reminder SMS</h2>
+  {% if case.sms_off %}
+  <p><span class="lw-badge lw-warn">Stopped</span> {{ case.sms_off_reason }}</p>
+  <form method="post" action="{% url 'collections_sms_toggle' loan_request.id %}">{% csrf_token %}<input type="hidden" name="off" value="0"><button type="submit" class="btn btn-gray">Turn SMS back on</button></form>
+  {% else %}
+  <form method="post" action="{% url 'collections_sms_toggle' loan_request.id %}" style="display:flex;gap:0.4rem;flex-wrap:wrap;">
+    {% csrf_token %}<input type="hidden" name="off" value="1">
+    <input type="text" name="reason" class="form-control" style="max-width:22rem;" placeholder="Why (customer asked, legal case open…)" required>
+    <button type="submit" class="btn btn-gray">Stop SMS for this loan</button>
+  </form>
+  {% endif %}
+  {% for m in sms_rows %}
+  <p style="margin:0.4rem 0 0;"><small>{{ m.created_at|date:"d M Y H:i" }} · {{ m.get_kind_display }} · {{ m.phone }} · {% if m.sent %}sent{% else %}logged only (no gateway or refused){% endif %}</small><br>{{ m.body }}</p>
+  {% empty %}
+  <p class="help">No SMS sent for this loan yet.</p>
   {% endfor %}
 </div>
 

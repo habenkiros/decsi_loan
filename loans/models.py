@@ -3210,6 +3210,7 @@ class LoanNotification(models.Model):
     KIND_COLLATERAL_RELEASE = 'collateral_release'
     KIND_CBS_ARREARS = 'cbs_arrears'
     KIND_CBS_IMPORT = 'cbs_import'
+    KIND_COLLECTIONS = 'collections'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -3239,6 +3240,7 @@ class LoanNotification(models.Model):
         (KIND_COLLATERAL_RELEASE, 'Collateral release'),
         (KIND_CBS_ARREARS, 'Arrears worse in CBS'),
         (KIND_CBS_IMPORT, 'CBS file imported'),
+        (KIND_COLLECTIONS, 'Collections follow-up'),
     ]
 
     user = models.ForeignKey(
@@ -3973,21 +3975,40 @@ class LoanCollectionAction(models.Model):
     """Collections case-file action (reminder, demand, visit, legal). Money posting stays in CBS."""
 
     KIND_REMINDER = 'reminder'
+    KIND_CALL = 'call'
     KIND_DEMAND = 'demand'
     KIND_VISIT = 'visit'
+    KIND_BM_REVIEW = 'bm_review'
     KIND_LEGAL = 'legal_referral'
     KIND_CHOICES = [
+        (KIND_CALL, 'Phone call'),
         (KIND_REMINDER, 'Reminder'),
         (KIND_DEMAND, 'Demand notice'),
         (KIND_VISIT, 'Collection visit'),
+        (KIND_BM_REVIEW, 'Branch Manager review'),
         (KIND_LEGAL, 'Legal referral'),
+    ]
+    RESULT_REACHED = 'reached'
+    RESULT_NOT_REACHED = 'not_reached'
+    RESULT_PROMISED = 'promised'
+    RESULT_REFUSED = 'refused'
+    RESULT_CHOICES = [
+        (RESULT_REACHED, 'Reached'),
+        (RESULT_NOT_REACHED, 'Not reached'),
+        (RESULT_PROMISED, 'Promised to pay'),
+        (RESULT_REFUSED, 'Refused'),
     ]
 
     loan_request = models.ForeignKey(
         LoanRequest, on_delete=models.CASCADE, related_name='collection_actions',
     )
     kind = models.CharField(max_length=20, choices=KIND_CHOICES, db_index=True)
+    result = models.CharField(max_length=20, choices=RESULT_CHOICES, blank=True)
     notes = models.TextField()
+    stage = models.CharField(max_length=20, blank=True, help_text='Collections stage when recorded.')
+    gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     recorded_by = models.ForeignKey(
         CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='collection_actions_recorded',
@@ -4564,3 +4585,174 @@ class CbsLoanPosition(models.Model):
 
     def __str__(self):
         return f'{self.loan_request_id} as of {self.as_of_date}'
+
+
+# ---------- Collections follow-up (loans/collections_followup.py) ----------
+
+DEFAULT_SMS_TEMPLATES = {
+    'due_soon': {
+        'en': 'Dear {name}, your DECSI loan payment of ETB {amount} is due on {date}. Thank you. {branch} {branch_phone}',
+        'ti': 'ክቡር/ቲ {name}፡ ናይ DECSI ልቓሕ ክፍሊት ብር {amount} ብ {date} ይግባእ። የቐንየልና። {branch} {branch_phone}',
+    },
+    'overdue': {
+        'en': 'Dear {name}, your DECSI loan is {days} days overdue. ETB {amount} is unpaid. Please pay at {branch} or call {branch_phone}.',
+        'ti': 'ክቡር/ቲ {name}፡ ናይ DECSI ልቓሕኩም {days} መዓልቲ ደንጒዩ ኣሎ። ብር {amount} ኣይተኸፍለን። በጃኹም ኣብ {branch} ክፈሉ ወይ {branch_phone} ደውሉ።',
+    },
+    'promise_thanks': {
+        'en': 'Dear {name}, thank you. We noted your promise to pay ETB {amount} by {date}. DECSI {branch}',
+        'ti': 'ክቡር/ቲ {name}፡ የቐንየልና። ብር {amount} ክሳብ {date} ክትከፍሉ ዝኣተኽምዎ ቃል መዝጊብና። DECSI {branch}',
+    },
+    'promise_reminder': {
+        'en': 'Dear {name}, reminder: you promised to pay ETB {amount} tomorrow ({date}). DECSI {branch} {branch_phone}',
+        'ti': 'ክቡር/ቲ {name}፡ መዘኻኸሪ፡ ጽባሕ ({date}) ብር {amount} ክትከፍሉ ቃል ኣቲኹም ኢኹም። DECSI {branch} {branch_phone}',
+    },
+}
+
+
+def default_sms_templates():
+    import copy
+    return copy.deepcopy(DEFAULT_SMS_TEMPLATES)
+
+
+DEFAULT_DEMAND_LETTER = (
+    'Our records show that your loan is {days} days overdue and ETB {amount} remains unpaid. '
+    'You are kindly requested to pay the overdue amount at the {branch} by {pay_by}. '
+    'If you are unable to pay, please come to the branch to discuss your situation before that date. '
+    'If the amount is not paid, DECSI will take further steps under the loan and collateral agreements.'
+)
+
+
+class CollectionsPolicy(models.Model):
+    """Single row: collections stages, deadlines, promises and reminder SMS."""
+
+    reminder_max_days = models.PositiveSmallIntegerField(default=30, help_text='Reminder stage: 1 to this many days past due.')
+    demand_max_days = models.PositiveSmallIntegerField(default=60, help_text='Demand stage: up to this many days past due.')
+    escalated_max_days = models.PositiveSmallIntegerField(default=90, help_text='Escalated to Branch Manager: up to this many days; after that, Recovery.')
+    reminder_action_days = models.PositiveSmallIntegerField(default=3, help_text='Days to make a call or send an SMS.')
+    demand_action_days = models.PositiveSmallIntegerField(default=7, help_text='Days to issue a demand notice and visit.')
+    escalated_action_days = models.PositiveSmallIntegerField(default=7, help_text='Days for a Branch Manager visit or review.')
+    recovery_action_days = models.PositiveSmallIntegerField(default=14, help_text='Days to decide: workout, legal referral or write-off request.')
+    promise_tolerance_percent = models.PositiveSmallIntegerField(default=10, help_text='A payment this much below the promise still counts as kept.')
+    broken_promises_flag = models.PositiveSmallIntegerField(default=2, help_text='Flag the loan to the Branch Manager after this many broken promises.')
+    demand_pay_days = models.PositiveSmallIntegerField(default=10, help_text='Pay-by date on the demand notice: this many days after printing.')
+    demand_letter_text = models.TextField(default=DEFAULT_DEMAND_LETTER, help_text='Placeholders: {name} {days} {amount} {branch} {pay_by} {loan}')
+    sms_enabled = models.BooleanField(default=True)
+    sms_days_before_due = models.PositiveSmallIntegerField(default=3)
+    sms_quiet_start_hour = models.PositiveSmallIntegerField(default=8, help_text='No SMS before this hour.')
+    sms_quiet_end_hour = models.PositiveSmallIntegerField(default=19, help_text='No SMS from this hour.')
+    sms_default_language = models.CharField(max_length=5, default='ti', choices=[('ti', 'ትግርኛ'), ('en', 'English')])
+    sms_templates = models.JSONField(default=default_sms_templates, blank=True)
+    sms_contact_phone = models.CharField(max_length=30, blank=True, help_text='Phone shown in SMS as {branch_phone}.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Collections policy'
+        verbose_name_plural = 'Collections policy'
+
+    def __str__(self):
+        return 'Collections policy'
+
+
+class LoanCollectionCase(models.Model):
+    """A disbursed loan's collections stage, required action and deadline (refreshed from CBS figures)."""
+
+    STAGE_CURRENT = 'current'
+    STAGE_REMINDER = 'reminder'
+    STAGE_DEMAND = 'demand'
+    STAGE_ESCALATED = 'escalated'
+    STAGE_RECOVERY = 'recovery'
+    STAGE_CHOICES = [
+        (STAGE_CURRENT, 'Current'),
+        (STAGE_REMINDER, 'Reminder'),
+        (STAGE_DEMAND, 'Demand'),
+        (STAGE_ESCALATED, 'Escalated to Branch Manager'),
+        (STAGE_RECOVERY, 'Recovery'),
+    ]
+    STAGE_RANK = {STAGE_CURRENT: 0, STAGE_REMINDER: 1, STAGE_DEMAND: 2, STAGE_ESCALATED: 3, STAGE_RECOVERY: 4}
+
+    loan_request = models.OneToOneField(LoanRequest, on_delete=models.CASCADE, related_name='collection_case')
+    stage = models.CharField(max_length=20, choices=STAGE_CHOICES, default=STAGE_CURRENT, db_index=True)
+    stage_since = models.DateField(null=True, blank=True)
+    days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    worse_on = models.DateField(null=True, blank=True, db_index=True, help_text='Day the loan fell overdue or moved to a worse stage.')
+    action_due_by = models.DateField(null=True, blank=True)
+    action_done = models.BooleanField(default=False)
+    action_late = models.BooleanField(default=False, db_index=True)
+    paused_by_promise = models.BooleanField(default=False)
+    broken_promises = models.PositiveSmallIntegerField(default=0)
+    flagged = models.BooleanField(default=False, db_index=True, help_text='Too many broken promises: Branch Manager to follow up.')
+    sms_off = models.BooleanField(default=False)
+    sms_off_reason = models.CharField(max_length=200, blank=True)
+    late_alerted_on = models.DateField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Loan collection case'
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.stage}'
+
+
+class PromiseToPay(models.Model):
+    STATUS_OPEN = 'open'
+    STATUS_KEPT = 'kept'
+    STATUS_BROKEN = 'broken'
+    STATUS_CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (STATUS_OPEN, 'Open'),
+        (STATUS_KEPT, 'Kept'),
+        (STATUS_BROKEN, 'Broken'),
+        (STATUS_CANCELLED, 'Cancelled'),
+    ]
+    CHANNEL_CALL = 'call'
+    CHANNEL_VISIT = 'visit'
+    CHANNEL_BRANCH = 'branch'
+    CHANNEL_CHOICES = [(CHANNEL_CALL, 'Phone call'), (CHANNEL_VISIT, 'Visit'), (CHANNEL_BRANCH, 'At the branch')]
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='promises_to_pay')
+    amount = models.DecimalField(max_digits=18, decimal_places=2)
+    promised_date = models.DateField()
+    channel = models.CharField(max_length=10, choices=CHANNEL_CHOICES, default=CHANNEL_CALL)
+    note = models.TextField(blank=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN, db_index=True)
+    made_on = models.DateField(default=timezone.localdate)
+    made_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(default=timezone.now)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    check_note = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.loan_request_id} ETB {self.amount} by {self.promised_date} ({self.status})'
+
+
+class CollectionSms(models.Model):
+    """A reminder SMS to a borrower (sent, or only logged when no gateway is set)."""
+
+    KIND_DUE_SOON = 'due_soon'
+    KIND_OVERDUE = 'overdue'
+    KIND_PROMISE_THANKS = 'promise_thanks'
+    KIND_PROMISE_REMINDER = 'promise_reminder'
+    KIND_CHOICES = [
+        (KIND_DUE_SOON, 'Payment due soon'),
+        (KIND_OVERDUE, 'Overdue'),
+        (KIND_PROMISE_THANKS, 'Promise noted'),
+        (KIND_PROMISE_REMINDER, 'Promise reminder'),
+    ]
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='collection_sms')
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    key = models.CharField(max_length=120, unique=True, help_text='One message per event.')
+    phone = models.CharField(max_length=30)
+    language = models.CharField(max_length=5, default='en')
+    body = models.TextField()
+    sent = models.BooleanField(default=False, help_text='False = no gateway / gateway refused (kept in the message log).')
+    created_at = models.DateTimeField(default=timezone.now, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.kind} → {self.phone}'

@@ -13,7 +13,10 @@
       <p class="page-header-sub">Arrears, actions, workout and write-off. Payments are still posted in the core banking system.</p>
     </div>
     <div class="page-header-actions">
+      <a class="btn btn-primary" href="{% url 'my_collections' %}">Follow-up list</a>
+      <a class="btn btn-secondary" href="{% url 'collections_scoreboard' %}">Scoreboard</a>
       <a class="btn btn-secondary" href="{% url 'monitoring_desk' %}">Monitoring</a>
+      {% if user.is_superuser or user.role == 'admin' or user.role == 'superadmin' or user.role == 'credit_head' %}<a class="btn btn-secondary" href="{% url 'collections_policy' %}">Policy</a>{% endif %}
     </div>
   </header>
   <nav class="view-tabs" aria-label="Collections views">
@@ -22,7 +25,7 @@
   </nav>
   <table class="table table-striped">
     <thead>
-      <tr><th>Loan</th><th>Applicant</th><th>Arrears</th><th>CBS balance</th><th>Days past due</th><th>Workout</th><th>Write-off</th><th></th></tr>
+      <tr><th>Loan</th><th>Applicant</th><th>Arrears</th><th>Follow-up</th><th>CBS balance</th><th>Days past due</th><th>Workout</th><th>Write-off</th><th></th></tr>
     </thead>
     <tbody>
       {% for lr in page_obj %}
@@ -30,6 +33,7 @@
         <td>{{ lr.loan_request_id }}</td>
         <td>{{ lr.applicant_name }}</td>
         <td>{{ lr.get_arrears_status_display }}</td>
+        <td>{% with c=lr.collection_case %}{% if c and c.stage != 'current' %}{{ c.get_stage_display }}{% if c.action_late %} <span class="lw-badge lw-bad">late</span>{% elif c.paused_by_promise %} <span class="lw-badge lw-warn">promise</span>{% endif %}{% else %}—{% endif %}{% endwith %}</td>
         <td>{% with pos=lr.cbs_position %}{% if pos %}{% if pos.total_outstanding != None %}{{ pos.total_outstanding|floatformat:0|intcomma }}{% else %}—{% endif %}<br><small>{{ pos.as_of_date|date:"d M" }}</small>{% else %}—{% endif %}{% endwith %}</td>
         <td>{% with pos=lr.cbs_position %}{% if pos and pos.days_past_due != None %}{{ pos.days_past_due }}{% else %}—{% endif %}{% endwith %}</td>
         <td>{{ lr.get_workout_status_display|default:"—" }}</td>
@@ -37,7 +41,7 @@
         <td><a href="{% url 'collections_loan' lr.id %}">Open</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="8">No loans in this queue.</td></tr>
+      <tr><td colspan="9">No loans in this queue.</td></tr>
       {% endfor %}
     </tbody>
   </table>

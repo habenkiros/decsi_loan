@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<style>
+  .mc-tabs a { margin-right:0.8rem; }
+  .mc-tabs a[aria-current] { font-weight:700; text-decoration:underline; }
+  .mc-new { background:#fff7e6; }
+</style>
+<p class="help"><a href="{% url 'collections_desk' %}">Collections desk</a> · <a href="{% url 'collections_scoreboard' %}">Scoreboard</a></p>
+<h1>{{ title }}</h1>
+<p class="help">Overdue loans by stage, from the latest CBS file. Each stage needs one action by its deadline; an open promise to pay pauses the deadline.</p>
+<nav class="mc-tabs" style="margin:0.6rem 0;">
+  {% for v, label in views %}<a href="?view={{ v }}{% if officer_id %}&officer={{ officer_id }}{% endif %}"{% if view == v %} aria-current="page"{% endif %}>{{ label }} ({% if v == '' %}{{ counts.all }}{% elif v == 'new' %}{{ counts.new }}{% elif v == 'late' %}{{ counts.late }}{% elif v == 'promises' %}{{ counts.promises }}{% else %}{{ counts.flagged }}{% endif %})</a>{% endfor %}
+</nav>
+{% if officers %}
+<form method="get" style="display:flex;gap:0.4rem;align-items:center;margin-bottom:0.6rem;">
+  <input type="hidden" name="view" value="{{ view }}">
+  <label>Officer</label>
+  <select name="officer" class="form-control" style="max-width:16rem;" onchange="this.form.submit()">
+    <option value="">All officers</option>
+    {% for o in officers %}<option value="{{ o.id }}"{% if o.id == officer_id %} selected{% endif %}>{{ o.get_full_name|default:o.username }}</option>{% endfor %}
+  </select>
+</form>
+{% endif %}
+<table class="table table-striped">
+  <thead><tr><th>Loan</th><th>Stage</th><th>Days past due</th><th>Overdue (ETB)</th><th>Last payment</th><th>Promise</th><th>Next action</th>{% if officers %}<th>Officer</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr{% if r.new_today %} class="mc-new"{% endif %}>
+    <td><a href="{% url 'collections_loan' r.loan.id %}">{{ r.loan.loan_request_id|default:r.loan.id }}</a><br><small>{{ r.loan.applicant_name }} · {{ r.loan.branch.name }}</small>{% if r.new_today %}<br><span class="lw-badge lw-warn">New</span>{% endif %}</td>
+    <td>{{ r.case.get_stage_display }}{% if r.case.flagged %}<br><span class="lw-badge lw-bad">{{ r.case.broken_promises }} broken</span>{% endif %}</td>
+    <td>{{ r.case.days_past_due }}</td>
+    <td>{% if r.position.overdue_amount != None %}{{ r.position.overdue_amount|floatformat:0|intcomma }}{% else %}—{% endif %}</td>
+    <td>{% if r.position.last_payment_date %}{{ r.position.last_payment_date|date:"d M" }}{% if r.position.last_payment_amount %} · {{ r.position.last_payment_amount|floatformat:0|intcomma }}{% endif %}{% else %}—{% endif %}</td>
+    <td>{% if r.promise %}{{ r.promise.amount|floatformat:0|intcomma }} by {{ r.promise.promised_date|date:"d M" }}{% else %}—{% endif %}</td>
+    <td>{% if r.case.action_done %}<span class="lw-badge lw-ok">Done</span>{% else %}{{ r.missing|join:", "|capfirst }}<br>
+      {% if r.case.paused_by_promise %}<span class="lw-badge lw-warn">paused</span>{% elif r.case.action_late %}<span class="lw-badge lw-bad">late · was due {{ r.case.action_due_by|date:"d M" }}</span>{% else %}<small>by {{ r.case.action_due_by|date:"d M" }}</small>{% endif %}{% endif %}</td>
+    {% if officers %}<td>{{ r.loan.assigned_loan_officer.get_full_name|default:r.loan.assigned_loan_officer.username|default:"—" }}</td>{% endif %}
+  </tr>
+  {% empty %}
+  <tr><td colspan="8">No overdue loans here.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

@@ -31,6 +31,11 @@ def position_context(loan):
     return _pc(loan)
 
 
+def _case_context(loan):
+    from loans.views_collections import case_context
+    return case_context(loan)
+
+
 def _get_disbursed_loan(user, loan_request_id):
     return get_object_or_404(disbursed_loans_qs(user), pk=loan_request_id)
 
@@ -149,7 +154,7 @@ def collections_desk(request):
     qs = disbursed_loans_qs(request.user).exclude(arrears_status=LoanRequest.ARREARS_CURRENT)
     if request.GET.get('all') == '1':
         qs = disbursed_loans_qs(request.user)
-    qs = qs.select_related('cbs_position')
+    qs = qs.select_related('cbs_position', 'collection_case')
     page_obj = paginate(request, qs.order_by('arrears_status', '-disbursed_at'))
     return render(request, 'loans/collections_desk.html', {
         'page_obj': page_obj,
@@ -166,6 +171,7 @@ def collections_loan(request, loan_request_id):
         'loan_request': loan,
         'actions': actions,
         **position_context(loan),
+        **_case_context(loan),
         'arrears_choices': LoanRequest.ARREARS_CHOICES,
         'can_decide': user_can_decide_workout(request.user),
     })
@@ -178,13 +184,20 @@ def collections_add_action(request, loan_request_id):
     loan = _get_disbursed_loan(request.user, loan_request_id)
     kind = (request.POST.get('kind') or '').strip()
     notes = (request.POST.get('notes') or '').strip()
-    valid = {c[0] for c in LoanCollectionAction.KIND_CHOICES}
-    if kind not in valid or len(notes) < 5:
-        messages.error(request, _('Choose an action type and enter a note.'))
+    from loans.collections_followup import record_action
+
+    def num(name):
+        try:
+            return Decimal(request.POST.get(name)) if request.POST.get(name) else None
+        except (InvalidOperation, TypeError):
+            return None
+
+    try:
+        record_action(loan, request.user, kind=kind, result=(request.POST.get('result') or '').strip(),
+                      notes=notes, lat=num('gps_lat'), lon=num('gps_lon'), accuracy=num('gps_accuracy'))
+    except ValueError as exc:
+        messages.error(request, str(exc))
         return redirect('collections_loan', loan_request_id=loan.id)
-    LoanCollectionAction.objects.create(
-        loan_request=loan, kind=kind, notes=notes, recorded_by=request.user,
-    )
     messages.success(request, _('Collection action recorded.'))
     return redirect('collections_loan', loan_request_id=loan.id)
 
@@ -208,6 +221,8 @@ def collections_set_arrears(request, loan_request_id):
         LoanArrearsEvent.objects.create(
             loan_request=loan, from_status=previous, to_status=status, changed_by=request.user,
         )
+        from loans.collections_followup import refresh_case
+        refresh_case(loan, notify=False)
     messages.success(request, _('Arrears status updated.'))
     return redirect('collections_loan', loan_request_id=loan.id)
 

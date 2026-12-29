@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Collections scoreboard{% endblock %}
+{% block content %}
+<style>
+  .sb td, .sb th { text-align:right; white-space:nowrap; }
+  .sb td:first-child, .sb th:first-child { text-align:left; }
+  .sb small { color:#667; }
+</style>
+<p class="help"><a href="{% url 'collections_desk' %}">Collections desk</a> · <a href="{% url 'my_collections' %}">Follow-up list</a></p>
+<h1>Collections scoreboard</h1>
+<p class="help">This week (from {{ s.this_start|date:"d M" }}) with last week (from {{ s.last_start|date:"d M" }}) in small type. "Late now" and "Overdue now" are today's figures from the latest CBS file.</p>
+<p>By: {% if s.by == 'branch' %}<strong>Branch</strong> · <a href="?by=officer">Officer</a>{% else %}<a href="?by=branch">Branch</a> · <strong>Officer</strong>{% endif %}</p>
+<table class="table table-striped sb">
+  <thead><tr><th>{% if s.by == 'branch' %}Branch{% else %}Officer{% endif %}</th><th>Newly overdue</th><th>Cured</th><th>Promises made</th><th>Kept</th><th>Broken</th><th>Open cases</th><th>Late now</th><th>Overdue now (ETB)</th></tr></thead>
+  <tbody>
+  {% for r in s.rows %}
+  <tr><td>{{ r.label }}</td>
+    <td>{{ r.this.new_overdue }} <small>({{ r.last.new_overdue }})</small></td>
+    <td>{{ r.this.cured }} <small>({{ r.last.cured }})</small></td>
+    <td>{{ r.this.promises }} <small>({{ r.last.promises }})</small></td>
+    <td>{{ r.this.kept }} <small>({{ r.last.kept }})</small></td>
+    <td>{{ r.this.broken }} <small>({{ r.last.broken }})</small></td>
+    <td>{{ r.open }}</td>
+    <td>{% if r.late_now %}<strong style="color:#b42318">{{ r.late_now }}</strong>{% else %}0{% endif %}</td>
+    <td>{{ r.overdue_amount|floatformat:0|intcomma }}</td></tr>
+  {% empty %}
+  <tr><td colspan="9">No collections activity in your scope.</td></tr>
+  {% endfor %}
+  </tbody>
+  {% if s.rows %}
+  <tfoot><tr><th>Total</th><th>{{ s.total.this.new_overdue }} <small>({{ s.total.last.new_overdue }})</small></th><th>{{ s.total.this.cured }} <small>({{ s.total.last.cured }})</small></th><th>{{ s.total.this.promises }} <small>({{ s.total.last.promises }})</small></th><th>{{ s.total.this.kept }} <small>({{ s.total.last.kept }})</small></th><th>{{ s.total.this.broken }} <small>({{ s.total.last.broken }})</small></th><th>{{ s.total.open }}</th><th>{{ s.total.late_now }}</th><th>{{ s.total.overdue_amount|floatformat:0|intcomma }}</th></tr></tfoot>
+  {% endif %}
+</table>
+{% endblock %}

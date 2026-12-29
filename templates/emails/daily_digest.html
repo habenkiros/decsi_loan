@@ -38,6 +38,13 @@
   </td></tr>
   {% endif %}
 
+  {% if d.collections %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Collections" %}</div>
+    <p style="margin:6px 0 0;font-size:14px;color:#1f2a24;">{% blocktrans with all=d.collections.all new=d.collections.new late=d.collections.late flagged=d.collections.flagged %}{{ all }} overdue loans: {{ new }} new, {{ late }} with a late action, {{ flagged }} with broken promises.{% endblocktrans %}
+      <a href="{{ site }}{% url 'my_collections' %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open the follow-up list" %}</a></p>
+  </td></tr>
+  {% endif %}
   {% if d.has_area %}
   <tr><td style="padding:20px 24px 0;">
     <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{{ d.area_label }}</div>

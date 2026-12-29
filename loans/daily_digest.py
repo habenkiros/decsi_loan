@@ -86,6 +86,7 @@ class Digest:
     moved_yesterday: int = 0
     disbursed_yesterday: int = 0
     has_area: bool = False
+    collections: Optional[Dict[str, int]] = None
 
     @property
     def more_count(self) -> int:
@@ -93,7 +94,7 @@ class Digest:
 
     @property
     def is_empty(self) -> bool:
-        return not self.waiting and not self.area_late and not self.area_escalated
+        return not self.waiting and not self.area_late and not self.area_escalated and not self.collections
 
     @property
     def headline(self) -> str:
@@ -123,6 +124,11 @@ class Digest:
                 out.append(_('… and %(n)s more.') % {'n': len(self.waiting) - MAX_ITEMS})
         else:
             out.append(_('Nothing is waiting on you right now.'))
+        if self.collections:
+            c = self.collections
+            out.append('')
+            out.append(_('Collections: %(all)s overdue loans, %(new)s new, %(late)s with a late action, '
+                         '%(flagged)s with broken promises.') % c)
         if self.has_area:
             out.append('')
             out.append(_('%(area)s: %(open)s open, %(late)s late, %(esc)s escalated.') % {
@@ -144,6 +150,8 @@ def build_digest(user, *, today: Optional[datetime.date] = None) -> Digest:
     d = Digest(user=user, date=today)
     d.waiting = waiting_rows(user)
     d.late_count = sum(1 for r in d.waiting if r.status in ('overdue', 'escalated'))
+    from loans.collections_followup import digest_summary
+    d.collections = digest_summary(user)
 
     role = 'superadmin' if user.is_superuser else getattr(user, 'role', '')
     if role in AREA_ROLES and user_can_access_reports(user):
