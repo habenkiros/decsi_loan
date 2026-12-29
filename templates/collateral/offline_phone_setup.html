@@ -36,6 +36,43 @@
       Without that step, Airplane Mode shows “site can’t be reached.”
     </p>
 
+    {% with c=cert_check %}
+    {% if c and c.state != 'not_https' %}
+    <div class="card" id="server-cert-check">
+      <h2>Server certificate check</h2>
+      {% if c.state == 'ok' %}
+      <p class="ok">The server's certificate matches the certificate in step 1 and covers {{ c.host }}.</p>
+      <p class="muted">Valid until {{ c.expires|date:"d/m/Y" }}. If this phone still shows a warning, install the certificate in step 1 (remove any older “DECSI Field Local CA” first).</p>
+      {% elif c.state == 'mismatch' %}
+      <p class="bad">Phones will still show a warning, even after installing the certificate in step 1.</p>
+      <ul>
+        {% for p in c.problems %}<li>{{ p }}</li>{% endfor %}
+      </ul>
+      <p><strong>Fix on the server</strong> (in the project folder):</p>
+      <ol>
+        <li><code>./scripts/gen_field_https_certs.sh {{ c.host }}</code></li>
+        <li><code>git checkout static/certs/decsi-field-ca.crt</code></li>
+        <li><code>cp deploy/https/certs/field-fullchain.crt deploy/nginx/certs/server.crt</code> and <code>cp deploy/https/certs/field.key deploy/nginx/certs/server.key</code></li>
+        <li><code>docker compose -f docker-compose.prod.yml up -d --build</code> — the rebuild is what makes step 1 offer the new certificate.</li>
+      </ol>
+      <p class="muted">Or put a certificate from DECSI IT's own certificate authority in <code>deploy/nginx/certs/</code> as <code>server.crt</code> and <code>server.key</code>. Then reload this page.</p>
+      {% else %}
+      <p class="warn">Could not read the server's certificate from the app, so this check was skipped.</p>
+      {% if c.problems %}<ul>{% for p in c.problems %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+      {% if c.ca_bundled %}
+      <p class="warn">Step 1 offers the copy of the certificate shipped with the code (made on a development PC), not one made on this server.</p>
+      {% endif %}
+      <details class="muted">
+        <summary>Details</summary>
+        <p>Server certificate: {{ c.subject|default:"—" }}<br>Issued by: {{ c.issuer|default:"—" }}{% if c.expires %}<br>Expires: {{ c.expires|date:"d/m/Y" }}{% endif %}</p>
+        <p>Certificate in step 1: {{ c.ca_subject|default:"—" }}{% if c.ca_fingerprint %}<br>SHA-256: <code>{{ c.ca_fingerprint }}</code>{% endif %}</p>
+        {% for e in c.errors %}<p>Tried {{ e }}</p>{% endfor %}
+      </details>
+    </div>
+    {% endif %}
+    {% endwith %}
+
     <div class="card">
       <h2>1. Install DECSI Field CA on this phone</h2>
       {% if ca_ready %}

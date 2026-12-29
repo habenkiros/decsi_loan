@@ -480,19 +480,151 @@ def offline_shell(request):
     })
 
 
-@require_GET
-def offline_ca_certificate(request):
-    """Serve the local field CA so phones can install trust (required for SW on Android)."""
+def _field_ca_path() -> Optional[Path]:
+    """The CA offered to phones: the one made on this server, else the copy shipped with the code."""
     for path in (
         Path(settings.BASE_DIR) / 'deploy' / 'https' / 'certs' / 'decsi-field-ca.crt',
         Path(settings.BASE_DIR) / 'static' / 'certs' / 'decsi-field-ca.crt',
     ):
         if path.is_file():
-            body = path.read_bytes()
-            response = HttpResponse(body, content_type='application/x-x509-ca-cert')
-            response['Content-Disposition'] = 'attachment; filename="decsi-field-ca.crt"'
-            response['Cache-Control'] = 'no-cache'
-            return response
+            return path
+    return None
+
+
+def _fetch_server_cert_der(targets) -> Tuple[Optional[bytes], list]:
+    """The certificate the HTTPS front end presents (not verified). Tries each (host, port)."""
+    import socket
+    import ssl
+
+    errors = []
+    for host, port in targets:
+        try:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
+            with socket.create_connection((host, port), timeout=2) as sock:
+                sni = None if _is_ip(host) else host
+                with ctx.wrap_socket(sock, server_hostname=sni) as tls:
+                    der = tls.getpeercert(binary_form=True)
+            if der:
+                return der, errors
+        except (OSError, ValueError) as exc:
+            errors.append(f'{host}:{port} — {exc}')
+    return None, errors
+
+
+def _is_ip(value: str) -> bool:
+    import ipaddress
+
+    try:
+        ipaddress.ip_address(value.strip('[]'))
+        return True
+    except ValueError:
+        return False
+
+
+def _cert_covers(cert, host: str) -> bool:
+    import ipaddress
+
+    from cryptography import x509
+
+    try:
+        san = cert.extensions.get_extension_for_class(x509.SubjectAlternativeName).value
+    except x509.ExtensionNotFound:
+        return False
+    if _is_ip(host):
+        return ipaddress.ip_address(host.strip('[]')) in san.get_values_for_type(x509.IPAddress)
+    host = host.lower().rstrip('.')
+    for name in san.get_values_for_type(x509.DNSName):
+        name = name.lower().rstrip('.')
+        if name == host:
+            return True
+        if name.startswith('*.') and host.count('.') == name.count('.') and host.endswith(name[1:]):
+            return True
+    return False
+
+
+def assess_server_certificate(der: Optional[bytes], ca_pem: Optional[bytes], host: str) -> Dict[str, Any]:
+    """
+    Will a phone that installs the offered CA trust this server? The certificate
+    must be issued by that CA, list the address phones use, and be in date.
+    """
+    import hashlib
+
+    from cryptography import x509
+    from django.utils import timezone
+
+    out: Dict[str, Any] = {'host': host, 'problems': []}
+    ca = None
+    if ca_pem:
+        try:
+            ca = x509.load_pem_x509_certificate(ca_pem)
+            out['ca_subject'] = ca.subject.rfc4514_string()
+            fp = hashlib.sha256(ca.public_bytes(_der_encoding())).hexdigest().upper()
+            out['ca_fingerprint'] = ':'.join(fp[i:i + 2] for i in range(0, len(fp), 2))
+        except ValueError:
+            out['problems'].append('The certificate offered to phones in step 1 cannot be read.')
+    else:
+        out['problems'].append('No certificate is offered to phones in step 1.')
+    if not der:
+        out['state'] = 'unreachable'
+        return out
+    leaf = x509.load_der_x509_certificate(der)
+    out['subject'] = leaf.subject.rfc4514_string()
+    out['issuer'] = leaf.issuer.rfc4514_string()
+    out['expires'] = leaf.not_valid_after_utc
+    if ca is not None:
+        try:
+            leaf.verify_directly_issued_by(ca)
+        except Exception:  # noqa: BLE001 — wrong issuer, wrong key or unsupported signature
+            if leaf.issuer == leaf.subject:
+                out['problems'].append(
+                    'The server uses a self-signed certificate, not one issued by the certificate in step 1.'
+                )
+            else:
+                out['problems'].append(
+                    f'The server certificate was issued by “{out["issuer"]}”, '
+                    f'not by the certificate offered in step 1 (“{out.get("ca_subject", "")}”).'
+                )
+    if not _cert_covers(leaf, host):
+        out['problems'].append(f'The server certificate does not list {host}, the address this phone uses.')
+    if leaf.not_valid_after_utc <= timezone.now():
+        out['problems'].append('The server certificate has expired.')
+    out['state'] = 'mismatch' if out['problems'] else 'ok'
+    return out
+
+
+def _der_encoding():
+    from cryptography.hazmat.primitives.serialization import Encoding
+
+    return Encoding.DER
+
+
+def _server_certificate_check(request) -> Dict[str, Any]:
+    from django.http.request import split_domain_port
+
+    host, port = split_domain_port(request.get_host())
+    ca_path = _field_ca_path()
+    if not request.is_secure():
+        return {'state': 'not_https', 'host': host, 'problems': []}
+    # The address the phone used first, then the front-end container by name (prod compose).
+    targets = [(host, int(port or 443)), ('nginx', 443)]
+    der, errors = _fetch_server_cert_der(targets)
+    result = assess_server_certificate(der, ca_path.read_bytes() if ca_path else None, host)
+    result['errors'] = errors
+    result['ca_bundled'] = bool(ca_path) and 'static' in ca_path.parts
+    return result
+
+
+@require_GET
+def offline_ca_certificate(request):
+    """Serve the local field CA so phones can install trust (required for SW on Android)."""
+    path = _field_ca_path()
+    if path:
+        response = HttpResponse(path.read_bytes(), content_type='application/x-x509-ca-cert')
+        response['Content-Disposition'] = 'attachment; filename="decsi-field-ca.crt"'
+        response['Cache-Control'] = 'no-cache'
+        return response
     return HttpResponse(
         'CA certificate not found. Run scripts/gen_field_https_certs.sh on the PC.',
         status=404,
@@ -503,12 +635,10 @@ def offline_ca_certificate(request):
 @require_GET
 def offline_phone_setup(request):
     """Phone-first instructions: install CA → trust HTTPS → download pack → Airplane test."""
-    ca_path = Path(settings.BASE_DIR) / 'deploy' / 'https' / 'certs' / 'decsi-field-ca.crt'
-    if not ca_path.is_file():
-        ca_path = Path(settings.BASE_DIR) / 'static' / 'certs' / 'decsi-field-ca.crt'
     return render(request, 'collateral/offline_phone_setup.html', {
         'page_host': request.get_host(),
         'page_is_secure': request.is_secure(),
         'site_url': getattr(settings, 'SITE_URL', '') or f'https://{request.get_host()}',
-        'ca_ready': ca_path.is_file(),
+        'ca_ready': _field_ca_path() is not None,
+        'cert_check': _server_certificate_check(request),
     })

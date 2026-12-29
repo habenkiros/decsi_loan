@@ -27,3 +27,8 @@ deploy/license/private_key.pem
 agent-transcripts
 # Offline install bundles (GBs of saved images) — never build context.
 release
+# TLS private keys stay on the host (nginx mounts its certs); only the field CA's
+# public certificate is needed inside the app image, for the phone setup page.
+deploy/nginx/certs
+deploy/https/certs/*.key
+deploy/https/certs/*.srl
