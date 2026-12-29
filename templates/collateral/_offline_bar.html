@@ -1,6 +1,6 @@
 {% comment %}Offline PWA status bar for field visits. Expects optional: loan_request, offline_ctx {% endcomment %}
 {% load static %}
-<link rel="stylesheet" href="{% static 'css/collateral_offline.css' %}">
+<link rel="stylesheet" href="{% static 'css/collateral_offline.css' %}?v=offline-2">
 <link rel="manifest" href="{% url 'collateral:offline_manifest' %}">
 <meta name="theme-color" content="#064420">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,6 +24,7 @@
     <a href="{% url 'collateral:offline_shell' %}">My offline packs</a> ·
     <a href="{% url 'collateral:field_checklist' %}">Checklist</a>.
   </p>
+  <div id="offline-queue" class="offline-queue" hidden></div>
   <p id="offline-sw-health" class="offline-help" hidden></p>
   <p id="offline-storage" class="offline-help" hidden></p>
 </div>

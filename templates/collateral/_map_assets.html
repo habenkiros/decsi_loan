@@ -10,6 +10,14 @@
 <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
 <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {% endif %}
+{# Leaflet's layers.png is not in vendor/: draw the layer-switch icon inline (also works offline). #}
+<style>
+.leaflet-control-layers-toggle,
+.leaflet-retina .leaflet-control-layers-toggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23333' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M12 3 2 8.5 12 14l10-5.5z' fill='%23fff'/%3E%3Cpath d='m2 12.5 10 5.5 10-5.5M2 16.5 12 22l10-5.5'/%3E%3C/svg%3E");
+  background-size: 24px 24px;
+}
+</style>
 <script>
 window.COLLATERAL_MAP_PROVIDER = {
   geocode: "{{ map_provider.geocode_provider|default:'nominatim'|escapejs }}",
@@ -30,4 +38,4 @@ if (window.L && L.Icon && L.Icon.Default) {
   L.Icon.Default.imagePath = "{% static 'vendor/leaflet/images/' %}";
 }
 </script>
-<script src="{% static 'js/collateral_map.js' %}?v=map-esri-4"></script>
+<script src="{% static 'js/collateral_map.js' %}?v=map-esri-5"></script>

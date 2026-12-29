@@ -9,7 +9,7 @@
  * submit fails ("CSRF verification failed"), and cached pages show old data.
  * Static files stay cache-first.
  */
-const CACHE_NAME = 'collateral-field-v17';
+const CACHE_NAME = 'collateral-field-v18';
 // Map tiles live in their own cache so app updates do not throw them away.
 // Viewed tiles are kept, and "Save map for offline" fetches the area around a site.
 const TILE_CACHE = 'collateral-tiles-v1';
@@ -179,12 +179,37 @@ function tileFromCache(request) {
   );
 }
 
+// Area saved around a site for offline use: about 400 m, zoom 14-18, street and satellite.
+const AREA_RADIUS_M = 400;
+const AREA_LAYERS = [
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/',
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/',
+];
+
+function areaTileUrls(lat, lon) {
+  const urls = [];
+  if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 85) return urls;
+  const rad = lat * Math.PI / 180;
+  for (let z = 14; z <= 18; z++) {
+    const n = Math.pow(2, z);
+    const x = Math.floor((lon + 180) / 360 * n);
+    const y = Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n);
+    const r = Math.max(1, Math.ceil(AREA_RADIUS_M / (40075016 * Math.cos(rad) / n)));
+    for (let tx = Math.max(0, x - r); tx <= Math.min(n - 1, x + r); tx++) {
+      for (let ty = Math.max(0, y - r); ty <= Math.min(n - 1, y + r); ty++) {
+        AREA_LAYERS.forEach((base) => urls.push(base + z + '/' + ty + '/' + tx));
+      }
+    }
+  }
+  return urls;
+}
+
 /** Fetch a list of tile URLs into the cache; returns how many are now stored. */
-async function saveTiles(urls) {
+async function saveTiles(urls, limit) {
   const cache = await caches.open(TILE_CACHE);
   let saved = 0;
   let failed = 0;
-  for (const u of urls.slice(0, 600)) {
+  for (const u of urls.slice(0, limit || 600)) {
     const key = tileKey(u);
     if (await cache.match(key)) { saved += 1; continue; }
     let res = null;
@@ -227,6 +252,15 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       saveTiles(event.data.urls).then((result) => { if (port) port.postMessage(result); })
         .catch(() => { if (port) port.postMessage({ saved: 0, failed: event.data.urls.length }); })
+    );
+    return;
+  }
+  if (event.data.type === 'CACHE_AREA' && Array.isArray(event.data.points)) {
+    const port = event.ports && event.ports[0];
+    const urls = [...new Set(event.data.points.slice(0, 20).flatMap((p) => areaTileUrls(Number(p.lat), Number(p.lon))))];
+    event.waitUntil(
+      saveTiles(urls, 2400).then((result) => { if (port) port.postMessage(result); })
+        .catch(() => { if (port) port.postMessage({ saved: 0, failed: urls.length }); })
     );
     return;
   }

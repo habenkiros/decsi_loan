@@ -62,8 +62,123 @@
     }
   }
 
+  var KIND_LABEL = { photo: 'Photo', building_site: 'Site details', asset_site: 'Site details', boq: 'Quantities (BOQ)' };
+
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function whenText(iso) {
+    var t = Date.parse(iso || '');
+    if (isNaN(t)) return '';
+    var d = new Date(t);
+    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function isGpsError(row) {
+    return (row.kind === 'photo' || row.kind === 'building_site' || row.kind === 'asset_site') &&
+      /gps|attestation/i.test(row.last_error || '');
+  }
+
+  function attestAndRetry(row, note) {
+    var p = row.kind === 'photo' ? '' : 'site_';
+    return CollateralOfflineDB.updateItem(row.id, function (r) {
+      r.fields = r.fields || {};
+      r.fields[p + 'gps_weak_ack'] = '1';
+      // Marked so reviewers can see the note was written at upload, not on site.
+      r.fields[p + 'gps_attestation_note'] = ('[added at upload] ' + note).slice(0, 500);
+    }).then(function () {
+      return CollateralOfflineDB.resetForManualRetry(row.id);
+    }).then(function () {
+      return runSync({ force: true, silent: false });
+    });
+  }
+
+  function queueRowNode(row) {
+    var li = el('li', 'offline-queue-item offline-queue-' + (row.status || 'pending'));
+    if (row.image && row.image.data_base64) {
+      var img = el('img', 'offline-queue-thumb');
+      img.alt = '';
+      img.src = 'data:' + (row.image.type || 'image/jpeg') + ';base64,' + row.image.data_base64;
+      li.appendChild(img);
+    }
+    var body = el('div', 'offline-queue-body');
+    var caption = (row.fields && row.fields.caption) || '';
+    caption = caption.replace(/\s*offline:\S+/g, '');
+    body.appendChild(el('strong', null, (KIND_LABEL[row.kind] || row.kind) + (caption ? ' — ' + caption : '')));
+    body.appendChild(el('span', 'offline-queue-when', ' saved ' + whenText(row.created_at)));
+    var state;
+    if (row.status === 'abandoned') state = 'Needs your action: ' + (row.last_error || 'upload failed');
+    else if (row.status === 'failed') state = 'Will retry: ' + (row.last_error || 'upload failed');
+    else state = 'Waiting to upload';
+    body.appendChild(el('div', 'offline-queue-state', state));
+
+    var actions = el('div', 'offline-queue-actions');
+    if (row.status === 'abandoned' && isGpsError(row)) {
+      var note = el('textarea', 'offline-queue-note');
+      note.rows = 2;
+      note.placeholder = 'How you checked the location on site (at least 10 characters)';
+      var attest = el('button', 'field-btn field-btn-primary', 'I attest it was taken on site — upload');
+      attest.type = 'button';
+      attest.addEventListener('click', function () {
+        var text = String(note.value || '').trim();
+        if (text.length < 10) {
+          alert('Write at least 10 characters about how you checked the location.');
+          note.focus();
+          return;
+        }
+        attest.disabled = true;
+        attestAndRetry(row, text).catch(function () { attest.disabled = false; });
+      });
+      body.appendChild(note);
+      actions.appendChild(attest);
+    } else if (row.status === 'abandoned') {
+      var retry = el('button', 'field-btn field-btn-secondary', 'Retry');
+      retry.type = 'button';
+      retry.addEventListener('click', function () {
+        CollateralOfflineDB.resetForManualRetry(row.id).then(function () {
+          return runSync({ force: true, silent: false });
+        });
+      });
+      actions.appendChild(retry);
+    }
+    var remove = el('button', 'field-btn field-btn-secondary', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', function () {
+      if (!confirm('Remove this ' + (KIND_LABEL[row.kind] || 'capture').toLowerCase() +
+          ' from the phone? It has not been uploaded and cannot be recovered.')) return;
+      CollateralOfflineDB.removeItem(row.id).then(updatePendingBadge);
+    });
+    actions.appendChild(remove);
+    body.appendChild(actions);
+    li.appendChild(body);
+    return li;
+  }
+
+  /** What this phone still holds for the open loan, with thumbnails and errors. */
+  function renderQueue() {
+    var box = $('offline-queue');
+    if (!box || !window.CollateralOfflineDB || !cfg.loanRequestId) return;
+    CollateralOfflineDB.listForLoan(cfg.loanRequestId).then(function (rows) {
+      box.textContent = '';
+      box.hidden = !rows.length;
+      if (!rows.length) return;
+      var photos = rows.filter(function (r) { return r.kind === 'photo'; }).length;
+      box.appendChild(el('p', 'offline-queue-title',
+        'On this phone, not uploaded yet: ' + rows.length + ' item(s)' +
+        (photos ? ', ' + photos + ' photo(s)' : '') + '.'));
+      var list = el('ul', 'offline-queue-list');
+      rows.forEach(function (row) { list.appendChild(queueRowNode(row)); });
+      box.appendChild(list);
+    }).catch(function () { /* IndexedDB unavailable */ });
+  }
+
   function updatePendingBadge() {
     if (!window.CollateralOfflineDB) return;
+    renderQueue();
     CollateralOfflineDB.queueStats().then(function (stats) {
       var active = (stats.pending || 0) + (stats.failed || 0);
       var badge = $('offline-pending-count');
@@ -120,7 +235,7 @@
           );
         } else if (stats.abandoned) {
           say(
-            'Online — ' + stats.abandoned + ' item(s) need manual retry after max attempts.',
+            'Online — ' + stats.abandoned + ' item(s) were not accepted and need your action (see the list below).',
             'offline-warn'
           );
         } else if (active) {
@@ -272,6 +387,28 @@
     alert('Saved on this device (offline). It will upload when you reconnect or tap Sync now.');
   }
 
+  /**
+   * After a photo is kept on the phone: clear the form so the same photo is not
+   * saved twice, and so the next photo gets its own location reading.
+   */
+  function resetPhotoForm(form) {
+    try { form.reset(); } catch (e) { /* ignore */ }
+    ['gps_lat', 'gps_lon', 'gps_accuracy_m', 'client_exif_gps_lat', 'client_exif_gps_lon',
+      'client_exif_taken_at', 'client_file_modified', 'client_captured_at', 'gps_attestation_note'].forEach(function (n) {
+      var input = form.querySelector('[name="' + n + '"]');
+      if (input && input.type !== 'checkbox') input.value = '';
+    });
+    var file = form.querySelector('input[type="file"]');
+    if (file && file.dataset) delete file.dataset.capturedAt;
+    var panel = $('photo-gps-attestation');
+    if (panel) panel.hidden = true;
+    var status = $('photo-gps-status');
+    if (status) {
+      status.classList.remove('field-gps-ok', 'field-gps-warn', 'field-gps-none');
+      status.textContent = 'Photo kept on this phone. Take the next one — each photo gets a fresh location.';
+    }
+  }
+
   function queueForm(form, kind) {
     var ctx = detectVisitContext();
     if (!ctx || !ctx.loan_request_id) {
@@ -307,7 +444,70 @@
     return chain.then(function () {
       return CollateralOfflineDB.enqueue(item);
     }).then(function () {
+      if (kind === 'photo') resetPhotoForm(form);
       afterOfflineQueue(form, payload);
+    });
+  }
+
+  // Location prefix of the forms whose GPS the server checks.
+  var GATE_PREFIX = { photo: '', building_site: 'site', asset_site: 'site' };
+
+  function fieldVal(form, name) {
+    var el = form.querySelector('[name="' + name + '"]');
+    if (!el) return '';
+    if (el.type === 'checkbox') return el.checked ? '1' : '';
+    return String(el.value || '').trim();
+  }
+
+  /**
+   * The server's GPS rule (collateral/governance.py), applied on the phone so
+   * the officer can fix it while still on site. Offline, nothing else checks
+   * until sync, and a rejected photo cannot be retaken from the office.
+   * Returns '' when the capture may be saved, else what to fix.
+   */
+  function gpsRuleMessage(form, kind, c) {
+    var threshold = window.COLLATERAL_GPS_WEAK_M || 100;
+    var missing = c.lat == null || c.lon == null || isNaN(c.lat) || isNaN(c.lon);
+    var weak = missing || c.accuracy == null || isNaN(c.accuracy) || c.accuracy > threshold;
+    var site = kind !== 'photo';
+    if (site) {
+      if (missing) return '';  // no site location given: the rest of the form still saves
+      var source = fieldVal(form, 'site_gps_source');
+      if (source && source !== 'device') return '';  // typed or pinned on the map
+    } else if (missing && window.COLLATERAL_GPS_OPTIONAL === true) {
+      return '';
+    }
+    if (!weak) return '';
+    var p = site ? 'site_' : '';
+    if (fieldVal(form, p + 'gps_weak_ack') && fieldVal(form, p + 'gps_attestation_note').length >= 10) return '';
+    var panel = $(site ? 'site-gps-attestation' : 'photo-gps-attestation');
+    if (panel) {
+      panel.hidden = false;
+      try { panel.scrollIntoView({ block: 'center' }); } catch (e) { /* old browser */ }
+    }
+    var what = missing ? 'No GPS location yet' : ('GPS is weak (±' + Math.round(c.accuracy) + ' m)');
+    return what + '. Wait for a better reading, or tick the attestation box and write how you ' +
+      'checked the location (at least 10 characters). Without it the server rejects this capture.';
+  }
+
+  /** Wait for the location reading, then check it. Resolves with '' or a message. */
+  function gpsGate(form, kind) {
+    if (!(kind in GATE_PREFIX) || !window.CollateralFieldGps || !CollateralFieldGps.waitForFix) {
+      return Promise.resolve('');
+    }
+    var prefix = GATE_PREFIX[kind];
+    var btn = form.querySelector('button[type="submit"]');
+    var label = btn ? btn.textContent : '';
+    if (btn && (CollateralFieldGps.isCapturing(prefix) || (!prefix && CollateralFieldGps.read('').lat == null))) {
+      btn.disabled = true;
+      btn.textContent = 'Getting location…';
+    }
+    return CollateralFieldGps.waitForFix(prefix).then(function (coords) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = label;
+      }
+      return gpsRuleMessage(form, kind, coords);
     });
   }
 
@@ -327,18 +527,29 @@
         if (form._offlineNativePass) return;
         ev.preventDefault();
         ev.stopImmediatePropagation();
+        if (form._offlineBusy) return;
+        form._offlineBusy = true;
         shouldQueueLocally().then(function (useOffline) {
-          if (!useOffline) {
-            form._offlineNativePass = true;
-            // Native submit bypasses this listener and hits Django.
-            HTMLFormElement.prototype.submit.call(form);
-            return;
-          }
-          return queueForm(form, spec.kind);
+          return gpsGate(form, spec.kind).then(function (problem) {
+            if (problem) {
+              setStatus(problem, 'offline-warn');
+              alert(problem);
+              return;
+            }
+            if (!useOffline) {
+              form._offlineNativePass = true;
+              // Native submit bypasses this listener and hits Django.
+              HTMLFormElement.prototype.submit.call(form);
+              return;
+            }
+            return queueForm(form, spec.kind);
+          });
         }).catch(function (err) {
           // Only fall back to queue on reachability/network failures — never re-queue after enqueue.
           if (err && err.message === 'no context') return;
           setStatus('Could not save offline: ' + ((err && err.message) || 'unknown'), 'offline-warn');
+        }).then(function () {
+          form._offlineBusy = false;
         });
       }, true);
     });
@@ -455,7 +666,12 @@
       return Promise.resolve();
     }
 
+    // Claimed before the reachability check: the "online" event, the app coming
+    // back to the front and the retry timer can all fire at once, and two runs
+    // would upload the same captures twice.
+    syncInFlight = true;
     return serverReachable(!!opts.force).then(function (reachable) {
+      if (!reachable || !lastAuthOk) syncInFlight = false;
       if (!reachable) {
         if (!opts.silent) {
           alert('Server unreachable (PC Wi‑Fi/hotspot). Reconnect, then sync.');
@@ -469,6 +685,8 @@
         return;
       }
       return runSyncBody(opts);
+    }, function () {
+      syncInFlight = false;
     });
   }
 
@@ -750,7 +968,11 @@
           data.bundle.cached_total = cacheResult.total;
           data.bundle.cache_failed = (cacheResult.failed || []).slice(0, 12);
           return CollateralOfflineDB.saveBundle(data.bundle).then(function () {
+            setStatus('Saving the map around the site(s)…', 'offline-syncing');
+            return saveSiteMaps(data.bundle);
+          }).then(function (map) {
             return {
+              map: map,
               ok: ready,
               partial: !ready && cacheResult.ok > 0,
               cached_pages: cacheResult.ok,
@@ -762,6 +984,41 @@
         });
       })
       .catch(function () { return { ok: false, reason: 'network' }; });
+  }
+
+  /** Ask the service worker to keep the map around each site of the loan. */
+  function saveSiteMaps(bundle) {
+    var points = [];
+    (bundle.buildings || []).concat(bundle.land ? [bundle.land] : [], bundle.other_items || []).forEach(function (s) {
+      var lat = parseFloat(s.site_gps_lat);
+      var lon = parseFloat(s.site_gps_lon);
+      if (!isNaN(lat) && !isNaN(lon)) points.push({ lat: lat, lon: lon });
+    });
+    var sw = navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!points.length || !sw || typeof MessageChannel === 'undefined') {
+      return Promise.resolve({ sites: points.length, saved: 0, failed: 0, skipped: true });
+    }
+    return new Promise(function (resolve) {
+      var channel = new MessageChannel();
+      var timer = setTimeout(function () {
+        resolve({ sites: points.length, saved: 0, failed: 0, timedOut: true });
+      }, 180000);
+      channel.port1.onmessage = function (ev) {
+        clearTimeout(timer);
+        var r = ev.data || {};
+        resolve({ sites: points.length, saved: r.saved || 0, failed: r.failed || 0 });
+      };
+      sw.postMessage({ type: 'CACHE_AREA', points: points }, [channel.port2]);
+    });
+  }
+
+  function mapLine(m) {
+    if (!m) return '';
+    if (!m.sites) return 'Map: no site location yet — mark it on step 1, then download again to keep the map.';
+    if (m.skipped) return 'Map: not saved (service worker not active).';
+    if (m.timedOut) return 'Map: still saving in the background — keep the app open on Wi‑Fi for a minute.';
+    if (!m.saved) return 'Map: could not be saved (no internet for map tiles?). The rest of the pack works.';
+    return 'Map saved around ' + m.sites + ' site(s) (' + m.saved + ' tiles' + (m.failed ? ', ' + m.failed + ' missing' : '') + ').';
   }
 
   function formatMb(bytes) {
@@ -831,6 +1088,7 @@
           return prefetchBundle().then(function (result) {
             prepBtn.disabled = false;
             prepBtn.textContent = 'Download for offline';
+            refreshOnlineUi();
             if (result && result.ok && !swOk) {
               alert(
                 'Pages were cached, but the service worker is NOT active on this phone.\n\n' +
@@ -843,7 +1101,8 @@
             if (result && result.ok) {
               alert(
                 'Loan pack ready on this phone.\n\n' +
-                'Cached ' + (result.cached_pages || 0) + ' of ' + (result.total || 0) + ' pages.\n\n' +
+                'Cached ' + (result.cached_pages || 0) + ' of ' + (result.total || 0) + ' pages.\n' +
+                mapLine(result.map) + '\n\n' +
                 'Next:\n' +
                 '1. Install app (Add to Home Screen) if not already.\n' +
                 '2. Test: Airplane Mode → open Home Screen app → open this loan.\n' +

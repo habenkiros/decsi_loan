@@ -332,6 +332,43 @@
     });
   }
 
+  /** Queued (not yet uploaded) rows of this officer for one loan, oldest first. */
+  function listForLoan(loanRequestId) {
+    var id = Number(loanRequestId);
+    return _allRows().then(function (rows) {
+      return rows.filter(function (r) {
+        return r.status !== 'synced' && isMine(r) && Number(r.loan_request_id) === id;
+      }).sort(function (a, b) { return (a.created_at || '').localeCompare(b.created_at || ''); });
+    });
+  }
+
+  /** Change one queued row (e.g. add the officer's GPS note); fn(row) edits it in place. */
+  function updateItem(id, fn) {
+    return openDb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(STORE_QUEUE, 'readwrite');
+        var store = tx.objectStore(STORE_QUEUE);
+        var getReq = store.get(id);
+        var changed = false;
+        getReq.onsuccess = function () {
+          var row = getReq.result;
+          if (!row || row.status === 'synced') return;
+          fn(row);
+          store.put(row);
+          changed = true;
+        };
+        tx.oncomplete = function () { resolve(changed); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function removeItem(id) {
+    return withStore(STORE_QUEUE, 'readwrite', function (store) {
+      return store.delete(id);
+    });
+  }
+
   function pendingCount() {
     return listPending().then(function (rows) { return rows.length; });
   }
@@ -376,6 +413,9 @@
     saveDraft: saveDraft,
     getDraft: getDraft,
     pendingCount: pendingCount,
+    listForLoan: listForLoan,
+    updateItem: updateItem,
+    removeItem: removeItem,
     queueStats: queueStats,
     pruneSynced: pruneSynced,
     setOwner: setOwner,

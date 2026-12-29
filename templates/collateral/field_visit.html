@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Field visit – {{ building.name }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-3">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-4">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -261,7 +261,7 @@
 
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
 {% if step == 1 %}<script>window.COLLATERAL_SITE_MAP_ID = 'field-visit-map';</script>{% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-photo-3"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
 {% include "collateral/_offline_scripts.html" with visit_kind="building" subject_id=building.id subject_type="Building" %}
 {% if step == 1 %}
 <script>

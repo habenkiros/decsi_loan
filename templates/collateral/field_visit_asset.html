@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}{{ visit_title }} – {{ visit_subject }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-3">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-4">
 {% include "collateral/_map_assets.html" %}
 {% endblock %}
 {% block content %}
@@ -290,7 +290,7 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% if step == 1 %}
 <script>window.COLLATERAL_SITE_MAP_ID = '{% if visit_kind == "land" %}land-field-map{% else %}other-field-map{% endif %}';</script>
 {% endif %}
-<script src="{% static 'js/collateral_field.js' %}?v=field-photo-3"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
 {% if visit_kind == 'land' %}
 {% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
 {% else %}

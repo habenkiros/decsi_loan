@@ -6,7 +6,7 @@ from decimal import Decimal
 from io import BytesIO
 
 from django.contrib.auth import get_user_model
-from django.test import Client, TestCase
+from django.test import Client, TestCase, TransactionTestCase
 from django.urls import reverse
 from PIL import Image
 
@@ -83,7 +83,7 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(res.status_code, 200)
         self.assertIn('application/javascript', res['Content-Type'])
         self.assertEqual(res['Service-Worker-Allowed'], '/collateral/')
-        self.assertIn(b'collateral-field-v17', res.content)
+        self.assertIn(b'collateral-field-v18', res.content)
 
     def test_offline_manifest(self):
         res = self.client.get(reverse('collateral:offline_manifest'))
@@ -411,3 +411,109 @@ class CollateralOfflineTests(TestCase):
         row = BuildingValuation.objects.get(building=bare)
         self.assertEqual(row.quantity, Decimal('4'))
         self.assertEqual(row.unit_price, Decimal('1500'))
+
+
+class OfflineSyncRejectAndAttestTests(TestCase):
+    """A photo without GPS is refused; the same capture with the officer's note is taken."""
+
+    setUp = CollateralOfflineTests.setUp
+
+    def _payload(self, **fields):
+        base = {'photo_type': 'front', 'caption': 'No GPS photo'}
+        base.update(fields)
+        return {
+            'kind': 'photo', 'loan_request_id': self.loan.pk, 'visit_kind': 'building',
+            'subject_id': self.building.pk, 'client_uid': 'off-attest-1', 'fields': base,
+            'image': {'name': 'p.jpg', 'type': 'image/jpeg', 'data_base64': _tiny_jpeg_b64()},
+        }
+
+    def test_missing_gps_is_permanent_then_note_is_accepted(self):
+        url = reverse('collateral:offline_sync')
+        res = self.client.post(url, data=json.dumps(self._payload()), content_type='application/json')
+        self.assertEqual(res.status_code, 400)
+        self.assertTrue(res.json()['permanent'])
+        self.assertIn('GPS', res.json()['error'])
+        fixed = self._payload(gps_weak_ack='1', gps_attestation_note='[added at upload] Checked with the owner on site.')
+        res = self.client.post(url, data=json.dumps(fixed), content_type='application/json')
+        self.assertEqual(res.status_code, 200, res.content)
+        img = BuildingImage.objects.get(building=self.building)
+        self.assertTrue(img.gps_weak_acknowledged)
+        self.assertTrue(img.gps_attestation_note.startswith('[added at upload]'))
+
+
+class OfflineSyncConcurrencyTests(TransactionTestCase):
+    """Two copies of one queued photo arriving together must save one photo."""
+
+    setUp = CollateralOfflineTests.setUp
+
+    def test_parallel_retries_save_one_photo(self):
+        import threading
+        import time
+        from unittest import mock
+
+        from django.db import connection
+        from collateral import offline_views
+
+        payload = {
+            'kind': 'photo', 'loan_request_id': self.loan.pk, 'visit_kind': 'building',
+            'subject_id': self.building.pk, 'client_uid': 'off-race-1',
+            'fields': {'photo_type': 'front', 'caption': 'Race', 'gps_lat': '13.4969',
+                       'gps_lon': '39.4769', 'gps_accuracy_m': '8'},
+            'image': {'name': 'r.jpg', 'type': 'image/jpeg', 'data_base64': _tiny_jpeg_b64()},
+        }
+        real_save = offline_views.save_field_visit_photo
+
+        def slow_save(*args, **kwargs):
+            time.sleep(0.4)  # widen the window between "already synced?" and saving
+            return real_save(*args, **kwargs)
+
+        statuses = []
+
+        def post():
+            try:
+                client = Client()
+                client.force_login(self.officer)
+                res = client.post(reverse('collateral:offline_sync'), data=json.dumps(payload),
+                                  content_type='application/json')
+                statuses.append(res.status_code)
+            finally:
+                connection.close()
+
+        with mock.patch.object(offline_views, 'save_field_visit_photo', slow_save):
+            threads = [threading.Thread(target=post) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+        self.assertEqual(statuses, [200, 200])
+        self.assertEqual(BuildingImage.objects.filter(building=self.building).count(), 1)
+
+
+class OfflineClientPiecesTests(TestCase):
+    """The phone-side parts the offline app relies on (checked in a real browser too)."""
+
+    def read(self, rel):
+        from pathlib import Path
+
+        from django.conf import settings
+        return (Path(settings.BASE_DIR) / rel).read_text(encoding='utf-8')
+
+    def test_location_is_checked_before_a_capture_is_kept(self):
+        js = self.read('static/js/collateral_offline.js')
+        self.assertIn('function gpsGate(', js)
+        self.assertIn('return gpsGate(form, spec.kind)', js)
+        self.assertIn('waitForFix', self.read('static/js/collateral_field.js'))
+
+    def test_sync_is_claimed_before_the_reachability_check(self):
+        js = self.read('static/js/collateral_offline.js')
+        body = js[js.index('function runSync(opts)'):js.index('function runSyncBody(opts)')]
+        self.assertLess(body.index('syncInFlight = true'), body.index('serverReachable('))
+
+    def test_waiting_list_and_site_maps(self):
+        self.assertIn('id="offline-queue"', self.read('templates/collateral/_offline_bar.html'))
+        js = self.read('static/js/collateral_offline.js')
+        self.assertIn('function renderQueue()', js)
+        self.assertIn("type: 'CACHE_AREA'", js)
+        sw = self.read('static/js/collateral_sw.js')
+        self.assertIn("event.data.type === 'CACHE_AREA'", sw)
+        self.assertIn('function areaTileUrls(', sw)

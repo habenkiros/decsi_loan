@@ -172,7 +172,8 @@
    * watching, show the live accuracy, and combine the best readings (weighted
    * by 1/accuracy²). It finishes by itself once three readings are within the
    * target, or when the officer taps "Use this location", or at the time limit
-   * (then it keeps the best it has). Cached fixes from before the tap are ignored.
+   * (then it keeps the best it has). Readings stamped more than 10 s before the
+   * tap are used only when no fresh one arrives (cached fix, or a phone clock ahead of GPS time).
    */
   var GPS_TARGET_M = { mobile: 20, desktop: 150 };
   var GPS_GOOD_READINGS = 3;
@@ -233,6 +234,10 @@
     var target = mobile ? GPS_TARGET_M.mobile : GPS_TARGET_M.desktop;
     var startedAt = Date.now();
     var fixes = [];
+    // Readings stamped well before the tap. Usually a cached fix, but a phone
+    // whose clock runs ahead of GPS time stamps every reading that way, so they
+    // are used when nothing fresher comes in.
+    var staleFixes = [];
     var settled = false;
     var watchId = null;
     var timer = null;
@@ -257,10 +262,10 @@
         if (timer) clearTimeout(timer);
         if (btn) {
           btn.disabled = false;
-          btn.textContent = fixes.length ? 'Refresh location' : 'Try again';
+          btn.textContent = (fixes.length || staleFixes.length) ? 'Refresh location' : 'Try again';
           btn.classList.remove('field-btn-primary');
         }
-        var fix = combineFixes(fixes);
+        var fix = combineFixes(fixes.length ? fixes : staleFixes);
         if (fix) {
           setGpsSource(prefix, 'device');
           rememberDeviceFix(prefix, fix.lat, fix.lon);
@@ -285,17 +290,19 @@
       function onPosition(pos) {
         if (settled) return;
         var c = pos.coords;
-        // Skip fixes the browser cached from before this capture started.
-        if (pos.timestamp && pos.timestamp < startedAt - 1000) return;
         if (c.accuracy == null || isNaN(c.accuracy)) return;
-        fixes.push({ lat: c.latitude, lon: c.longitude, acc: c.accuracy });
-        var fix = combineFixes(fixes);
+        var reading = { lat: c.latitude, lon: c.longitude, acc: c.accuracy };
+        if (pos.timestamp && pos.timestamp < startedAt - 10000) staleFixes.push(reading);
+        else fixes.push(reading);
+        var pool = fixes.length ? fixes : staleFixes;
+        var fix = combineFixes(pool);
+        // Only fresh readings finish the capture by themselves.
         var good = fixes.filter(function (f) { return f.acc <= target; }).length;
         if (statusEl) {
           statusEl.classList.remove('field-gps-ok', 'field-gps-warn', 'field-gps-none');
           statusEl.classList.add(fix.acc <= target ? 'field-gps-ok' : 'field-gps-warn');
           statusEl.textContent = 'Improving… ±' + Math.round(fix.acc) + ' m from ' +
-            fixes.length + ' reading' + (fixes.length === 1 ? '' : 's') +
+            pool.length + ' reading' + (pool.length === 1 ? '' : 's') +
             (fix.acc <= target ? ' — good' : ' (aiming for ±' + target + ' m)');
         }
         showGpsMeter(statusEl, fix.acc, target);
@@ -316,7 +323,7 @@
           function (err) {
             // Permission denied ends it; a slow or lost signal keeps trying until the time limit.
             if (err && err.code === 1) finish(err);
-            else if (!fixes.length) handle.lastError = err;
+            else if (!fixes.length && !staleFixes.length) handle.lastError = err;
           },
           { enableHighAccuracy: true, timeout: mobile ? 30000 : 12000, maximumAge: 0 }
         );
@@ -328,7 +335,7 @@
         );
       }
       timer = setTimeout(function () {
-        finish(fixes.length ? null : (handle.lastError || { code: 3, message: 'Location timed out' }));
+        finish((fixes.length || staleFixes.length) ? null : (handle.lastError || { code: 3, message: 'Location timed out' }));
       }, mobile ? GPS_MAX_WAIT_MS.mobile : GPS_MAX_WAIT_MS.desktop);
     });
     activeCaptures[key] = handle;
@@ -993,10 +1000,40 @@
     initWebcam(input, null, { desktopOnly: true });
   }
 
-  // For browser checks and tests; the page itself does not use it.
+  /**
+   * Resolve once this form has its best location: waits for a reading in
+   * progress, or (photos) starts one when there is none yet. Never rejects; resolves
+   * with readHidden(prefix). Used by the offline queue, which must not save a
+   * capture before its location is in.
+   */
+  function waitForFix(prefix) {
+    var key = prefix || 'photo';
+    var running = activeCaptures[key];
+    var coords = readHidden(prefix);
+    var wait;
+    if (running) wait = running.promise;
+    else if (!prefix && coords.lat == null && !geoBlockedReason() && navigator.geolocation) {
+      // Photos only: the site may be typed in, or already saved.
+      wait = captureGpsPromise('', byId('photo-gps-status'), byId('btn-capture-photo-gps'));
+    } else wait = Promise.resolve();
+    return wait.catch(function () { /* weak or no fix: the caller checks */ })
+      .then(function () { return readHidden(prefix); });
+  }
+
+  function isCapturing(prefix) {
+    return !!activeCaptures[prefix || 'photo'];
+  }
+
   window.CollateralFieldGps = {
     parseExif: parseExif,
-    parseExifGps: function (buf) { var r = parseExif(buf); return r ? r.gps : null; }, combineFixes: combineFixes, capture: captureGpsPromise };
+    parseExifGps: function (buf) { var r = parseExif(buf); return r ? r.gps : null; },
+    combineFixes: combineFixes,
+    capture: captureGpsPromise,
+    waitForFix: waitForFix,
+    isCapturing: isCapturing,
+    read: readHidden,
+    showAttestation: toggleAttestation,
+  };
 
   document.addEventListener('DOMContentLoaded', function () {
     initSecureContextBanner();

@@ -17,6 +17,6 @@ window.COLLATERAL_OFFLINE = {
 {% if estimation_pack %}
 {{ estimation_pack|json_script:"collateral-estimation-data" }}
 {% endif %}
-<script src="{% static 'js/collateral_offline_db.js' %}"></script>
-<script src="{% static 'js/collateral_offline.js' %}"></script>
+<script src="{% static 'js/collateral_offline_db.js' %}?v=offline-2"></script>
+<script src="{% static 'js/collateral_offline.js' %}?v=offline-2"></script>
 <script src="{% static 'js/collateral_offline_estimate.js' %}"></script>

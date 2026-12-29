@@ -2,7 +2,7 @@
 {% load static %}
 {% block title %}Register collateral – {{ loan_request.loan_request_id }}{% endblock %}
 {% block extra_head %}
-<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-3">
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-4">
 {% endblock %}
 {% block content %}
 <div class="field-visit-wrap">
@@ -228,7 +228,7 @@
 
 {% block extra_scripts %}
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
-<script src="{% static 'js/collateral_field.js' %}?v=field-photo-3"></script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
 <script>
 (function () {
   var radios = document.querySelectorAll('input[name="collateral_held_via_poa"]');

@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
 from django.conf import settings
+from django.db import transaction
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.http import HttpResponse, JsonResponse
@@ -415,22 +416,13 @@ def offline_sync_item(request):
         client_uid = str(client_uid)
 
     try:
-        if kind == 'building_site':
-            if subject_kind != 'building':
-                return JsonResponse({'ok': False, 'error': 'building_site requires building subject'}, status=400)
-            ok, msg = _sync_building_site(instance, fields, request.user)
-        elif kind == 'asset_site':
-            if subject_kind not in ('land', 'other'):
-                return JsonResponse({'ok': False, 'error': 'asset_site requires land or other subject'}, status=400)
-            ok, msg = _sync_asset_site(subject_kind, instance, fields, request.user)
-        elif kind == 'photo':
-            ok, msg = _sync_photo(subject_kind, instance, fields, image, request.user, client_uid=client_uid)
-        elif kind == 'boq':
-            if subject_kind != 'building':
-                return JsonResponse({'ok': False, 'error': 'boq requires building subject'}, status=400)
-            ok, msg = _sync_boq(instance, fields, request.user)
-        else:
-            return JsonResponse({'ok': False, 'error': f'Unknown kind: {kind}'}, status=400)
+        with transaction.atomic():
+            # One capture at a time per building / plot / asset: a phone that retries
+            # while the first upload is still running must not save it twice.
+            type(instance).objects.select_for_update().filter(pk=instance.pk).first()
+            ok, msg, bad = _apply_sync_item(kind, subject_kind, instance, fields, image, request.user, client_uid)
+        if bad:
+            return JsonResponse({'ok': False, 'error': bad}, status=400)
     except Exception as exc:  # noqa: BLE001 — surface to client for queue retry
         return JsonResponse({'ok': False, 'error': str(exc)[:500]}, status=500)
 
@@ -443,6 +435,25 @@ def offline_sync_item(request):
         'client_uid': client_uid,
         'kind': kind,
     })
+
+
+def _apply_sync_item(kind, subject_kind, instance, fields, image, user, client_uid):
+    """Returns (ok, message, request_error). request_error is set when the item itself is malformed."""
+    if kind == 'building_site':
+        if subject_kind != 'building':
+            return False, '', 'building_site requires building subject'
+        return (*_sync_building_site(instance, fields, user), None)
+    if kind == 'asset_site':
+        if subject_kind not in ('land', 'other'):
+            return False, '', 'asset_site requires land or other subject'
+        return (*_sync_asset_site(subject_kind, instance, fields, user), None)
+    if kind == 'photo':
+        return (*_sync_photo(subject_kind, instance, fields, image, user, client_uid=client_uid), None)
+    if kind == 'boq':
+        if subject_kind != 'building':
+            return False, '', 'boq requires building subject'
+        return (*_sync_boq(instance, fields, user), None)
+    return False, '', f'Unknown kind: {kind}'
 
 
 @login_required

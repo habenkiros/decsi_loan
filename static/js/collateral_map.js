@@ -330,35 +330,10 @@
 
   /* ---------- Map for offline use ----------
    * Tiles the officer has looked at are kept by the offline app's service worker.
-   * This button also fetches the area around the site (about 400 m, zoom 14–18,
+   * This button asks it to fetch the area around the site (about 400 m, zoom 14–18,
    * street and satellite) while there is signal, so the map still shows in the field.
+   * "Download for offline" does the same for every site of the loan.
    */
-  var OFFLINE_RADIUS_M = 400;
-
-  function tileRange(lat, lon, z, radiusM) {
-    var n = Math.pow(2, z);
-    var rad = lat * Math.PI / 180;
-    var x = Math.floor((lon + 180) / 360 * n);
-    var y = Math.floor((1 - Math.log(Math.tan(rad) + 1 / Math.cos(rad)) / Math.PI) / 2 * n);
-    var tileM = 40075016 * Math.cos(rad) / n;
-    var r = Math.max(1, Math.ceil(radiusM / tileM));
-    return { x0: Math.max(0, x - r), x1: Math.min(n - 1, x + r), y0: Math.max(0, y - r), y1: Math.min(n - 1, y + r) };
-  }
-
-  function offlineTileUrls(lat, lon) {
-    var urls = [];
-    for (var z = 14; z <= 18; z++) {
-      var t = tileRange(lat, lon, z, OFFLINE_RADIUS_M);
-      for (var x = t.x0; x <= t.x1; x++) {
-        for (var y = t.y0; y <= t.y1; y++) {
-          urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/' + z + '/' + y + '/' + x);
-          urls.push('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x);
-        }
-      }
-    }
-    return urls;
-  }
-
   function addOfflineTilesControl(map, data) {
     var site = null;
     (data.markers || []).forEach(function (m) { if (m.kind === 'site' && m.lat != null && m.lon != null) site = m; });
@@ -375,7 +350,6 @@
         global.L.DomEvent.disableClickPropagation(box);
         global.L.DomEvent.on(btn, 'click', function () {
           if (!sw.controller) return;
-          var urls = offlineTileUrls(Number(site.lat), Number(site.lon));
           btn.disabled = true;
           btn.textContent = 'Saving map…';
           var channel = new MessageChannel();
@@ -384,7 +358,7 @@
             btn.disabled = false;
             btn.textContent = r.saved ? ('Map saved (' + r.saved + ' tiles)') : 'Could not save — try with signal';
           };
-          sw.controller.postMessage({ type: 'CACHE_TILES', urls: urls }, [channel.port2]);
+          sw.controller.postMessage({ type: 'CACHE_AREA', points: [{ lat: Number(site.lat), lon: Number(site.lon) }] }, [channel.port2]);
         });
         return box;
       },
