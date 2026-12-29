@@ -31,6 +31,16 @@ class CollateralPolicy:
     photo_max_age_days: int = 3
     block_submit_on_old_photos: bool = False
     block_submit_on_reused_photos: bool = False
+    expiry_alert_days: int = 30
+    insurance_required_for: tuple = ('building', 'movable')
+    revaluation_years_building: int = 3
+    revaluation_years_land: int = 3
+    revaluation_years_movable: int = 1
+    revaluation_years_livestock: int = 1
+    watchlist_on_collateral_alert: bool = True
+
+    def revaluation_years(self, asset_type: str) -> int:
+        return int(getattr(self, f'revaluation_years_{asset_type}', 0) or 0)
 
 
 _DEFAULT = CollateralPolicy(
@@ -83,6 +93,13 @@ def get_collateral_policy(*, refresh: bool = False) -> CollateralPolicy:
                 photo_max_age_days=row.photo_max_age_days,
                 block_submit_on_old_photos=row.block_submit_on_old_photos,
                 block_submit_on_reused_photos=row.block_submit_on_reused_photos,
+                expiry_alert_days=row.expiry_alert_days,
+                insurance_required_for=tuple(row.insurance_required_for or ()),
+                revaluation_years_building=row.revaluation_years_building,
+                revaluation_years_land=row.revaluation_years_land,
+                revaluation_years_movable=row.revaluation_years_movable,
+                revaluation_years_livestock=row.revaluation_years_livestock,
+                watchlist_on_collateral_alert=row.watchlist_on_collateral_alert,
             )
             return _cache
     except Exception:

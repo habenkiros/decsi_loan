@@ -33,14 +33,18 @@ def _get_disbursed_loan(user, loan_request_id):
 @login_required
 @user_passes_test(user_can_access_book_ops)
 def monitoring_desk(request):
-    qs = disbursed_loans_qs(request.user)
+    qs = disbursed_loans_qs(request.user).select_related('collateral_aftercare')
     watch = (request.GET.get('watch') or '').strip()
+    collateral = (request.GET.get('collateral') or '').strip()
     if watch == '1':
         qs = qs.filter(watchlist=True)
+    if collateral == '1':
+        qs = qs.filter(collateral_aftercare__needs_attention=True)
     page_obj = paginate(request, qs)
     return render(request, 'loans/monitoring_desk.html', {
         'page_obj': page_obj,
         'watch': watch,
+        'collateral': collateral,
     })
 
 
@@ -55,8 +59,10 @@ def monitoring_loan(request, loan_request_id):
             appraisal.conditions.filter(condition_type=AppraisalCondition.TYPE_COVENANT).order_by('due_date', 'id')
         )
     visits = loan.monitoring_visits.select_related('recorded_by')[:20]
+    from collateral.aftercare import refresh_attention
     return render(request, 'loans/monitoring_loan.html', {
         'loan_request': loan,
+        'collateral_care': refresh_attention(loan),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,

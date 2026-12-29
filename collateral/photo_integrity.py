@@ -29,6 +29,7 @@ IMAGE_KINDS = (
     ('building', 'collateral.BuildingImage', 'building__loan_request'),
     ('land', 'collateral.LandValuationImage', 'land_valuation__loan_request'),
     ('other', 'collateral.OtherCollateralItemImage', 'item__loan_request'),
+    ('revaluation', 'collateral.CollateralRevaluationPhoto', 'line__revaluation__loan_request'),
 )
 
 
@@ -120,6 +121,9 @@ def find_reuse(sha: str, dhash: str, loan_request_id, *, exclude: Optional[Tuple
 
 def loan_id_of(img):
     """Loan request id of any collateral photo."""
+    line = getattr(img, 'line', None)
+    if line is not None:
+        return line.revaluation.loan_request_id
     parent = getattr(img, 'building', None) or getattr(img, 'land_valuation', None) or getattr(img, 'item', None)
     return getattr(parent, 'loan_request_id', None)
 
@@ -229,14 +233,17 @@ def recheck_photo(img, loan_request_id, *, save=True, match=True) -> None:
         when = server_exif_taken_at(data)
         if when:
             img.taken_at, img.taken_at_source = when, 'exif'
-    kind = {'BuildingImage': 'building', 'LandValuationImage': 'land', 'OtherCollateralItemImage': 'other'}[type(img).__name__]
+    kind = KIND_OF_MODEL[type(img).__name__]
     if match:
         img.reuse_matches = find_reuse(img.image_sha256, img.image_dhash, loan_request_id, exclude=(kind, img.pk))
     if save:
         img.save(update_fields=['image_sha256', 'image_dhash', 'taken_at', 'taken_at_source', 'reuse_matches'])
 
 
-KIND_OF_MODEL = {'BuildingImage': 'building', 'LandValuationImage': 'land', 'OtherCollateralItemImage': 'other'}
+KIND_OF_MODEL = {
+    'BuildingImage': 'building', 'LandValuationImage': 'land', 'OtherCollateralItemImage': 'other',
+    'CollateralRevaluationPhoto': 'revaluation',
+}
 
 
 def _label_for(kind):

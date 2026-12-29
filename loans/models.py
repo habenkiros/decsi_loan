@@ -3200,6 +3200,10 @@ class LoanNotification(models.Model):
     KIND_STAGE_OVERDUE = 'stage_overdue'
     KIND_STAGE_ESCALATED = 'stage_escalated'
     KIND_DAILY_DIGEST = 'daily_digest'
+    KIND_COLLATERAL_EXPIRY = 'collateral_expiry'
+    KIND_COLLATERAL_REVALUATION = 'collateral_revaluation'
+    KIND_COLLATERAL_COVERAGE = 'collateral_coverage'
+    KIND_COLLATERAL_RELEASE = 'collateral_release'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -3223,6 +3227,10 @@ class LoanNotification(models.Model):
         (KIND_STAGE_OVERDUE, 'Loan stage overdue'),
         (KIND_STAGE_ESCALATED, 'Loan stage escalated'),
         (KIND_DAILY_DIGEST, 'Daily digest'),
+        (KIND_COLLATERAL_EXPIRY, 'Collateral paper expiring'),
+        (KIND_COLLATERAL_REVALUATION, 'Collateral revaluation'),
+        (KIND_COLLATERAL_COVERAGE, 'Collateral coverage low'),
+        (KIND_COLLATERAL_RELEASE, 'Collateral release'),
     ]
 
     user = models.ForeignKey(

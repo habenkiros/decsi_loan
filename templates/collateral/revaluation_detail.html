@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Revaluation {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+  .ac-table { width:100%; border-collapse:collapse; }
+  .ac-table th, .ac-table td { text-align:left; padding:0.35rem 0.45rem; border-bottom:1px solid #eee; vertical-align:top; }
+  .ac-form { display:flex; flex-wrap:wrap; gap:0.5rem; align-items:flex-end; margin-top:0.5rem; }
+  .ac-form > div { min-width:10rem; flex:1; }
+</style>
+<p class="help"><a href="{% url 'collateral:revaluation_queue' %}">← Revaluations</a> · <a href="{% url 'collateral:aftercare_loan' loan_request.id %}">Collateral after disbursement</a></p>
+<h1>Revaluation — {{ loan_request.loan_request_id }}</h1>
+<p>{{ loan_request.applicant_name }} · {{ loan_request.branch.name }} · <span class="lw-badge {% if reval.status == 'approved' %}lw-ok{% elif reval.status == 'returned' or reval.status == 'cancelled' %}lw-bad{% else %}lw-warn{% endif %}">{{ reval.get_status_display }}</span></p>
+<p><strong>{{ reval.get_reason_display }}</strong>{% if reval.reason_note %} — {{ reval.reason_note }}{% endif %}<br>
+  <small>Asked {{ reval.requested_at|date:"d M Y H:i" }} by {{ reval.requested_by.get_full_name|default:reval.requested_by.username|default:"the hourly check" }}{% if reval.assigned_engineer %} · engineer {{ reval.assigned_engineer.get_full_name|default:reval.assigned_engineer.username }}{% endif %}</small></p>
+{% if reval.review_note %}<div class="lw-inline-alert {% if reval.status == 'approved' %}ok{% else %}risk{% endif %}"><strong>Engineering Head:</strong> {{ reval.review_note }}</div>{% endif %}
+
+<div class="lw-panel">
+  <h3>Assets</h3>
+  <table class="ac-table">
+    <tr><th>Asset</th><th>Value before</th><th>New value</th><th>Change</th><th>How</th><th>Photos</th><th></th></tr>
+    {% for line in lines %}
+    <tr>
+      <td><strong>{{ line.get_asset_type_display }}</strong>: {{ line.asset_label }}{% if line.note %}<br><small>{{ line.note|truncatechars:140 }}</small>{% endif %}</td>
+      <td>{{ line.previous_value|floatformat:"2g" }}</td>
+      <td>{% if line.new_value is not None %}{{ line.new_value|floatformat:"2g" }}{% else %}—{% endif %}</td>
+      <td>{% if line.change_pct is not None %}{{ line.change_pct }}%{% else %}—{% endif %}</td>
+      <td>{{ line.get_method_display|default:"—" }}</td>
+      <td>{{ line.photo_count }}{% if line.needs_photo and not line.photo_count %} <span class="lw-badge lw-warn">needed</span>{% endif %}</td>
+      <td><a href="{% url 'collateral:revaluation_line' line.id %}">{% if can_work %}Value and photos{% else %}View{% endif %}</a></td>
+    </tr>
+    {% endfor %}
+    <tr><th>Total</th><th>{{ reval.value_before|floatformat:"2g" }}</th><th>{% if reval.value_after is not None %}{{ reval.value_after|floatformat:"2g" }}{% else %}—{% endif %}</th><th colspan="4"></th></tr>
+  </table>
+</div>
+
+{% if engineers %}
+<div class="lw-panel">
+  <h3>{% if reval.assigned_engineer %}Reassign{% else %}Assign an engineer{% endif %}</h3>
+  <form method="post" class="ac-form">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="assign">
+    <div><select name="engineer" class="form-control">{% for e in engineers %}<option value="{{ e.id }}"{% if e.id == reval.assigned_engineer_id %} selected{% endif %}>{{ e.get_full_name|default:e.username }} ({{ e.get_role_display }})</option>{% endfor %}</select></div>
+    <div><button type="submit" class="btn btn-blue">Assign</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if can_work %}
+<div class="lw-panel">
+  <h3>Send to the Engineering Head</h3>
+  {% if blockers %}<ul>{% for b in blockers %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="submit">
+    <button type="submit" class="btn btn-green"{% if blockers %} disabled{% endif %}>Submit revaluation</button></form>
+</div>
+{% endif %}
+
+{% if can_review %}
+<div class="lw-panel">
+  <h3>Review</h3>
+  <form method="post" class="ac-form">
+    {% csrf_token %}
+    <div style="flex:2;"><label>Note (required to return)</label><input type="text" name="note" class="form-control" maxlength="600"></div>
+    <div><button type="submit" name="action" value="approve" class="btn btn-green">Approve new value</button></div>
+    <div><button type="submit" name="action" value="return" class="btn btn-gray">Return to engineer</button></div>
+  </form>
+</div>
+{% endif %}
+
+{% if can_cancel %}
+<details style="margin-top:0.75rem;">
+  <summary>Cancel this revaluation</summary>
+  <form method="post" class="ac-form">{% csrf_token %}<input type="hidden" name="action" value="cancel">
+    <div style="flex:2;"><input type="text" name="note" class="form-control" maxlength="400" placeholder="Why it is no longer needed" required></div>
+    <div><button type="submit" class="btn btn-gray">Cancel revaluation</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

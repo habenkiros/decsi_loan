@@ -300,6 +300,14 @@ class SubWorkUnitPriceForm(forms.ModelForm):
 
 
 class CollateralPolicyConfigForm(forms.ModelForm):
+    from collateral.models import AFTERCARE_ASSET_CHOICES as _ASSET_CHOICES
+
+    insurance_required_for = forms.MultipleChoiceField(
+        choices=_ASSET_CHOICES, required=False, widget=forms.CheckboxSelectMultiple,
+        label='Insurance required for',
+        help_text='Disbursed loans with these assets are flagged until an insurance policy is recorded.',
+    )
+
     class Meta:
         from collateral.models import CollateralPolicyConfig
         model = CollateralPolicyConfig
@@ -313,6 +321,9 @@ class CollateralPolicyConfigForm(forms.ModelForm):
             'block_submit_on_exif_gps_mismatch',
             'group_min_coverage_ratio', 'group_count_savings', 'valuation_override_tolerance_pct',
             'photo_max_age_days', 'block_submit_on_old_photos', 'block_submit_on_reused_photos',
+            'expiry_alert_days', 'insurance_required_for', 'revaluation_years_building',
+            'revaluation_years_land', 'revaluation_years_movable', 'revaluation_years_livestock',
+            'watchlist_on_collateral_alert',
         ]
         widgets = {
             'group_min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),

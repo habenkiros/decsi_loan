@@ -18,6 +18,16 @@ class Command(BaseCommand):
         sent = send_daily_digests()  # once a day, after the send hour (Settings → Daily digest)
         if sent['sent'] or sent['empty']:
             self.stdout.write(f"daily digest: sent={sent['sent']} nothing_to_send={sent['empty']}")
+        from collateral.aftercare import tick as collateral_tick
+
+        try:
+            col = collateral_tick()  # after disbursement: expiry, coverage, revaluation timer
+            self.stdout.write(
+                f"collateral after disbursement: loans={col['loans']} alerts={col['alerts']} "
+                f"revaluations_opened={col['revaluations']}"
+            )
+        except Exception as exc:  # never stop the loan age alerts
+            self.stderr.write(f'collateral after-disbursement check failed: {exc}')
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "
             f"overdue={counts['overdue']} escalated={counts['escalated']}"

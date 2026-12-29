@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Collateral revaluations{% endblock %}
+{% block content %}
+<h2>Collateral revaluations</h2>
+<p class="help">Disbursed loans whose collateral must be valued again: by the policy's timer, after a workout, or when staff ask. The first valuation is never changed; an approved revaluation becomes the value used for coverage.</p>
+<nav class="view-tabs" aria-label="Revaluation views">
+  <a href="?show=open"{% if show == 'open' %} aria-current="page"{% endif %}>Open</a>
+  <a href="?show=all"{% if show != 'open' %} aria-current="page"{% endif %}>All</a>
+</nav>
+<div class="table-container">
+  <table>
+    <thead><tr><th>Loan</th><th>Applicant</th><th>Branch</th><th>Why</th><th>Status</th><th>Engineer</th><th>Asked</th><th></th></tr></thead>
+    <tbody>
+      {% for r in revaluations %}
+      <tr>
+        <td>{{ r.loan_request.loan_request_id }}</td>
+        <td>{{ r.loan_request.applicant_name }}</td>
+        <td>{{ r.loan_request.branch.name }}</td>
+        <td>{{ r.get_reason_display }}</td>
+        <td>{{ r.get_status_display }}</td>
+        <td>{{ r.assigned_engineer.get_full_name|default:r.assigned_engineer.username|default:"—" }}</td>
+        <td>{{ r.requested_at|date:"d M Y" }}</td>
+        <td><a href="{% url 'collateral:revaluation_detail' r.id %}">Open</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">No revaluations.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

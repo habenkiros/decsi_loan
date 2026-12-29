@@ -578,6 +578,21 @@ class CollateralFieldAuditLog(models.Model):
         (EVT_ENGINEERING_APPROVED, 'Engineering approved'),
         (EVT_ENGINEERING_RETURNED, 'Engineering returned'),
         (EVT_DOSSIER_EXPORTED, 'Dossier exported'),
+        # After disbursement
+        ('insurance_recorded', 'Insurance recorded'),
+        ('insurance_removed', 'Insurance removed'),
+        ('revaluation_requested', 'Revaluation requested'),
+        ('revaluation_assigned', 'Revaluation assigned'),
+        ('revaluation_submitted', 'Revaluation submitted'),
+        ('revaluation_approved', 'Revaluation approved'),
+        ('revaluation_returned', 'Revaluation returned'),
+        ('revaluation_cancelled', 'Revaluation cancelled'),
+        ('cbs_balance_recorded', 'CBS balance recorded'),
+        ('loan_repaid_confirmed', 'Loan confirmed repaid'),
+        ('release_requested', 'Collateral release requested'),
+        ('release_approved', 'Collateral released'),
+        ('release_rejected', 'Collateral release refused'),
+        ('collateral_foreclosed', 'Collateral taken by the bank'),
     ]
 
     loan_request = models.ForeignKey(
@@ -600,6 +615,10 @@ class CollateralFieldAuditLog(models.Model):
 
     def __str__(self):
         return f'{self.event_type} — {self.loan_request_id} @ {self.performed_at}'
+
+
+def default_insurance_required_for():
+    return ['building', 'movable']
 
 
 class CollateralPolicyConfig(models.Model):
@@ -676,6 +695,31 @@ class CollateralPolicyConfig(models.Model):
     valuation_override_tolerance_pct = models.PositiveSmallIntegerField(
         default=15,
         help_text='Officer must give a reason when the accepted value differs from the suggestion by more than this %.',
+    )
+    # After disbursement (collateral/aftercare.py)
+    expiry_alert_days = models.PositiveSmallIntegerField(
+        default=30,
+        help_text='Alert this many days before an insurance policy or restriction paper expires.',
+    )
+    insurance_required_for = models.JSONField(
+        default=default_insurance_required_for, blank=True,
+        help_text='Asset kinds that must carry insurance after disbursement (building, land, movable, livestock).',
+    )
+    revaluation_years_building = models.PositiveSmallIntegerField(
+        default=3, help_text='Revalue buildings this many years after the last valuation (0 = never by timer).',
+    )
+    revaluation_years_land = models.PositiveSmallIntegerField(
+        default=3, help_text='Revalue land this many years after the last valuation (0 = never by timer).',
+    )
+    revaluation_years_movable = models.PositiveSmallIntegerField(
+        default=1, help_text='Revalue vehicles and machinery this many years after the last valuation (0 = never).',
+    )
+    revaluation_years_livestock = models.PositiveSmallIntegerField(
+        default=1, help_text='Revalue livestock this many years after the last valuation (0 = never by timer).',
+    )
+    watchlist_on_collateral_alert = models.BooleanField(
+        default=True,
+        help_text='Put the loan on the watchlist when coverage falls below the minimum or a paper has expired.',
     )
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -898,3 +942,298 @@ class CollateralValuationRecord(models.Model):
         if not self.suggested_value:
             return None
         return ((self.final_value - self.suggested_value) * 100 / self.suggested_value).quantize(Decimal('0.1'))
+
+
+# ---------- After disbursement (collateral/aftercare.py) ----------
+
+AFTERCARE_ASSET_BUILDING = 'building'
+AFTERCARE_ASSET_LAND = 'land'
+AFTERCARE_ASSET_MOVABLE = 'movable'
+AFTERCARE_ASSET_LIVESTOCK = 'livestock'
+AFTERCARE_ASSET_CHOICES = [
+    (AFTERCARE_ASSET_BUILDING, 'Building'),
+    (AFTERCARE_ASSET_LAND, 'Land'),
+    (AFTERCARE_ASSET_MOVABLE, 'Vehicle / machinery'),
+    (AFTERCARE_ASSET_LIVESTOCK, 'Livestock'),
+]
+
+
+class CollateralAftercare(models.Model):
+    """Collateral of a disbursed loan: balance, repaid confirmation, release and foreclosure."""
+
+    STATUS_PLEDGED = 'pledged'
+    STATUS_RELEASE_REQUESTED = 'release_requested'
+    STATUS_RELEASED = 'released'
+    STATUS_FORECLOSED = 'foreclosed'
+    STATUS_CHOICES = [
+        (STATUS_PLEDGED, 'Pledged'),
+        (STATUS_RELEASE_REQUESTED, 'Release requested'),
+        (STATUS_RELEASED, 'Released'),
+        (STATUS_FORECLOSED, 'Taken by the bank'),
+    ]
+
+    loan_request = models.OneToOneField(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='collateral_aftercare',
+    )
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_PLEDGED, db_index=True)
+
+    # Balance entered from CBS (the hub does not hold the ledger).
+    cbs_balance = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    cbs_balance_as_of = models.DateField(null=True, blank=True)
+    cbs_balance_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    # Loan fully repaid, confirmed by Finance from CBS.
+    repaid_on = models.DateField(null=True, blank=True)
+    repaid_cbs_reference = models.CharField(max_length=80, blank=True)
+    repaid_confirmed_at = models.DateTimeField(null=True, blank=True)
+    repaid_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    # Release of the collateral after repayment.
+    release_requested_at = models.DateTimeField(null=True, blank=True)
+    release_requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    release_request_note = models.TextField(blank=True)
+    release_recipient = models.CharField(max_length=200, blank=True)
+    release_decided_at = models.DateTimeField(null=True, blank=True)
+    release_decided_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    release_decision_note = models.TextField(blank=True)
+    released_at = models.DateTimeField(null=True, blank=True)
+    release_letter_ref = models.CharField(max_length=120, blank=True)
+    release_letter = models.FileField(upload_to='collateral/release/%Y/%m/', blank=True)
+
+    # Collateral taken by the bank (written-off or non-performing loans).
+    foreclosed_on = models.DateField(null=True, blank=True)
+    foreclosed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    foreclosure_note = models.TextField(blank=True)
+
+    # Kept up to date by the hourly check and after each change, for the monitoring desk filter.
+    needs_attention = models.BooleanField(default=False, db_index=True)
+    attention_reasons = models.JSONField(default=list, blank=True)
+    coverage_ratio = models.DecimalField(max_digits=8, decimal_places=4, null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Collateral after disbursement'
+        verbose_name_plural = 'Collateral after disbursement'
+
+    def __str__(self):
+        return f'Collateral aftercare {self.loan_request_id} ({self.status})'
+
+    @property
+    def is_repaid(self):
+        return bool(self.repaid_confirmed_at)
+
+
+class CollateralInsurancePolicy(models.Model):
+    """Insurance on one pledged asset."""
+
+    loan_request = models.ForeignKey(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='collateral_insurance_policies',
+    )
+    asset_type = models.CharField(max_length=20, choices=AFTERCARE_ASSET_CHOICES)
+    asset_id = models.PositiveIntegerField()
+    asset_label = models.CharField(max_length=255, blank=True)
+    insurer = models.CharField(max_length=160)
+    policy_number = models.CharField(max_length=80)
+    insured_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField()
+    file = models.FileField(upload_to='collateral/insurance/%Y/%m/', blank=True)
+    notes = models.TextField(blank=True)
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-end_date', '-id']
+        indexes = [models.Index(fields=['loan_request', 'asset_type', 'asset_id'])]
+
+    def __str__(self):
+        return f'{self.insurer} {self.policy_number} (to {self.end_date})'
+
+
+class CollateralRevaluation(models.Model):
+    """A fresh valuation of a disbursed loan's collateral. The original valuation is never changed."""
+
+    REASON_SCHEDULED = 'scheduled'
+    REASON_WORKOUT = 'workout'
+    REASON_REQUEST = 'request'
+    REASON_COVERAGE = 'coverage'
+    REASON_CHOICES = [
+        (REASON_SCHEDULED, 'Due by the revaluation timer'),
+        (REASON_WORKOUT, 'Workout / restructure'),
+        (REASON_REQUEST, 'Asked for by staff'),
+        (REASON_COVERAGE, 'Coverage below the minimum'),
+    ]
+    STATUS_REQUESTED = 'requested'
+    STATUS_ASSIGNED = 'assigned'
+    STATUS_SUBMITTED = 'submitted'
+    STATUS_APPROVED = 'approved'
+    STATUS_RETURNED = 'returned'
+    STATUS_CANCELLED = 'cancelled'
+    STATUS_CHOICES = [
+        (STATUS_REQUESTED, 'Waiting for an engineer'),
+        (STATUS_ASSIGNED, 'Engineer working'),
+        (STATUS_SUBMITTED, 'Waiting for Engineering Head'),
+        (STATUS_APPROVED, 'Approved'),
+        (STATUS_RETURNED, 'Returned to engineer'),
+        (STATUS_CANCELLED, 'Cancelled'),
+    ]
+    OPEN_STATUSES = (STATUS_REQUESTED, STATUS_ASSIGNED, STATUS_SUBMITTED, STATUS_RETURNED)
+
+    loan_request = models.ForeignKey(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='collateral_revaluations',
+    )
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default=REASON_REQUEST)
+    reason_note = models.TextField(blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_REQUESTED, db_index=True)
+    requested_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    requested_at = models.DateTimeField(auto_now_add=True)
+    assigned_engineer = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='collateral_revaluations_assigned',
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    assigned_at = models.DateTimeField(null=True, blank=True)
+    submitted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.TextField(blank=True)
+    value_before = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    value_after = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ['-requested_at', '-id']
+
+    def __str__(self):
+        return f'Revaluation {self.loan_request_id} ({self.status})'
+
+    @property
+    def is_open(self):
+        return self.status in self.OPEN_STATUSES
+
+
+class CollateralRevaluationLine(models.Model):
+    """New value for one asset in a revaluation."""
+
+    METHOD_SITE_VISIT = 'site_visit'
+    METHOD_MARKET = 'market_comparison'
+    METHOD_DEPRECIATION = 'depreciation'
+    METHOD_OTHER = 'other'
+    METHOD_CHOICES = [
+        (METHOD_SITE_VISIT, 'Site inspection'),
+        (METHOD_MARKET, 'Market comparison'),
+        (METHOD_DEPRECIATION, 'Depreciation of the earlier value'),
+        (METHOD_OTHER, 'Other (explain)'),
+    ]
+
+    revaluation = models.ForeignKey(CollateralRevaluation, on_delete=models.CASCADE, related_name='lines')
+    asset_type = models.CharField(max_length=20, choices=AFTERCARE_ASSET_CHOICES)
+    asset_id = models.PositiveIntegerField()
+    asset_label = models.CharField(max_length=255, blank=True)
+    previous_value = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    new_value = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, blank=True)
+    note = models.TextField(blank=True, help_text='Condition of the asset and why the value changed.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['asset_type', 'asset_id']
+        constraints = [
+            models.UniqueConstraint(fields=['revaluation', 'asset_type', 'asset_id'], name='uniq_revaluation_asset'),
+        ]
+
+    def __str__(self):
+        return f'{self.asset_label}: {self.previous_value} → {self.new_value}'
+
+    @property
+    def change_pct(self):
+        if self.new_value is None or not self.previous_value:
+            return None
+        return ((self.new_value - self.previous_value) * 100 / self.previous_value).quantize(Decimal('0.1'))
+
+
+class CollateralRevaluationPhoto(models.Model):
+    """Photo taken at a revaluation (same GPS and photo checks as the first field visit)."""
+
+    PHOTO_TYPE_CHOICES = [
+        ('front', 'Front / overall'),
+        ('side', 'Side'),
+        ('rear', 'Rear'),
+        ('interior', 'Interior'),
+        ('plate', 'Plate / identification'),
+        ('damage', 'Damage or wear'),
+        ('other', 'Other'),
+    ]
+
+    line = models.ForeignKey(CollateralRevaluationLine, on_delete=models.CASCADE, related_name='photos')
+    image = models.ImageField(upload_to='collateral/revaluation/%Y/%m/')
+    caption = models.CharField(max_length=255, blank=True)
+    photo_type = models.CharField(max_length=20, choices=PHOTO_TYPE_CHOICES, default='other', blank=True)
+    captured_at = models.DateTimeField(null=True, blank=True)
+    uploaded_at = models.DateTimeField(auto_now_add=True, null=True, blank=True)
+    gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    gps_accuracy_m = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    gps_weak_acknowledged = models.BooleanField(default=False)
+    gps_attestation_note = models.TextField(blank=True)
+    exif_gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    exif_gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    browser_vs_exif_distance_m = models.DecimalField(max_digits=12, decimal_places=1, null=True, blank=True)
+    image_sha256 = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    image_dhash = models.CharField(max_length=16, blank=True, default='', db_index=True)
+    taken_at = models.DateTimeField(null=True, blank=True)
+    taken_at_source = models.CharField(max_length=10, blank=True, default='')
+    reuse_matches = models.JSONField(default=list, blank=True)
+    earlier_visit_matches = models.JSONField(
+        default=list, blank=True,
+        help_text='Photos from the first visit of this loan that look the same (an old photo sent again).',
+    )
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'Revaluation photo {self.pk} ({self.line.asset_label})'
+
+
+class CollateralAftercareAlert(models.Model):
+    """One row per alert sent, so the hourly check does not repeat itself."""
+
+    loan_request = models.ForeignKey(
+        'loans.LoanRequest', on_delete=models.CASCADE, related_name='collateral_aftercare_alerts',
+    )
+    key = models.CharField(max_length=120, unique=True)
+    message = models.CharField(max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.key

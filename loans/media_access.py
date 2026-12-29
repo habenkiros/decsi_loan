@@ -36,6 +36,12 @@ _LOAN_FILES: Tuple[Tuple[str, str, str, Callable, str], ...] = (
     ('collateral/building/', 'collateral.BuildingImage', 'image', lambda o: o.building.loan_request, 'collateral'),
     ('collateral/land/', 'collateral.LandValuationImage', 'image', lambda o: o.land_valuation.loan_request, 'collateral'),
     ('collateral/other/', 'collateral.OtherCollateralItemImage', 'image', lambda o: o.item.loan_request, 'collateral'),
+    (
+        'collateral/revaluation/', 'collateral.CollateralRevaluationPhoto', 'image',
+        lambda o: o.line.revaluation.loan_request, 'aftercare',
+    ),
+    ('collateral/insurance/', 'collateral.CollateralInsurancePolicy', 'file', lambda o: o.loan_request, 'aftercare'),
+    ('collateral/release/', 'collateral.CollateralAftercare', 'release_letter', lambda o: o.loan_request, 'aftercare'),
     ('online_apply_docs/', 'applicant_portal.OnlineApplicationDocument', 'file', lambda o: o.application.loan_request, ''),
     (
         'online_apply_guarantors/', 'applicant_portal.OnlineApplicationGuarantor', 'guarantee_document',
@@ -57,6 +63,10 @@ def _can_open_loan_file(user, loan, extra: str) -> bool:
     if extra == 'legal':
         from loans.legal_desk import user_can_access_legal_desk
         if user_can_access_legal_desk(user):
+            return True
+    if extra == 'aftercare':
+        from collateral.aftercare import user_can_view
+        if user_can_view(user, loan):
             return True
     if extra == 'collateral':
         from collateral.views import _can_access_collateral, _collateral_eligible_loans

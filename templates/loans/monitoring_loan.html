@@ -6,6 +6,13 @@
 <p>{{ loan_request.applicant_name }} · {{ loan_request.branch.name }}</p>
 
 <div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
+  <h2 style="font-size:1.1rem;margin-top:0;">Collateral</h2>
+  <p>{{ collateral_care.get_status_display }}{% if collateral_care.coverage_ratio is not None %} · coverage {% widthratio collateral_care.coverage_ratio 1 100 %}% of the balance{% endif %}</p>
+  {% if collateral_care.attention_reasons %}<ul style="margin:0 0 0.5rem 1.1rem;">{% for r in collateral_care.attention_reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+  <p><a class="btn btn-gray" href="{% url 'collateral:aftercare_loan' loan_request.id %}">Insurance, papers, revaluation and release</a></p>
+</div>
+
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
   <h2 style="font-size:1.1rem;margin-top:0;">Watchlist</h2>
   <p>{% if loan_request.watchlist %}<strong>On watchlist.</strong> {{ loan_request.watchlist_reason }}{% else %}Not on watchlist.{% endif %}</p>
   <form method="post" action="{% url 'monitoring_watchlist' loan_request.id %}">

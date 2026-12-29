@@ -5,6 +5,7 @@ from . import tier2_views
 from . import tier3_views
 from . import offline_views
 from . import livestock_views
+from . import aftercare_views
 
 app_name = 'collateral'
 urlpatterns = [
@@ -77,4 +78,25 @@ urlpatterns = [
     path('loan/<int:loan_request_id>/engineering-qa/', tier2_views.engineering_qa_review, name='engineering_qa_review'),
     path('loan/<int:loan_request_id>/dossier.json', tier3_views.collateral_dossier_json, name='dossier_json'),
     path('loan/<int:loan_request_id>/dossier.zip', tier3_views.collateral_dossier_zip, name='dossier_zip'),
+    # After disbursement
+    path('loan/<int:loan_request_id>/after-disbursement/', aftercare_views.aftercare_loan, name='aftercare_loan'),
+    path('loan/<int:loan_request_id>/after-disbursement/insurance/', aftercare_views.insurance_add,
+         name='aftercare_insurance_add'),
+    path('loan/<int:loan_request_id>/after-disbursement/insurance/<int:policy_id>/remove/',
+         aftercare_views.insurance_remove, name='aftercare_insurance_remove'),
+    path('loan/<int:loan_request_id>/after-disbursement/revaluation/', aftercare_views.revaluation_request,
+         name='aftercare_revaluation_request'),
+    path('loan/<int:loan_request_id>/after-disbursement/balance/', aftercare_views.balance_record,
+         name='aftercare_balance'),
+    path('loan/<int:loan_request_id>/after-disbursement/repaid/', aftercare_views.repaid_confirm,
+         name='aftercare_repaid'),
+    path('loan/<int:loan_request_id>/after-disbursement/release/', aftercare_views.release_request,
+         name='aftercare_release_request'),
+    path('loan/<int:loan_request_id>/after-disbursement/release/decide/', aftercare_views.release_decide,
+         name='aftercare_release_decide'),
+    path('loan/<int:loan_request_id>/after-disbursement/foreclose/', aftercare_views.foreclose,
+         name='aftercare_foreclose'),
+    path('revaluations/', aftercare_views.revaluation_queue, name='revaluation_queue'),
+    path('revaluation/<int:revaluation_id>/', aftercare_views.revaluation_detail, name='revaluation_detail'),
+    path('revaluation/line/<int:line_id>/', aftercare_views.revaluation_line, name='revaluation_line'),
 ]

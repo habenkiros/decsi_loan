@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Revalue {{ line.asset_label }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/collateral_field.css' %}?v=field-photo-4">
+{% endblock %}
+{% block content %}
+<div class="field-visit-wrap">
+  <div class="field-visit-header">
+    <h1>Revalue: {{ line.asset_label }}</h1>
+    <p class="sub">{{ line.get_asset_type_display }} · {{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}</p>
+  </div>
+  <p class="help"><a href="{% url 'collateral:revaluation_detail' reval.id %}">← Back to the revaluation</a></p>
+
+  <section class="field-section">
+    <h2>New value</h2>
+    <p>Value before: <strong>ETB {{ line.previous_value|floatformat:"2g" }}</strong>{% if line.new_value is not None %} · new value <strong>ETB {{ line.new_value|floatformat:"2g" }}</strong>{% if line.change_pct is not None %} ({{ line.change_pct }}%){% endif %}{% endif %}</p>
+    {% if can_work %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="save_value">
+      <p><label for="id_new_value">New value (ETB)</label><br>
+        <input type="text" name="new_value" id="id_new_value" class="field-input-lg" inputmode="decimal" required value="{{ line.new_value|default_if_none:'' }}"></p>
+      <p><label for="id_method">How was it reached?</label><br>
+        <select name="method" id="id_method" class="field-input-lg" required>
+          <option value="">—</option>
+          {% for val, lbl in method_choices %}<option value="{{ val }}"{% if val == line.method %} selected{% endif %}>{{ lbl }}</option>{% endfor %}
+        </select></p>
+      <p><label for="id_note">Condition of the asset and why the value changed</label><br>
+        <textarea name="note" id="id_note" class="field-input-lg" rows="3" required minlength="10">{{ line.note }}</textarea></p>
+      <button type="submit" class="field-btn field-btn-primary field-btn-block">Save value</button>
+    </form>
+    {% else %}
+    <p>{{ line.get_method_display|default:"" }}{% if line.note %}: {{ line.note }}{% endif %}</p>
+    {% endif %}
+  </section>
+
+  <section class="field-section">
+    <h2>Photos</h2>
+    <p class="field-section-note">{% if needs_photo %}At least one <strong>new</strong> photo taken at the site is needed. A photo from the first visit does not count.{% else %}Photos are optional for this asset unless you chose “Site inspection”.{% endif %}
+      {% if site_lat %}Photos farther than the policy distance from the registered site are flagged.{% endif %}</p>
+    {% if can_work %}
+    {% include "collateral/_field_capture_helpers.html" %}
+    <form method="post" enctype="multipart/form-data" id="field-photo-form">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="upload_photo">
+      <input type="hidden" name="gps_lat" id="gps_lat" value="">
+      <input type="hidden" name="gps_lon" id="gps_lon" value="">
+      <input type="hidden" name="gps_accuracy_m" id="gps_accuracy_m" value="">
+      <p><label for="field-photo-type">Photo type</label><br>
+        <select name="photo_type" id="field-photo-type" class="field-input-lg">
+          {% for val, lbl in photo_types %}<option value="{{ val }}">{{ lbl }}</option>{% endfor %}
+        </select></p>
+      {% include "collateral/_field_photo_capture.html" %}
+      <div id="photo-gps-status" class="field-gps-status field-gps-none">{% if gps_optional %}Location is stored if GPS is available (optional).{% else %}GPS captured when you save a photo.{% endif %}</div>
+      {% include "collateral/_gps_attestation_photo.html" %}
+      <button type="submit" class="field-btn field-btn-primary field-btn-block">Save photo</button>
+    </form>
+    {% endif %}
+    <div class="field-photo-grid">
+      {% for row in photo_rows %}{% with img=row.image %}
+      <div class="field-photo-cell">
+        <a href="{{ img.image.url }}" target="_blank" rel="noopener"><img src="{{ img.image.url }}" alt="{{ img.get_photo_type_display }}" loading="lazy"></a>
+        <small class="field-photo-meta">
+          {{ img.get_photo_type_display }}
+          {% if row.distance_m is not None %}· <span class="{% if row.far_from_site %}field-gps-warn-text{% endif %}">{{ row.distance_m }} m from site</span>
+          {% elif img.gps_lat %}· GPS saved{% else %}· <span class="field-gps-warn-text">No photo GPS</span>{% endif %}
+          {% if img.gps_weak_acknowledged %}· attested{% endif %}
+        </small>
+        {% include "collateral/_photo_checks.html" %}
+        {% if img.earlier_visit_matches %}<span class="field-photo-flag field-photo-flag--bad">Same picture as a first-visit photo</span>{% endif %}
+        {% if can_work %}
+        <form method="post" onsubmit="return confirm('Remove this photo?');">
+          {% csrf_token %}<input type="hidden" name="action" value="delete_photo"><input type="hidden" name="photo_id" value="{{ img.id }}">
+          <button type="submit" class="field-btn field-btn-secondary">Remove</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endwith %}{% empty %}<p>No photos yet.</p>{% endfor %}
+    </div>
+  </section>
+</div>
+{% if can_work %}
+<script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};
+window.COLLATERAL_GPS_OPTIONAL = {% if gps_optional %}true{% else %}false{% endif %};</script>
+<script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
+{% endif %}
+{% endblock %}

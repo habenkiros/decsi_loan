@@ -184,6 +184,56 @@
       </div>
     </section>
 
+    <section class="da-panel">
+      <h2><span>5</span> After disbursement</h2>
+      <p class="da-note" style="margin-top:0;">Used on Monitoring → Collateral for disbursed loans: insurance and paper expiry alerts, the revaluation timer and the coverage watch (against the outstanding balance, with the minimum coverage above).</p>
+      <div class="da-grid-2">
+        <div class="da-field">
+          <label for="{{ form.expiry_alert_days.id_for_label }}">{{ form.expiry_alert_days.label }}</label>
+          {{ form.expiry_alert_days }}
+          {% if form.expiry_alert_days.help_text %}<span class="help">{{ form.expiry_alert_days.help_text }}</span>{% endif %}
+          {{ form.expiry_alert_days.errors }}
+        </div>
+        <div class="da-field">
+          <label for="{{ form.insurance_required_for.id_for_label }}">{{ form.insurance_required_for.label }}</label>
+          {{ form.insurance_required_for }}
+          {% if form.insurance_required_for.help_text %}<span class="help">{{ form.insurance_required_for.help_text }}</span>{% endif %}
+          {{ form.insurance_required_for.errors }}
+        </div>
+        <div class="da-field">
+          <label for="{{ form.revaluation_years_building.id_for_label }}">{{ form.revaluation_years_building.label }}</label>
+          {{ form.revaluation_years_building }}
+          {% if form.revaluation_years_building.help_text %}<span class="help">{{ form.revaluation_years_building.help_text }}</span>{% endif %}
+          {{ form.revaluation_years_building.errors }}
+        </div>
+        <div class="da-field">
+          <label for="{{ form.revaluation_years_land.id_for_label }}">{{ form.revaluation_years_land.label }}</label>
+          {{ form.revaluation_years_land }}
+          {% if form.revaluation_years_land.help_text %}<span class="help">{{ form.revaluation_years_land.help_text }}</span>{% endif %}
+          {{ form.revaluation_years_land.errors }}
+        </div>
+        <div class="da-field">
+          <label for="{{ form.revaluation_years_movable.id_for_label }}">{{ form.revaluation_years_movable.label }}</label>
+          {{ form.revaluation_years_movable }}
+          {% if form.revaluation_years_movable.help_text %}<span class="help">{{ form.revaluation_years_movable.help_text }}</span>{% endif %}
+          {{ form.revaluation_years_movable.errors }}
+        </div>
+        <div class="da-field">
+          <label for="{{ form.revaluation_years_livestock.id_for_label }}">{{ form.revaluation_years_livestock.label }}</label>
+          {{ form.revaluation_years_livestock }}
+          {% if form.revaluation_years_livestock.help_text %}<span class="help">{{ form.revaluation_years_livestock.help_text }}</span>{% endif %}
+          {{ form.revaluation_years_livestock.errors }}
+        </div>
+      </div>
+      <div class="da-check">
+        {{ form.watchlist_on_collateral_alert }}
+        <div>
+          <label for="{{ form.watchlist_on_collateral_alert.id_for_label }}">{{ form.watchlist_on_collateral_alert.label }}</label>
+          {% if form.watchlist_on_collateral_alert.help_text %}<span class="help">{{ form.watchlist_on_collateral_alert.help_text }}</span>{% endif %}
+        </div>
+      </div>
+    </section>
+
     <div class="da-actions">
       <button type="submit" class="btn-primary">Save collateral policy</button>
       <a href="{% url 'collateral:dashboard' %}">Back to collateral</a>

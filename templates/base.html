@@ -160,6 +160,10 @@
                     {% include "includes/nav_icon.html" with icon="unlock" only %}
                     {% trans "Unlock queue" %}
                 </a>
+                <a href="{% url 'collateral:revaluation_queue' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="engineering" only %}
+                    {% trans "Revaluations" %}
+                </a>
                 {% endif %}
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
@@ -573,6 +577,10 @@
                     {% include "includes/nav_icon.html" with icon="unlock" only %}
                     {% trans "Unlock queue" %}
                 </a>
+                <a href="{% url 'collateral:revaluation_queue' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="engineering" only %}
+                    {% trans "Revaluations" %}
+                </a>
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
@@ -620,6 +628,10 @@
                 <a href="{% url 'collateral:engineering_qa_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="engineering" only %}
                     {% trans "Engineering QA" %}
+                </a>
+                <a href="{% url 'collateral:revaluation_queue' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="engineering" only %}
+                    {% trans "Revaluations" %}
                 </a>
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">

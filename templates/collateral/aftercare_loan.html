@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}Collateral after disbursement {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+  .ac-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:0.75rem; margin:0.75rem 0 1rem; }
+  .ac-stat { border:1px solid #dee2e6; border-radius:8px; padding:0.7rem 0.9rem; background:#fff; }
+  .ac-stat small { color:#6c757d; display:block; }
+  .ac-stat strong { font-size:1.2rem; }
+  .ac-form { display:flex; flex-wrap:wrap; gap:0.5rem; align-items:flex-end; margin-top:0.5rem; }
+  .ac-form > div { min-width:10rem; flex:1; }
+  .ac-form label { display:block; font-size:0.85rem; }
+  .ac-table { width:100%; border-collapse:collapse; }
+  .ac-table th, .ac-table td { text-align:left; padding:0.35rem 0.45rem; border-bottom:1px solid #eee; vertical-align:top; }
+  .ac-reasons { margin:0.25rem 0 0 1.1rem; }
+</style>
+
+<p class="help"><a href="{% url 'monitoring_desk' %}">← Monitoring</a> ·
+  {% if user.role != 'engineer' and user.role != 'engineering_head' %}<a href="{% url 'monitoring_loan' loan_request.id %}">Monitoring page</a> · {% endif %}
+  <a href="{% url 'collateral:revaluation_queue' %}">Revaluations</a></p>
+<h1>Collateral after disbursement — {{ loan_request.loan_request_id }}</h1>
+<p>{{ loan_request.applicant_name }} · {{ loan_request.branch.name }} ·
+  <span class="lw-badge {% if care.status == 'released' %}lw-ok{% elif care.status == 'foreclosed' %}lw-bad{% elif care.status == 'release_requested' %}lw-warn{% else %}lw-ok{% endif %}">{{ care.get_status_display }}</span>
+  {% if care.is_repaid %}<span class="lw-badge lw-ok">Repaid {{ care.repaid_on|date:"d M Y" }}</span>{% endif %}
+</p>
+
+{% if reasons %}
+<div class="lw-inline-alert risk">
+  <strong>Needs attention</strong>
+  <ul class="ac-reasons">{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>
+</div>
+{% endif %}
+
+<div class="ac-grid">
+  <div class="ac-stat"><small>Collateral value now</small><strong>ETB {{ coverage.total_value|floatformat:"2g" }}</strong></div>
+  <div class="ac-stat"><small>Balance used</small><strong>ETB {{ coverage.balance.amount|floatformat:"2g" }}</strong>
+    <small>{{ coverage.balance.label }}</small></div>
+  <div class="ac-stat"><small>Coverage (policy minimum {{ coverage.min_ratio_pct }}%)</small>
+    <strong>{% if coverage.ratio_pct is not None %}{{ coverage.ratio_pct }}%{% else %}—{% endif %}</strong>
+    {% if coverage.below_min %}<span class="lw-badge lw-bad">Below minimum</span>{% elif coverage.ratio_pct is not None %}<span class="lw-badge lw-ok">OK</span>{% endif %}</div>
+</div>
+
+<div class="lw-panel">
+  <h3>Pledged assets</h3>
+  {% if assets %}
+  <table class="ac-table">
+    <tr><th>Asset</th><th>Reference</th><th>First value</th><th>Value now</th><th>Valued on</th><th>Next revaluation</th></tr>
+    {% for a in assets %}
+    <tr>
+      <td><strong>{{ a.kind_label }}</strong>: {{ a.label }}</td>
+      <td>{{ a.reference|default:"—" }}</td>
+      <td>{{ a.original_value|floatformat:"2g" }}</td>
+      <td>{{ a.current_value|floatformat:"2g" }}{% if a.revalued %} <span class="lw-badge lw-ok">revalued</span>{% endif %}</td>
+      <td>{{ a.valued_on|date:"d M Y"|default:"—" }}</td>
+      <td>{% if a.next_revaluation %}{{ a.next_revaluation|date:"d M Y" }}{% if a.revaluation_overdue %} <span class="lw-badge lw-warn">due</span>{% endif %}{% else %}—{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="help">No pledged asset is recorded on this loan.</p>
+  {% endif %}
+</div>
+
+<div class="lw-panel">
+  <h3>Insurance</h3>
+  <table class="ac-table">
+    <tr><th>Asset</th><th>Insurer and policy</th><th>Insured</th><th>Ends</th><th>State</th><th></th></tr>
+    {% for row in insurance %}
+    <tr>
+      <td>{{ row.asset.label }}</td>
+      {% if row.policy %}
+      <td>{{ row.policy.insurer }} · {{ row.policy.policy_number }}{% if row.policy.file %} · <a href="{{ row.policy.file.url }}" target="_blank" rel="noopener">file</a>{% endif %}</td>
+      <td>{{ row.policy.insured_amount|floatformat:"2g"|default:"—" }}</td>
+      <td>{{ row.policy.end_date|date:"d M Y" }}</td>
+      <td>{% if row.state == 'expired' %}<span class="lw-badge lw-bad">Expired</span>{% elif row.state == 'soon' %}<span class="lw-badge lw-warn">{{ row.days_left }} day(s) left</span>{% else %}<span class="lw-badge lw-ok">Valid</span>{% endif %}</td>
+      <td>{% if can_edit %}<form method="post" action="{% url 'collateral:aftercare_insurance_remove' loan_request.id row.policy.id %}" onsubmit="return confirm('Remove this insurance record?');">{% csrf_token %}<button type="submit" class="btn btn-gray" style="font-size:0.8rem;">Remove</button></form>{% endif %}</td>
+      {% else %}
+      <td colspan="4">{% if row.state == 'missing' %}<span class="lw-badge lw-warn">No insurance recorded (required by policy)</span>{% else %}<span class="help">Not required</span>{% endif %}</td>
+      <td></td>
+      {% endif %}
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="help">No assets.</td></tr>
+    {% endfor %}
+  </table>
+  {% if can_edit and assets and care.status == 'pledged' %}
+  <details style="margin-top:0.6rem;">
+    <summary>Record an insurance policy</summary>
+    <form method="post" enctype="multipart/form-data" action="{% url 'collateral:aftercare_insurance_add' loan_request.id %}" class="ac-form">
+      {% csrf_token %}
+      <div><label>Asset</label><select name="asset" class="form-control" required>{% for key, label in asset_choices %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Insurer</label><input type="text" name="insurer" class="form-control" maxlength="160" required></div>
+      <div><label>Policy number</label><input type="text" name="policy_number" class="form-control" maxlength="80" required></div>
+      <div><label>Insured amount (ETB)</label><input type="text" name="insured_amount" class="form-control" inputmode="decimal"></div>
+      <div><label>Starts</label><input type="date" name="start_date" class="form-control"></div>
+      <div><label>Ends</label><input type="date" name="end_date" class="form-control" required></div>
+      <div><label>Policy file (PDF or photo)</label><input type="file" name="file" accept="application/pdf,image/*" class="form-control"></div>
+      <div><button type="submit" class="btn btn-green">Save policy</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+
+<div class="lw-panel">
+  <h3>Legal papers</h3>
+  {% if papers %}
+  <table class="ac-table">
+    <tr><th>Paper</th><th>Reference</th><th>Status</th><th>Expires</th><th></th></tr>
+    {% for row in papers %}
+    <tr>
+      <td>{{ row.doc.get_kind_display }}</td>
+      <td>{{ row.doc.reference_number|default:"—" }}</td>
+      <td>{{ row.doc.get_status_display }}</td>
+      <td>{{ row.doc.expiry_date|date:"d M Y"|default:"No expiry date" }}</td>
+      <td>{% if row.state == 'expired' %}<span class="lw-badge lw-bad">Expired</span>{% elif row.state == 'soon' %}<span class="lw-badge lw-warn">{{ row.days_left }} day(s) left</span>{% elif row.state == 'ok' %}<span class="lw-badge lw-ok">Valid</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p class="help">Renewed papers are uploaded on the loan's legal page as before.</p>
+  {% else %}
+  <p class="help">No restriction, power of attorney or mortgage registration paper on file.</p>
+  {% endif %}
+</div>
+
+<div class="lw-panel">
+  <h3>Revaluations</h3>
+  {% if revaluations %}
+  <table class="ac-table">
+    <tr><th>Asked</th><th>Why</th><th>Status</th><th>Engineer</th><th>Value before → after</th><th></th></tr>
+    {% for r in revaluations %}
+    <tr>
+      <td>{{ r.requested_at|date:"d M Y" }}{% if r.requested_by %} · {{ r.requested_by.get_full_name|default:r.requested_by.username }}{% else %} · automatic{% endif %}</td>
+      <td>{{ r.get_reason_display }}{% if r.reason_note %}<br><small>{{ r.reason_note|truncatechars:120 }}</small>{% endif %}</td>
+      <td>{{ r.get_status_display }}</td>
+      <td>{{ r.assigned_engineer.get_full_name|default:r.assigned_engineer.username|default:"—" }}</td>
+      <td>{{ r.value_before|floatformat:"2g" }} → {% if r.value_after is not None %}{{ r.value_after|floatformat:"2g" }}{% else %}—{% endif %}</td>
+      <td><a href="{% url 'collateral:revaluation_detail' r.id %}">Open</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="help">No revaluation yet. One is opened automatically when the policy's timer runs out or after a workout is approved.</p>
+  {% endif %}
+  {% if can_request_revaluation and care.status == 'pledged' and assets %}
+  <form method="post" action="{% url 'collateral:aftercare_revaluation_request' loan_request.id %}" class="ac-form">
+    {% csrf_token %}
+    <div><label>Why</label><select name="reason" class="form-control">{% for val, lbl in reason_choices %}{% if val != 'scheduled' %}<option value="{{ val }}">{{ lbl }}</option>{% endif %}{% endfor %}</select></div>
+    <div style="flex:2;"><label>Note</label><input type="text" name="note" class="form-control" maxlength="400" required placeholder="What changed, e.g. flood damage reported"></div>
+    <div><button type="submit" class="btn btn-blue">Ask for a revaluation</button></div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="lw-panel">
+  <h3>Balance from CBS</h3>
+  <p>{% if care.cbs_balance is not None %}ETB {{ care.cbs_balance|floatformat:"2g" }} as of {{ care.cbs_balance_as_of|date:"d M Y" }}{% if care.cbs_balance_by %} · entered by {{ care.cbs_balance_by.get_full_name|default:care.cbs_balance_by.username }}{% endif %}{% else %}<span class="help">Not entered. Coverage uses: {{ coverage.balance.label }}.</span>{% endif %}</p>
+  {% if can_enter_balance and not care.is_repaid %}
+  <form method="post" action="{% url 'collateral:aftercare_balance' loan_request.id %}" class="ac-form">
+    {% csrf_token %}
+    <div><label>Outstanding balance (ETB)</label><input type="text" name="balance" class="form-control" inputmode="decimal" required></div>
+    <div><label>As of</label><input type="date" name="as_of" class="form-control" required></div>
+    <div><button type="submit" class="btn btn-gray">Save balance</button></div>
+  </form>
+  {% endif %}
+</div>
+
+<div class="lw-panel">
+  <h3>Repaid and release</h3>
+  {% if care.is_repaid %}
+  <p>Fully repaid on <strong>{{ care.repaid_on|date:"d M Y" }}</strong> · CBS reference <strong>{{ care.repaid_cbs_reference }}</strong> · confirmed by {{ care.repaid_confirmed_by.get_full_name|default:care.repaid_confirmed_by.username|default:"—" }}.</p>
+  {% else %}
+  <p class="help">Finance confirms the loan as fully repaid with the CBS reference. Then the branch asks for the release and the Branch Manager approves it.</p>
+  {% endif %}
+  {% if can_confirm_repaid %}
+  <form method="post" action="{% url 'collateral:aftercare_repaid' loan_request.id %}" class="ac-form" onsubmit="return confirm('Confirm this loan is fully repaid in CBS?');">
+    {% csrf_token %}
+    <div><label>Closed in CBS on</label><input type="date" name="repaid_on" class="form-control" required></div>
+    <div><label>CBS reference</label><input type="text" name="cbs_reference" class="form-control" maxlength="80" required></div>
+    <div><button type="submit" class="btn btn-green">Confirm fully repaid</button></div>
+  </form>
+  {% endif %}
+
+  {% if care.status == 'release_requested' %}
+  <p><span class="lw-badge lw-warn">Release requested</span> by {{ care.release_requested_by.get_full_name|default:care.release_requested_by.username }} on {{ care.release_requested_at|date:"d M Y" }}{% if care.release_request_note %}: {{ care.release_request_note }}{% endif %}</p>
+  {% if can_decide_release %}
+  <form method="post" action="{% url 'collateral:aftercare_release_decide' loan_request.id %}" class="ac-form">
+    {% csrf_token %}
+    <div style="flex:2;"><label>Note (required to refuse)</label><input type="text" name="note" class="form-control" maxlength="400"></div>
+    <div><button type="submit" name="decision" value="approve" class="btn btn-green">Approve release</button></div>
+    <div><button type="submit" name="decision" value="reject" class="btn btn-gray">Refuse</button></div>
+  </form>
+  {% else %}
+  <p class="help">Waiting for the Branch Manager (not the person who asked).</p>
+  {% endif %}
+  {% elif care.status == 'released' %}
+  <p><span class="lw-badge lw-ok">Released</span> on {{ care.released_at|date:"d M Y" }} · approved by {{ care.release_decided_by.get_full_name|default:care.release_decided_by.username }}.
+    {% if care.release_letter %}<a href="{{ care.release_letter.url }}" target="_blank" rel="noopener" download>Download release letter {{ care.release_letter_ref }}</a> — sign, stamp and send it to the office.{% endif %}</p>
+  {% elif can_request_release %}
+  <form method="post" action="{% url 'collateral:aftercare_release_request' loan_request.id %}" class="ac-form">
+    {% csrf_token %}
+    <div><label>Letter to (office)</label><input type="text" name="recipient" class="form-control" maxlength="200" placeholder="Land Administration and Use Office"></div>
+    <div style="flex:2;"><label>Note</label><input type="text" name="note" class="form-control" maxlength="400"></div>
+    <div><button type="submit" class="btn btn-blue">Ask for release</button></div>
+  </form>
+  {% elif care.status == 'pledged' and release_blockers and care.is_repaid %}
+  <ul class="ac-reasons">{% for b in release_blockers %}<li>{{ b }}</li>{% endfor %}</ul>
+  {% endif %}
+  {% if care.release_decision_note and care.status == 'pledged' %}<p class="help">Last release refused: {{ care.release_decision_note }}</p>{% endif %}
+</div>
+
+{% if care.status == 'foreclosed' or can_foreclose %}
+<div class="lw-panel">
+  <h3>Taken by the bank</h3>
+  {% if care.status == 'foreclosed' %}
+  <p><span class="lw-badge lw-bad">Taken by the bank</span> on {{ care.foreclosed_on|date:"d M Y" }} · {{ care.foreclosed_by.get_full_name|default:care.foreclosed_by.username }}<br>{{ care.foreclosure_note }}</p>
+  {% else %}
+  <p class="help">For a non-performing or written-off loan, or one referred to legal: record that the bank took the collateral.</p>
+  <form method="post" action="{% url 'collateral:aftercare_foreclose' loan_request.id %}" class="ac-form" onsubmit="return confirm('Record that the bank took this collateral?');">
+    {% csrf_token %}
+    <div><label>Date</label><input type="date" name="foreclosed_on" class="form-control" required></div>
+    <div style="flex:2;"><label>Court order or handover details</label><input type="text" name="note" class="form-control" maxlength="600" required></div>
+    <div><button type="submit" class="btn btn-gray">Record</button></div>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if audit %}
+<div class="lw-panel">
+  <h3>History</h3>
+  <table class="ac-table">
+    {% for e in audit %}
+    <tr><td>{{ e.performed_at|date:"d M Y H:i" }}</td><td>{{ e.get_event_type_display }}</td><td>{{ e.performed_by.get_full_name|default:e.performed_by.username|default:"System" }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}
