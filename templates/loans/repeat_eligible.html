@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Eligible for a repeat loan{% endblock %}
+{% block content %}
+<style>.rl-tabs a{margin-right:0.8rem}.rl-tabs a[aria-current]{font-weight:700;text-decoration:underline}</style>
+<p class="help"><a href="{% url 'repeat_report' %}">Repeat loan report</a>{% if user.is_superuser or user.role == 'admin' or user.role == 'superadmin' or user.role == 'credit_head' %} · <a href="{% url 'repeat_policy' %}">Policy</a>{% endif %}</p>
+<h1>Eligible for a repeat loan</h1>
+<p class="help">Good payers whose loan is repaid or far enough into its term. Call them before the loan closes. {{ total }} in your scope.</p>
+<nav class="rl-tabs" style="margin:0.5rem 0;">
+  <a href="?"{% if not tier and not basis and not contacted %} aria-current="page"{% endif %}>All</a>
+  <a href="?tier=excellent"{% if tier == 'excellent' %} aria-current="page"{% endif %}>Excellent</a>
+  <a href="?tier=good"{% if tier == 'good' %} aria-current="page"{% endif %}>Good</a>
+  <a href="?basis=repaid"{% if basis == 'repaid' %} aria-current="page"{% endif %}>Repaid</a>
+  <a href="?basis=running"{% if basis == 'running' %} aria-current="page"{% endif %}>Still running</a>
+  <a href="?contacted=no"{% if contacted == 'no' %} aria-current="page"{% endif %}>Not contacted</a>
+</nav>
+<table class="table table-striped">
+  <thead><tr><th>Loan</th><th>Tier</th><th>Basis</th><th>Last approved</th><th>Suggested</th><th>Eligible since</th><th>Contacted</th><th>Officer</th><th></th></tr></thead>
+  <tbody>
+  {% for lr in page_obj %}{% with e=lr.repeat_eligibility %}
+  <tr>
+    <td><a href="{% url 'monitoring_loan' lr.id %}#repeat">{{ lr.loan_request_id }}</a><br><small>{{ lr.applicant_name }} · {{ lr.branch.name }}{% if lr.repeat_cycle > 1 %} · cycle {{ lr.repeat_cycle }}{% endif %}</small></td>
+    <td><span class="lw-badge {% if e.tier == 'excellent' %}lw-ok{% else %}lw-warn{% endif %}">{{ e.get_tier_display }}</span></td>
+    <td>{{ e.get_basis_display }}</td>
+    <td>{{ e.base_amount|floatformat:0|intcomma }}</td>
+    <td><strong>{{ e.suggested_amount|floatformat:0|intcomma }}</strong></td>
+    <td>{{ e.eligible_since|date:"d M Y" }}</td>
+    <td>{% if e.contacted_at %}{{ e.contacted_at|date:"d M" }}{% elif e.invited_at %}SMS {{ e.invited_at|date:"d M" }}{% else %}—{% endif %}</td>
+    <td>{{ lr.assigned_loan_officer.get_full_name|default:lr.assigned_loan_officer.username|default:"—" }}</td>
+    <td><a href="{% url 'monitoring_loan' lr.id %}#repeat">{% if can_start %}Start{% else %}Open{% endif %}</a></td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="9">No loans are eligible right now.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

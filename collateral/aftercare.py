@@ -7,6 +7,8 @@ says so. "Repaid" is confirmed by hand with the CBS reference until a CBS link e
 """
 from __future__ import annotations
 
+import logging
+
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from decimal import Decimal
@@ -29,6 +31,8 @@ from collateral.models import (
     CollateralRevaluationLine,
 )
 from collateral.policy import get_collateral_policy
+
+logger = logging.getLogger(__name__)
 
 ASSET_LABELS = {
     AFTERCARE_ASSET_BUILDING: 'Building',
@@ -369,6 +373,10 @@ def release_blockers(loan, care: Optional[CollateralAftercare] = None) -> List[s
         out.append('A write-off is open on this loan.')
     if loan.workout_status == LoanRequest.WORKOUT_REQUESTED:
         out.append('A workout request is waiting for a decision.')
+    follow = (loan.repeat_loans.exclude(status__iexact='rejected')
+              .exclude(committee_status=LoanRequest.COMMITTEE_DECLINED).first())
+    if follow is not None:
+        out.append(f'The same collateral secures repeat loan {follow.loan_request_id}.')
     return out
 
 
@@ -735,6 +743,11 @@ def confirm_repaid(loan, user, *, repaid_on: date, cbs_reference: str) -> None:
                    f'Finance confirmed {loan.applicant_name}\'s loan as fully repaid (CBS {cbs_reference}). '
                    'Ask for the collateral release.')
     refresh_attention(loan)
+    try:
+        from loans.repeat_loans import refresh as repeat_refresh
+        repeat_refresh(loan)
+    except Exception:
+        logger.warning('repeat loan check failed for loan %s', loan.pk, exc_info=True)
 
 
 def request_release(loan, user, *, note: str = '', recipient: str = '') -> None:

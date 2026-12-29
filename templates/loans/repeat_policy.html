@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Repeat loan policy{% endblock %}
+{% block content %}
+<style>.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0.6rem 1rem}.rp-grid label{display:block;font-size:0.85rem}</style>
+<p class="help"><a href="{% url 'repeat_eligible' %}">Eligible list</a></p>
+<h1>Repeat loan policy</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <h3>Who qualifies</h3>
+    <label><input type="checkbox" name="enabled" value="1"{% if policy.enabled %} checked{% endif %}> Repeat loans are on</label>
+    <label><input type="checkbox" name="allow_running_loans" value="1"{% if policy.allow_running_loans %} checked{% endif %}> Running loans qualify (top-up / next cycle) once part of the term has passed</label>
+    <div class="rp-grid" style="margin-top:0.5rem;">
+      <div><label>Share of the term passed (%)</label><input type="number" min="1" max="100" name="running_min_term_percent" value="{{ policy.running_min_term_percent }}" class="form-control"></div>
+      <div><label>Never more than (days past due)</label><input type="number" min="0" name="max_days_past_due" value="{{ policy.max_days_past_due }}" class="form-control"></div>
+      <div><label>Excellent tier: never more than (days)</label><input type="number" min="0" name="excellent_max_days_past_due" value="{{ policy.excellent_max_days_past_due }}" class="form-control"></div>
+      <div><label>Broken promises allowed</label><input type="number" min="0" name="max_broken_promises" value="{{ policy.max_broken_promises }}" class="form-control"></div>
+    </div>
+  </div>
+  <div class="lw-panel">
+    <h3>Suggested amount and fast track</h3>
+    <div class="rp-grid">
+      <div><label>Growth, Excellent (%)</label><input type="number" min="0" name="growth_excellent_percent" value="{{ policy.growth_excellent_percent }}" class="form-control"></div>
+      <div><label>Growth, Good (%)</label><input type="number" min="0" name="growth_good_percent" value="{{ policy.growth_good_percent }}" class="form-control"></div>
+      <div><label>Round down to (ETB)</label><input type="number" min="1" name="round_to" value="{{ policy.round_to }}" class="form-control"></div>
+      <div><label>Fast-track limit, Excellent (ETB)</label><input type="number" min="0" step="1" name="fast_track_limit_excellent" value="{{ policy.fast_track_limit_excellent|floatformat:0 }}" class="form-control"></div>
+      <div><label>Fast-track limit, Good (ETB)</label><input type="number" min="0" step="1" name="fast_track_limit_good" value="{{ policy.fast_track_limit_good|floatformat:0 }}" class="form-control"></div>
+    </div>
+    <p class="help">On the fast track only branch-level committee levels run. The suggested amount is also capped by the collateral value at the minimum coverage in the collateral policy.</p>
+    <h3 style="margin-top:0.8rem;">Product maximum (ETB)</h3>
+    <div class="rp-grid">
+      {% for c in categories %}<div><label>{{ c.name }}</label><input type="number" min="0" step="1" name="max_{{ c.id }}" value="{% if c.max_loan_amount %}{{ c.max_loan_amount|floatformat:0 }}{% endif %}" class="form-control" placeholder="No maximum"></div>{% endfor %}
+    </div>
+  </div>
+  <div class="lw-panel">
+    <h3>Invitation SMS</h3>
+    <label><input type="checkbox" name="invitations_enabled" value="1"{% if policy.invitations_enabled %} checked{% endif %}> Send one SMS invitation to each eligible customer</label>
+    <p class="help">Uses the SMS settings, hours and limits in the <a href="{% url 'collections_policy' %}">collections policy</a>, where the invitation wording is edited (Tigrinya and English).</p>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

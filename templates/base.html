@@ -160,6 +160,10 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% if user.role == 'loan_officer' %}{% trans "My collections" %}{% else %}{% trans "Collections follow-up" %}{% endif %}
                 </a>
+                <a href="{% url 'repeat_eligible' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="users" only %}
+                    {% trans "Repeat loans" %}
+                </a>
                 {% endif %}
                 {% if user.role == 'branch_manager' %}
                 <a href="{% url 'collateral:unlock_queue' %}" class="nav-link">

@@ -32,6 +32,7 @@
           · {{ loan_request.branch.name }}
         </p>
         <div class="lw-chip-row">
+          {% if loan_request.repeat_of_id %}<a href="{% url 'repeat_loan_detail' loan_request.id %}" class="lw-badge lw-ok" title="Follows {{ loan_request.repeat_of.loan_request_id }}">Repeat loan · cycle {{ loan_request.repeat_cycle }}{% if loan_request.repeat_fast_track %} · fast track{% endif %}</a>{% endif %}
           {% include "loans/_loan_status_chips.html" %}
           {% kyc_chips loan_request %}
           {% if appraisal_locked %}

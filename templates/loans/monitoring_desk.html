@@ -19,6 +19,7 @@
   <nav class="view-tabs" aria-label="Monitoring views">
     <a href="?"{% if not request.GET.watch and not request.GET.collateral %} aria-current="page"{% endif %}>All booked</a>
     <a href="?watch=1"{% if request.GET.watch %} aria-current="page"{% endif %}>Watchlist only</a>
+    <a href="{% url 'repeat_eligible' %}">Eligible for a repeat loan</a>
     <a href="?collateral=1"{% if request.GET.collateral %} aria-current="page"{% endif %}>Collateral needs attention</a>
   </nav>
   <table class="table table-striped">

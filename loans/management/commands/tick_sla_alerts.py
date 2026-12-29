@@ -47,6 +47,14 @@ class Command(BaseCommand):
             self.stdout.write(f"collections: loans={got['loans']} late={got['late']} sms={sms['sent']}")
         except Exception as exc:
             self.stderr.write(f'collections follow-up failed: {exc}')
+        from loans.repeat_loans import refresh_all as repeat_refresh
+
+        try:
+            got = repeat_refresh()  # repeat loans for good payers
+            self.stdout.write(f"repeat loans: checked={got['checked']} eligible={got['eligible']} "
+                              f"invited={got['invited']}")
+        except Exception as exc:
+            self.stderr.write(f'repeat loan check failed: {exc}')
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "
             f"overdue={counts['overdue']} escalated={counts['escalated']}"

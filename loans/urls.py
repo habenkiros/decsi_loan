@@ -12,6 +12,7 @@ from . import views_digest
 from . import views_memo
 from . import views_cbs_import
 from . import views_collections
+from . import views_repeat
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -81,6 +82,12 @@ urlpatterns = [
     ),
     path('collections/', views_book.collections_desk, name='collections_desk'),
     path('collections/mine/', views_collections.my_collections, name='my_collections'),
+    path('repeat-loans/', views_repeat.eligible_list, name='repeat_eligible'),
+    path('repeat-loans/report/', views_repeat.report, name='repeat_report'),
+    path('repeat-loans/policy/', views_repeat.policy_edit, name='repeat_policy'),
+    path('repeat-loans/from/<int:loan_request_id>/start/', views_repeat.start, name='repeat_start'),
+    path('repeat-loans/from/<int:loan_request_id>/contacted/', views_repeat.contacted, name='repeat_contacted'),
+    path('repeat-loans/<int:loan_request_id>/', views_repeat.repeat_detail, name='repeat_loan_detail'),
     path('collections/scoreboard/', views_collections.scoreboard, name='collections_scoreboard'),
     path('collections/policy/', views_collections.policy_edit, name='collections_policy'),
     path('collections/<int:loan_request_id>/promise/', views_collections.promise_add, name='collections_promise_add'),

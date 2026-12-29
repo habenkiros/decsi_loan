@@ -593,6 +593,12 @@ def apply_batch(batch, user) -> Dict[str, Any]:
             logger.warning('collateral attention refresh failed for loan %s', loan.pk, exc_info=True)
     from loans.collections_followup import refresh_loans
     refresh_loans(touched)  # collections stages, deadlines and promises
+    from loans.repeat_loans import refresh as repeat_refresh
+    for loan in LR.objects.filter(pk__in=touched, repeat_loans__isnull=True):
+        try:
+            repeat_refresh(loan)
+        except Exception:
+            logger.warning('repeat loan check failed for loan %s', loan.pk, exc_info=True)
     return batch.summary
 
 

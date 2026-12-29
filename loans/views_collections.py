@@ -152,7 +152,7 @@ POLICY_INT_FIELDS = (
     'demand_pay_days', 'sms_days_before_due', 'sms_quiet_start_hour', 'sms_quiet_end_hour',
 )
 SMS_KINDS = (('due_soon', 'Payment due soon'), ('overdue', 'Overdue'), ('promise_thanks', 'Promise noted'),
-             ('promise_reminder', 'Promise reminder (day before)'))
+             ('promise_reminder', 'Promise reminder (day before)'), ('repeat_invite', 'Repeat loan invitation'))
 
 
 @login_required

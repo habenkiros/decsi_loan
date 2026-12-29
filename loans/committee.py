@@ -153,7 +153,22 @@ def get_levels_for_loan(loan_request) -> List:
 
     amount = _loan_amount_for_routing(loan_request)
     levels = ApprovalCommitteeLevel.objects.filter(is_active=True).order_by('sequence_order', 'id')
-    return [level for level in levels if level.applies_to_amount(amount)]
+    applied = [level for level in levels if level.applies_to_amount(amount)]
+    if _repeat_fast_track(loan_request, amount):
+        branch_only = [level for level in applied if level.voter_scope == ApprovalCommitteeLevel.SCOPE_BRANCH]
+        if branch_only:  # no branch level configured → normal routing
+            return branch_only
+    return applied
+
+
+def _repeat_fast_track(loan_request, amount) -> bool:
+    if not getattr(loan_request, 'repeat_fast_track', False):
+        return False
+    try:
+        from loans.repeat_loans import fast_track_applies
+        return fast_track_applies(loan_request, amount)
+    except Exception:
+        return False
 
 
 def reconcile_approval_routing(loan_request) -> bool:
@@ -252,9 +267,12 @@ def get_approval_routing_summary(loan_request) -> Dict[str, Any]:
     for level in all_levels:
         if level.id in applied_ids:
             continue
+        reason = level.skip_reason_for_amount(amount)
+        if level.applies_to_amount(amount):
+            reason = 'Repeat loan fast track: only branch-level approval within the tier limit.'
         skipped.append({
             'level': level,
-            'reason': level.skip_reason_for_amount(amount),
+            'reason': reason,
         })
     branch_override = None
     if loan_request.branch_id:

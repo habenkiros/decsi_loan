@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Repeat loans{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'repeat_eligible' %}">Eligible list</a></p>
+<h1>Repeat loans</h1>
+<form method="get" style="margin-bottom:0.6rem;">Last <select name="days" onchange="this.form.submit()"><option value="30"{% if r.days == 30 %} selected{% endif %}>30</option><option value="90"{% if r.days == 90 %} selected{% endif %}>90</option><option value="180"{% if r.days == 180 %} selected{% endif %}>180</option><option value="365"{% if r.days == 365 %} selected{% endif %}>365</option></select> days</form>
+<table class="table" style="max-width:40rem;">
+  <tr><th>Loans disbursed</th><td>{{ r.disbursed }}</td></tr>
+  <tr><th>Repeat loans</th><td>{{ r.repeat }} ({{ r.share }}%) · {{ r.fast_track }} on the fast track</td></tr>
+  <tr><th>Days from application to disbursement</th><td>First loans {{ r.days_first|default:"—" }} · repeat loans {{ r.days_repeat|default:"—" }}</td></tr>
+  <tr><th>Eligible now</th><td>{{ r.eligible }} · <a href="{% url 'repeat_eligible' %}?contacted=no">{{ r.not_contacted }} not contacted yet</a></td></tr>
+</table>
+<h3>How loans perform by cycle (whole book in your scope)</h3>
+<table class="table" style="max-width:40rem;">
+  <tr><th>Cycle</th><th>Loans</th><th>Outstanding (ETB)</th><th>PAR &gt; 30</th></tr>
+  {% for c in r.cycles %}<tr><td>{{ c.label }}</td><td>{{ c.loans }}</td><td>{{ c.amount|floatformat:0|intcomma }}</td><td>{{ c.par30 }}%</td></tr>{% endfor %}
+</table>
+<p class="help">Outstanding uses the CBS file balance where there is one, else the approved amount.</p>
+{% endblock %}

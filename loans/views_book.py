@@ -31,6 +31,11 @@ def position_context(loan):
     return _pc(loan)
 
 
+def _repeat_context(loan, user):
+    from loans.views_repeat import panel_context
+    return panel_context(loan, user)
+
+
 def _case_context(loan):
     from loans.views_collections import case_context
     return case_context(loan)
@@ -74,6 +79,7 @@ def monitoring_loan(request, loan_request_id):
         'loan_request': loan,
         'collateral_care': refresh_attention(loan),
         **position_context(loan),
+        **_repeat_context(loan, request.user),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,

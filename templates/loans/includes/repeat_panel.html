@@ -1,0 +1,38 @@
+{% load humanize %}
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="repeat">
+  <h2 style="font-size:1.1rem;margin-top:0;">Repeat loan{% if loan_request.repeat_cycle > 1 %} <small>(this loan is cycle {{ loan_request.repeat_cycle }}{% if loan_request.repeat_of %}, after <a href="{% url 'monitoring_loan' loan_request.repeat_of.id %}">{{ loan_request.repeat_of.loan_request_id }}</a>{% endif %})</small>{% endif %}</h2>
+  {% if repeat_child %}
+  <p>A repeat loan was started from this loan: <a href="{% url 'repeat_loan_detail' repeat_child.id %}">{{ repeat_child.loan_request_id }}</a> (ETB {{ repeat_child.amount_requested|floatformat:0|intcomma }}).</p>
+  {% elif repeat_row %}
+    {% if repeat_row.eligible %}
+    <p><span class="lw-badge lw-ok">Eligible — {{ repeat_row.get_tier_display }}</span> {{ repeat_row.get_basis_display }}{% if repeat_row.eligible_since %} · since {{ repeat_row.eligible_since|date:"d M Y" }}{% endif %}</p>
+    <p>Suggested amount: <strong>ETB {{ repeat_row.suggested_amount|floatformat:0|intcomma }}</strong>
+      <small>(last approved {{ repeat_row.base_amount|floatformat:0|intcomma }} + {{ repeat_row.caps.growth_percent }}%{% if repeat_row.caps.limited_by == 'product' %}, capped at the product maximum{% elif repeat_row.caps.limited_by == 'collateral' %}, capped by collateral worth {{ repeat_row.caps.collateral_value|floatformat:0|intcomma }} at {{ repeat_row.caps.min_coverage_percent }}% coverage{% endif %})</small></p>
+    <p class="help">Fast track (branch-level approval only) up to ETB {{ repeat_limit|floatformat:0|intcomma }} and the suggested amount. Asking for more follows the normal path.</p>
+    {% if repeat_can_start %}
+    <form method="post" action="{% url 'repeat_start' loan_request.id %}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;" onsubmit="return confirm('Start a repeat loan for {{ loan_request.applicant_name|escapejs }}? Customer, business, guarantors, collateral and appraisal are carried over.');">
+      {% csrf_token %}
+      <div><label>Amount requested (ETB)</label><input type="number" step="1" min="1" name="amount" value="{{ repeat_row.suggested_amount|floatformat:0 }}" class="form-control"></div>
+      <div style="flex:1;min-width:14rem;"><label>Purpose</label><input type="text" name="reason" class="form-control" placeholder="e.g. more stock for the shop"></div>
+      <div><button type="submit" class="btn btn-green">Start repeat loan</button></div>
+    </form>
+    {% endif %}
+    {% if not repeat_row.contacted_at %}
+    <form method="post" action="{% url 'repeat_contacted' loan_request.id %}" style="display:flex;gap:0.4rem;margin-top:0.5rem;flex-wrap:wrap;">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.path }}">
+      <input type="text" name="note" class="form-control" style="max-width:22rem;" placeholder="Called — will come next week">
+      <button type="submit" class="btn btn-gray">Mark contacted</button>
+    </form>
+    {% else %}
+    <p class="help">Contacted {{ repeat_row.contacted_at|date:"d M Y" }}{% if repeat_row.contacted_by %} by {{ repeat_row.contacted_by.get_full_name|default:repeat_row.contacted_by.username }}{% endif %}{% if repeat_row.contact_note %}: {{ repeat_row.contact_note }}{% endif %}{% if repeat_row.invited_at %} · SMS invitation {{ repeat_row.invited_at|date:"d M Y" }}{% endif %}</p>
+    {% endif %}
+    {% elif repeat_enabled %}
+    <p><span class="lw-badge lw-warn">Not eligible yet</span></p>
+    {% else %}
+    <p class="help">Repeat loans are turned off in the repeat loan policy.</p>
+    {% endif %}
+    <details{% if not repeat_row.eligible %} open{% endif %}><summary>Rules</summary>
+      <ul style="margin:0.4rem 0 0 1.1rem;">{% for r in repeat_row.rules %}<li>{% if r.ok %}✓{% else %}<strong style="color:#b42318">✗</strong>{% endif %} {{ r.rule }} — <small>{{ r.detail }}</small></li>{% endfor %}</ul>
+    </details>
+  {% endif %}
+</div>

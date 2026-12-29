@@ -99,6 +99,10 @@ class LoanCategory(models.Model):
         default=MODE_MSME,
         help_text='Which appraisal wizard content to use for loans in this category.',
     )
+    max_loan_amount = models.DecimalField(
+        'Maximum loan amount (ETB)', max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text='Caps the suggested amount for repeat loans. Blank = no product maximum.',
+    )
     processing_fee_etb = models.DecimalField(
         max_digits=12,
         decimal_places=2,
@@ -1087,6 +1091,17 @@ class LoanRequest(models.Model):
         help_text="When True, loan is eligible for collateral valuation workflow.",
     )
     customer_history = models.CharField(null=True, blank=True, max_length=50, choices=[('new', 'New'), ('existing', 'Existing')])
+    repeat_of = models.ForeignKey(
+        'self', on_delete=models.SET_NULL, null=True, blank=True, related_name='repeat_loans',
+        help_text='The previous loan this repeat loan follows.',
+    )
+    repeat_cycle = models.PositiveSmallIntegerField(default=1, help_text='1 = first loan, 2 = first repeat, …')
+    repeat_tier = models.CharField(max_length=12, blank=True, help_text='excellent / good when started as a repeat loan.')
+    repeat_fast_track = models.BooleanField(
+        default=False, help_text='Repeat loan within the tier limit: only branch-level committee levels run.',
+    )
+    repeat_suggested_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    repeat_checklist = models.JSONField(default=dict, blank=True, help_text='What the officer confirmed changed.')
     assigned_loan_officer = models.ForeignKey(
         CustomUser,
         on_delete=models.SET_NULL,
@@ -4602,6 +4617,10 @@ DEFAULT_SMS_TEMPLATES = {
         'en': 'Dear {name}, thank you. We noted your promise to pay ETB {amount} by {date}. DECSI {branch}',
         'ti': 'ክቡር/ቲ {name}፡ የቐንየልና። ብር {amount} ክሳብ {date} ክትከፍሉ ዝኣተኽምዎ ቃል መዝጊብና። DECSI {branch}',
     },
+    'repeat_invite': {
+        'en': 'Dear {name}, thank you for repaying well. You may qualify for a new DECSI loan of up to ETB {amount}. Visit {branch} or call {branch_phone}.',
+        'ti': 'ክቡር/ቲ {name}፡ ልቓሕኩም ብጽቡቕ ስለ ዝኸፈልኩም የቐንየልና። ክሳብ ብር {amount} ሓድሽ ልቓሕ ካብ DECSI ክትረኽቡ ትኽእሉ ኢኹም። ናብ {branch} ምጹ ወይ {branch_phone} ደውሉ።',
+    },
     'promise_reminder': {
         'en': 'Dear {name}, reminder: you promised to pay ETB {amount} tomorrow ({date}). DECSI {branch} {branch_phone}',
         'ti': 'ክቡር/ቲ {name}፡ መዘኻኸሪ፡ ጽባሕ ({date}) ብር {amount} ክትከፍሉ ቃል ኣቲኹም ኢኹም። DECSI {branch} {branch_phone}',
@@ -4735,11 +4754,13 @@ class CollectionSms(models.Model):
     KIND_OVERDUE = 'overdue'
     KIND_PROMISE_THANKS = 'promise_thanks'
     KIND_PROMISE_REMINDER = 'promise_reminder'
+    KIND_REPEAT_INVITE = 'repeat_invite'
     KIND_CHOICES = [
         (KIND_DUE_SOON, 'Payment due soon'),
         (KIND_OVERDUE, 'Overdue'),
         (KIND_PROMISE_THANKS, 'Promise noted'),
         (KIND_PROMISE_REMINDER, 'Promise reminder'),
+        (KIND_REPEAT_INVITE, 'Repeat loan invitation'),
     ]
 
     loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='collection_sms')
@@ -4756,3 +4777,68 @@ class CollectionSms(models.Model):
 
     def __str__(self):
         return f'{self.kind} → {self.phone}'
+
+
+# ---------- Repeat loans for good payers (loans/repeat_loans.py) ----------
+
+class RepeatLoanPolicy(models.Model):
+    """Single row: who qualifies for a repeat loan, the suggested amount and the fast track."""
+
+    enabled = models.BooleanField(default=True)
+    allow_running_loans = models.BooleanField(
+        default=True, help_text='A loan still running qualifies once this share of its term has passed (top-up / next cycle).',
+    )
+    running_min_term_percent = models.PositiveSmallIntegerField(default=75)
+    max_days_past_due = models.PositiveSmallIntegerField(default=30, help_text='Never more than this many days past due.')
+    excellent_max_days_past_due = models.PositiveSmallIntegerField(default=7, help_text='Excellent tier: never more than this.')
+    max_broken_promises = models.PositiveSmallIntegerField(default=0)
+    growth_excellent_percent = models.PositiveSmallIntegerField(default=30)
+    growth_good_percent = models.PositiveSmallIntegerField(default=15)
+    round_to = models.PositiveIntegerField(default=1000, help_text='Round the suggested amount down to this many ETB.')
+    fast_track_limit_excellent = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('150000'))
+    fast_track_limit_good = models.DecimalField(max_digits=14, decimal_places=2, default=Decimal('80000'))
+    invitations_enabled = models.BooleanField(
+        default=False, help_text='Send one SMS invitation per customer per cycle (collections SMS settings and limits apply).',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Repeat loan policy'
+        verbose_name_plural = 'Repeat loan policy'
+
+    def __str__(self):
+        return 'Repeat loan policy'
+
+
+class RepeatLoanEligibility(models.Model):
+    """A disbursed loan checked for a repeat loan (refreshed hourly and after each CBS file)."""
+
+    TIER_EXCELLENT = 'excellent'
+    TIER_GOOD = 'good'
+    TIER_CHOICES = [(TIER_EXCELLENT, 'Excellent'), (TIER_GOOD, 'Good')]
+    BASIS_REPAID = 'repaid'
+    BASIS_RUNNING = 'running'
+    BASIS_CHOICES = [(BASIS_REPAID, 'Fully repaid'), (BASIS_RUNNING, 'Running, past the term share')]
+
+    loan_request = models.OneToOneField(LoanRequest, on_delete=models.CASCADE, related_name='repeat_eligibility')
+    eligible = models.BooleanField(default=False, db_index=True)
+    tier = models.CharField(max_length=12, choices=TIER_CHOICES, blank=True)
+    basis = models.CharField(max_length=10, choices=BASIS_CHOICES, blank=True)
+    rules = models.JSONField(default=list, blank=True, help_text='[{rule, ok, detail}]')
+    worst_days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    base_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    suggested_amount = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    caps = models.JSONField(default=dict, blank=True)
+    eligible_since = models.DateField(null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+    contacted_at = models.DateTimeField(null=True, blank=True)
+    contacted_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    contact_note = models.CharField(max_length=255, blank=True)
+    invited_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Repeat loan eligibility'
+        verbose_name_plural = 'Repeat loan eligibility'
+
+    def __str__(self):
+        return f'{self.loan_request_id} eligible={self.eligible}'

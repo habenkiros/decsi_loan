@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Repeat loan {{ loan.loan_request_id }}{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'loan_request_detail' loan.id %}">Loan file</a> · <a href="{% url 'upload_loan_request_documents' loan.id %}">Documents</a>{% if prev %} · Previous loan <a href="{% url 'monitoring_loan' prev.id %}">{{ prev.loan_request_id }}</a>{% endif %}</p>
+<h1>Repeat loan {{ loan.loan_request_id }} <small>(cycle {{ loan.repeat_cycle }})</small></h1>
+<p>{{ loan.applicant_name }} · ETB {{ loan.amount_requested|floatformat:0|intcomma }} requested · suggested {{ loan.repeat_suggested_amount|floatformat:0|intcomma }} · {{ loan.repeat_tier|capfirst }} tier</p>
+{% if fast_track_now %}
+<div class="lw-inline-alert"><strong>Fast track:</strong> only the branch-level committee level runs.{% for s in routing.skipped_levels %}{% if 'fast track' in s.reason %} {{ s.level.name }} is skipped.{% endif %}{% endfor %}</div>
+{% elif loan.repeat_fast_track %}
+<div class="lw-inline-alert risk">The amount is now above the fast-track limit or the suggested amount, so the normal approval path applies.</div>
+{% else %}
+<div class="lw-inline-alert">Normal approval path (amount above the fast-track limit or the suggested amount).</div>
+{% endif %}
+
+<div class="lw-panel">
+  <h3>Carried over from {{ prev.loan_request_id }}</h3>
+  <ul>
+    <li>Customer details{% if carried.basic_info %} and business information{% endif %}</li>
+    <li>{{ carried.guarantors|default:0 }} guarantor(s)</li>
+    <li>Collateral: {{ carried.collateral.buildings|default:0 }} building(s){% if carried.collateral.land %}, land{% endif %}, {{ carried.collateral.movable|default:0 }} vehicle/machinery item(s), {{ carried.collateral.livestock|default:0 }} livestock record(s)
+      — {% if carried.pledged %}<strong>still pledged</strong> to the previous loan, no release letter{% if carried.collateral_review == 'carried' %}; the engineering review is carried over{% endif %}{% else %}released earlier, so the collateral steps run again{% endif %}</li>
+    <li>{% if carried.appraisal %}Appraisal pre-filled with last time's figures (marked carried over) and the previous DECSI loan in the credit history{% else %}No previous appraisal to carry over{% endif %}</li>
+  </ul>
+  <p class="help">KYC and compliance checks run as on any loan. Documents are not carried over: upload new ones only for what changed.</p>
+</div>
+
+<div class="lw-panel">
+  <h3>What changed since the last loan?</h3>
+  <form method="post">
+    {% csrf_token %}
+    {% for key, label in checklist %}
+    <label style="display:block;"><input type="checkbox" name="changed" value="{{ key }}"{% for k, v in confirmed.items %}{% if k == key and v %} checked{% endif %}{% endfor %}> {{ label }} changed</label>
+    {% endfor %}
+    <label style="margin-top:0.5rem;display:block;">Note</label>
+    <textarea name="note" rows="2" class="form-control">{{ data.note|default:"" }}</textarea>
+    <p><button type="submit" class="btn btn-blue">Save checklist</button>
+      {% if data.confirmed_at %}<span class="help">Last saved by {{ data.confirmed_by }}.</span>{% endif %}</p>
+  </form>
+</div>
+{% endblock %}
