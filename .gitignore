@@ -41,3 +41,6 @@ release/
 # Server deploy state (scripts/deploy_server.sh)
 .last_deployed
 .deploy.lock
+
+# server_cert.sh backups of .env (contain secrets)
+.env.bak.*

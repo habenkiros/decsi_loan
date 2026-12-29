@@ -41,8 +41,19 @@ Then open:
 
 ## After install
 
-1. Replace `deploy/nginx/certs/server.crt` and `server.key` with DECSI's certificate, then:
-   `docker compose -f docker-compose.prod.yml restart nginx`
+1. **Replace the temporary certificate** (browsers show "Not secure" until you do):
+   - Make a key and certificate request on the server (the key never leaves it):
+     `sudo ./scripts/server_cert.sh request loanhub.decsi.com.et`
+   - Send `deploy/nginx/certs/pending/server.csr` to DECSI IT. Ask for a DNS record
+     `loanhub.decsi.com.et` → this server's IP, and a server certificate plus the CA chain (PEM / Base-64).
+   - Install what comes back:
+     `sudo ./scripts/server_cert.sh install loanhub.crt ca-chain.crt`
+     It checks the certificate matches the key and the name, backs up the old one, adds the name to
+     `ALLOWED_HOSTS`, `SITE_URL` and `CSRF_TRUSTED_ORIGINS` in `.env`, and restarts nginx and web.
+   - `./scripts/server_cert.sh status` shows what is being served.
+   - Staff then open `https://loanhub.decsi.com.et:<HTTPS_PORT>/hub/login/` by name, not by IP.
+     With DECSI's internal CA, PCs must trust that CA (domain PCs normally do through Group Policy);
+     tablets need the CA installed once.
 2. Fill SMTP (`EMAIL_*`), `ADMINS` and `BACKUP_OFFSITE_DIR` in `.env`, then:
    `docker compose -f docker-compose.prod.yml up -d`
 3. Check:
