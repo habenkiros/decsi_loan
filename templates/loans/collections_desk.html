@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 {% block title %}Collections{% endblock %}
 {% block extra_head %}
@@ -21,7 +22,7 @@
   </nav>
   <table class="table table-striped">
     <thead>
-      <tr><th>Loan</th><th>Applicant</th><th>Arrears</th><th>Workout</th><th>Write-off</th><th></th></tr>
+      <tr><th>Loan</th><th>Applicant</th><th>Arrears</th><th>CBS balance</th><th>Days past due</th><th>Workout</th><th>Write-off</th><th></th></tr>
     </thead>
     <tbody>
       {% for lr in page_obj %}
@@ -29,12 +30,14 @@
         <td>{{ lr.loan_request_id }}</td>
         <td>{{ lr.applicant_name }}</td>
         <td>{{ lr.get_arrears_status_display }}</td>
+        <td>{% with pos=lr.cbs_position %}{% if pos %}{% if pos.total_outstanding != None %}{{ pos.total_outstanding|floatformat:0|intcomma }}{% else %}—{% endif %}<br><small>{{ pos.as_of_date|date:"d M" }}</small>{% else %}—{% endif %}{% endwith %}</td>
+        <td>{% with pos=lr.cbs_position %}{% if pos and pos.days_past_due != None %}{{ pos.days_past_due }}{% else %}—{% endif %}{% endwith %}</td>
         <td>{{ lr.get_workout_status_display|default:"—" }}</td>
         <td>{{ lr.get_writeoff_status_display|default:"—" }}</td>
         <td><a href="{% url 'collections_loan' lr.id %}">Open</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6">No loans in this queue.</td></tr>
+      <tr><td colspan="8">No loans in this queue.</td></tr>
       {% endfor %}
     </tbody>
   </table>

@@ -5,6 +5,8 @@
 <h1>{{ loan_request.loan_request_id }}</h1>
 <p>{{ loan_request.applicant_name }} · {{ loan_request.get_arrears_status_display }}</p>
 
+{% include "loans/includes/cbs_position_panel.html" %}
+
 <div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
   <h2 style="font-size:1.1rem;margin-top:0;">Arrears status</h2>
   <form method="post" action="{% url 'collections_set_arrears' loan_request.id %}">
@@ -15,6 +17,7 @@
       {% endfor %}
     </select>
     <p><button type="submit" class="btn btn-gray">Save status</button></p>
+    <p class="help">The next CBS file sets the status from days past due again; this change stays in the history.</p>
   </form>
 </div>
 

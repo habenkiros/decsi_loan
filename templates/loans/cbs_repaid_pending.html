@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Closed in CBS — confirm repaid{% endblock %}
+{% block content %}
+<style>
+  .cb-table { width:100%; border-collapse:collapse; }
+  .cb-table th, .cb-table td { text-align:left; padding:0.35rem 0.45rem; border-bottom:1px solid #eee; vertical-align:top; }
+</style>
+<p><a href="{% url 'cbs_import' %}">← CBS loan file</a></p>
+<h1>Closed in CBS — confirm repaid</h1>
+<p class="help">The CBS file shows these loans closed. Confirming records the loan as fully repaid (with the CBS closing reference) so the branch can ask for the collateral release. Check any loan with a mismatch before confirming it.</p>
+{% if positions %}
+<form method="post">
+  {% csrf_token %}
+  <table class="cb-table">
+    <tr><th><input type="checkbox" onclick="document.querySelectorAll('input[name=position]').forEach(c=>c.checked=this.checked)" aria-label="Tick all"></th><th>Loan</th><th>Branch</th><th>CBS account</th><th>Closed on</th><th>Outstanding</th><th>Reference</th><th>Check</th></tr>
+    {% for pos in positions %}{% with loan=pos.loan_request %}
+    <tr>
+      <td><input type="checkbox" name="position" value="{{ pos.id }}"></td>
+      <td><a href="{% url 'monitoring_loan' loan.id %}">{{ loan.loan_request_id|default:loan.id }}</a><br><small>{{ loan.applicant_name }}</small></td>
+      <td>{{ loan.branch.name }}</td>
+      <td><code>{{ loan.cbs_loan_account }}</code></td>
+      <td>{{ pos.closed_on|default:pos.as_of_date|date:"d M Y" }}</td>
+      <td>{% if pos.total_outstanding != None %}{{ pos.total_outstanding|floatformat:2|intcomma }}{% else %}—{% endif %}</td>
+      <td>{{ pos.reference|default:"—" }}</td>
+      <td>{% for x in pos.mismatches %}<div style="color:#b42318">{{ x }}</div>{% endfor %}</td>
+    </tr>
+    {% endwith %}{% endfor %}
+  </table>
+  <p style="margin-top:0.6rem;"><button type="submit" class="btn btn-blue">Confirm ticked loans as repaid</button></p>
+</form>
+{% else %}
+<p>No closed loans are waiting for confirmation.</p>
+{% endif %}
+{% endblock %}

@@ -645,6 +645,8 @@ class SecurityAuditLog(models.Model):
     EVT_FILE_OPENED = 'file_opened'
     EVT_OUTSIDE_HOURS = 'outside_hours'
     EVT_AGENT_ACTION = 'agent_action'
+    EVT_CBS_FILE_APPLIED = 'cbs_file_applied'
+    EVT_CBS_ACCOUNT_LINKED = 'cbs_account_linked'
     EVT_CHOICES = [
         (EVT_LOGIN_SUCCESS, 'Login success'),
         (EVT_LOGIN_FAILED, 'Login failed'),
@@ -669,6 +671,8 @@ class SecurityAuditLog(models.Model):
         (EVT_FILE_OPENED, 'Document / file opened'),
         (EVT_OUTSIDE_HOURS, 'Refused outside sign-in hours'),
         (EVT_AGENT_ACTION, 'Assistant action (confirmed by user)'),
+        (EVT_CBS_FILE_APPLIED, 'CBS loan file applied'),
+        (EVT_CBS_ACCOUNT_LINKED, 'CBS account linked to a loan'),
     ]
 
     event_type = models.CharField(max_length=32, choices=EVT_CHOICES, db_index=True)
@@ -3204,6 +3208,8 @@ class LoanNotification(models.Model):
     KIND_COLLATERAL_REVALUATION = 'collateral_revaluation'
     KIND_COLLATERAL_COVERAGE = 'collateral_coverage'
     KIND_COLLATERAL_RELEASE = 'collateral_release'
+    KIND_CBS_ARREARS = 'cbs_arrears'
+    KIND_CBS_IMPORT = 'cbs_import'
     KIND_CHOICES = [
         (KIND_VOTE_NEEDED, 'Vote needed'),
         (KIND_LEVEL_ADVANCED, 'Advanced to next level'),
@@ -3231,6 +3237,8 @@ class LoanNotification(models.Model):
         (KIND_COLLATERAL_REVALUATION, 'Collateral revaluation'),
         (KIND_COLLATERAL_COVERAGE, 'Collateral coverage low'),
         (KIND_COLLATERAL_RELEASE, 'Collateral release'),
+        (KIND_CBS_ARREARS, 'Arrears worse in CBS'),
+        (KIND_CBS_IMPORT, 'CBS file imported'),
     ]
 
     user = models.ForeignKey(
@@ -4419,3 +4427,140 @@ class LoanGuarantor(models.Model):
 
     def __str__(self):
         return f'{self.full_name} (guarantor, {self.loan_request.loan_request_id})'
+
+
+# ---------- CBS loan file import (loans/cbs_import.py) ----------
+
+def default_cbs_column_map():
+    return {}
+
+
+class CbsImportSettings(models.Model):
+    """Single row: how DECSI's CBS loan export is read."""
+
+    column_map = models.JSONField(
+        default=default_cbs_column_map, blank=True,
+        help_text='Our field → the column name in DECSI’s export (blank = our template name).',
+    )
+    stale_after_days = models.PositiveSmallIntegerField(
+        default=3, help_text='Warn when the newest applied CBS figures are older than this many days.',
+    )
+    alert_on_worse_arrears = models.BooleanField(
+        default=True, help_text='Notify the officer and Branch Manager when a loan’s arrears get worse.',
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'CBS import settings'
+        verbose_name_plural = 'CBS import settings'
+
+    def __str__(self):
+        return 'CBS import settings'
+
+
+class CbsImportBatch(models.Model):
+    """One CBS loan file: previewed, then applied (or discarded)."""
+
+    STATUS_PREVIEW = 'preview'
+    STATUS_APPLIED = 'applied'
+    STATUS_DISCARDED = 'discarded'
+    STATUS_FAILED = 'failed'
+    STATUS_CHOICES = [
+        (STATUS_PREVIEW, 'Checked, not applied'),
+        (STATUS_APPLIED, 'Applied'),
+        (STATUS_DISCARDED, 'Discarded'),
+        (STATUS_FAILED, 'Could not be read'),
+    ]
+    SOURCE_UPLOAD = 'upload'
+    SOURCE_FOLDER = 'folder'
+    SOURCE_CHOICES = [(SOURCE_UPLOAD, 'Uploaded'), (SOURCE_FOLDER, 'Import folder')]
+
+    file = models.FileField(upload_to='cbs_imports/%Y/%m/')
+    original_name = models.CharField(max_length=255)
+    file_sha256 = models.CharField(max_length=64, db_index=True)
+    source = models.CharField(max_length=10, choices=SOURCE_CHOICES, default=SOURCE_UPLOAD)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_PREVIEW, db_index=True)
+    as_of_date = models.DateField(null=True, blank=True)
+    rows = models.JSONField(default=list, blank=True, help_text='Rows read from the file (normalised).')
+    preview = models.JSONField(default=dict, blank=True, help_text='What applying would change.')
+    summary = models.JSONField(default=dict, blank=True, help_text='What applying changed.')
+    error = models.TextField(blank=True)
+    uploaded_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    uploaded_at = models.DateTimeField(default=timezone.now)
+    applied_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+    applied_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-uploaded_at', '-id']
+
+    def __str__(self):
+        return f'CBS file {self.original_name} ({self.status})'
+
+
+class CbsLoanSnapshot(models.Model):
+    """A loan's figures in one applied CBS file (history)."""
+
+    batch = models.ForeignKey(CbsImportBatch, on_delete=models.CASCADE, related_name='snapshots')
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='cbs_snapshots')
+    account_number = models.CharField(max_length=120)
+    as_of_date = models.DateField()
+    principal_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    interest_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    total_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    overdue_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    last_payment_date = models.DateField(null=True, blank=True)
+    last_payment_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    cbs_status = models.CharField(max_length=20, blank=True)
+    closed_on = models.DateField(null=True, blank=True)
+    reference = models.CharField(max_length=120, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-as_of_date', '-id']
+        indexes = [models.Index(fields=['loan_request', 'as_of_date'])]
+
+    def __str__(self):
+        return f'{self.account_number} {self.as_of_date}'
+
+
+class CbsLoanPosition(models.Model):
+    """A loan's latest CBS figures (copied from its newest snapshot) and what they mean here."""
+
+    STATUS_ACTIVE = 'active'
+    STATUS_CLOSED = 'closed'
+    STATUS_WRITTEN_OFF = 'written_off'
+    STATUS_CHOICES = [
+        (STATUS_ACTIVE, 'Active'),
+        (STATUS_CLOSED, 'Closed'),
+        (STATUS_WRITTEN_OFF, 'Written off'),
+    ]
+
+    loan_request = models.OneToOneField(LoanRequest, on_delete=models.CASCADE, related_name='cbs_position')
+    snapshot = models.ForeignKey(CbsLoanSnapshot, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    as_of_date = models.DateField()
+    principal_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    total_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    overdue_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    last_payment_date = models.DateField(null=True, blank=True)
+    last_payment_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    cbs_status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=STATUS_ACTIVE)
+    closed_on = models.DateField(null=True, blank=True)
+    reference = models.CharField(max_length=120, blank=True)
+    repaid_pending = models.BooleanField(
+        default=False, db_index=True,
+        help_text='CBS shows the loan closed; Finance has not confirmed it as repaid yet.',
+    )
+    mismatches = models.JSONField(default=list, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'CBS loan position'
+
+    def __str__(self):
+        return f'{self.loan_request_id} as of {self.as_of_date}'

@@ -5,6 +5,8 @@
 <h1>{{ loan_request.loan_request_id }}</h1>
 <p>{{ loan_request.applicant_name }} · {{ loan_request.branch.name }}</p>
 
+{% include "loans/includes/cbs_position_panel.html" %}
+
 <div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
   <h2 style="font-size:1.1rem;margin-top:0;">Collateral</h2>
   <p>{{ collateral_care.get_status_display }}{% if collateral_care.coverage_ratio is not None %} · coverage {% widthratio collateral_care.coverage_ratio 1 100 %}% of the balance{% endif %}</p>

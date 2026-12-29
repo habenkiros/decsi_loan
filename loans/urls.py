@@ -10,6 +10,7 @@ from . import views_management_report
 from . import views_loan_age
 from . import views_digest
 from . import views_memo
+from . import views_cbs_import
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -48,6 +49,14 @@ urlpatterns = [
         name='prohibition_letter_generate',
     ),
     path('legal/loans/<int:loan_request_id>/action/', views_legal.legal_loan_action, name='legal_loan_action'),
+    path('cbs-import/', views_cbs_import.cbs_import, name='cbs_import'),
+    path('cbs-import/template.csv', views_cbs_import.cbs_import_template, name='cbs_import_template'),
+    path('cbs-import/settings/', views_cbs_import.cbs_import_settings, name='cbs_import_settings'),
+    path('cbs-import/repaid/', views_cbs_import.cbs_repaid_pending, name='cbs_repaid_pending'),
+    path('cbs-import/<int:batch_id>/', views_cbs_import.cbs_import_detail, name='cbs_import_detail'),
+    path('cbs-import/<int:batch_id>/apply/', views_cbs_import.cbs_import_apply, name='cbs_import_apply'),
+    path('cbs-import/<int:batch_id>/discard/', views_cbs_import.cbs_import_discard, name='cbs_import_discard'),
+    path('cbs-import/<int:batch_id>/link/', views_cbs_import.cbs_import_link, name='cbs_import_link'),
     path('monitoring/', views_book.monitoring_desk, name='monitoring_desk'),
     path(
         'monitoring/<int:loan_request_id>/',

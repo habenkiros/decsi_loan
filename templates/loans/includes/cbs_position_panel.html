@@ -1,0 +1,18 @@
+{% load humanize %}
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
+  <h2 style="font-size:1.1rem;margin-top:0;">CBS position</h2>
+  {% if cbs_position %}
+  <p>Figures of <strong>{{ cbs_position.as_of_date|date:"d M Y" }}</strong> from the CBS file{% if cbs_stale %} — <span style="color:#b42318">{{ cbs_stale.days }} days old</span>{% endif %}
+    · {{ cbs_position.get_cbs_status_display }}{% if cbs_position.closed_on %} on {{ cbs_position.closed_on|date:"d M Y" }}{% endif %}</p>
+  <table class="table" style="max-width:34rem;">
+    <tr><th>Total outstanding</th><td>{% if cbs_position.total_outstanding != None %}{{ cbs_position.total_outstanding|floatformat:2|intcomma }} ETB{% else %}—{% endif %}</td></tr>
+    <tr><th>Principal outstanding</th><td>{% if cbs_position.principal_outstanding != None %}{{ cbs_position.principal_outstanding|floatformat:2|intcomma }} ETB{% else %}—{% endif %}</td></tr>
+    <tr><th>Days past due</th><td>{{ cbs_position.days_past_due|default_if_none:"—" }}{% if cbs_position.overdue_amount %} · {{ cbs_position.overdue_amount|floatformat:2|intcomma }} ETB overdue{% endif %}</td></tr>
+    <tr><th>Last payment</th><td>{% if cbs_position.last_payment_date %}{{ cbs_position.last_payment_date|date:"d M Y" }}{% if cbs_position.last_payment_amount %} · {{ cbs_position.last_payment_amount|floatformat:2|intcomma }} ETB{% endif %}{% else %}—{% endif %}</td></tr>
+  </table>
+  {% if cbs_position.repaid_pending %}<p><span class="lw-badge lw-warn">Closed in CBS — waiting for Finance to confirm as repaid</span></p>{% endif %}
+  {% for x in cbs_position.mismatches %}<p style="color:#b42318;margin:0.2rem 0;">{{ x }}</p>{% endfor %}
+  {% else %}
+  <p class="help">No CBS file has figures for this loan yet{% if not loan_request.cbs_loan_account %} (no CBS loan account is recorded){% endif %}.</p>
+  {% endif %}
+</div>

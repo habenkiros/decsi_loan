@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}CBS file {{ batch.original_name }}{% endblock %}
+{% block content %}
+<style>
+  .cb-table { width:100%; border-collapse:collapse; }
+  .cb-table th, .cb-table td { text-align:left; padding:0.35rem 0.45rem; border-bottom:1px solid #eee; vertical-align:top; }
+  .cb-counts { display:flex; flex-wrap:wrap; gap:0.6rem; margin:0.6rem 0; }
+  .cb-counts div { border:1px solid #e3e3e3; border-radius:6px; padding:0.4rem 0.7rem; min-width:7rem; }
+  .cb-counts strong { display:block; font-size:1.3rem; }
+  .cb-worse { color:#b42318; font-weight:600; }
+  .cb-better { color:#067647; }
+</style>
+<p><a href="{% url 'cbs_import' %}">← CBS loan file</a></p>
+<h1>{{ batch.original_name }}</h1>
+<p>Figures of <strong>{{ batch.as_of_date|date:"d M Y"|default:"—" }}</strong> ·
+  <span class="lw-badge {% if batch.status == 'applied' %}lw-ok{% elif batch.status == 'failed' %}lw-bad{% elif batch.status == 'preview' %}lw-warn{% endif %}">{{ batch.get_status_display }}</span> ·
+  uploaded {{ batch.uploaded_at|date:"d M Y H:i" }}{% if batch.uploaded_by %} by {{ batch.uploaded_by.get_full_name|default:batch.uploaded_by.username }}{% elif batch.source == 'folder' %} from the import folder{% endif %}
+  {% if batch.applied_at %} · applied {{ batch.applied_at|date:"d M Y H:i" }}{% if batch.applied_by %} by {{ batch.applied_by.get_full_name|default:batch.applied_by.username }}{% endif %}{% endif %}</p>
+
+{% if batch.status == 'failed' %}
+<div class="lw-inline-alert risk">{{ batch.error }}</div>
+{% else %}
+
+<div class="cb-counts">
+  <div>Rows<strong>{{ counts.rows|default:0 }}</strong></div>
+  <div>Matched<strong>{{ counts.matched|default:0 }}</strong></div>
+  <div>With changes<strong>{{ counts.changed|default:0 }}</strong></div>
+  <div>Arrears worse<strong class="{% if counts.worse %}cb-worse{% endif %}">{{ counts.worse|default:0 }}</strong></div>
+  <div>Closed in CBS<strong>{{ counts.closed|default:0 }}</strong></div>
+  <div>Mismatches<strong class="{% if counts.mismatches %}cb-worse{% endif %}">{{ counts.mismatches|default:0 }}</strong></div>
+  <div>Unknown accounts<strong>{{ counts.unknown|default:0 }}</strong></div>
+  <div>Not in file<strong>{{ counts.missing|default:0 }}</strong></div>
+  <div>Rows with errors<strong>{{ counts.bad|default:0 }}</strong></div>
+  <div>Older than saved<strong>{{ counts.older|default:0 }}</strong></div>
+</div>
+
+{% if batch.status == 'preview' %}
+<div class="lw-panel">
+  <p><strong>Nothing is saved yet.</strong> Apply writes the snapshots, sets arrears from days past due (the file wins over manual changes; the history keeps both), updates collateral balances and puts closed loans in the repaid list for you to confirm. Rows with errors, unknown accounts and figures older than what is saved are skipped.</p>
+  <form method="post" action="{% url 'cbs_import_apply' batch.id %}" style="display:inline" onsubmit="return confirm('Apply this CBS file to {{ counts.matched|default:0 }} loans?');">
+    {% csrf_token %}<button type="submit" class="btn btn-blue"{% if not counts.matched %} disabled{% endif %}>Apply</button>
+  </form>
+  <form method="post" action="{% url 'cbs_import_discard' batch.id %}" style="display:inline">
+    {% csrf_token %}<button type="submit" class="btn btn-gray">Discard</button>
+  </form>
+</div>
+{% elif batch.status == 'applied' %}
+<div class="lw-inline-alert">Applied: {{ batch.summary.snapshots }} loans updated · {{ batch.summary.arrears_changed }} arrears changes ({{ batch.summary.worse }} worse) · {{ batch.summary.balances }} collateral balances · {{ batch.summary.closed }} closed loans to confirm{% if batch.summary.closed %} — <a href="{% url 'cbs_repaid_pending' %}">confirm repaid loans</a>{% endif %}.</div>
+{% endif %}
+
+{% if p.matched %}
+<div class="lw-panel">
+  <h3>Matched loans{% if batch.status == 'preview' %} — what Apply would change{% endif %}</h3>
+  <table class="cb-table">
+    <tr><th>Line</th><th>Loan</th><th>Branch</th><th>CBS account</th><th>Changes</th><th>Check</th></tr>
+    {% for m in p.matched %}{% if m.changes or m.mismatches %}
+    <tr>
+      <td>{{ m.line }}</td>
+      <td><a href="{% url 'monitoring_loan' m.loan_id %}">{{ m.loan_code|default:m.loan_id }}</a><br><small>{{ m.applicant }}</small></td>
+      <td>{{ m.branch }}</td>
+      <td><code>{{ m.account }}</code></td>
+      <td>{% for c in m.changes %}
+        {% if c.what == 'arrears' %}<div class="{% if c.worse %}cb-worse{% else %}cb-better{% endif %}">Arrears: {% for k, v in arrears_labels.items %}{% if k == c.from %}{{ v }}{% endif %}{% endfor %} → {% for k, v in arrears_labels.items %}{% if k == c.to %}{{ v }}{% endif %}{% endfor %}</div>
+        {% elif c.what == 'balance' %}<div>Balance: {% if c.from %}{{ c.from|floatformat:2|intcomma }}{% else %}—{% endif %} → {{ c.to|floatformat:2|intcomma }} ETB</div>
+        {% elif c.what == 'closed' %}<div><strong>Closed in CBS</strong> ({{ c.to }}) — Finance confirms as repaid</div>
+        {% elif c.what == 'written_off' %}<div class="cb-worse">Written off in CBS</div>{% endif %}
+      {% endfor %}</td>
+      <td>{% for x in m.mismatches %}<div class="cb-worse">{{ x }}</div>{% endfor %}</td>
+    </tr>
+    {% endif %}{% endfor %}
+  </table>
+  <p class="help">{{ counts.matched|default:0 }} matched; loans without changes are not listed.</p>
+</div>
+{% endif %}
+
+{% if p.unknown %}
+<div class="lw-panel">
+  <h3>Accounts Loan Hub does not know ({{ counts.unknown }})</h3>
+  <p class="help">No disbursed loan has this CBS account. {% if batch.status == 'preview' and candidates %}If it belongs to a disbursed loan that has no CBS account yet, link it here; the file is then checked again.{% endif %}</p>
+  <table class="cb-table">
+    <tr><th>Line</th><th>CBS account</th><th>Customer no.</th><th>Outstanding</th><th>Status</th>{% if batch.status == 'preview' and candidates %}<th>Link to loan</th>{% endif %}</tr>
+    {% for u in p.unknown %}
+    <tr><td>{{ u.line }}</td><td><code>{{ u.account }}</code></td><td>{{ u.customer_number|default:"—" }}</td>
+      <td>{% if u.total %}{{ u.total|floatformat:2|intcomma }}{% else %}—{% endif %}</td><td>{{ u.status }}</td>
+      {% if batch.status == 'preview' and candidates %}<td>
+        <form method="post" action="{% url 'cbs_import_link' batch.id %}" style="display:flex; gap:0.3rem;">
+          {% csrf_token %}<input type="hidden" name="account" value="{{ u.account }}">
+          <select name="loan_id" class="form-control" required><option value="">Choose…</option>
+            {% for c in candidates %}<option value="{{ c.loan_id }}"{% if c.customer_number and c.customer_number == u.customer_number %} selected{% endif %}>{{ c.loan_code|default:c.loan_id }} · {{ c.applicant }} · {{ c.branch }}</option>{% endfor %}
+          </select><button type="submit" class="btn btn-gray">Link</button>
+        </form></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if p.missing %}
+<div class="lw-panel">
+  <h3>Disbursed loans not in the file ({{ counts.missing }})</h3>
+  <p class="help">These loans have a CBS account but no row in this file. Check the export covers all branches.</p>
+  <table class="cb-table"><tr><th>Loan</th><th>Branch</th><th>CBS account</th></tr>
+    {% for x in p.missing %}<tr><td><a href="{% url 'monitoring_loan' x.loan_id %}">{{ x.loan_code|default:x.loan_id }}</a> · {{ x.applicant }}</td><td>{{ x.branch }}</td><td><code>{{ x.account }}</code></td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if p.bad or p.duplicates or p.older %}
+<div class="lw-panel">
+  <h3>Rows skipped</h3>
+  <table class="cb-table"><tr><th>Line</th><th>CBS account</th><th>Why</th></tr>
+    {% for b in p.bad %}<tr><td>{{ b.line }}</td><td><code>{{ b.account|default:"—" }}</code></td><td>{{ b.errors|join:"; " }}</td></tr>{% endfor %}
+    {% for d in p.duplicates %}<tr><td>{{ d.line }}</td><td><code>{{ d.account }}</code></td><td>Same account again (first on line {{ d.first_line }})</td></tr>{% endfor %}
+    {% for o in p.older %}<tr><td>{{ o.line }}</td><td><code>{{ o.account }}</code></td><td>Figures of {{ o.as_of }} are older than the ones saved ({{ o.have }})</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+
+{% if p.no_account %}
+<details class="lw-panel">
+  <summary>Disbursed loans with no CBS account recorded ({{ p.no_account|length }})</summary>
+  <p class="help">These can't be matched. Link them from an unknown account above, or record the account on the loan.</p>
+  <ul>{% for x in p.no_account %}<li><a href="{% url 'monitoring_loan' x.loan_id %}">{{ x.loan_code|default:x.loan_id }}</a> · {{ x.applicant }} · {{ x.branch }}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}

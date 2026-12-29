@@ -11,8 +11,9 @@ Adds the filters and breakdowns MFI management reports normally carry:
 * a monthly trend.
 
 Amounts use the approved amount (committee final → appraisal → requested).
-There is no live CBS balance yet, so PAR is by approved amount, not the
-current outstanding balance; the page says so.
+PAR uses each loan's outstanding balance from the latest applied CBS loan file
+(``CbsLoanPosition``); loans with no CBS figures yet fall back to the approved
+amount, and the page says how many did.
 """
 
 from __future__ import annotations
@@ -81,6 +82,22 @@ def _id(value) -> Optional[int]:
 def _booked():
     return Coalesce(
         Sum(book_amount()), Value(Decimal('0')),
+        output_field=DecimalField(max_digits=22, decimal_places=2),
+    )
+
+
+def risk_amount():
+    """Outstanding balance from the CBS file, else the approved amount."""
+    return Coalesce(
+        'cbs_position__total_outstanding', book_amount(),
+        output_field=DecimalField(max_digits=20, decimal_places=2),
+    )
+
+
+def _outstanding(**filter_kw):
+    kw = {'filter': Q(**filter_kw)} if filter_kw else {}
+    return Coalesce(
+        Sum(risk_amount(), **kw), Value(Decimal('0')),
         output_field=DecimalField(max_digits=22, decimal_places=2),
     )
 
@@ -206,10 +223,11 @@ def portfolio_quality(qs: QuerySet) -> Dict[str, Any]:
     from loans.models import LoanRequest
 
     book = qs.filter(disbursement_status__in=DISBURSED)
-    total = book.aggregate(n=Count('id'), amt=_booked())
+    total = book.aggregate(n=Count('id'), amt=_outstanding(),
+                           with_cbs=Count('id', filter=Q(cbs_position__total_outstanding__isnull=False)))
     rows = []
     by_status: Dict[str, Dict[str, Any]] = {}
-    for r in book.order_by().values('arrears_status').annotate(n=Count('id'), amt=_booked()):
+    for r in book.order_by().values('arrears_status').annotate(n=Count('id'), amt=_outstanding()):
         # Blank arrears status counts as current.
         slot = by_status.setdefault(r['arrears_status'] or 'current', {'n': 0, 'amt': Decimal('0')})
         slot['n'] += r['n']
@@ -222,7 +240,7 @@ def portfolio_quality(qs: QuerySet) -> Dict[str, Any]:
         })
 
     def _bucket(codes):
-        agg = book.filter(arrears_status__in=codes).aggregate(n=Count('id'), amt=_booked())
+        agg = book.filter(arrears_status__in=codes).aggregate(n=Count('id'), amt=_outstanding())
         return {
             'count': agg['n'], 'amount': _money(agg['amt']),
             'rate': _rate(_money(agg['amt']), _money(total['amt'])),
@@ -232,9 +250,16 @@ def portfolio_quality(qs: QuerySet) -> Dict[str, Any]:
         agg = qs.filter(**kw).aggregate(n=Count('id'), amt=_booked())
         return {'count': agg['n'], 'amount': _money(agg['amt'])}
 
+    from loans.cbs_import import latest_applied, stale_info
+
+    latest = latest_applied()
     return {
         'loans': total['n'],
         'amount': _money(total['amt']),
+        'with_cbs': total['with_cbs'],
+        'without_cbs': total['n'] - total['with_cbs'],
+        'cbs_as_of': latest.as_of_date if latest else None,
+        'cbs_stale': stale_info(),
         'rows': rows,
         'par30': _bucket(PAR30),
         'par90': _bucket(PAR90),
@@ -259,10 +284,8 @@ def _group_rows(qs: QuerySet, key: str, label_of, order: Iterable = ()) -> List[
                 Sum(book_amount(), filter=Q(disbursement_status__in=DISBURSED)), Value(Decimal('0')),
                 output_field=DecimalField(max_digits=22, decimal_places=2),
             ),
-            par30_amt=Coalesce(
-                Sum(book_amount(), filter=Q(disbursement_status__in=DISBURSED, arrears_status__in=PAR30)),
-                Value(Decimal('0')), output_field=DecimalField(max_digits=22, decimal_places=2),
-            ),
+            par30_amt=_outstanding(disbursement_status__in=DISBURSED, arrears_status__in=PAR30),
+            book_out=_outstanding(disbursement_status__in=DISBURSED),
         )
     ):
         rows.append({
@@ -274,7 +297,7 @@ def _group_rows(qs: QuerySet, key: str, label_of, order: Iterable = ()) -> List[
             'approval_rate': _rate(r['approved'], r['decided']),
             'disbursed': r['disbursed'],
             'disbursed_amount': _money(r['disbursed_amt']),
-            'par30_rate': _rate(_money(r['par30_amt']), _money(r['disbursed_amt'])),
+            'par30_rate': _rate(_money(r['par30_amt']), _money(r['book_out'])),
         })
     if order:
         rank = {k: i for i, k in enumerate(order)}

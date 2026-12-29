@@ -541,6 +541,10 @@ ADMINS = [
 SERVER_EMAIL = os.getenv('SERVER_EMAIL', DEFAULT_FROM_EMAIL)
 EMAIL_SUBJECT_PREFIX = os.getenv('EMAIL_SUBJECT_PREFIX', '[DECSI Loan Hub] ')
 OPS_BACKUP_DIR = os.getenv('OPS_BACKUP_DIR', '/backups')
+
+# CBS loan file import folder: CSV / .xlsx files dropped here are applied by the hourly job
+# (then moved to processed/ or failed/). Empty = upload through the screen only.
+CBS_IMPORT_DIR = os.getenv('CBS_IMPORT_DIR', '')
 OPS_BACKUP_MAX_AGE_HOURS = int(os.getenv('OPS_BACKUP_MAX_AGE_HOURS', '26') or '26')
 OPS_MIN_FREE_DISK_PERCENT = int(os.getenv('OPS_MIN_FREE_DISK_PERCENT', '10') or '10')
 

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load humanize %}
 {% load static %}
 {% block title %}Monitoring{% endblock %}
 {% block extra_head %}
@@ -22,7 +23,7 @@
   </nav>
   <table class="table table-striped">
     <thead>
-      <tr><th>Loan</th><th>Applicant</th><th>Branch</th><th>Watchlist</th><th>Collateral</th><th></th></tr>
+      <tr><th>Loan</th><th>Applicant</th><th>Branch</th><th>CBS balance</th><th>Days past due</th><th>Watchlist</th><th>Collateral</th><th></th></tr>
     </thead>
     <tbody>
       {% for lr in page_obj %}
@@ -30,12 +31,14 @@
         <td>{{ lr.loan_request_id }}</td>
         <td>{{ lr.applicant_name }}</td>
         <td>{{ lr.branch.name }}</td>
+        <td>{% with pos=lr.cbs_position %}{% if pos %}{% if pos.total_outstanding != None %}{{ pos.total_outstanding|floatformat:0|intcomma }}{% else %}—{% endif %}<br><small>{{ pos.as_of_date|date:"d M" }}</small>{% else %}—{% endif %}{% endwith %}</td>
+        <td>{% with pos=lr.cbs_position %}{% if pos and pos.days_past_due != None %}{{ pos.days_past_due }}{% else %}—{% endif %}{% endwith %}</td>
         <td>{% if lr.watchlist %}<span class="lw-badge lw-warn">Watch</span>{% else %}—{% endif %}</td>
         <td>{% with care=lr.collateral_aftercare %}{% if care.status == 'released' %}<span class="lw-badge lw-ok">Released</span>{% elif care.status == 'foreclosed' %}<span class="lw-badge lw-bad">Taken by the bank</span>{% elif care.needs_attention %}<span class="lw-badge lw-warn" title="{{ care.attention_reasons|join:'; ' }}">{{ care.attention_reasons.0|truncatechars:30 }}{% if care.attention_reasons|length > 1 %} +{{ care.attention_reasons|length|add:"-1" }}{% endif %}</span>{% elif care %}<span class="lw-badge lw-ok">OK</span>{% else %}—{% endif %}{% endwith %}</td>
         <td><a href="{% url 'monitoring_loan' lr.id %}">Open</a> · <a href="{% url 'collateral:aftercare_loan' lr.id %}">Collateral</a></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6">No disbursed loans in your scope.</td></tr>
+      <tr><td colspan="8">No disbursed loans in your scope.</td></tr>
       {% endfor %}
     </tbody>
   </table>

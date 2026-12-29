@@ -726,6 +726,8 @@ def confirm_repaid(loan, user, *, repaid_on: date, cbs_reference: str) -> None:
     care.cbs_balance_as_of = repaid_on
     care.cbs_balance_by = user
     care.save()
+    from loans.models import CbsLoanPosition
+    CbsLoanPosition.objects.filter(loan_request=loan).update(repaid_pending=False)
     log_collateral_event(loan, 'loan_repaid_confirmed', user=user, subject_type='CollateralAftercare',
                          subject_id=care.pk, payload={'repaid_on': repaid_on.isoformat(),
                                                       'cbs_reference': care.repaid_cbs_reference})

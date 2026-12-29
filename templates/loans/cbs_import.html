@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}CBS loan file{% endblock %}
+{% block content %}
+<style>
+  .cb-table { width:100%; border-collapse:collapse; }
+  .cb-table th, .cb-table td { text-align:left; padding:0.35rem 0.45rem; border-bottom:1px solid #eee; vertical-align:top; }
+  .cb-form { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:flex-end; }
+  .cb-form > div { min-width:12rem; }
+  .cb-form label { display:block; font-size:0.85rem; }
+</style>
+<h1>CBS loan file</h1>
+<p class="help">Upload the daily loan export from core banking (CSV or .xlsx). Loan Hub matches each row to a disbursed loan by its CBS loan account and shows what would change. Nothing is saved until you click <strong>Apply</strong>.</p>
+
+{% if stale %}
+<div class="lw-inline-alert risk"><strong>CBS figures are {{ stale.days }} days old</strong> (from {{ stale.as_of|date:"d M Y" }}; the limit is {{ stale.limit }} days). Upload today's file.</div>
+{% elif latest %}
+<p>Newest figures applied: <strong>{{ latest.as_of_date|date:"d M Y" }}</strong> ({{ latest.original_name }}).</p>
+{% else %}
+<p class="help">No CBS file has been applied yet.</p>
+{% endif %}
+{% if pending_count %}
+<div class="lw-inline-alert"><strong>{{ pending_count }} loan(s)</strong> show as closed in CBS and wait for your confirmation. <a href="{% url 'cbs_repaid_pending' %}">Confirm repaid loans</a></div>
+{% endif %}
+
+<div class="lw-panel">
+  <h3>Upload a file</h3>
+  <form method="post" enctype="multipart/form-data" class="cb-form">
+    {% csrf_token %}
+    <div><label>CBS loan file</label><input type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required class="form-control"></div>
+    <div><label>Date of the figures (if the file has no date column)</label><input type="date" name="as_of" value="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+    <div><button type="submit" class="btn btn-blue">Check the file</button></div>
+  </form>
+  <p class="help" style="margin-top:0.5rem;"><a href="{% url 'cbs_import_template' %}">Download the template (CSV)</a> · Account numbers are read as text, so leading zeros are kept.
+  {% if folder %} · Files dropped in <code>{{ folder }}</code> on the server are applied by the hourly job.{% endif %}</p>
+</div>
+
+<div class="lw-panel">
+  <h3>Recent files</h3>
+  <table class="cb-table">
+    <tr><th>File</th><th>Figures of</th><th>Status</th><th>Uploaded</th><th>Result</th><th></th></tr>
+    {% for b in batches %}
+    <tr>
+      <td>{{ b.original_name }}{% if b.source == 'folder' %} <small>(import folder)</small>{% endif %}</td>
+      <td>{{ b.as_of_date|date:"d M Y"|default:"—" }}</td>
+      <td><span class="lw-badge {% if b.status == 'applied' %}lw-ok{% elif b.status == 'failed' %}lw-bad{% elif b.status == 'preview' %}lw-warn{% endif %}">{{ b.get_status_display }}</span></td>
+      <td>{{ b.uploaded_at|date:"d M Y H:i" }}{% if b.uploaded_by %} · {{ b.uploaded_by.get_full_name|default:b.uploaded_by.username }}{% endif %}</td>
+      <td>{% if b.status == 'applied' %}{{ b.summary.snapshots }} updated · {{ b.summary.worse }} worse · {{ b.summary.closed }} closed{% elif b.status == 'failed' %}{{ b.error|truncatechars:90 }}{% elif b.status == 'preview' %}{{ b.preview.counts.matched }} matched · {{ b.preview.counts.unknown }} unknown{% endif %}</td>
+      <td><a href="{% url 'cbs_import_detail' b.id %}">Open</a></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="help">No files yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<details class="lw-panel">
+  <summary><strong>Column names</strong> — match DECSI's export</summary>
+  <p class="help">Leave a box empty to use our template's name (and common alternatives). Type the exact header in DECSI's file to map it. The account column and at least one of balance, days past due or status are needed.</p>
+  <form method="post" action="{% url 'cbs_import_settings' %}">
+    {% csrf_token %}
+    <table class="cb-table">
+      <tr><th>Loan Hub field</th><th>Our template name</th><th>Column in DECSI's file</th></tr>
+      {% for f in fields %}
+      <tr><td>{{ f.label }}{% if f.required %} <strong>*</strong>{% endif %}</td><td><code>{{ f.key }}</code></td>
+        <td><input type="text" name="col_{{ f.key }}" class="form-control" maxlength="120" value="{% for k, v in column_map.items %}{% if k == f.key %}{{ v }}{% endif %}{% endfor %}"></td></tr>
+      {% endfor %}
+    </table>
+    <div class="cb-form" style="margin-top:0.6rem;">
+      <div><label>Warn when figures are older than (days)</label><input type="number" min="1" max="60" name="stale_after_days" value="{{ settings_row.stale_after_days }}" class="form-control"></div>
+      <div><label><input type="checkbox" name="alert_on_worse_arrears" value="1"{% if settings_row.alert_on_worse_arrears %} checked{% endif %}> Alert officer and Branch Manager when arrears get worse</label></div>
+      <div><button type="submit" class="btn btn-gray">Save settings</button></div>
+    </div>
+  </form>
+</details>
+{% endblock %}

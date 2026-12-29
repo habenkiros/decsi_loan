@@ -28,6 +28,17 @@ class Command(BaseCommand):
             )
         except Exception as exc:  # never stop the loan age alerts
             self.stderr.write(f'collateral after-disbursement check failed: {exc}')
+        from loans.cbs_import import process_folder, warn_if_stale
+
+        try:
+            got = process_folder()  # CBS loan files dropped in CBS_IMPORT_DIR
+            if any(got.values()):
+                self.stdout.write(f"cbs import folder: applied={got['applied']} failed={got['failed']} "
+                                  f"already_applied={got['duplicates']}")
+            if warn_if_stale():
+                self.stdout.write('cbs figures are stale: Finance notified')
+        except Exception as exc:
+            self.stderr.write(f'cbs import folder failed: {exc}')
         self.stdout.write(
             f"clocks_updated={counts['clocks_updated']} "
             f"overdue={counts['overdue']} escalated={counts['escalated']}"

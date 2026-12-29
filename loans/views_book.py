@@ -26,6 +26,11 @@ from loans.pagination import paginate
 from django.utils.translation import gettext as _
 
 
+def position_context(loan):
+    from loans.views_cbs_import import position_context as _pc
+    return _pc(loan)
+
+
 def _get_disbursed_loan(user, loan_request_id):
     return get_object_or_404(disbursed_loans_qs(user), pk=loan_request_id)
 
@@ -33,7 +38,7 @@ def _get_disbursed_loan(user, loan_request_id):
 @login_required
 @user_passes_test(user_can_access_book_ops)
 def monitoring_desk(request):
-    qs = disbursed_loans_qs(request.user).select_related('collateral_aftercare')
+    qs = disbursed_loans_qs(request.user).select_related('collateral_aftercare', 'cbs_position')
     watch = (request.GET.get('watch') or '').strip()
     collateral = (request.GET.get('collateral') or '').strip()
     if watch == '1':
@@ -63,6 +68,7 @@ def monitoring_loan(request, loan_request_id):
     return render(request, 'loans/monitoring_loan.html', {
         'loan_request': loan,
         'collateral_care': refresh_attention(loan),
+        **position_context(loan),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,
@@ -143,6 +149,7 @@ def collections_desk(request):
     qs = disbursed_loans_qs(request.user).exclude(arrears_status=LoanRequest.ARREARS_CURRENT)
     if request.GET.get('all') == '1':
         qs = disbursed_loans_qs(request.user)
+    qs = qs.select_related('cbs_position')
     page_obj = paginate(request, qs.order_by('arrears_status', '-disbursed_at'))
     return render(request, 'loans/collections_desk.html', {
         'page_obj': page_obj,
@@ -158,6 +165,7 @@ def collections_loan(request, loan_request_id):
     return render(request, 'loans/collections_loan.html', {
         'loan_request': loan,
         'actions': actions,
+        **position_context(loan),
         'arrears_choices': LoanRequest.ARREARS_CHOICES,
         'can_decide': user_can_decide_workout(request.user),
     })

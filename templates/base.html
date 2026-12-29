@@ -714,6 +714,13 @@
                 </a>
             {% endif %}
 
+            {% if user.is_superuser or user.role == 'finance_manager' or user.role == 'accountant' or user.role == 'admin' or user.role == 'superadmin' %}
+                <a href="{% url 'cbs_import' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "CBS loan file" %}
+                </a>
+            {% endif %}
+
             {% if can_manage_delegations %}
                 <a href="{% url 'manage_delegations' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="users" only %}

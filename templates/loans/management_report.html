@@ -124,7 +124,7 @@
   <section class="dash-grid">
     <div class="dash-panel" id="mr-quality">
       <h2>Portfolio quality</h2>
-      <p class="dash-panel-hint">Disbursed loans by arrears status. Amounts are approved amounts — there's no live CBS balance yet, so this is not the current outstanding balance.</p>
+      <p class="dash-panel-hint">Disbursed loans by arrears status. Amounts are the outstanding balance from the CBS file{% if q.cbs_as_of %} of {{ q.cbs_as_of|date:"d M Y" }}{% endif %}{% if q.without_cbs %}; {{ q.without_cbs }} of {{ q.loans }} loans have no CBS figures yet and count at their approved amount{% endif %}.{% if q.cbs_stale %} <strong style="color:#b42318">The CBS figures are {{ q.cbs_stale.days }} days old.</strong>{% endif %}</p>
       <div class="dash-table-wrap"><table class="dash-table">
         <thead><tr><th>Arrears status</th><th class="mr-num">Loans</th><th class="mr-num">Amount (ETB)</th><th class="mr-num">Share of book</th></tr></thead>
         <tbody>
@@ -150,7 +150,7 @@
 
   <section class="dash-panel" id="mr-compare">
     <h2>Compare</h2>
-    <p class="dash-panel-hint">Each table splits the filtered loans one way. Approval rate is approved ÷ committee decisions; PAR &gt; 30 is by amount of disbursed loans.</p>
+    <p class="dash-panel-hint">Each table splits the filtered loans one way. Approval rate is approved ÷ committee decisions; PAR &gt; 30 is by outstanding balance of disbursed loans (approved amount where no CBS figures exist).</p>
     <div class="mr-tabs" role="navigation" aria-label="Comparison tables">{% for key, title, rows in compare_tables %}<a href="#mr-{{ key }}">{{ title }}</a>{% endfor %}</div>
     {% for key, title, rows in compare_tables %}
     <h3 id="mr-{{ key }}">{{ title }}</h3>
