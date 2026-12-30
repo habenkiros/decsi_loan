@@ -43,6 +43,15 @@ def _classification_context(loan, user):
         return {}
 
 
+def _early_warning_context(loan, user):
+    from loans.views_early_warning import panel_context
+    try:
+        return panel_context(loan, user)
+    except Exception:
+        logger.warning('early warning panel failed for loan %s', loan.pk, exc_info=True)
+        return {}
+
+
 def _repeat_context(loan, user):
     from loans.views_repeat import panel_context
     return panel_context(loan, user)
@@ -93,6 +102,7 @@ def monitoring_loan(request, loan_request_id):
         **position_context(loan),
         **_repeat_context(loan, request.user),
         **_classification_context(loan, request.user),
+        **_early_warning_context(loan, request.user),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,
@@ -122,14 +132,19 @@ def monitoring_add_visit(request, loan_request_id):
             lon = Decimal(request.POST.get('gps_lon'))
     except (InvalidOperation, TypeError):
         lat = lon = None
+    problems = request.POST.get('problems_found') == '1'
     LoanMonitoringVisit.objects.create(
         loan_request=loan,
         visited_at=visited_at,
         notes=notes,
         gps_lat=lat,
         gps_lon=lon,
+        problems_found=problems,
+        problem_note=(request.POST.get('problem_note') or '').strip()[:255] if problems else '',
         recorded_by=request.user,
     )
+    from loans.early_warning import refresh_one
+    refresh_one(loan)  # early warning: visit overdue / problems found
     messages.success(request, _('Visit recorded.'))
     return redirect('monitoring_loan', loan_request_id=loan.id)
 

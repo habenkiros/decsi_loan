@@ -1,0 +1,38 @@
+{% if ew_row %}
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="early-warning">
+  <h2 style="font-size:1.1rem;margin-top:0;">Early warning</h2>
+  {% if ew_row.band %}
+  <p><span class="lw-badge {% if ew_row.band == 'high' %}lw-bad{% elif ew_row.band == 'concern' %}lw-warn{% else %}lw-info{% endif %}">{{ ew_row.get_band_display }} · score {{ ew_row.score }}</span>
+    flagged since {{ ew_row.flagged_since|date:"d M Y" }} · suggested: <strong>{{ ew_row.suggested_action }}</strong>
+    {% if ew_row.action_due %} · {% if ew_row.action_overdue %}<strong style="color:#b02a37">action overdue since {{ ew_row.action_due|date:"d M Y" }}</strong>{% else %}action by {{ ew_row.action_due|date:"d M Y" }}{% endif %}{% elif ew_row.last_action_at %} · last action {{ ew_row.last_action_at|date:"d M Y" }}{% endif %}</p>
+  {% else %}
+  <p>No warning (score {{ ew_row.score }}).</p>
+  {% endif %}
+  {% if ew_row.signals %}
+  <table class="table" style="max-width:52rem;"><tbody>
+    {% for s in ew_row.signals %}<tr><td>{{ s.label }}</td><td style="text-align:right">+{{ s.points }}</td><td><small>{{ s.detail }}</small></td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+  {% if ew_row.skipped %}<p class="help">Not checked: {% for s in ew_row.skipped %}{{ s.label|lower }} ({{ s.why|lower }}){% if not forloop.last %}; {% endif %}{% endfor %}</p>{% endif %}
+  {% if ew_row.band %}
+  <form method="post" action="{% url 'early_warning_record' loan_request.id %}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">
+    {% csrf_token %}
+    <div><label>Action</label><select name="kind" class="form-control">{% for k, label in ew_action_kinds %}{% if k != 'bm_review' or ew_is_bm %}<option value="{{ k }}"{% if ew_row.band == 'concern' and k == 'visit' %} selected{% elif ew_row.band == 'high' and k == 'bm_review' and ew_is_bm %} selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}</select></div>
+    <div><label>Result</label><select name="result" class="form-control"><option value="">—</option>{% for k, label in ew_results %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select></div>
+    <div style="flex:1;min-width:14rem;"><label>Note</label><input type="text" name="notes" class="form-control" required placeholder="What you found or agreed"></div>
+    <div><button type="submit" class="btn btn-green">Record</button></div>
+  </form>
+  {% if ew_row.band == 'high' %}
+  <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+    {% if not loan_request.watchlist %}<form method="post" action="{% url 'early_warning_watchlist' loan_request.id %}">{% csrf_token %}<button type="submit" class="btn btn-gray">Put on the watchlist</button></form>{% endif %}
+    <form method="post" action="{% url 'early_warning_ask_downgrade' loan_request.id %}" style="display:flex;gap:0.4rem;">{% csrf_token %}<input type="text" name="note" class="form-control" placeholder="Why it should be downgraded" required><button type="submit" class="btn btn-gray">Ask Risk for a downgrade</button></form>
+  </div>
+  {% endif %}
+  {% endif %}
+  {% if ew_events %}
+  <details><summary>Band history</summary>
+    <table class="table"><tbody>{% for e in ew_events %}<tr><td>{{ e.on_date|date:"d M Y" }}</td><td>{{ e.get_from_band_display }} → {{ e.get_to_band_display }}</td><td>score {{ e.score }}</td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+</div>
+{% endif %}

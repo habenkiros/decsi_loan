@@ -14,6 +14,7 @@ from . import views_cbs_import
 from . import views_collections
 from . import views_repeat
 from . import views_provisioning
+from . import views_early_warning
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -89,6 +90,14 @@ urlpatterns = [
     path('repeat-loans/from/<int:loan_request_id>/start/', views_repeat.start, name='repeat_start'),
     path('repeat-loans/from/<int:loan_request_id>/contacted/', views_repeat.contacted, name='repeat_contacted'),
     path('repeat-loans/<int:loan_request_id>/', views_repeat.repeat_detail, name='repeat_loan_detail'),
+    path('early-warning/', views_early_warning.warning_list, name='early_warning_list'),
+    path('early-warning/results/', views_early_warning.results, name='early_warning_results'),
+    path('early-warning/policy/', views_early_warning.policy_edit, name='early_warning_policy'),
+    path('early-warning/loan/<int:loan_request_id>/record/', views_early_warning.record, name='early_warning_record'),
+    path('early-warning/loan/<int:loan_request_id>/watchlist/', views_early_warning.watchlist,
+         name='early_warning_watchlist'),
+    path('early-warning/loan/<int:loan_request_id>/ask-downgrade/', views_early_warning.ask_downgrade,
+         name='early_warning_ask_downgrade'),
     path('provisioning/', views_provisioning.book, name='provisioning_book'),
     path('provisioning/runs/', views_provisioning.runs, name='provisioning_runs'),
     path('provisioning/runs/prepare/', views_provisioning.run_compute, name='provisioning_run_compute'),

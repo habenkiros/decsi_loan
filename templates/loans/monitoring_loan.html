@@ -7,6 +7,7 @@
 
 {% include "loans/includes/cbs_position_panel.html" %}
 {% include "loans/includes/classification_panel.html" %}
+{% include "loans/includes/early_warning_panel.html" %}
 {% include "loans/includes/repeat_panel.html" %}
 
 <div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
@@ -69,10 +70,12 @@
     <input type="date" name="visited_at" class="form-control" style="max-width:12rem;">
     <label>Notes</label>
     <textarea name="notes" class="form-control" rows="3" required></textarea>
+    <label style="margin-top:0.4rem;"><input type="checkbox" name="problems_found" value="1" onchange="this.form.problem_note.style.display=this.checked?'':'none'"> Problems found (business, customer or collateral)</label>
+    <input type="text" name="problem_note" class="form-control" style="display:none;" placeholder="What is wrong, e.g. shop closed most days, stock much lower">
     <p><button type="submit" class="btn btn-green">Record visit</button></p>
   </form>
   {% for v in visits %}
-  <p><strong>{{ v.visited_at }}</strong> {% if v.recorded_by %}· {{ v.recorded_by.username }}{% endif %}<br>{{ v.notes }}</p>
+  <p><strong>{{ v.visited_at }}</strong> {% if v.recorded_by %}· {{ v.recorded_by.username }}{% endif %}{% if v.problems_found %} · <strong style="color:#b02a37">problems found</strong>{% if v.problem_note %}: {{ v.problem_note }}{% endif %}{% endif %}<br>{{ v.notes }}</p>
   {% empty %}
   <p class="help">No visits yet.</p>
   {% endfor %}

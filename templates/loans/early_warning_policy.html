@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Early warning policy{% endblock %}
+{% block content %}
+<style>.ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0.6rem 1rem}.ep-grid label{display:block;font-size:0.85rem}</style>
+<p class="help"><a href="{% url 'early_warning_list' %}">← Early warning</a> · <a href="{% url 'early_warning_results' %}">Results</a></p>
+<h1>Early warning policy</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <label><input type="checkbox" name="enabled" value="1"{% if policy.enabled %} checked{% endif %}> Early warning is on</label>
+    <h3>Points per signal</h3>
+    <p class="help">0 turns a signal off. Use the results report to see which signals came true.</p>
+    <div class="ep-grid">{% for code, label, pts in signals %}<div><label>{{ label }}</label><input type="number" min="0" name="points_{{ code }}" value="{{ pts }}" class="form-control"></div>{% endfor %}</div>
+  </div>
+  <div class="lw-panel">
+    <h3>Bands and action deadlines</h3>
+    <div class="ep-grid">
+      <div><label>Watch from (score)</label><input type="number" min="1" name="watch_from" value="{{ policy.watch_from }}" class="form-control"></div>
+      <div><label>Concern from</label><input type="number" min="1" name="concern_from" value="{{ policy.concern_from }}" class="form-control"></div>
+      <div><label>High from</label><input type="number" min="1" name="high_from" value="{{ policy.high_from }}" class="form-control"></div>
+      <div><label>Watch: courtesy call within (days)</label><input type="number" min="0" name="action_days_watch" value="{{ policy.action_days_watch }}" class="form-control"></div>
+      <div><label>Concern: visit within (days)</label><input type="number" min="0" name="action_days_concern" value="{{ policy.action_days_concern }}" class="form-control"></div>
+      <div><label>High: Branch Manager review within (days)</label><input type="number" min="0" name="action_days_high" value="{{ policy.action_days_high }}" class="form-control"></div>
+    </div>
+  </div>
+  <div class="lw-panel">
+    <h3>Signal settings</h3>
+    <div class="ep-grid">
+      <div><label>Short payment: below (% of instalment)</label><input type="number" min="1" max="100" name="short_payment_percent" value="{{ policy.short_payment_percent }}" class="form-control"></div>
+      <div><label>Late recently: in the last (days)</label><input type="number" min="1" name="recent_late_days" value="{{ policy.recent_late_days }}" class="form-control"></div>
+      <div><label>Visit every (days)</label><input type="number" min="1" name="visit_every_days" value="{{ policy.visit_every_days }}" class="form-control"></div>
+      <div><label>Collateral value down by (%)</label><input type="number" min="1" max="100" name="collateral_drop_percent" value="{{ policy.collateral_drop_percent }}" class="form-control"></div>
+      <div><label>Broken promise in the last (months)</label><input type="number" min="1" name="promise_months" value="{{ policy.promise_months }}" class="form-control"></div>
+      <div><label>Other loans overdue: at least (days)</label><input type="number" min="1" name="related_days_past_due" value="{{ policy.related_days_past_due }}" class="form-control"></div>
+      <div><label>Branch + sector: share going bad (%)</label><input type="number" min="1" max="100" name="peer_share_percent" value="{{ policy.peer_share_percent }}" class="form-control"></div>
+      <div><label>… in the last (days)</label><input type="number" min="1" name="peer_days" value="{{ policy.peer_days }}" class="form-control"></div>
+      <div><label>… with at least (loans)</label><input type="number" min="1" name="peer_min_loans" value="{{ policy.peer_min_loans }}" class="form-control"></div>
+    </div>
+  </div>
+  <div class="lw-panel">
+    <h3>Results report</h3>
+    <div class="ep-grid">
+      <div><label>Fell behind: at least (days past due)</label><input type="number" min="1" name="outcome_days_past_due" value="{{ policy.outcome_days_past_due }}" class="form-control"></div>
+      <div><label>… within (days of the flag)</label><input type="number" min="1" name="outcome_days" value="{{ policy.outcome_days }}" class="form-control"></div>
+    </div>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

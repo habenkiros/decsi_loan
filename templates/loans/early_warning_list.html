@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Early warning{% endblock %}
+{% block content %}
+<style>.ew-tabs a{margin-right:0.9rem}.ew-bad{color:#b02a37;font-weight:600}</style>
+<p class="help"><a href="{% url 'monitoring_desk' %}">← Monitoring</a> · <a href="{% url 'early_warning_results' %}">Results</a>{% if can_edit_policy %} · <a href="{% url 'early_warning_policy' %}">Policy</a>{% endif %}</p>
+<h1>Early warning</h1>
+<p>Current loans that may fall behind, most serious first. Act before the first missed payment: Watch → courtesy call, Concern → visit, High → Branch Manager review.</p>
+<p class="ew-tabs">
+  <a href="?"{% if not band and not overdue %} style="font-weight:700"{% endif %}>All ({{ counts.all }})</a>
+  <a href="?band=high"{% if band == 'high' %} style="font-weight:700"{% endif %}>High ({{ counts.high }})</a>
+  <a href="?band=concern"{% if band == 'concern' %} style="font-weight:700"{% endif %}>Concern ({{ counts.concern }})</a>
+  <a href="?band=watch"{% if band == 'watch' %} style="font-weight:700"{% endif %}>Watch ({{ counts.watch }})</a>
+  <a href="?overdue=1"{% if overdue %} style="font-weight:700"{% endif %} class="{% if counts.overdue %}ew-bad{% endif %}">Action overdue ({{ counts.overdue }})</a>
+</p>
+<form method="get" style="margin-bottom:0.6rem;">{% if band %}<input type="hidden" name="band" value="{{ band }}">{% endif %}
+  <select name="signal" class="form-control" style="max-width:22rem;" onchange="this.form.submit()"><option value="">Any signal</option>{% for c, label in signals %}<option value="{{ c }}"{% if signal == c %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+</form>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Officer</th><th>Band</th><th>Signals</th><th>Flagged since</th><th>Next step</th></tr></thead>
+  <tbody>
+  {% for r in page_obj %}{% with l=r.loan_request %}
+  <tr>
+    <td><a href="{% url 'monitoring_loan' l.id %}#early-warning">{{ l.loan_request_id }}</a><br><small>{{ l.branch.name }}</small></td>
+    <td>{{ l.applicant_name }}<br><small>{{ l.phone_number }}</small></td>
+    <td>{{ l.assigned_loan_officer.get_full_name|default:l.assigned_loan_officer.username|default:"—" }}</td>
+    <td><strong{% if r.band == 'high' %} class="ew-bad"{% endif %}>{{ r.get_band_display }}</strong><br><small>score {{ r.score }}</small></td>
+    <td><small>{% for s in r.signals %}{{ s.label }} (+{{ s.points }}){% if not forloop.last %}<br>{% endif %}{% endfor %}</small></td>
+    <td>{{ r.flagged_since|date:"d M Y" }}</td>
+    <td>{{ r.suggested_action }}<br>{% if r.action_due %}<small class="{% if r.action_due < today %}ew-bad{% endif %}">{% if r.action_due < today %}overdue since{% else %}by{% endif %} {{ r.action_due|date:"d M" }}</small>{% elif r.last_action_at %}<small>done {{ r.last_action_at|date:"d M" }}</small>{% endif %}
+      <details><summary><small>Record</small></summary>
+        <form method="post" action="{% url 'early_warning_record' l.id %}">{% csrf_token %}<input type="hidden" name="next" value="list">
+          <select name="kind" class="form-control">{% for k, label in action_kinds %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+          <select name="result" class="form-control"><option value="">Result —</option>{% for k, label in results %}<option value="{{ k }}">{{ label }}</option>{% endfor %}</select>
+          <input type="text" name="notes" class="form-control" required placeholder="Note">
+          <button type="submit" class="btn btn-green">Record</button>
+        </form>
+      </details></td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="7">No early warnings{% if band or overdue or signal %} in this filter{% endif %}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

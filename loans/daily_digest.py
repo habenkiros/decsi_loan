@@ -88,6 +88,7 @@ class Digest:
     has_area: bool = False
     collections: Optional[Dict[str, int]] = None
     provisioning: Optional[Dict] = None
+    early_warning: Optional[Dict] = None
 
     @property
     def more_count(self) -> int:
@@ -96,7 +97,7 @@ class Digest:
     @property
     def is_empty(self) -> bool:
         return (not self.waiting and not self.area_late and not self.area_escalated and not self.collections
-                and not self.provisioning)
+                and not self.provisioning and not self.early_warning)
 
     @property
     def headline(self) -> str:
@@ -131,6 +132,16 @@ class Digest:
             out.append('')
             out.append(_('Collections: %(all)s overdue loans, %(new)s new, %(late)s with a late action, '
                          '%(flagged)s with broken promises.') % c)
+        if self.early_warning:
+            w = self.early_warning
+            out.append('')
+            if 'area_high' in w:
+                out.append(_('Early warning: %(n)s current loans in the High band.') % {'n': w['area_high']})
+            else:
+                out.append(_('Early warning: %(n)s loans went into High yesterday, %(late)s actions overdue.') % {
+                    'n': len(w['new_high']), 'late': w['overdue']})
+                for m in w['new_high']:
+                    out.append('- ' + _('%(loan)s %(name)s (score %(score)s)') % m)
         if self.provisioning:
             p = self.provisioning
             out.append('')
@@ -165,6 +176,8 @@ def build_digest(user, *, today: Optional[datetime.date] = None) -> Digest:
     d.collections = digest_summary(user)
     from loans.provisioning import digest_summary as provisioning_summary
     d.provisioning = provisioning_summary(user, today=today)
+    from loans.early_warning import digest_summary as warning_summary
+    d.early_warning = warning_summary(user, today=today)
 
     role = 'superadmin' if user.is_superuser else getattr(user, 'role', '')
     if role in AREA_ROLES and user_can_access_reports(user):

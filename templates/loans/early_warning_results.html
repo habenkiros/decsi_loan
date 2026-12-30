@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Early warning results{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'early_warning_list' %}">← Early warning</a>{% if can_edit_policy %} · <a href="{% url 'early_warning_policy' %}">Policy</a>{% endif %} · <a href="?from={{ r.date_from|date:'Y-m-d' }}&to={{ r.date_to|date:'Y-m-d' }}&export=xlsx">Excel</a></p>
+<h1>Early warning results</h1>
+<p>{{ scope_label }}. Did the warnings come true? A loan "fell behind" if it reached {{ r.min_days }}+ days past due within {{ r.window }} days of being flagged.</p>
+<form method="get" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap;margin-bottom:0.8rem;">
+  <div><label>Flagged from</label><input type="date" name="from" value="{{ r.date_from|date:'Y-m-d' }}" class="form-control"></div>
+  <div><label>to</label><input type="date" name="to" value="{{ r.date_to|date:'Y-m-d' }}" class="form-control"></div>
+  <div><button type="submit" class="btn btn-gray">Show</button></div>
+</form>
+{% if not r.complete %}<p class="help"><strong>The outcome window has not passed for the whole period yet</strong>, so some flagged loans may still fall behind.</p>{% endif %}
+<div class="lw-panel">
+  <table class="table" style="max-width:40rem;">
+    <thead><tr><th></th><th style="text-align:right">Loans</th><th style="text-align:right">Fell behind</th><th style="text-align:right">Rate</th></tr></thead>
+    <tbody>
+      <tr><th>Flagged</th><td style="text-align:right">{{ r.flagged }}</td><td style="text-align:right">{{ r.flagged_bad }}</td><td style="text-align:right">{{ r.flagged_rate|default:"—" }}{% if r.flagged_rate is not None %}%{% endif %}</td></tr>
+      <tr><th>Not flagged</th><td style="text-align:right">{{ r.unflagged }}</td><td style="text-align:right">{{ r.unflagged_bad }}</td><td style="text-align:right">{{ r.unflagged_rate|default:"—" }}{% if r.unflagged_rate is not None %}%{% endif %}</td></tr>
+      {% for b in r.bands %}<tr><td>Band: {{ b.label }}</td><td style="text-align:right">{{ b.loans }}</td><td style="text-align:right">{{ b.bad }}</td><td style="text-align:right">{{ b.rate|default:"—" }}{% if b.rate is not None %}%{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p>Action recorded in time: {{ r.responded }} of {{ r.flagged }}{% if r.response_rate is not None %} ({{ r.response_rate }}%){% endif %}.</p>
+</div>
+<h3>By signal</h3>
+<p class="help">A signal that predicts well has a much higher rate than loans that were not flagged. Raise its points; lower the points of signals that rarely come true.</p>
+<table class="table" style="max-width:52rem;">
+  <thead><tr><th>Signal</th><th style="text-align:right">Points now</th><th style="text-align:right">Loans flagged</th><th style="text-align:right">Fell behind</th><th style="text-align:right">Rate</th></tr></thead>
+  <tbody>{% for s in r.signals %}<tr><td>{{ s.label }}</td><td style="text-align:right">{{ s.points }}</td><td style="text-align:right">{{ s.loans }}</td><td style="text-align:right">{{ s.bad }}</td><td style="text-align:right">{{ s.rate|default:"—" }}{% if s.rate is not None %}%{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

@@ -57,6 +57,13 @@ class Command(BaseCommand):
                 self.stdout.write(f'month-end provisioning run prepared for {run.period_end}')
         except Exception as exc:
             self.stderr.write(f'classification failed: {exc}')
+        from loans.early_warning import refresh_all as warn_all
+
+        try:
+            got = warn_all()  # early warning on current loans
+            self.stdout.write(f"early warning: loans={got['loans']} flagged={got['flagged']} high={got['high']}")
+        except Exception as exc:
+            self.stderr.write(f'early warning failed: {exc}')
         from loans.repeat_loans import refresh_all as repeat_refresh
 
         try:

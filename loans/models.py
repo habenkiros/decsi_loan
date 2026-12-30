@@ -3973,6 +3973,8 @@ class LoanMonitoringVisit(models.Model):
     notes = models.TextField()
     gps_lat = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
     gps_lon = models.DecimalField(max_digits=12, decimal_places=8, null=True, blank=True)
+    problems_found = models.BooleanField(default=False, help_text='The visit found problems with the business or customer.')
+    problem_note = models.CharField(max_length=255, blank=True)
     recorded_by = models.ForeignKey(
         CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
         related_name='monitoring_visits_recorded',
@@ -5043,3 +5045,132 @@ class ProvisionRunLine(models.Model):
     class Meta:
         ordering = ['loan_ref']
         indexes = [models.Index(fields=['run', 'loan_class'])]
+
+
+
+# ---------------------------------------------------------------- early warning
+
+EW_BAND_NONE = ''
+EW_BAND_WATCH = 'watch'
+EW_BAND_CONCERN = 'concern'
+EW_BAND_HIGH = 'high'
+EW_BAND_CHOICES = [
+    (EW_BAND_NONE, 'No warning'),
+    (EW_BAND_WATCH, 'Watch'),
+    (EW_BAND_CONCERN, 'Concern'),
+    (EW_BAND_HIGH, 'High'),
+]
+EW_BAND_ORDER = [EW_BAND_NONE, EW_BAND_WATCH, EW_BAND_CONCERN, EW_BAND_HIGH]
+
+
+def _ew_default_points():
+    return {
+        'short_payment': 25, 'later_payments': 15, 'no_payment_since_due': 20, 'recent_late': 15,
+        'visit_overdue': 10, 'visit_problems': 25, 'covenant_overdue': 15, 'collateral_down': 15,
+        'broken_promise': 20, 'related_overdue': 25, 'peer_deterioration': 10,
+    }
+
+
+class EarlyWarningPolicy(models.Model):
+    """Signal points, band limits and action deadlines (Settings → Early warning policy). One row."""
+
+    enabled = models.BooleanField(default=True)
+    points = models.JSONField(default=_ew_default_points, blank=True)
+    watch_from = models.PositiveIntegerField(default=20)
+    concern_from = models.PositiveIntegerField(default=40)
+    high_from = models.PositiveIntegerField(default=60)
+    short_payment_percent = models.PositiveIntegerField(default=80, help_text='Payment below this share of the instalment.')
+    recent_late_days = models.PositiveIntegerField(default=90)
+    visit_every_days = models.PositiveIntegerField(default=90)
+    collateral_drop_percent = models.PositiveIntegerField(default=20)
+    promise_months = models.PositiveIntegerField(default=6)
+    related_days_past_due = models.PositiveIntegerField(default=30)
+    peer_share_percent = models.PositiveIntegerField(default=10)
+    peer_days = models.PositiveIntegerField(default=90)
+    peer_min_loans = models.PositiveIntegerField(default=5)
+    action_days_watch = models.PositiveIntegerField(default=7)
+    action_days_concern = models.PositiveIntegerField(default=5)
+    action_days_high = models.PositiveIntegerField(default=3)
+    outcome_days = models.PositiveIntegerField(default=90, help_text='Results report: fell behind within this many days.')
+    outcome_days_past_due = models.PositiveIntegerField(default=30)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Early warning policy'
+        verbose_name_plural = 'Early warning policy'
+
+    def __str__(self):
+        return 'Early warning policy'
+
+    def points_for(self, code: str) -> int:
+        merged = {**_ew_default_points(), **(self.points or {})}
+        try:
+            return int(merged.get(code, 0))
+        except (TypeError, ValueError):
+            return 0
+
+    def band_for(self, score: int) -> str:
+        if score >= self.high_from:
+            return EW_BAND_HIGH
+        if score >= self.concern_from:
+            return EW_BAND_CONCERN
+        if score >= self.watch_from:
+            return EW_BAND_WATCH
+        return EW_BAND_NONE
+
+    def action_days(self, band: str) -> int:
+        return {EW_BAND_WATCH: self.action_days_watch, EW_BAND_CONCERN: self.action_days_concern,
+                EW_BAND_HIGH: self.action_days_high}.get(band, 0)
+
+
+class EarlyWarning(models.Model):
+    """Today's early warning score of one current loan."""
+
+    loan_request = models.OneToOneField(LoanRequest, on_delete=models.CASCADE, related_name='early_warning')
+    score = models.PositiveIntegerField(default=0, db_index=True)
+    band = models.CharField(max_length=10, choices=EW_BAND_CHOICES, blank=True, db_index=True)
+    signals = models.JSONField(default=list, blank=True, help_text='[{code, label, points, detail}]')
+    skipped = models.JSONField(default=list, blank=True, help_text='Signals that could not be checked, and why')
+    flagged_since = models.DateField(null=True, blank=True, help_text='First day in the current band or worse.')
+    band_since = models.DateField(null=True, blank=True)
+    action_due = models.DateField(null=True, blank=True)
+    last_action_at = models.DateTimeField(null=True, blank=True)
+    checked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = 'Early warning'
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.band or "none"} {self.score}'
+
+    @property
+    def rank(self) -> int:
+        return EW_BAND_ORDER.index(self.band or '')
+
+    @property
+    def action_overdue(self) -> bool:
+        return bool(self.band and self.action_due and self.action_due < timezone.localdate())
+
+    @property
+    def suggested_action(self) -> str:
+        return {EW_BAND_WATCH: 'Courtesy call', EW_BAND_CONCERN: 'Visit the customer',
+                EW_BAND_HIGH: 'Branch Manager review'}.get(self.band, '')
+
+
+class EarlyWarningEvent(models.Model):
+    """A band change, with the signals behind it (also the base of the results report)."""
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='early_warning_events')
+    on_date = models.DateField(db_index=True)
+    from_band = models.CharField(max_length=10, choices=EW_BAND_CHOICES, blank=True)
+    to_band = models.CharField(max_length=10, choices=EW_BAND_CHOICES, blank=True)
+    score = models.PositiveIntegerField(default=0)
+    signals = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-on_date', '-id']
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.from_band}→{self.to_band} {self.on_date}'

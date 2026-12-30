@@ -45,6 +45,14 @@
       <a href="{{ site }}{% url 'my_collections' %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open the follow-up list" %}</a></p>
   </td></tr>
   {% endif %}
+  {% if d.early_warning %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Early warning" %}</div>
+    <p style="margin:6px 0 0;font-size:14px;color:#1f2a24;">{% if d.early_warning.area_high %}{% blocktrans with n=d.early_warning.area_high %}{{ n }} current loans in the High band.{% endblocktrans %}{% else %}{% blocktrans with n=d.early_warning.new_high|length late=d.early_warning.overdue %}{{ n }} loans went into High yesterday, {{ late }} actions overdue.{% endblocktrans %}{% endif %}
+      <a href="{{ site }}{% url 'early_warning_list' %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open the early warning list" %}</a></p>
+    {% if d.early_warning.new_high %}<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#1f2a24;">{% for m in d.early_warning.new_high %}<li>{{ m.loan }} {{ m.name }} ({% trans "score" %} {{ m.score }})</li>{% endfor %}</ul>{% endif %}
+  </td></tr>
+  {% endif %}
   {% if d.provisioning %}
   <tr><td style="padding:20px 24px 0;">
     <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Loan classification" %}</div>

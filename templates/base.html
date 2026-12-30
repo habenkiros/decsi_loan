@@ -164,6 +164,10 @@
                     {% include "includes/nav_icon.html" with icon="users" only %}
                     {% trans "Repeat loans" %}
                 </a>
+                <a href="{% url 'early_warning_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    {% trans "Early warning" %}
+                </a>
                 {% endif %}
                 {% if user.role == 'branch_manager' %}
                 <a href="{% url 'collateral:unlock_queue' %}" class="nav-link">
@@ -412,6 +416,10 @@
                 <a href="{% url 'risk_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="approval" only %}
                     {% trans "Risk desk" %}
+                </a>
+                <a href="{% url 'early_warning_list' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="notifications" only %}
+                    {% trans "Early warning" %}
                 </a>
                 <a href="{% url 'compliance_desk' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="report" only %}
