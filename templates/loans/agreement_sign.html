@@ -77,7 +77,7 @@
         <select name="role" id="sig-role" class="form-control" required>
           {% for slot in slots %}
             {% if not slot.signed %}
-            <option value="{{ slot.role }}">{{ slot.label }}</option>
+            <option value="{{ slot.key }}"{% if slot.guarantor %} data-name="{{ slot.guarantor.full_name }}" data-id="{{ slot.guarantor.fayda_fin|default:slot.guarantor.id_number }}" data-phone="{{ slot.guarantor.phone_number }}"{% endif %}>{{ slot.label }}</option>
             {% endif %}
           {% endfor %}
         </select>
@@ -134,10 +134,10 @@
       <input type="hidden" name="send_remote_otp" value="1">
       <div>
         <label>Role</label>
-        <select name="role" required>
+        <select name="role" class="slot-select" required>
           {% for slot in slots %}
           {% if not slot.signed %}
-          <option value="{{ slot.role }}">{{ slot.label }}</option>
+          <option value="{{ slot.key }}"{% if slot.guarantor %} data-name="{{ slot.guarantor.full_name }}" data-id="{{ slot.guarantor.fayda_fin|default:slot.guarantor.id_number }}" data-phone="{{ slot.guarantor.phone_number }}"{% endif %}>{{ slot.label }}</option>
           {% endif %}
           {% endfor %}
         </select>
@@ -170,8 +170,8 @@
       {% csrf_token %}
       <div>
         <label>Role</label>
-        <select name="role" required>
-          {% for slot in slots %}{% if not slot.signed %}<option value="{{ slot.role }}">{{ slot.label }}</option>{% endif %}{% endfor %}
+        <select name="role" class="slot-select" required>
+          {% for slot in slots %}{% if not slot.signed %}<option value="{{ slot.key }}"{% if slot.guarantor %} data-name="{{ slot.guarantor.full_name }}" data-id="{{ slot.guarantor.fayda_fin|default:slot.guarantor.id_number }}" data-phone="{{ slot.guarantor.phone_number }}"{% endif %}>{{ slot.label }}</option>{% endif %}{% endfor %}
         </select>
       </div>
       <div>
@@ -274,7 +274,8 @@
   var idReq = document.getElementById('id-req');
 
   function syncRole() {
-    var role = roleEl.value;
+    var opt = roleEl.options[roleEl.selectedIndex];
+    var role = roleEl.value.split(':')[0];
     var needsId = (role === 'borrower' || role === 'guarantor');
     idReq.style.display = needsId ? 'inline' : 'none';
     idEl.required = needsId;
@@ -285,8 +286,8 @@
       nameEl.value = officerName;
       idEl.value = '';
     } else if (role === 'guarantor') {
-      nameEl.value = guarantorName;
-      idEl.value = guarantorId;
+      nameEl.value = (opt && opt.dataset.name) || guarantorName;
+      idEl.value = (opt && opt.dataset.id) || guarantorId;
     } else {
       nameEl.value = '';
       idEl.value = '';
@@ -295,6 +296,23 @@
   }
   roleEl.addEventListener('change', syncRole);
   if (roleEl.options.length) syncRole();
+
+  // Remote OTP and qualified forms: fill the guarantor's name, phone and ID from the chosen slot.
+  Array.prototype.forEach.call(document.querySelectorAll('select.slot-select'), function (sel) {
+    var form = sel.form;
+    function fill() {
+      var o = sel.options[sel.selectedIndex];
+      if (!o) return;
+      var role = sel.value.split(':')[0];
+      var set = function (name, v) { var el = form.querySelector('[name="' + name + '"]'); if (el && v !== undefined) el.value = v; };
+      if (o.dataset.name) {
+        set('signer_name', o.dataset.name); set('signer_phone', o.dataset.phone); set('signer_id_number', o.dataset.id);
+      } else if (role === 'borrower') {
+        set('signer_name', applicantName); set('signer_phone', "{{ loan_request.phone_number|default:''|escapejs }}"); set('signer_id_number', applicantTin);
+      }
+    }
+    sel.addEventListener('change', fill);
+  });
 
   document.getElementById('sig-form').addEventListener('submit', function (e) {
     if (!hasInk) {

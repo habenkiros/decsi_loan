@@ -49,12 +49,13 @@ def issue_remote_sign_challenge(
     signer_id_number: str = '',
     created_by=None,
     request=None,
+    guarantor_id: Optional[int] = None,
 ) -> Tuple[object, str, str]:
     """
     Create challenge + send OTP SMS.
     Returns (challenge, raw_otp, public_url_path).
     """
-    from loans.agreement_signing import hash_body
+    from loans.agreement_signing import hash_body, resolve_signer_guarantor
     from loans.models import LoanAgreement, LoanAgreementRemoteChallenge, LoanAgreementSignature
     from applicant_portal.notify import deliver_sms
 
@@ -76,8 +77,9 @@ def issue_remote_sign_challenge(
     if not required_map.get(role):
         raise ValueError(_('This signer role is not required on this agreement.'))
 
-    name = (signer_name or '').strip()
-    phone = (signer_phone or '').strip()
+    guarantor = resolve_signer_guarantor(agreement, role, guarantor_id)
+    name = (signer_name or '').strip() or (guarantor.full_name if guarantor else '')
+    phone = (signer_phone or '').strip() or (guarantor.phone_number if guarantor else '')
     if len(name) < 2:
         raise ValueError(_('Enter the full name of the person signing.'))
     if len(phone) < 9:
@@ -90,9 +92,9 @@ def issue_remote_sign_challenge(
     ) and len(id_no) < 3:
         raise ValueError(_('Record the borrower’s / guarantor’s ID number.'))
 
-    # Invalidate open challenges for same role
+    # Invalidate open challenges for the same slot
     LoanAgreementRemoteChallenge.objects.filter(
-        agreement=agreement, role=role, consumed_at__isnull=True,
+        agreement=agreement, role=role, guarantor=guarantor, consumed_at__isnull=True,
     ).update(consumed_at=timezone.now())
 
     code = f'{secrets.randbelow(1_000_000):06d}'
@@ -100,6 +102,7 @@ def issue_remote_sign_challenge(
     challenge = LoanAgreementRemoteChallenge.objects.create(
         agreement=agreement,
         role=role,
+        guarantor=guarantor,
         token=token,
         otp_hash=make_password(code),
         signer_name=name[:255],
@@ -150,13 +153,19 @@ def complete_remote_sign(
     if agreement.content_hash != hash_body(agreement.body_text):
         raise ValueError(_('Agreement text hash mismatch — contact the branch.'))
 
-    agreement.signatures.filter(role=challenge.role, is_valid=True).update(is_valid=False)
+    from loans.agreement_signing import invalidate_previous, per_guarantor
+
+    guarantor = challenge.guarantor if per_guarantor(agreement) else None
+    if per_guarantor(agreement) and challenge.role == LoanAgreementSignature.ROLE_GUARANTOR and guarantor is None:
+        raise ValueError(_('This sign link is no longer valid. Ask the branch to send a new link.'))
+    invalidate_previous(agreement, challenge.role, guarantor)
 
     import hashlib
     image_sha = hashlib.sha256(_PLACEHOLDER_PNG).hexdigest()
     sig = LoanAgreementSignature(
         agreement=agreement,
         role=challenge.role,
+        guarantor=guarantor,
         signer_name=challenge.signer_name,
         typed_name=challenge.signer_name,
         signer_id_number=challenge.signer_id_number,
@@ -178,7 +187,7 @@ def complete_remote_sign(
     challenge.save(update_fields=['consumed_at'])
     LoanAgreementRemoteChallenge = challenge.__class__
     LoanAgreementRemoteChallenge.objects.filter(
-        agreement=agreement, role=challenge.role, consumed_at__isnull=True,
+        agreement=agreement, role=challenge.role, guarantor=challenge.guarantor, consumed_at__isnull=True,
     ).exclude(pk=challenge.pk).update(consumed_at=timezone.now())
 
     agreement.refresh_status()

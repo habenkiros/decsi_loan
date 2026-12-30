@@ -118,10 +118,11 @@ def qualified_status() -> Dict[str, Any]:
 
 # --------------------------------------------------------------------------- state
 
-def make_state(agreement, *, role: str, signer_name: str, signer_id_number: str, user_id: Optional[int]) -> str:
+def make_state(agreement, *, role: str, signer_name: str, signer_id_number: str, user_id: Optional[int],
+               guarantor_id: Optional[int] = None) -> str:
     return signing.dumps({
         'a': agreement.pk, 'h': agreement.content_hash, 'r': role,
-        'n': signer_name[:255], 'i': signer_id_number[:80], 'u': user_id,
+        'n': signer_name[:255], 'i': signer_id_number[:80], 'u': user_id, 'g': guarantor_id,
     }, salt=STATE_SALT)
 
 
@@ -152,8 +153,9 @@ def _check_role(agreement, role: str) -> None:
 
 
 def start_qualified_signature(agreement, *, role: str, signer_name: str, signer_id_number: str,
-                              callback_url: str, user=None) -> Tuple[str, QualifiedSignProvider]:
-    from loans.agreement_signing import hash_body
+                              callback_url: str, user=None,
+                              guarantor_id: Optional[int] = None) -> Tuple[str, QualifiedSignProvider]:
+    from loans.agreement_signing import hash_body, resolve_signer_guarantor
 
     provider = get_provider()
     if provider is None:
@@ -161,11 +163,12 @@ def start_qualified_signature(agreement, *, role: str, signer_name: str, signer_
     _check_role(agreement, role)
     if agreement.content_hash != hash_body(agreement.body_text):
         raise ValueError('Agreement text hash mismatch — regenerate the agreement.')
-    name = (signer_name or '').strip()
+    guarantor = resolve_signer_guarantor(agreement, role, guarantor_id)
+    name = (signer_name or '').strip() or (guarantor.full_name if guarantor else '')
     if len(name) < 2:
         raise ValueError('Enter the full name of the person signing.')
     state = make_state(agreement, role=role, signer_name=name, signer_id_number=(signer_id_number or '').strip(),
-                       user_id=getattr(user, 'pk', None))
+                       user_id=getattr(user, 'pk', None), guarantor_id=guarantor.pk if guarantor else None)
     url = provider.start(agreement=agreement, role=role, signer_name=name,
                          signer_id_number=signer_id_number or '', callback_url=callback_url, state=state)
     return url, provider
@@ -173,7 +176,7 @@ def start_qualified_signature(agreement, *, role: str, signer_name: str, signer_
 
 def complete_qualified_signature(agreement, *, params: Dict[str, str], request=None, user=None):
     """Verify the provider callback and save the signature. Returns the LoanAgreementSignature."""
-    from loans.agreement_signing import _client_ip, hash_body
+    from loans.agreement_signing import _client_ip, hash_body, invalidate_previous, resolve_signer_guarantor
     from loans.models import LoanAgreementSignature
     from loans.remote_sign import _PLACEHOLDER_PNG
 
@@ -184,6 +187,7 @@ def complete_qualified_signature(agreement, *, params: Dict[str, str], request=N
         raise ValueError('Agreement changed after signing started — start again.')
     role = data.get('r') or ''
     _check_role(agreement, role)
+    guarantor = resolve_signer_guarantor(agreement, role, data.get('g'))
     provider = get_provider()
     if provider is None:
         raise ValueError('Qualified e-signature is not set up.')
@@ -198,10 +202,11 @@ def complete_qualified_signature(agreement, *, params: Dict[str, str], request=N
     ).exists():
         raise ValueError('This signature was already saved.')
 
-    agreement.signatures.filter(role=role, is_valid=True).update(is_valid=False)
+    invalidate_previous(agreement, role, guarantor)
     sig = LoanAgreementSignature(
         agreement=agreement,
         role=role,
+        guarantor=guarantor,
         signer_name=data.get('n') or '',
         typed_name=data.get('n') or '',
         signer_id_number=data.get('i') or '',

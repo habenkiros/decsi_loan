@@ -42,8 +42,10 @@
       <div><label>Send until (hour)</label><input type="number" min="1" max="24" name="sms_quiet_end_hour" value="{{ policy.sms_quiet_end_hour }}" class="form-control"></div>
       <div><label>Language when the customer's is not known</label><select name="sms_default_language" class="form-control"><option value="ti"{% if policy.sms_default_language == 'ti' %} selected{% endif %}>ትግርኛ</option><option value="en"{% if policy.sms_default_language == 'en' %} selected{% endif %}>English</option></select></div>
       <div><label>Phone shown in SMS ({branch_phone})</label><input type="text" name="sms_contact_phone" maxlength="30" value="{{ policy.sms_contact_phone }}" class="form-control"></div>
+      <div><label><input type="checkbox" name="guarantor_sms_enabled" value="1"{% if policy.guarantor_sms_enabled %} checked{% endif %}> Tell guarantors when the loan is in arrears</label></div>
+      <div><label>Tell guarantors after (days past due)</label><input type="number" min="1" name="guarantor_sms_after_days" value="{{ policy.guarantor_sms_after_days }}" class="form-control"></div>
     </div>
-    <p class="help">At most one SMS per borrower per day. Placeholders: {name} {amount} {date} {days} {branch} {branch_phone} {loan}.</p>
+    <p class="help">At most one SMS per phone per day. Each guarantor is told once each time the loan falls overdue. Placeholders: {name} {amount} {date} {days} {branch} {branch_phone} {loan}; the guarantor message also has {borrower}.</p>
     <table class="table cp-sms">
       <tr><th>Message</th><th>English</th><th>ትግርኛ</th></tr>
       {% for r in sms_rows %}

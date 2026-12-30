@@ -8,6 +8,9 @@ Stages (thresholds in Settings → Collections policy):
 * Escalated to Branch Manager (61–90): a Branch Manager visit or review within 7 days.
 * Recovery (90+): a decision — workout, legal referral or write-off request — within 14 days.
 
+Guarantors get one SMS per arrears episode once the loan is the policy's number of days
+past due (30 by default); the officer and Branch Manager are told who was sent one.
+
 An open promise to pay pauses the deadline. Money stays in CBS: whether a promise was kept
 is read from the CBS figures (last payment, days past due).
 """
@@ -187,6 +190,11 @@ def refresh_case(loan, *, today: Optional[date] = None, policy=None, notify: boo
         case.stage_since = today
         case.late_alerted_on = None
     case.days_past_due = dpd
+    if stage == C.STAGE_CURRENT:
+        case.overdue_since = None
+        case.guarantors_notified_on = None
+    elif case.overdue_since is None:
+        case.overdue_since = case.stage_since if old_stage != C.STAGE_CURRENT and case.stage_since else today
     if stage == C.STAGE_CURRENT:
         case.action_due_by = None
         case.action_done = True
@@ -446,6 +454,103 @@ def send_sms(loan, kind: str, key: str, *, amount=None, on: Optional[date] = Non
     return None
 
 
+# ---------------------------------------------------------------- guarantors
+
+def guarantor_sms_key(loan, guarantor, case) -> str:
+    return f'guarantor_arrears:{loan.pk}:{guarantor.pk}:{case.overdue_since or ""}'
+
+
+def send_guarantor_sms(loan, guarantor, case, *, now=None, policy=None) -> Optional[str]:
+    """Tell one guarantor the loan is in arrears. Returns why it was not sent, or None when sent / logged."""
+    from applicant_portal.notify import deliver_sms
+    from loans.models import CollectionSms
+
+    policy = policy or get_policy()
+    if not (policy.sms_enabled and policy.guarantor_sms_enabled):
+        return 'off'
+    if case.sms_off:
+        return 'off for this loan'
+    phone = (guarantor.phone_number or '').strip()
+    if not phone:
+        return 'no phone'
+    key = guarantor_sms_key(loan, guarantor, case)
+    if CollectionSms.objects.filter(key=key).exists():
+        return 'already sent'
+    if not sms_window_open(policy, now):
+        return 'quiet hours'
+    local_now = timezone.localtime(now) if now else timezone.localtime()
+    day_start = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if CollectionSms.objects.filter(phone=phone, created_at__gte=day_start).exists():
+        return 'one per day'
+    pos = _position(loan)
+    lang = policy.sms_default_language
+    body = render_sms(CollectionSms.KIND_GUARANTOR_ARREARS, lang, policy,
+                      name=(guarantor.full_name or '').split(' ')[0] or guarantor.full_name,
+                      borrower=loan.applicant_name, days=case.days_past_due or '',
+                      amount=_money(getattr(pos, 'overdue_amount', None)),
+                      branch=getattr(loan.branch, 'name', '') or 'DECSI', branch_phone=policy.sms_contact_phone,
+                      loan=loan.loan_request_id)
+    ok = deliver_sms(phone, body, subject='DECSI guarantor notice')
+    CollectionSms.objects.create(loan_request=loan, guarantor=guarantor, kind=CollectionSms.KIND_GUARANTOR_ARREARS,
+                                 key=key[:120], phone=phone, language=lang, body=body, sent=ok,
+                                 created_at=now or timezone.now())
+    return None
+
+
+def guarantor_notice_rows(loan, case=None) -> List[Dict[str, Any]]:
+    """Each guarantor on the loan and whether they were told about the current arrears episode."""
+    from loans.models import CollectionSms
+
+    case = case or case_for(loan)
+    rows = []
+    for g in loan.guarantors.order_by('created_at', 'id'):
+        last = (CollectionSms.objects.filter(guarantor=g, kind=CollectionSms.KIND_GUARANTOR_ARREARS)
+                .order_by('-created_at').first())
+        told = bool(last and case.overdue_since and last.key == guarantor_sms_key(loan, g, case))
+        rows.append({'guarantor': g, 'last': last, 'told': told})
+    return rows
+
+
+def notify_guarantors(*, now=None, policy=None) -> int:
+    """Hourly: tell guarantors once per arrears episode when days past due reach the policy limit."""
+    from loans.models import LoanCollectionCase
+
+    policy = policy or get_policy()
+    if not (policy.sms_enabled and policy.guarantor_sms_enabled) or not sms_window_open(policy, now):
+        return 0
+    today = timezone.localdate(now) if now else timezone.localdate()
+    sent = 0
+    cases = (LoanCollectionCase.objects.exclude(stage='current')
+             .filter(days_past_due__gte=max(1, policy.guarantor_sms_after_days), sms_off=False,
+                     guarantors_notified_on__isnull=True, loan_request__guarantors__isnull=False)
+             .distinct()
+             .select_related('loan_request', 'loan_request__branch', 'loan_request__cbs_position',
+                             'loan_request__assigned_loan_officer'))
+    for case in cases:
+        loan = case.loan_request
+        if _finished(loan):
+            continue
+        guarantors = list(loan.guarantors.order_by('created_at', 'id'))
+        pending = False
+        told = []
+        for g in guarantors:
+            why = send_guarantor_sms(loan, g, case, now=now, policy=policy)
+            if why is None:
+                sent += 1
+                told.append(g.full_name)
+            elif why in ('quiet hours', 'one per day'):
+                pending = True  # try again in a later run
+        if pending:
+            continue
+        case.guarantors_notified_on = today
+        case.save(update_fields=['guarantors_notified_on'])
+        if told:
+            _alert(loan, f'Guarantors told: {loan.loan_request_id}',
+                   f'{loan.applicant_name} is {case.days_past_due} days past due. SMS sent to guarantor'
+                   f'{"s" if len(told) > 1 else ""} {", ".join(told)}.')
+    return sent
+
+
 def _next_due(loan, today: date, horizon: int):
     from loans.models import AppraisalAmortizationEntry
 
@@ -477,6 +582,8 @@ def send_due_sms(*, now=None) -> Dict[str, int]:
         pos = _position(loan)
         go(loan, 'overdue', f'overdue:{loan.pk}:{case.stage}:{case.stage_since}',
            amount=getattr(pos, 'overdue_amount', None), days=case.days_past_due)
+    # Guarantors: once per arrears episode, after the policy's days past due.
+    counts['sent'] += notify_guarantors(now=now, policy=policy)
     # Promises: thanks (made in the last 2 days) and the day-before reminder.
     for p in (PromiseToPay.objects.filter(status=PromiseToPay.STATUS_OPEN)
               .select_related('loan_request', 'loan_request__branch')):

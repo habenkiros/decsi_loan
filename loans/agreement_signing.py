@@ -188,31 +188,105 @@ def _needed_role_keys(agreement) -> List[str]:
     return needed
 
 
-def _missing_roles(agreement) -> List[str]:
+# ---------------------------------------------------------------- guarantor slots
+#
+# An agreement generated with "guarantor" lists every guarantor on the loan at that
+# moment (required_guarantor_ids); each one signs in their own slot. Older agreements
+# have no list and keep a single guarantor slot.
+
+def per_guarantor(agreement) -> bool:
+    return bool(agreement.require_guarantor and agreement.required_guarantor_ids)
+
+
+def required_guarantors(agreement) -> list:
+    from loans.models import LoanGuarantor
+
+    ids = [int(i) for i in (agreement.required_guarantor_ids or [])]
+    if not ids:
+        return []
+    by_id = {g.pk: g for g in LoanGuarantor.objects.filter(pk__in=ids)}
+    return [by_id[i] for i in ids if i in by_id]
+
+
+def needed_slots(agreement) -> List[Tuple[str, Optional[object]]]:
+    """(role, guarantor or None) for every signature the agreement needs, in order."""
     from loans.models import LoanAgreementSignature
 
-    labels = dict(LoanAgreementSignature.ROLE_CHOICES)
-    have = set(
-        agreement.signatures.filter(is_valid=True).values_list('role', flat=True)
-    )
-    return [labels.get(r, r) for r in _needed_role_keys(agreement) if r not in have]
+    slots: List[Tuple[str, Optional[object]]] = []
+    for role in _needed_role_keys(agreement):
+        if role == LoanAgreementSignature.ROLE_GUARANTOR and per_guarantor(agreement):
+            slots.extend((role, g) for g in required_guarantors(agreement))
+        else:
+            slots.append((role, None))
+    return slots
+
+
+def _valid_signature(agreement, role: str, guarantor=None):
+    qs = agreement.signatures.filter(is_valid=True, role=role)
+    if guarantor is not None:
+        qs = qs.filter(guarantor=guarantor)
+    return qs.order_by('-signed_at').first()
+
+
+def slot_is_signed(agreement, role: str, guarantor=None) -> bool:
+    return _valid_signature(agreement, role, guarantor) is not None
+
+
+def slot_key(role: str, guarantor=None) -> str:
+    return f'{role}:{guarantor.pk}' if guarantor is not None else role
+
+
+def parse_slot(value: str) -> Tuple[str, Optional[int]]:
+    """'guarantor:12' → ('guarantor', 12); 'borrower' → ('borrower', None)."""
+    role, _, gid = (value or '').strip().partition(':')
+    try:
+        return role, (int(gid) if gid else None)
+    except ValueError:
+        return role, None
+
+
+def resolve_signer_guarantor(agreement, role: str, guarantor_id: Optional[int]):
+    """The guarantor a guarantor signature is for; None for other roles and older agreements."""
+    from loans.models import LoanAgreementSignature
+
+    if role != LoanAgreementSignature.ROLE_GUARANTOR or not per_guarantor(agreement):
+        return None
+    for g in required_guarantors(agreement):
+        if g.pk == guarantor_id:
+            return g
+    raise ValueError('Choose which guarantor is signing.')
+
+
+def invalidate_previous(agreement, role: str, guarantor=None) -> None:
+    """A new signature replaces the earlier one in the same slot only."""
+    qs = agreement.signatures.filter(role=role, is_valid=True)
+    if guarantor is not None:
+        qs = qs.filter(guarantor=guarantor)
+    qs.update(is_valid=False)
+
+
+def _slot_label(role: str, guarantor=None) -> str:
+    from loans.models import LoanAgreementSignature
+
+    label = dict(LoanAgreementSignature.ROLE_CHOICES).get(role, role)
+    return f'{label} — {guarantor.full_name}' if guarantor is not None else label
+
+
+def _missing_roles(agreement) -> List[str]:
+    return [_slot_label(role, g) for role, g in needed_slots(agreement)
+            if not slot_is_signed(agreement, role, g)]
 
 
 def signature_slots(agreement) -> List[dict]:
     """Ordered signer slots with captured signature when present."""
-    from loans.models import LoanAgreementSignature
-
-    labels = dict(LoanAgreementSignature.ROLE_CHOICES)
-    by_role = {
-        s.role: s
-        for s in agreement.signatures.filter(is_valid=True)
-    }
     slots = []
-    for role in _needed_role_keys(agreement):
-        sig = by_role.get(role)
+    for role, g in needed_slots(agreement):
+        sig = _valid_signature(agreement, role, g)
         slots.append({
             'role': role,
-            'label': labels.get(role, role),
+            'key': slot_key(role, g),
+            'label': _slot_label(role, g),
+            'guarantor': g,
             'signed': sig is not None,
             'signature': sig,
         })
@@ -269,6 +343,8 @@ def generate_loan_agreement(
         )
 
     body = build_loan_agreement_body(loan_request)
+    guarantor_ids = list(loan_request.guarantors.order_by('created_at', 'id').values_list('pk', flat=True)) \
+        if require_guarantor else []
     titles = {
         LoanAgreement.KIND_LOAN: f'Loan agreement — {loan_request.loan_request_id}',
         LoanAgreement.KIND_COLLATERAL_PLEDGE: (
@@ -285,6 +361,7 @@ def generate_loan_agreement(
         status=LoanAgreement.STATUS_PENDING,
         require_borrower=True,
         require_guarantor=require_guarantor,
+        required_guarantor_ids=guarantor_ids,
         require_officer=True,
         require_branch_manager=require_branch_manager,
         generated_by=user,
@@ -333,6 +410,7 @@ def record_signature(
     typed_name: str = '',
     signer_id_number: str = '',
     declaration_accepted: bool = False,
+    guarantor_id: Optional[int] = None,
 ):
     from loans.models import LoanAgreement, LoanAgreementSignature
 
@@ -357,7 +435,8 @@ def record_signature(
     if not declaration_accepted:
         raise ValueError('The signer must confirm they have read the agreement and intend to be bound.')
 
-    name = (signer_name or '').strip()
+    guarantor = resolve_signer_guarantor(agreement, role, guarantor_id)
+    name = (signer_name or '').strip() or (guarantor.full_name if guarantor else '')
     if len(name) < 2:
         raise ValueError('Enter the full name of the person signing.')
 
@@ -374,7 +453,7 @@ def record_signature(
 
     blob, ext = decode_signature_data_url(data_url)
 
-    agreement.signatures.filter(role=role, is_valid=True).update(is_valid=False)
+    invalidate_previous(agreement, role, guarantor)
 
     import hashlib
 
@@ -382,6 +461,7 @@ def record_signature(
     sig = LoanAgreementSignature(
         agreement=agreement,
         role=role,
+        guarantor=guarantor,
         signer_name=name[:255],
         typed_name=typed[:255],
         signer_id_number=id_no[:80],

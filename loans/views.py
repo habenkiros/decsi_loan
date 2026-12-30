@@ -3128,11 +3128,14 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
 
         if request.POST.get('send_remote_otp') == '1':
             from django.conf import settings as dj_settings
+            from .agreement_signing import parse_slot
             from .remote_sign import issue_remote_sign_challenge
+            slot_role, slot_guarantor = parse_slot(request.POST.get('role'))
             try:
                 challenge, code, path = issue_remote_sign_challenge(
                     agreement,
-                    role=(request.POST.get('role') or '').strip(),
+                    role=slot_role,
+                    guarantor_id=slot_guarantor,
                     signer_name=(request.POST.get('signer_name') or '').strip(),
                     signer_phone=(request.POST.get('signer_phone') or '').strip(),
                     signer_id_number=(request.POST.get('signer_id_number') or '').strip(),
@@ -3154,7 +3157,8 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
                 agreement_id=agreement.pk,
             )
 
-        role = (request.POST.get('role') or '').strip()
+        from .agreement_signing import parse_slot
+        role, slot_guarantor = parse_slot(request.POST.get('role'))
         signer_name = (request.POST.get('signer_name') or '').strip()
         data_url = request.POST.get('signature_data') or ''
         # Staff roles bind to logged-in user when officer/BM signs
@@ -3180,6 +3184,7 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
                 typed_name=(request.POST.get('typed_name') or '').strip(),
                 signer_id_number=(request.POST.get('signer_id_number') or '').strip(),
                 declaration_accepted=request.POST.get('declaration_accepted') == '1',
+                guarantor_id=slot_guarantor,
             )
             messages.success(request, _('Signature recorded (%(role)s).') % {'role': role})
         except ValueError as exc:
@@ -3274,10 +3279,13 @@ def post_approval_agreement_qualified_start(request, loan_request_id, agreement_
         return back
     callback = request.build_absolute_uri(reverse(
         'post_approval_agreement_qualified_callback', args=[loan_request_id, agreement.pk]))
+    from .agreement_signing import parse_slot
+    slot_role, slot_guarantor = parse_slot(request.POST.get('role'))
     try:
         url, _provider = start_qualified_signature(
             agreement,
-            role=(request.POST.get('role') or '').strip(),
+            role=slot_role,
+            guarantor_id=slot_guarantor,
             signer_name=(request.POST.get('signer_name') or '').strip(),
             signer_id_number=(request.POST.get('signer_id_number') or '').strip(),
             callback_url=callback,

@@ -3575,6 +3575,10 @@ class LoanAgreement(models.Model):
     require_guarantor = models.BooleanField(default=False)
     require_officer = models.BooleanField(default=True)
     require_branch_manager = models.BooleanField(default=False)
+    required_guarantor_ids = models.JSONField(
+        default=list, blank=True,
+        help_text='Guarantors (LoanGuarantor ids) who must each sign. Empty on older agreements: one guarantor signature.',
+    )
     generated_by = models.ForeignKey(
         CustomUser,
         on_delete=models.SET_NULL,
@@ -3595,25 +3599,15 @@ class LoanAgreement(models.Model):
         return f'{self.title} ({self.loan_request_id}) [{self.status}]'
 
     def refresh_status(self):
-        needed = []
-        if self.require_borrower:
-            needed.append(LoanAgreementSignature.ROLE_BORROWER)
-        if self.require_guarantor:
-            needed.append(LoanAgreementSignature.ROLE_GUARANTOR)
-        if self.require_officer:
-            needed.append(LoanAgreementSignature.ROLE_OFFICER)
-        if self.require_branch_manager:
-            needed.append(LoanAgreementSignature.ROLE_BRANCH_MANAGER)
-        have = set(
-            self.signatures.filter(is_valid=True).values_list('role', flat=True)
-        )
+        from loans.agreement_signing import needed_slots, slot_is_signed
+
         if self.status == self.STATUS_VOID:
             return
-        if not needed:
+        slots = needed_slots(self)
+        signed = [slot_is_signed(self, role, g) for role, g in slots]
+        if not slots or all(signed):
             self.status = self.STATUS_SIGNED
-        elif all(r in have for r in needed):
-            self.status = self.STATUS_SIGNED
-        elif any(r in have for r in needed):
+        elif any(signed):
             self.status = self.STATUS_PARTIAL
         else:
             self.status = self.STATUS_PENDING
@@ -3649,6 +3643,10 @@ class LoanAgreementSignature(models.Model):
         related_name='signatures',
     )
     role = models.CharField(max_length=24, choices=ROLE_CHOICES, db_index=True)
+    guarantor = models.ForeignKey(
+        'LoanGuarantor', on_delete=models.SET_NULL, null=True, blank=True, related_name='agreement_signatures',
+        help_text='Which guarantor signed (role guarantor).',
+    )
     signer_name = models.CharField(max_length=255)
     typed_name = models.CharField(
         max_length=255,
@@ -3724,8 +3722,13 @@ class LoanAgreementSignature(models.Model):
         constraints = [
             models.UniqueConstraint(
                 fields=['agreement', 'role'],
-                condition=models.Q(is_valid=True),
+                condition=models.Q(is_valid=True, guarantor__isnull=True),
                 name='loans_unique_valid_signature_per_role',
+            ),
+            models.UniqueConstraint(
+                fields=['agreement', 'guarantor'],
+                condition=models.Q(is_valid=True, guarantor__isnull=False),
+                name='loans_unique_valid_signature_per_guarantor',
             ),
         ]
 
@@ -3742,6 +3745,9 @@ class LoanAgreementRemoteChallenge(models.Model):
         related_name='remote_challenges',
     )
     role = models.CharField(max_length=24, choices=LoanAgreementSignature.ROLE_CHOICES, db_index=True)
+    guarantor = models.ForeignKey(
+        'LoanGuarantor', on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
     token = models.CharField(max_length=64, unique=True, db_index=True)
     otp_hash = models.CharField(max_length=128)
     signer_name = models.CharField(max_length=255)
@@ -4718,6 +4724,12 @@ DEFAULT_SMS_TEMPLATES = {
         'en': 'Dear {name}, reminder: you promised to pay ETB {amount} tomorrow ({date}). DECSI {branch} {branch_phone}',
         'ti': 'ክቡር/ቲ {name}፡ መዘኻኸሪ፡ ጽባሕ ({date}) ብር {amount} ክትከፍሉ ቃል ኣቲኹም ኢኹም። DECSI {branch} {branch_phone}',
     },
+    'guarantor_arrears': {
+        'en': 'Dear {name}, the DECSI loan of {borrower} that you guaranteed is {days} days overdue. '
+              'ETB {amount} is unpaid. Please contact {branch} on {branch_phone}.',
+        'ti': 'ክቡር/ቲ {name}፡ ዋሕስ ዝኾንኩምሉ ናይ {borrower} ልቓሕ DECSI {days} መዓልቲ ደንጒዩ ኣሎ። '
+              'ብር {amount} ኣይተኸፍለን። በጃኹም ናብ {branch} {branch_phone} ደውሉ።',
+    },
 }
 
 
@@ -4755,6 +4767,9 @@ class CollectionsPolicy(models.Model):
     sms_default_language = models.CharField(max_length=5, default='ti', choices=[('ti', 'ትግርኛ'), ('en', 'English')])
     sms_templates = models.JSONField(default=default_sms_templates, blank=True)
     sms_contact_phone = models.CharField(max_length=30, blank=True, help_text='Phone shown in SMS as {branch_phone}.')
+    guarantor_sms_enabled = models.BooleanField(default=True, help_text='Tell guarantors by SMS when the loan falls into arrears.')
+    guarantor_sms_after_days = models.PositiveSmallIntegerField(
+        default=30, help_text='Days past due before guarantors are told (once each time the loan falls overdue).')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -4796,6 +4811,10 @@ class LoanCollectionCase(models.Model):
     sms_off = models.BooleanField(default=False)
     sms_off_reason = models.CharField(max_length=200, blank=True)
     late_alerted_on = models.DateField(null=True, blank=True)
+    overdue_since = models.DateField(null=True, blank=True,
+                                     help_text='First day of this arrears episode; cleared when the loan is current again.')
+    guarantors_notified_on = models.DateField(null=True, blank=True,
+                                              help_text='Day guarantors were told about this arrears episode.')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -4848,15 +4867,19 @@ class CollectionSms(models.Model):
     KIND_PROMISE_THANKS = 'promise_thanks'
     KIND_PROMISE_REMINDER = 'promise_reminder'
     KIND_REPEAT_INVITE = 'repeat_invite'
+    KIND_GUARANTOR_ARREARS = 'guarantor_arrears'
     KIND_CHOICES = [
         (KIND_DUE_SOON, 'Payment due soon'),
         (KIND_OVERDUE, 'Overdue'),
         (KIND_PROMISE_THANKS, 'Promise noted'),
         (KIND_PROMISE_REMINDER, 'Promise reminder'),
         (KIND_REPEAT_INVITE, 'Repeat loan invitation'),
+        (KIND_GUARANTOR_ARREARS, 'Guarantor: loan in arrears'),
     ]
 
     loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='collection_sms')
+    guarantor = models.ForeignKey('LoanGuarantor', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='collection_sms', help_text='Set when the SMS went to a guarantor.')
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)
     key = models.CharField(max_length=120, unique=True, help_text='One message per event.')
     phone = models.CharField(max_length=30)

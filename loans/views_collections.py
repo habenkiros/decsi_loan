@@ -73,7 +73,8 @@ def case_context(loan) -> dict:
         'promise_channels': PromiseToPay.CHANNEL_CHOICES,
         'action_kinds': LoanCollectionAction.KIND_CHOICES,
         'action_results': LoanCollectionAction.RESULT_CHOICES,
-        'sms_rows': loan.collection_sms.all()[:10],
+        'sms_rows': loan.collection_sms.select_related('guarantor')[:10],
+        'guarantor_rows': cf.guarantor_notice_rows(loan, case),
     }
 
 
@@ -150,9 +151,11 @@ POLICY_INT_FIELDS = (
     'reminder_max_days', 'demand_max_days', 'escalated_max_days', 'reminder_action_days', 'demand_action_days',
     'escalated_action_days', 'recovery_action_days', 'promise_tolerance_percent', 'broken_promises_flag',
     'demand_pay_days', 'sms_days_before_due', 'sms_quiet_start_hour', 'sms_quiet_end_hour',
+    'guarantor_sms_after_days',
 )
 SMS_KINDS = (('due_soon', 'Payment due soon'), ('overdue', 'Overdue'), ('promise_thanks', 'Promise noted'),
-             ('promise_reminder', 'Promise reminder (day before)'), ('repeat_invite', 'Repeat loan invitation'))
+             ('promise_reminder', 'Promise reminder (day before)'), ('repeat_invite', 'Repeat loan invitation'),
+             ('guarantor_arrears', 'Guarantor: loan in arrears'))
 
 
 @login_required
@@ -174,6 +177,8 @@ def policy_edit(request):
                 errors.append('SMS hours: the start must be before the end (0–24).')
             if values['promise_tolerance_percent'] > 50:
                 errors.append('Promise tolerance can be at most 50%.')
+            if values['guarantor_sms_after_days'] < 1:
+                errors.append('Guarantor SMS: days past due must be at least 1.')
         if errors:
             for e in errors:
                 messages.error(request, e)
@@ -181,6 +186,7 @@ def policy_edit(request):
         for name, v in values.items():
             setattr(policy, name, v)
         policy.sms_enabled = request.POST.get('sms_enabled') == '1'
+        policy.guarantor_sms_enabled = request.POST.get('guarantor_sms_enabled') == '1'
         lang = request.POST.get('sms_default_language')
         policy.sms_default_language = lang if lang in ('en', 'ti') else policy.sms_default_language
         policy.sms_contact_phone = (request.POST.get('sms_contact_phone') or '').strip()[:30]

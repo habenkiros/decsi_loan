@@ -118,8 +118,20 @@
     <button type="submit" class="btn btn-gray">Stop SMS for this loan</button>
   </form>
   {% endif %}
+  {% if guarantor_rows %}
+  <h3 style="font-size:1rem;margin:0.8rem 0 0.3rem;">Guarantors</h3>
+  <table class="table" style="margin-bottom:0.6rem;">
+    <tr><th>Guarantor</th><th>Phone</th><th>This arrears episode</th></tr>
+    {% for r in guarantor_rows %}
+    <tr><td>{{ r.guarantor.full_name }}</td><td>{{ r.guarantor.phone_number|default:"—" }}</td>
+      <td>{% if r.told %}<span class="lw-badge lw-ok">Told</span> {{ r.last.created_at|date:"d M Y" }}{% if not r.last.sent %} (logged only){% endif %}
+        {% elif case.stage == 'current' %}—{% elif not r.guarantor.phone_number %}<span class="lw-badge lw-warn">No phone</span>
+        {% else %}Not yet{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
   {% for m in sms_rows %}
-  <p style="margin:0.4rem 0 0;"><small>{{ m.created_at|date:"d M Y H:i" }} · {{ m.get_kind_display }} · {{ m.phone }} · {% if m.sent %}sent{% else %}logged only (no gateway or refused){% endif %}</small><br>{{ m.body }}</p>
+  <p style="margin:0.4rem 0 0;"><small>{{ m.created_at|date:"d M Y H:i" }} · {{ m.get_kind_display }}{% if m.guarantor %} ({{ m.guarantor.full_name }}){% endif %} · {{ m.phone }} · {% if m.sent %}sent{% else %}logged only (no gateway or refused){% endif %}</small><br>{{ m.body }}</p>
   {% empty %}
   <p class="help">No SMS sent for this loan yet.</p>
   {% endfor %}

@@ -148,12 +148,15 @@ def copy_application_guarantors(application, loan) -> int:
 
 def first_unsigned_guarantor(loan, agreement=None) -> Optional[LoanGuarantor]:
     signed = set()
+    signed_ids = set()
     if agreement is not None:
-        signed = {
-            ' '.join((s.signer_name or '').lower().split())
-            for s in agreement.signatures.filter(role='guarantor')
-        }
+        for s in agreement.signatures.filter(role='guarantor', is_valid=True):
+            signed.add(' '.join((s.signer_name or '').lower().split()))
+            if s.guarantor_id:
+                signed_ids.add(s.guarantor_id)
     for g in loan.guarantors.all():
+        if g.pk in signed_ids:
+            continue
         if ' '.join(g.full_name.lower().split()) not in signed:
             return g
     return None
