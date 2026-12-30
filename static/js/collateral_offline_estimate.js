@@ -281,99 +281,6 @@
     }
   }
 
-  function marketQuery() {
-    var parts = [];
-    ['id_make_model', 'id_name'].forEach(function (id) {
-      var el = $(id);
-      if (el && el.value) parts.push(el.value);
-    });
-    return parts.join(' ').replace(/\s+/g, ' ').trim().toLowerCase();
-  }
-
-  function scoreBand(band, query) {
-    var q = (query || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    var k = ((band && (band.item_key || band.label)) || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    if (!k) return 0;
-    if (!q) return 1;
-    if (q === k) return 100;
-    if (k.indexOf(q) >= 0 || q.indexOf(k) >= 0) return 80;
-    var qtoks = q.split(' ');
-    var ktoks = k.split(' ');
-    var overlap = 0;
-    qtoks.forEach(function (t) { if (t && ktoks.indexOf(t) >= 0) overlap += 1; });
-    if (overlap) return 40 + (10 * overlap);
-    return 0;
-  }
-
-  function paintMarketBands(pack) {
-    var list = $('market-band-list');
-    if (!list) return;
-    var cityId = $('market-city') && $('market-city').value;
-    var classes = pack.market_asset_classes || ['vehicle', 'machinery', 'other'];
-    var query = marketQuery();
-    var ranked = (pack.market_bands || []).filter(function (b) {
-      if (classes.indexOf(b.asset_class) < 0) return false;
-      if (cityId && Number(b.city_id) !== Number(cityId)) return false;
-      return true;
-    }).map(function (b) {
-      return { band: b, score: scoreBand(b, query) };
-    }).filter(function (row) {
-      return query ? row.score > 0 : true;
-    }).sort(function (a, b) {
-      if (query) return (b.score - a.score) || (b.band.sample_count - a.band.sample_count);
-      return b.band.sample_count - a.band.sample_count;
-    }).slice(0, 8);
-
-    list.innerHTML = '';
-    if (!ranked.length) {
-      var empty = document.createElement('li');
-      empty.textContent = query
-        ? ('No Seqela Market quotes match this description' + (cityId ? ' in this woreda.' : '.'))
-        : 'No Seqela Market vehicle quotes in this area yet.';
-      list.appendChild(empty);
-      return;
-    }
-    ranked.forEach(function (row) {
-      var b = row.band;
-      var li = document.createElement('li');
-      var hint = b.is_suggestible ? '' : ' · hint only (n=' + b.sample_count + ')';
-      var meta = document.createElement('span');
-      meta.innerHTML = '<strong>' + esc(b.label || b.item_key) + '</strong><br><small>' +
-        esc(b.city_name || 'Woreda') + ' · median ' + money(num(b.median)) +
-        (b.p25 && b.p75 ? (' (IQR ' + money(num(b.p25)) + ' – ' + money(num(b.p75)) + ')') : '') +
-        ', n=' + b.sample_count + hint + '</small>';
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'field-market-use';
-      btn.textContent = 'Use median';
-      btn.addEventListener('click', function () {
-        var valEl = $('id_estimated_value');
-        if (!valEl || valEl.disabled) return;
-        valEl.value = String(Math.round(num(b.median) * 100) / 100);
-        valEl.dispatchEvent(new Event('input', { bubbles: true }));
-      });
-      li.appendChild(meta);
-      li.appendChild(btn);
-      list.appendChild(li);
-    });
-  }
-
-  function bindMarketBands(pack) {
-    if (!$('market-band-panel')) return;
-    bindGeoCascade(
-      $('market-region'),
-      $('market-zone'),
-      $('market-city'),
-      pack.default_market_city_id,
-      function () { paintMarketBands(pack); }
-    );
-    ['id_name', 'id_make_model'].forEach(function (id) {
-      var el = $(id);
-      if (el) el.addEventListener('input', function () { paintMarketBands(pack); });
-    });
-    paintMarketBands(pack);
-  }
-
   function coverageHtml(grand, pack) {
     var amount = num(pack && pack.amount_requested);
     if (!amount) return 'Loan amount missing — coverage not shown.';
@@ -757,7 +664,6 @@
     bindCityCatalog(pack);
     bindLand(pack);
     bindOther(pack);
-    bindMarketBands(pack);
     paintReview(pack);
     paintSummary(pack);
   }

@@ -130,7 +130,7 @@ class CollateralOfflineTests(TestCase):
         self.assertEqual(est['geo']['regions'][0]['name'], 'Tigray')
         self.assertIn(str(self.city.pk), est['unit_prices_by_city'])
         self.assertEqual(est['unit_prices_by_city'][str(self.city.pk)][0]['unit_price'], '1500.00')
-        self.assertIn('market_bands', est)
+        self.assertNotIn('market_bands', est)
         self.assertEqual(Decimal(data['bundle']['buildings'][0]['building_total'] or '0'), Decimal('0'))
 
     def test_sync_building_site_gps(self):

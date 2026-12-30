@@ -111,8 +111,7 @@
         badge.className = 'lw-badge ' + (d.confidence === 'good' ? 'lw-ok' : d.confidence === 'low' ? 'lw-warn' : 'lw-muted');
         badge.textContent = d.confidence === 'good' ? 'Enough prices' : d.confidence === 'low' ? 'Few prices' : 'No data';
         var btn = panel.querySelector('.val-suggest-use'); if (btn) btn.hidden = !d.value;
-        panel.querySelector('.val-suggest-note').textContent = d.note +
-          (d.band_low && d.band_high ? ' Typical range ' + Number(d.band_low).toLocaleString() + '–' + Number(d.band_high).toLocaleString() + '.' : '');
+        panel.querySelector('.val-suggest-note').textContent = d.note;
       }).catch(function () {});
   });
 })();

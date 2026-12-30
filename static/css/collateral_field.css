@@ -201,39 +201,6 @@
 }
 .field-est-ok { color: #155724; }
 .field-est-warn { color: #8a5b00; }
-.field-market-panel {
-  margin: 0.35rem 0 0.85rem;
-  padding: 0.75rem 0.85rem;
-  border: 1px solid #c8e6c9;
-  border-radius: 10px;
-  background: #f1f8e9;
-}
-.field-market-list {
-  list-style: none;
-  margin: 0.5rem 0 0;
-  padding: 0;
-}
-.field-market-list li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem 0.65rem;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.45rem 0;
-  border-top: 1px solid #dcedc8;
-  font-size: 0.9rem;
-}
-.field-market-list li:first-child { border-top: 0; }
-.field-market-use {
-  border: 1px solid #064420;
-  background: #fff;
-  color: #064420;
-  border-radius: 999px;
-  padding: 0.2rem 0.65rem;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-.field-market-use:disabled { opacity: 0.45; cursor: default; }
 .field-boq-row {
   display: grid;
   grid-template-columns: 1fr 5.5rem 5.75rem;

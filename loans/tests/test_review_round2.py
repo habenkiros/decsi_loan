@@ -173,31 +173,15 @@ class ValuationComparablesAndReferencesTests(TestCase):
         self.assertEqual(sorted(s['comparable_ids']), sorted([ok.pk, unreviewed.pk]))
         self.assertEqual(s['comparable_median'], Decimal('110.00'))
 
-    def test_record_keeps_price_references_after_refresh(self):
-        from loans.models import City, Region, Zone
-        from partners.market_bands import recompute_all_bands
-        from partners.models import MarketActor, MarketObservation, MarketPriceBand
-
-        region = Region.objects.create(name='Val Region')
-        zone = Zone.objects.create(name='Val Zone', region=region)
-        city = City.objects.create(name='Val Branch', zone=zone)
-        actor = MarketActor.objects.create(name='Val dealer')
-        for p in (200, 210, 220, 230, 240):
-            MarketObservation.objects.create(
-                market_actor=actor, city=city, asset_class=MarketObservation.ASSET_LAND, item_label='Residential land', unit='m2',
-                unit_price_etb=p, observed_at=timezone.localdate(), status=MarketObservation.STATUS_ACTIVE,
-            )
-        recompute_all_bands()
+    def test_record_keeps_comparables_used(self):
+        past = [self._past(p, collateral_engineering_status=LoanRequest.ENG_COLLATERAL_APPROVED)
+                for p in (200, 210, 220, 230, 240)]
         s = suggest_land_price(self.loan)
-        self.assertEqual(s['source'], 'band')
+        self.assertEqual((s['source'], s['value']), ('comps', Decimal('220.00')))
         rec = record_valuation(self.loan, asset_type=CollateralValuationRecord.ASSET_LAND, asset_id=None,
                                asset_label='Plot', formula_version=FORMULA_LAND, inputs={}, final_value=22000,
                                suggestion=s)
-        old_band = s['band_id']
-        recompute_all_bands()  # market prices refreshed: bands rebuilt with new ids
-        self.assertFalse(MarketPriceBand.objects.filter(pk=old_band).exists())
         rec.refresh_from_db()
-        band = rec.price_references['band']
-        self.assertEqual(band['median'], '220.00')
-        self.assertEqual(band['samples'], 5)
-        self.assertEqual(band['place'], 'Val Branch')
+        self.assertEqual(rec.market_band_ids, [])
+        self.assertNotIn('band', rec.price_references)
+        self.assertEqual(sorted(c['id'] for c in rec.price_references['comparables']), sorted(v.pk for v in past))

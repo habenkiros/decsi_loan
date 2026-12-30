@@ -22,7 +22,6 @@ class StaffHubLegacyRedirectMiddleware:
         '/media/',
         '/healthz/',
         '/collateral/',
-        '/market-portal/',
         '/applicant-portal/',
         '/staff/',
     )

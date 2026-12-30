@@ -64,7 +64,7 @@ INSTALLED_APPS = [
     'django.contrib.humanize',
     'loans',
     'collateral',
-    'partners',
+    'partners',  # market price tables only (feature removed); kept for migration history
     'applicant_portal',
     'group_lending',
     'branch_queue',

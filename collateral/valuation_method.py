@@ -1,9 +1,9 @@
-"""Value suggestions from market bands and past valuations, and the record of how a value was accepted.
+"""Value suggestions from past accepted valuations, and the record of how a value was accepted.
 
 Suggestions never set a value on their own: the officer applies one in a single
 step and can still change it. Every accepted value is written to
-CollateralValuationRecord with its inputs, the bands and past valuations that
-fed the suggestion, the suggested and final numbers, and any override reason.
+CollateralValuationRecord with its inputs, the past valuations that fed the
+suggestion, the suggested and final numbers, and any override reason.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from django.utils import timezone
 FORMULA_LAND = 'land-v1: land size (m²) × price per m²'
 FORMULA_BUILDING_ROW = 'boq-v1: quantity × unit price'
 FORMULA_LIVESTOCK = 'livestock-v1: head count × price per head × age factor × condition factor'
-FORMULA_MOVABLE = 'movable-v1: officer estimate (market band reference)'
+FORMULA_MOVABLE = 'movable-v1: officer estimate'
 
 COMPS_LOOKBACK_DAYS = 365
 COMPS_LIMIT = 25
@@ -41,77 +41,37 @@ def _median(values: List[Decimal]) -> Optional[Decimal]:
 def _empty(unit: str = '') -> Dict[str, Any]:
     return {
         'value': None, 'source': 'none', 'confidence': 'none', 'unit': unit,
-        'band_id': None, 'band_samples': 0, 'band_low': None, 'band_high': None,
         'comparable_ids': [], 'comparable_count': 0, 'comparable_median': None,
-        'band_snapshot': None, 'comparables': [],
-        'note': 'No market prices or past valuations for this yet. Enter the price from the site.',
+        'comparables': [],
+        'note': 'No past valuations for this yet. Enter the price from the site.',
     }
 
 
-def _choose(unit: str, band, comps: List[tuple], place: str = '') -> Dict[str, Any]:
-    """Pick band or comparables; explain how much data stands behind the number.
+def _choose(unit: str, comps: List[tuple]) -> Dict[str, Any]:
+    """Suggest the median of past accepted valuations; explain how much data stands behind it.
 
     comps: list of (id, value) from past accepted valuations (see accepted_q).
     """
-    from partners.models import MarketPriceBand
-
     out = _empty(unit)
     comp_values = [v for _i, v in comps]
     out['comparable_ids'] = [i for i, _v in comps]
     out['comparable_count'] = len(comps)
     out['comparable_median'] = _median(comp_values)
     out['comparables'] = [{'id': i, 'value': str(_q(v))} for i, v in comps]
-    min_samples = MarketPriceBand.MIN_SAMPLES_SUGGEST
-    where = f' in {place}' if place else ''
-    if band is not None and band.median_price:
-        out.update({
-            'band_id': band.pk, 'band_samples': band.sample_count,
-            'band_low': band.p25_price, 'band_high': band.p75_price,
-            'band_snapshot': band_snapshot(band, place),
-        })
-    if band is not None and band.median_price and band.sample_count >= min_samples:
-        out.update({
-            'value': _q(band.median_price), 'source': 'band', 'confidence': 'good',
-            'note': f'Median of {band.sample_count} market quotes{where} (last {band.window_days} days).',
-        })
-    elif out['comparable_median'] is not None and len(comps) >= COMPS_GOOD_COUNT:
+    if out['comparable_median'] is None:
+        return out
+    if len(comps) >= COMPS_GOOD_COUNT:
         out.update({
             'value': out['comparable_median'], 'source': 'comps', 'confidence': 'good',
-            'note': f'Median of {len(comps)} past accepted valuations at this branch (last 12 months).',
+            'note': f'Median of {len(comps)} past accepted valuations (last 12 months).',
         })
-    elif band is not None and band.median_price:
-        out.update({
-            'value': _q(band.median_price), 'source': 'band', 'confidence': 'low',
-            'note': (f'Few prices: only {band.sample_count} market quote{"s" if band.sample_count != 1 else ""}'
-                     f'{where} (need {min_samples}). Check the price on site.'),
-        })
-    elif out['comparable_median'] is not None:
+    else:
         out.update({
             'value': out['comparable_median'], 'source': 'comps', 'confidence': 'low',
             'note': (f'Few prices: only {len(comps)} past valuation{"s" if len(comps) != 1 else ""} '
-                     'at this branch. Check the price on site.'),
+                     '(last 12 months). Check the price on site.'),
         })
     return out
-
-
-def band_snapshot(band, place: str = '') -> Dict[str, Any]:
-    """The band's figures as they were when used: bands are rebuilt when market prices refresh."""
-    def money(v):
-        return str(_q(v)) if v is not None else None
-
-    return {
-        'id': band.pk,
-        'place': place,
-        'asset_class': band.asset_class,
-        'item': band.item_key or '',
-        'unit': band.unit or '',
-        'median': money(band.median_price),
-        'p25': money(band.p25_price),
-        'p75': money(band.p75_price),
-        'samples': band.sample_count,
-        'window_days': band.window_days,
-        'last_observed': band.last_observed_at.isoformat() if band.last_observed_at else None,
-    }
 
 
 def accepted_q(prefix: str = 'loan_request__'):
@@ -136,19 +96,9 @@ def _recent(qs, date_field='updated_at'):
 # --------------------------------------------------------------------------- suggestions
 
 def suggest_land_price(loan) -> Dict[str, Any]:
-    """Price per m² for land on this loan: land band for the loan's woreda, else past land valuations."""
+    """Price per m² for land on this loan: median of past accepted land valuations at the branch."""
     from collateral.models import LandValuation
-    from loans.models import City
-    from partners.market_bands import default_market_city_id
-    from partners.models import MarketObservation, MarketPriceBand
 
-    city_id = default_market_city_id(loan)
-    band = None
-    if city_id:
-        band = (
-            MarketPriceBand.objects.filter(city_id=city_id, asset_class=MarketObservation.ASSET_LAND)
-            .order_by('-sample_count').first()
-        )
     comps = list(
         _recent(
             LandValuation.objects.filter(
@@ -156,25 +106,15 @@ def suggest_land_price(loan) -> Dict[str, Any]:
             ).exclude(loan_request=loan)
         ).values_list('id', 'unit_price_per_sqm')
     )
-    place = City.objects.filter(pk=city_id).values_list('name', flat=True).first() if city_id else ''
-    return _choose('ETB per m²', band, comps, place or '')
+    return _choose('ETB per m²', comps)
 
 
 def suggest_livestock_price(loan, species: str) -> Dict[str, Any]:
-    """Price per head: livestock band for the species and woreda, else past livestock valuations."""
+    """Price per head: median of past accepted valuations of this species at the branch."""
     from collateral.models import LIVESTOCK_SPECIES, LivestockCollateral
-    from loans.models import City
-    from partners.market_bands import default_market_city_id, normalize_item_key
-    from partners.models import MarketObservation, MarketPriceBand
 
     if species not in LIVESTOCK_SPECIES:
         return _empty('ETB per head')
-    keys = {normalize_item_key(species), normalize_item_key(LIVESTOCK_SPECIES[species][0])}
-    city_id = default_market_city_id(loan)
-    bands = MarketPriceBand.objects.filter(asset_class=MarketObservation.ASSET_LIVESTOCK, item_key__in=keys)
-    band = None
-    if city_id:
-        band = bands.filter(city_id=city_id).order_by('-sample_count').first()
     comps = list(
         _recent(
             LivestockCollateral.objects.filter(
@@ -182,21 +122,15 @@ def suggest_livestock_price(loan, species: str) -> Dict[str, Any]:
             ).exclude(loan_request=loan)
         ).values_list('id', 'unit_price_etb')
     )
-    place = City.objects.filter(pk=city_id).values_list('name', flat=True).first() if city_id else ''
-    return _choose('ETB per head', band, comps, place or '')
+    return _choose('ETB per head', comps)
 
 
 def suggest_building_unit_price(building, *, sub_work=None, sub_sub_work=None) -> Dict[str, Any]:
-    """Unit price for one BOQ item: market band for the woreda, else past BOQ rows for the same item."""
+    """Unit price for one BOQ item: median of past accepted BOQ rows for the same item in the woreda."""
     from collateral.models import BuildingValuation
-    from partners.market_bands import find_band_for_unit_price
 
     if not building.city_id:
         return _empty('ETB per unit')
-    sw_id = sub_work.pk if sub_work else (sub_sub_work.sub_work_id if sub_sub_work else None)
-    band = find_band_for_unit_price(
-        city_id=building.city_id, sub_work_id=sw_id, sub_sub_work_id=sub_sub_work.pk if sub_sub_work else None,
-    )
     rows = BuildingValuation.objects.filter(
         accepted_q('building__loan_request__'), building__city_id=building.city_id, unit_price__gt=0,
     ).exclude(
@@ -204,7 +138,7 @@ def suggest_building_unit_price(building, *, sub_work=None, sub_sub_work=None) -
     )
     rows = rows.filter(sub_sub_work=sub_sub_work) if sub_sub_work else rows.filter(sub_work=sub_work)
     comps = list(_recent(rows).values_list('id', 'unit_price'))
-    return _choose('ETB per unit', band, comps, building.city.name if building.city_id else '')
+    return _choose('ETB per unit', comps)
 
 
 # --------------------------------------------------------------------------- override check + record
@@ -251,12 +185,9 @@ def record_valuation(
         formula_version=formula_version,
         inputs=clean_inputs,
         suggestion_source=s.get('source') or CollateralValuationRecord.SOURCE_NONE,
-        market_band_ids=[s['band_id']] if s.get('band_id') else [],
+        market_band_ids=[s['band_id']] if s.get('band_id') else [],  # old records only
         comparable_ids=list(s.get('comparable_ids') or []),
-        price_references={
-            'band': s.get('band_snapshot'),
-            'comparables': list(s.get('comparables') or []),
-        },
+        price_references={'comparables': list(s.get('comparables') or [])},
         suggestion_note=(s.get('note') or '')[:300],
         suggested_value=_q(suggested_value),
         final_value=_q(final_value) or Decimal('0'),
@@ -308,30 +239,13 @@ def record_land(land, *, user=None, suggestion=None, override_reason: str = ''):
 
 
 def record_movable(item, *, user=None):
-    """Record a vehicle / machinery estimate with the closest market band as reference."""
+    """Record a vehicle / machinery estimate (the officer's own figure; no suggestion)."""
     from collateral.models import CollateralValuationRecord
-    from partners.market_bands import default_market_city_id, match_movable_bands, movable_asset_classes_for_loan
 
     if not item.estimated_value:
         return None
-    loan = item.loan_request
-    query = ' '.join(x for x in (item.name, item.make_model) if x)
-    suggestion = None
-    try:
-        matches = match_movable_bands(
-            query, city_id=default_market_city_id(loan), asset_classes=movable_asset_classes_for_loan(loan), limit=1,
-        )
-    except Exception:
-        matches = []
-    if matches:
-        m = matches[0]
-        suggestion = {
-            'value': Decimal(m['median']) if m.get('median') else None, 'source': 'band',
-            'band_id': m['id'], 'comparable_ids': [],
-            'note': f'Closest market band: {m["label"]} ({m["sample_count"]} quotes).',
-        }
     return record_if_changed(
-        loan,
+        item.loan_request,
         asset_type=CollateralValuationRecord.ASSET_MOVABLE,
         asset_id=item.pk,
         asset_label=item.name,
@@ -340,14 +254,13 @@ def record_movable(item, *, user=None):
             'name': item.name, 'make_model': item.make_model, 'year_made': item.year_made,
             'condition': item.condition_grade, 'odometer_or_hours': item.odometer_or_hours,
         },
-        suggestion=suggestion,
         final_value=item.estimated_value,
         user=user,
     )
 
 
 def record_building_row(row, *, user=None, catalog_price=None, suggestion=None, override_reason: str = ''):
-    """Record one BOQ row: suggested = quantity × (market/comparable price, else catalog price)."""
+    """Record one BOQ row: suggested = quantity × (past comparable price, else catalog price)."""
     from collateral.models import CollateralValuationRecord
 
     s = suggestion or {}
@@ -366,7 +279,7 @@ def record_building_row(row, *, user=None, catalog_price=None, suggestion=None, 
         inputs={
             'building': row.building.name, 'work_item': str(item), 'quantity': qty,
             'unit_price': row.unit_price, 'catalog_unit_price': catalog_price,
-            'market_or_comparable_unit_price': s.get('value'),
+            'comparable_unit_price': s.get('value'),
             'woreda': row.building.city.name if row.building.city_id else '',
         },
         suggestion=s,

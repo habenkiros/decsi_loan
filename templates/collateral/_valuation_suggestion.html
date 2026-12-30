@@ -1,4 +1,4 @@
-{# Market/comparables suggestion. Expects `suggestion` (collateral.valuation_method); optional target (input id), multiplier note. #}
+{# Past-valuations suggestion. Expects `suggestion` (collateral.valuation_method); optional target (input id), multiplier note. #}
 {% if suggestion %}
 <div class="val-suggest val-suggest-{{ suggestion.confidence }}" id="{{ panel_id|default:'val-suggest' }}"
      data-target="{{ target }}" data-value="{{ suggestion.value|default_if_none:'' }}">
@@ -12,9 +12,6 @@
     <button type="button" class="btn btn-blue btn-sm val-suggest-use"{% if suggestion.value == None %} hidden{% endif %}>Use suggestion</button>
     {% endif %}
   </div>
-  <p class="help val-suggest-note">{{ suggestion.note }}
-    {% if suggestion.band_low and suggestion.band_high %} Typical range {{ suggestion.band_low|floatformat:"0g" }}–{{ suggestion.band_high|floatformat:"0g" }}.{% endif %}
-    {% if suggestion.source == 'band' and suggestion.comparable_count %} {{ suggestion.comparable_count }} past valuation{{ suggestion.comparable_count|pluralize }} also on file (median {{ suggestion.comparable_median|floatformat:"0g" }}).{% endif %}
-  </p>
+  <p class="help val-suggest-note">{{ suggestion.note }}</p>
 </div>
 {% endif %}

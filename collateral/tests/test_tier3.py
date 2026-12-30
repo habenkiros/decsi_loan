@@ -105,8 +105,7 @@ class CollateralTier3Tests(TestCase):
         self.assertIn('COLLATERAL_GPS_OPTIONAL = true', html)
         self.assertLess(html.find('id_plate_number'), html.find('field-optional-fold'))
         self.assertNotContains(res, 'GPS not captured yet.')
-        self.assertContains(res, 'id="market-band-panel"')
-        self.assertContains(res, 'Seqela Market quotes')
+        self.assertNotContains(res, 'market-band-panel')
         photos = self.client.get(reverse('collateral:other_field_visit_step', args=[self.item.pk, 2]))
         self.assertContains(photos, 'Inspection GPS (optional)')
         self.assertContains(photos, 'identity photos are what matter')
@@ -124,28 +123,6 @@ class CollateralTier3Tests(TestCase):
         img = OtherCollateralItemImage.objects.get(item=self.item)
         self.assertIsNone(img.gps_lat)
         self.assertFalse(img.gps_weak_acknowledged)
-
-    def test_hilux_market_band_matches_make_model(self):
-        from datetime import date
-        from partners.models import MarketObservation, MarketPriceBand
-        from partners.market_bands import match_movable_bands
-
-        city = City.objects.get(name='Woreda 1')
-        MarketPriceBand.objects.create(
-            city=city,
-            asset_class=MarketObservation.ASSET_VEHICLE,
-            item_key='toyota hilux',
-            unit='unit',
-            sample_count=5,
-            median_price=Decimal('850000'),
-            p25_price=Decimal('700000'),
-            p75_price=Decimal('980000'),
-            last_observed_at=date.today(),
-        )
-        hits = match_movable_bands('Toyota Hilux 2020', city_id=city.pk)
-        self.assertTrue(hits)
-        self.assertEqual(hits[0]['item_key'], 'toyota hilux')
-        self.assertEqual(Decimal(hits[0]['median']), Decimal('850000'))
 
     def test_dossier_json_and_zip(self):
         dossier = build_collateral_dossier(self.loan)

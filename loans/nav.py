@@ -142,7 +142,6 @@ def nav_flags_for(user) -> Dict[str, Any]:
         'nav_show_reports': False,
         'nav_show_management_report': False,
         'nav_show_portfolio_dashboard': False,
-        'nav_show_market': False,
         'nav_show_ops_status': False,
         'nav_show_group_lending': False,
         'nav_show_branch_queue': False,
@@ -159,11 +158,6 @@ def nav_flags_for(user) -> Dict[str, Any]:
     show_votes = user_can_access_committee_queues(user)
     # Portfolio MIS dashboard: admins only in checkup — everyone else uses Home/CI/Risk/Coop product.
     show_portfolio_dash = is_admin
-    try:
-        from partners.permissions import user_can_use_market
-        show_market = user_can_use_market(user)
-    except Exception:
-        show_market = False
     show_ops = is_admin or role in ('vp_it', 'auditor')
 
     return {
@@ -177,7 +171,6 @@ def nav_flags_for(user) -> Dict[str, Any]:
             and (_org_wide_reporter(user) or role == 'district_manager')
         ),
         'nav_show_portfolio_dashboard': show_portfolio_dash,
-        'nav_show_market': show_market,
         'nav_show_ops_status': show_ops,
         'nav_show_group_lending': _show_group_lending(user),
         'nav_show_branch_queue': _show_branch_queue(user),

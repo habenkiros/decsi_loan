@@ -94,8 +94,7 @@ class ApplicantHelpTests(TestCase):
         self.assertEqual(self.client.get('/help/03-customers-ti/').status_code, 404)
 
 
-class MarketHelpTests(TestCase):
-    def test_market_help(self):
-        resp = self.client.get('/market-portal/help/')
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Market')
+class MarketPortalRemovedTests(TestCase):
+    def test_market_portal_gone(self):
+        self.assertEqual(self.client.get('/market-portal/').status_code, 404)
+        self.assertEqual(self.client.get('/market-portal/help/').status_code, 404)

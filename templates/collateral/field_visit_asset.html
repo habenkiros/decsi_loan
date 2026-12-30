@@ -95,25 +95,6 @@
       <p><label for="id_estimated_value">Estimated value</label><br>
         <input type="text" name="estimated_value" id="id_estimated_value" class="field-input-lg" inputmode="decimal" required
                value="{{ item_form.estimated_value.value|default:item.estimated_value }}" {% if locked %}disabled{% endif %}></p>
-      <div id="market-band-panel" class="field-market-panel">
-        <p class="help" style="margin:0 0 0.45rem;">Seqela Market quotes — use a woreda band instead of guessing.</p>
-        <p>
-          <select id="market-region" class="field-input-lg" {% if locked %}disabled{% endif %}>
-            <option value="">All regions</option>
-          </select>
-        </p>
-        <p>
-          <select id="market-zone" class="field-input-lg" {% if locked %}disabled{% endif %}>
-            <option value="">All zones</option>
-          </select>
-        </p>
-        <p>
-          <select id="market-city" class="field-input-lg" {% if locked %}disabled{% endif %}>
-            <option value="">All woredas</option>
-          </select>
-        </p>
-        <ul id="market-band-list" class="field-market-list"></ul>
-      </div>
       <p class="field-boq-estimate-bar" id="offline-estimate-bar">
         <span class="help" id="offline-coverage-line"></span>
       </p>

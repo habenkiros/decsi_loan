@@ -159,5 +159,4 @@ class StaffMarketHubTests(TestCase):
         client = Client()
         client.login(username='mkt_lo', password='pass')
         resp = client.get('/hub/partners/')
-        self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, 'Market')
+        self.assertEqual(resp.status_code, 404)  # market price collection removed

@@ -237,5 +237,4 @@ def livestock_suggest(request, loan_request_id):
     return JsonResponse({
         'value': str(s['value']) if s['value'] is not None else '',
         'confidence': s['confidence'], 'source': s['source'], 'note': s['note'],
-        'band_low': str(s['band_low'] or ''), 'band_high': str(s['band_high'] or ''),
     })

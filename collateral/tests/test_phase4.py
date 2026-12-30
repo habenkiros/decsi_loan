@@ -21,7 +21,6 @@ from loans.models import (
     Branch, City, CollateralEstimationConfig, CollateralType, District, LoanCategory,
     LoanCollateralLegalDocument, LoanRequest, Region, Zone,
 )
-from partners.models import MarketObservation, MarketPriceBand
 
 User = get_user_model()
 
@@ -136,19 +135,26 @@ class LivestockTests(Phase4Base):
 
 
 class SuggestionTests(Phase4Base):
-    def _band(self, asset_class, key, median, n):
-        return MarketPriceBand.objects.create(
-            city=self.city, asset_class=asset_class, item_key=key, median_price=Decimal(median),
-            p25_price=Decimal(median) * Decimal('0.9'), p75_price=Decimal(median) * Decimal('1.1'), sample_count=n,
-        )
+    def _accepted_land(self, n, price):
+        for i in range(n):
+            other = self._loan(f'LR-P4-A{price}-{i}', self.livestock_type,
+                               collateral_engineering_status=LoanRequest.ENG_COLLATERAL_APPROVED)
+            LandValuation.objects.create(loan_request=other, land_size_sqm=Decimal('200'),
+                                         unit_price_per_sqm=Decimal(price))
 
-    def test_livestock_band_confidence(self):
-        self._band(MarketObservation.ASSET_LIVESTOCK, 'ox', '42000', 1)
+    def test_livestock_comparables_confidence(self):
+        def past_ox(i):
+            other = self._loan(f'LR-P4-OX{i}', self.livestock_type,
+                               collateral_engineering_status=LoanRequest.ENG_COLLATERAL_APPROVED)
+            LivestockCollateral.objects.create(loan_request=other, species='ox', head_count=1,
+                                               unit_price_etb=Decimal('42000'), computed_value=Decimal('42000'),
+                                               estimated_value=Decimal('42000'))
+        past_ox(0)
         s = suggest_livestock_price(self.loan, 'ox')
-        self.assertEqual(s['source'], 'band')
-        self.assertEqual(s['confidence'], 'low')
+        self.assertEqual((s['source'], s['confidence']), ('comps', 'low'))
         self.assertIn('Few prices', s['note'])
-        MarketPriceBand.objects.update(sample_count=8)
+        for i in range(1, 5):
+            past_ox(i)
         s = suggest_livestock_price(self.loan, 'ox')
         self.assertEqual((s['confidence'], s['value']), ('good', Decimal('42000.00')))
 
@@ -171,10 +177,10 @@ class SuggestionTests(Phase4Base):
         land = LandValuation.objects.create(loan_request=self.loan, land_size_sqm=Decimal('100'),
                                             unit_price_per_sqm=Decimal('2500'))
         land.refresh_from_db()
-        s = {'value': Decimal('2400'), 'source': 'band', 'band_id': 7, 'comparable_ids': [], 'note': 'n'}
+        s = {'value': Decimal('2400'), 'source': 'comps', 'comparable_ids': [], 'note': 'n'}
         rec = record_land(land, user=self.officer, suggestion=s)
         self.assertEqual(rec.suggested_value, Decimal('240000.00'))
-        self.assertEqual(rec.market_band_ids, [7])
+        self.assertEqual(rec.market_band_ids, [])
         # same inputs again → no duplicate record
         record_land(land, user=self.officer, suggestion=s)
         self.assertEqual(CollateralValuationRecord.objects.filter(asset_type='land').count(), 1)
@@ -182,7 +188,7 @@ class SuggestionTests(Phase4Base):
         self.assertTrue(override_needed(Decimal('100'), Decimal('130'), 15))
 
     def test_land_page_needs_reason_when_far_from_suggestion(self):
-        self._band(MarketObservation.ASSET_LAND, 'land', '2000', 6)
+        self._accepted_land(6, 2000)
         land_type = CollateralType.objects.create(name='Land plot', kind='land')
         loan = self._loan('LR-P4-L', land_type)
         url = reverse('collateral:land_valuation', args=[loan.pk])
@@ -195,7 +201,7 @@ class SuggestionTests(Phase4Base):
                                      'override_reason': 'Main road frontage'})
         self.assertEqual(res.status_code, 302)
         rec = CollateralValuationRecord.objects.get(loan_request=loan)
-        self.assertEqual((rec.suggestion_source, rec.final_value), ('band', Decimal('500000.00')))
+        self.assertEqual((rec.suggestion_source, rec.final_value), ('comps', Decimal('500000.00')))
         self.assertContains(self.client.get(url), 'How this value was reached')
 
     def test_building_row_records_catalog_source(self):

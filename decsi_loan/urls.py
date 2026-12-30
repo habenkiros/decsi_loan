@@ -77,7 +77,6 @@ _staff_auth_urlpatterns = [
         staff_auth.unlock_user,
         name='unlock_user',
     ),
-    path('partners/', include('partners.urls')),
     path('', include('group_lending.urls')),
     path('', include('loans.urls')),
 ]
@@ -118,7 +117,5 @@ urlpatterns = [
     path('staff/<path:rest>', RedirectView.as_view(url='/hub/%(rest)s', permanent=False)),
     # Field / ops tools (staff auth required by views)
     path('collateral/', include('collateral.urls')),
-    # External market reporters
-    path('market-portal/', include('partners.portal_urls')),
     path('media/<path:path>', serve_protected_media, name='protected_media'),
 ]

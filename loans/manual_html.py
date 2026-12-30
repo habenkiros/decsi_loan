@@ -27,15 +27,11 @@ CHAPTERS: List[Tuple[str, str]] = [
     ('12_management_auditor.md', 'Management & Auditors'),
     ('13_administrator.md', 'Administrator'),
     ('14_customers.md', 'Customers — Digital Apply'),
-    ('15_market_partners.md', 'Market partners'),
     ('16_installation_it.md', 'IT installation'),
 ]
 
 PUBLIC_CHAPTERS = {
     '14_customers.md',
-}
-MARKET_CHAPTERS = {
-    '15_market_partners.md',
 }
 
 # Staff role -> the chapters that describe that role's work (Help shows them first).

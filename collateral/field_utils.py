@@ -887,12 +887,6 @@ def build_offline_estimation_pack(loan) -> Dict[str, Any]:
             'field_visit_path': f'/collateral/other-collateral/{item.pk}/field-visit/',
         })
 
-    from partners.market_bands import (
-        default_market_city_id,
-        movable_asset_classes_for_loan,
-        serialize_movable_bands,
-    )
-
     return {
         'loan_request_id': loan.pk,
         'loan_request_code': loan.loan_request_id,
@@ -905,7 +899,4 @@ def build_offline_estimation_pack(loan) -> Dict[str, Any]:
         'other_items': other_items,
         'geo': build_offline_geo_catalog(),
         'unit_prices_by_city': build_offline_unit_price_catalog(),
-        'market_bands': serialize_movable_bands(),
-        'market_asset_classes': movable_asset_classes_for_loan(loan),
-        'default_market_city_id': default_market_city_id(loan),
     }
