@@ -8,7 +8,7 @@ import time
 from django.core.exceptions import PermissionDenied
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_backends, login, update_session_auth_hash
+from django.contrib.auth import authenticate, get_backends, login, logout, update_session_auth_hash
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth.forms import PasswordChangeForm, PasswordResetForm, SetPasswordForm
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -81,9 +81,33 @@ class StaffLoginView(LoginView):
     def dispatch(self, request, *args, **kwargs):
         # A signed-in user only lands here with ?next= when a role check (user_passes_test)
         # refused the page. Sending them back to it would loop forever, so refuse instead.
+        if request.method == 'GET' and request.user.is_authenticated and self._idle_expired(request):
+            # The idle middleware skips this page, so an expired session reaching it
+            # (e.g. the browser timer sent the user here) must be ended here.
+            log_security_event(
+                SecurityAuditLog.EVT_SESSION_TIMEOUT,
+                request=request,
+                user=request.user,
+                username=request.user.username,
+                detail={'source': 'login_page', 'timeout': idle_timeout_seconds()},
+            )
+            logout(request)
+            messages.warning(request, _('Your session ended due to inactivity. Please sign in again.'))
+            return super().dispatch(request, *args, **kwargs)
         if request.method == 'GET' and request.user.is_authenticated and self.get_redirect_url():
             raise PermissionDenied('Your role does not have access to this page.')
         return super().dispatch(request, *args, **kwargs)
+
+    @staticmethod
+    def _idle_expired(request) -> bool:
+        timeout = idle_timeout_seconds()
+        last = request.session.get(SESSION_LAST_ACTIVITY)
+        if timeout <= 0 or last is None:
+            return False
+        try:
+            return int(time.time()) - int(last) >= timeout
+        except (TypeError, ValueError):
+            return False
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -482,6 +506,27 @@ def session_keepalive(request):
         'idle_timeout': timeout,
         'expires_in': timeout,
     })
+
+
+@require_POST
+def session_idle_logout(request):
+    """The browser's idle timer ran out: end the server session too.
+
+    Without this the server session can still be alive (other tabs or background
+    requests keep it fresh), and the sign-in page would treat the user as signed in.
+    """
+    user = request.user if request.user.is_authenticated else None
+    if user:
+        log_security_event(
+            SecurityAuditLog.EVT_SESSION_TIMEOUT,
+            request=request,
+            user=user,
+            username=user.username,
+            detail={'source': 'browser_idle', 'timeout': idle_timeout_seconds()},
+        )
+        logout(request)
+        messages.warning(request, _('Your session ended due to inactivity. Please sign in again.'))
+    return JsonResponse({'ok': True, 'signed_out': bool(user)})
 
 
 def _can_view_security_audit(user) -> bool:

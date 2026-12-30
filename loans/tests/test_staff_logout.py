@@ -67,3 +67,60 @@ class RoleRedirectLoopTests(TestCase):
         self.client.force_login(self.user)
         resp = self.client.get(reverse('login'))
         self.assertEqual(resp.status_code, 302)
+
+
+class IdleTimeoutSignOutTests(TestCase):
+    """When the idle timer runs out the user is signed out, not shown the no-access page."""
+
+    def setUp(self):
+        district = District.objects.create(name='Idle Dist')
+        self.user = User.objects.create_user(
+            username='idle_user', password='pass-For-Test-1', phone_number='0911555003',
+            role='loan_officer', branch=Branch.objects.create(name='Idle Br', district=district),
+            district=district,
+        )
+        self.client.force_login(self.user)
+        self.page = reverse('home')
+
+    def _timeouts(self):
+        return SecurityAuditLog.objects.filter(event_type=SecurityAuditLog.EVT_SESSION_TIMEOUT).count()
+
+    def test_browser_idle_logout_ends_session(self):
+        resp = self.client.post(reverse('session_idle_logout'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json()['signed_out'])
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(self._timeouts(), 1)
+        login = self.client.get(f"{reverse('login')}?next={self.page}")
+        self.assertEqual(login.status_code, 200)
+        self.assertContains(login, 'Your session ended due to inactivity')
+
+    def test_idle_logout_get_refused(self):
+        self.assertEqual(self.client.get(reverse('session_idle_logout')).status_code, 405)
+        self.assertIn('_auth_user_id', self.client.session)
+
+    def test_idle_logout_when_already_signed_out(self):
+        self.client.logout()
+        resp = self.client.post(reverse('session_idle_logout'))
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(resp.json()['signed_out'])
+
+    def test_login_page_with_expired_session_signs_out(self):
+        import time
+        from loans.middleware import SESSION_LAST_ACTIVITY, idle_timeout_seconds
+        session = self.client.session
+        session[SESSION_LAST_ACTIVITY] = int(time.time()) - idle_timeout_seconds() - 5
+        session.save()
+        resp = self.client.get(f"{reverse('login')}?next={self.page}")
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertEqual(self._timeouts(), 1)
+
+    def test_login_page_with_fresh_session_still_refuses(self):
+        import time
+        from loans.middleware import SESSION_LAST_ACTIVITY
+        session = self.client.session
+        session[SESSION_LAST_ACTIVITY] = int(time.time())
+        session.save()
+        resp = self.client.get(f"{reverse('login')}?next={self.page}")
+        self.assertEqual(resp.status_code, 403)

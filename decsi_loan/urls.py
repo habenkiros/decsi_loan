@@ -51,6 +51,7 @@ _staff_auth_urlpatterns = [
         name='password_change_done',
     ),
     path('session/keepalive/', staff_auth.session_keepalive, name='session_keepalive'),
+    path('session/idle-logout/', staff_auth.session_idle_logout, name='session_idle_logout'),
     path('help/', hub_help.help_index, name='help_index'),
     path('help/manual/', hub_help.help_combined_html, name='help_manual_html'),
     path('help/manual.pdf', hub_help.help_combined_pdf, name='help_manual_pdf'),

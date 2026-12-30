@@ -31,7 +31,7 @@
   <link rel="stylesheet" href="{% static 'css/password_toggle.css' %}?v=1">
   <script defer src="{% static 'js/password_toggle.js' %}?v=1"></script>
 </head>
-<body{% if user.is_authenticated %} class="hub-shell"{% endif %}{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}"{% endif %}>
+<body{% if user.is_authenticated %} class="hub-shell"{% endif %}{% if user.is_authenticated and session_idle_timeout %} data-idle-timeout="{{ session_idle_timeout }}" data-idle-warning="{{ session_idle_warning }}" data-idle-keepalive="{% url 'session_keepalive' %}" data-idle-login="{% url 'login' %}" data-idle-logout="{% url 'session_idle_logout' %}"{% endif %}>
     <header class="hub-top">
         <div class="hub-top-inner">
             <button type="button" class="hub-nav-toggle" id="hub-nav-toggle" aria-label="{% trans "Open menu" %}" aria-expanded="false" aria-controls="hub-main-nav">
@@ -942,7 +942,7 @@
     {% include "includes/agent_chat_widget.html" %}
     <script src="{% static 'js/hub_theme.js' %}"></script>
     {% if user.is_authenticated and session_idle_timeout %}
-    <script src="{% static 'js/session_idle.js' %}"></script>
+    <script src="{% static 'js/session_idle.js' %}?v=2"></script>
     {% endif %}
     <script>
     document.addEventListener('DOMContentLoaded', function() {

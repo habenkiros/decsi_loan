@@ -260,6 +260,9 @@
             <h2>{% trans "Sign in" %}</h2>
             <p class="login-sub">{% trans "Secure staff login for officers and managers." %}</p>
 
+            {% for message in messages %}
+                <div class="error-message" role="status">{{ message }}</div>
+            {% endfor %}
             {% if auth_error %}
                 <div class="error-message">{{ auth_error }}</div>
             {% elif form.errors %}

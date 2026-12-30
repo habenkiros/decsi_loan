@@ -9,19 +9,42 @@
   var banner;
   var guardRunning = false;
 
+  var leaving = false;
+
+  function csrfToken() {
+    return decodeURIComponent((document.cookie.match(/(?:^|; )csrftoken=([^;]+)/) || [])[1] || '');
+  }
+
   function goToLogin() {
+    // End the server session first. Other tabs or background requests may have kept
+    // it alive, and the sign-in page would then treat this user as still signed in.
+    if (leaving) return;
+    leaving = true;
     var login = document.body.getAttribute('data-idle-login') || '/hub/login/';
+    var logoutUrl = document.body.getAttribute('data-idle-logout') || '';
     var here = window.location.pathname + window.location.search;
-    window.location.href = login + (login.indexOf('?') === -1 ? '?' : '&') + 'next=' + encodeURIComponent(here);
+    var target = login + (login.indexOf('?') === -1 ? '?' : '&') + 'next=' + encodeURIComponent(here);
+    function go() { window.location.href = target; }
+    function goPlain() { window.location.href = login; }
+    if (!logoutUrl) { goPlain(); return; }
+    try {
+      fetch(logoutUrl, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': csrfToken(), 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin',
+      }).then(function (r) { if (r.ok) { go(); } else { goPlain(); } }, goPlain);
+    } catch (e) {
+      goPlain();
+    }
   }
 
   function ping() {
-    var csrf = (document.cookie.match(/(?:^|; )csrftoken=([^;]+)/) || [])[1] || '';
+    var csrf = csrfToken();
     try {
       fetch(keepaliveUrl, {
         method: 'POST',
         headers: {
-          'X-CSRFToken': decodeURIComponent(csrf),
+          'X-CSRFToken': csrf,
           'X-Requested-With': 'XMLHttpRequest',
         },
         credentials: 'same-origin',
