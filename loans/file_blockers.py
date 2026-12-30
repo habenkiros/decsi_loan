@@ -142,6 +142,22 @@ def build_file_blockers(loan_request) -> Dict[str, Any]:
     except Exception:
         pass
 
+    # Guarantors (before committee)
+    if loan_request.committee_status in (LoanRequest.COMMITTEE_NOT_SUBMITTED, LoanRequest.COMMITTEE_RETURNED):
+        try:
+            from loans.guarantor_checks import guarantor_blockers
+            for msg in guarantor_blockers(loan_request)[:4]:
+                blockers.append({
+                    'area': 'guarantors',
+                    'severity': 'high',
+                    'message': msg,
+                    'action_label': 'Guarantors',
+                    'action_url_name': 'loan_request_detail',
+                    'action_url_args': [loan_request.id],
+                })
+        except Exception:
+            pass
+
     # Committee
     if loan_request.committee_status == LoanRequest.COMMITTEE_PENDING:
         stage = 'committee'

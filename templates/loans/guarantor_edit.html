@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% load i18n %}
+{% block title %}{% trans "Guarantor" %} — {{ guarantor.full_name }}{% endblock %}
+{% block content %}
+<style>.gc-findings{list-style:none;margin:0.25rem 0 0;padding:0}.gc-findings li{margin:0.3rem 0}.gc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem}.gc-inline{display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap}</style>
+<p class="help"><a href="{% url 'loan_request_detail' loan_request.pk %}#guarantors">← {{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}</a></p>
+<h1>{{ guarantor.full_name }} <small class="help">{% trans "guarantor" %}</small></h1>
+<p class="help">{% trans "Guarantees" %} <strong>{{ review.amount|floatformat:"2g" }} {% trans "ETB" %}</strong>{% if not guarantor.guaranteed_amount %} ({% trans "loan amount shared equally" %}){% endif %} · {{ guarantor.get_relationship_display }} · {{ guarantor.phone_number }}</p>
+
+<div class="lw-panel">
+  <h3>{% trans "Checks" %}</h3>
+  {% include "loans/_guarantor_findings.html" with findings=review.findings %}
+  <p class="help">{% trans "“Blocks” items stop the file going to committee under this loan product’s guarantor rules (Settings → Loan products)." %}</p>
+</div>
+
+<div class="gc-grid">
+  <div class="lw-panel">
+    <h3>{% trans "Fayda" %}</h3>
+    {% if guarantor.fayda_verified_at %}
+      <p><span class="lw-badge lw-ok">{% trans "Verified" %}</span> {{ guarantor.fayda_verified_at|date:"Y-m-d H:i" }}{% if guarantor.fayda_provider|slice:":4" == "mock" %} <span class="lw-badge lw-muted">{% trans "demo data" %}</span>{% endif %}</p>
+      <p>{% trans "Name in Fayda" %}: <strong>{{ guarantor.fayda_name|default:"—" }}</strong></p>
+    {% elif guarantor.fayda_fin %}
+      <p>{% trans "FIN" %} {{ guarantor.fayda_fin }} — {% trans "not verified yet. The code goes to the phone registered on Fayda, so the guarantor must be present or reachable." %}</p>
+    {% else %}
+      <p class="help">{% trans "Add the guarantor’s Fayda FIN below, then verify it here." %}</p>
+    {% endif %}
+    {% if can_edit_guarantors and guarantor.fayda_fin and not guarantor.fayda_verified_at %}
+      <form method="post" action="{% url 'loan_guarantor_fayda_send' loan_request.pk guarantor.pk %}" class="gc-inline">
+        {% csrf_token %}<button type="submit" class="btn btn-blue btn-sm">{% if fayda_pending %}{% trans "Send a new code" %}{% else %}{% trans "Send Fayda code" %}{% endif %}</button>
+        {% if not fayda_live %}<span class="help">{% trans "Test mode: the code is 123456." %}</span>{% endif %}
+      </form>
+      {% if fayda_pending %}
+      <form method="post" action="{% url 'loan_guarantor_fayda_verify' loan_request.pk guarantor.pk %}" class="gc-inline" style="margin-top:0.5rem;">
+        {% csrf_token %}
+        <input type="text" name="otp" inputmode="numeric" autocomplete="one-time-code" class="form-control" style="max-width:10rem;" placeholder="{% trans 'Code' %}" required>
+        <button type="submit" class="btn btn-green btn-sm">{% trans "Verify" %}</button>
+      </form>
+      {% endif %}
+    {% endif %}
+  </div>
+
+  <div class="lw-panel">
+    <h3>{% trans "T24" %}</h3>
+    {% if guarantor.customer_number %}
+      <p>{% trans "Customer" %} <strong>{{ guarantor.customer_number }}</strong></p>
+      {% if guarantor.cbs_checked_at %}
+        <p>{% trans "Name in T24" %}: <strong>{{ guarantor.cbs_name|default:"not found" }}</strong>{% if guarantor.cbs_provider|slice:":4" == "mock" %} <span class="lw-badge lw-muted">{% trans "demo data" %}</span>{% endif %}</p>
+        {% if guarantor.cbs_total_outstanding != None %}
+        <p>{% trans "Outstanding" %}: {{ guarantor.cbs_total_outstanding|floatformat:"2g" }} {% trans "ETB" %} · {% trans "active loans" %}: {{ guarantor.cbs_active_loans|default:"0" }} · {% trans "non-performing" %}: {{ guarantor.cbs_npl_amount|floatformat:"2g" }} {% trans "ETB" %}</p>
+        {% endif %}
+        <p class="help">{% trans "Checked" %} {{ guarantor.cbs_checked_at|date:"Y-m-d H:i" }}</p>
+      {% endif %}
+      {% if can_edit_guarantors %}
+      <form method="post" action="{% url 'loan_guarantor_cbs_check' loan_request.pk guarantor.pk %}">
+        {% csrf_token %}<button type="submit" class="btn btn-blue btn-sm">{% if guarantor.cbs_checked_at %}{% trans "Look up again" %}{% else %}{% trans "Look up in T24" %}{% endif %}</button>
+      </form>
+      {% endif %}
+    {% else %}
+      <p class="help">{% trans "Not a DECSI customer, or no customer number recorded." %}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="gc-grid">
+  <div class="lw-panel">
+    <h3>{% trans "Other loans this person guarantees" %}</h3>
+    {% if review.other_guarantees %}
+    <table class="da-table"><thead><tr><th>{% trans "Loan" %}</th><th>{% trans "Branch" %}</th><th>{% trans "Borrower" %}</th><th>{% trans "Amount" %}</th></tr></thead><tbody>
+      {% for o in review.other_guarantees %}<tr><td>{{ o.loan_request.loan_request_id }}</td><td>{{ o.loan_request.branch.name|default:"—" }}</td><td>{{ o.loan_request.applicant_name }}</td><td>{{ o.loan_request.amount_requested|floatformat:"0g" }}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="help">{% trans "None found (matched by Fayda FIN, customer number or phone)." %}</p>{% endif %}
+  </div>
+  <div class="lw-panel">
+    <h3>{% trans "The guarantor’s own loans" %}</h3>
+    {% if review.own_loans %}
+    <table class="da-table"><thead><tr><th>{% trans "Loan" %}</th><th>{% trans "Branch" %}</th><th>{% trans "Days past due" %}</th></tr></thead><tbody>
+      {% for ln in review.own_loans %}<tr><td>{{ ln.loan_request_id }}</td><td>{{ ln.branch.name|default:"—" }}</td><td>{% with p=ln.cbs_position %}{% if p and p.days_past_due != None %}{{ p.days_past_due }}{% else %}—{% endif %}{% endwith %}</td></tr>{% endfor %}
+    </tbody></table>
+    {% else %}<p class="help">{% trans "No open Loan Hub loans as a borrower." %}</p>{% endif %}
+  </div>
+</div>
+
+{% if form %}
+<div class="lw-panel">
+  <h3>{% trans "Details" %}</h3>
+  <form method="post">
+    {% csrf_token %}
+    {% include "includes/form_fields.html" with form=form only %}
+    <div class="form-actions"><button type="submit" class="btn btn-green">{% trans "Save" %}</button></div>
+  </form>
+  <p class="help">{% trans "Changing the Fayda FIN or customer number clears that check. Changing the income or evidence clears the verification unless you tick it again." %}</p>
+</div>
+{% endif %}
+{% endblock %}

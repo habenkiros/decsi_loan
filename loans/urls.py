@@ -191,6 +191,10 @@ urlpatterns = [
     path('loan_request/<int:loan_request_id>/documents/', views.upload_loan_request_documents, name='upload_loan_request_documents'),
     path('loan_request/<int:loan_request_id>/guarantors/add/', guarantor_views.loan_guarantor_add, name='loan_guarantor_add'),
     path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/remove/', guarantor_views.loan_guarantor_remove, name='loan_guarantor_remove'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/', guarantor_views.loan_guarantor_edit, name='loan_guarantor_edit'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/t24/', guarantor_views.loan_guarantor_cbs_check, name='loan_guarantor_cbs_check'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/fayda/send/', guarantor_views.loan_guarantor_fayda_send, name='loan_guarantor_fayda_send'),
+    path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/fayda/verify/', guarantor_views.loan_guarantor_fayda_verify, name='loan_guarantor_fayda_verify'),
     path('loan_request/<int:loan_request_id>/guarantors/<int:guarantor_id>/file/', guarantor_views.loan_guarantor_file, name='loan_guarantor_file'),
     path('loan_request/<int:loan_request_id>/request_document/', views.request_loan_document, name='request_loan_document'),
     path(

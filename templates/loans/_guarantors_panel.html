@@ -1,33 +1,40 @@
-{% load i18n %}{# Guarantors on a loan. Expects loan_request; optional can_edit_guarantors, guarantor_form. #}
+{% load i18n %}{# Guarantors on a loan. Expects loan_request; optional can_edit_guarantors, guarantor_form, guarantor_review (loans.guarantor_checks). #}
+<style>.gc-findings{list-style:none;margin:0.25rem 0 0;padding:0;font-size:0.85rem}.gc-findings li{margin:0.15rem 0}</style>
 <div class="lw-panel" id="guarantors">
   <h3>{% trans "Guarantors" %}{% with n=loan_request.guarantors.count %}{% if n %} <span class="lw-tab-count">{{ n }}</span>{% endif %}{% endwith %}</h3>
   {% with need=loan_request.category.guarantors_required %}
   {% if need %}<p class="help" style="margin-top:0;">{% trans "This loan type needs" %} {% blocktrans count pl=need %}{{ pl }} guarantor{% plural %}{{ pl }} guarantors{% endblocktrans %}.{% if loan_request.guarantors.count < need %} <span class="lw-badge lw-warn">{{ loan_request.guarantors.count }} {% trans "of" %} {{ need }}</span>{% endif %}</p>{% endif %}
   {% endwith %}
+  {% if guarantor_review %}
+  {% if guarantor_review.loan_findings %}{% include "loans/_guarantor_findings.html" with findings=guarantor_review.loan_findings %}{% endif %}
+  {% if guarantor_review.blockers %}<p class="help"><span class="lw-badge lw-bad">{% blocktrans count n=guarantor_review.blockers|length %}{{ n }} guarantor issue stops this file going to committee{% plural %}{{ n }} guarantor issues stop this file going to committee{% endblocktrans %}</span></p>{% endif %}
+  {% endif %}
   <div class="table-container">
     <table class="da-table">
-      <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Phone" %}</th><th>{% trans "Relationship" %}</th><th>{% trans "ID number" %}</th><th>{% trans "Monthly income" %}</th><th>{% trans "Document" %}</th>{% if can_edit_guarantors %}<th></th>{% endif %}</tr></thead>
+      <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Phone" %}</th><th>{% trans "Relationship" %}</th><th>{% trans "ID number" %}</th><th>{% trans "Monthly income" %}</th><th>{% trans "Checks" %}</th><th>{% trans "Document" %}</th><th></th></tr></thead>
       <tbody>
         {% for g in loan_request.guarantors.all %}
-        <tr>
+        <tr id="guarantor-{{ g.pk }}">
           <td><strong>{{ g.full_name }}</strong>{% if g.address %}<br><small>{{ g.address }}</small>{% endif %}
             <br><small class="help" style="margin:0;">{{ g.get_source_display }}{% if g.added_by %} · {{ g.added_by.get_full_name|default:g.added_by.username }}{% endif %} · {{ g.created_at|date:"Y-m-d" }}</small></td>
           <td>{{ g.phone_number }}</td>
           <td>{{ g.get_relationship_display }}</td>
-          <td>{{ g.id_number|default:"—" }}</td>
-          <td>{% if g.monthly_income_etb != None %}{{ g.monthly_income_etb|floatformat:"0g" }} {% trans "ETB" %}{% else %}—{% endif %}</td>
+          <td>{% if g.fayda_fin %}{% trans "FIN" %} {{ g.fayda_fin }}{% if g.id_number %}<br>{% endif %}{% endif %}{{ g.id_number|default:"" }}{% if not g.fayda_fin and not g.id_number %}—{% endif %}{% if g.customer_number %}<br><small>{% trans "Customer" %} {{ g.customer_number }}</small>{% endif %}</td>
+          <td>{% if g.monthly_income_etb != None %}{{ g.monthly_income_etb|floatformat:"0g" }} {% trans "ETB" %}{% if g.income_verified_at %} <span class="lw-badge lw-ok">{% trans "Verified" %}</span>{% endif %}{% else %}—{% endif %}</td>
+          <td>{% for row in guarantor_review.rows %}{% if row.guarantor.pk == g.pk %}{% include "loans/_guarantor_findings.html" with findings=row.findings %}{% endif %}{% endfor %}</td>
           <td>{% if g.guarantee_document %}<a href="{% url 'loan_guarantor_file' loan_request.pk g.pk %}" target="_blank" rel="noopener">{{ g.guarantee_document_name|default:"View file"|truncatechars:32 }}</a>{% else %}—{% endif %}</td>
-          {% if can_edit_guarantors %}
           <td>
-            <form method="post" action="{% url 'loan_guarantor_remove' loan_request.pk g.pk %}" onsubmit="return confirm('Remove this guarantor?');">
+            <a href="{% url 'loan_guarantor_edit' loan_request.pk g.pk %}" class="btn btn-blue btn-sm">{% if can_edit_guarantors %}{% trans "Details & checks" %}{% else %}{% trans "Details" %}{% endif %}</a>
+            {% if can_edit_guarantors %}
+            <form method="post" action="{% url 'loan_guarantor_remove' loan_request.pk g.pk %}" onsubmit="return confirm('Remove this guarantor?');" style="display:inline;">
               {% csrf_token %}
               <button type="submit" class="btn btn-gray btn-sm">{% trans "Remove" %}</button>
             </form>
+            {% endif %}
           </td>
-          {% endif %}
         </tr>
         {% empty %}
-        <tr><td colspan="{% if can_edit_guarantors %}7{% else %}6{% endif %}">{% trans "No guarantors recorded." %}</td></tr>
+        <tr><td colspan="8">{% trans "No guarantors recorded." %}</td></tr>
         {% endfor %}
       </tbody>
     </table>

@@ -1255,7 +1255,8 @@ def loan_request_detail(request, loan_request_id):
         else:
             default_tab = 'appraisal'
     from .guarantor_views import can_edit_guarantors
-    from .guarantors import GuarantorForm
+    from .guarantors import StaffGuarantorForm
+    from .guarantor_checks import loan_guarantor_review
 
     _can_edit_guarantors = can_edit_guarantors(user, loan_request)
     from .security import log_loan_viewed
@@ -1267,8 +1268,9 @@ def loan_request_detail(request, loan_request_id):
         'stage_timeline': stage_timeline,
         'stage_timeline_late': sum(1 for ev in stage_timeline if ev.late),
         'can_edit_guarantors': _can_edit_guarantors,
-        'guarantor_form': GuarantorForm(prefix='g', applicant_phone=loan_request.phone_number or '')
+        'guarantor_form': StaffGuarantorForm(prefix='g', applicant_phone=loan_request.phone_number or '')
         if _can_edit_guarantors else None,
+        'guarantor_review': loan_guarantor_review(loan_request),
         'collateral_estimation_mode': collateral_mode,
         'document_types': document_types,
         'application_documents': application_documents,
@@ -2611,7 +2613,14 @@ def loan_request_detail_manager(request, loan_request_id):
         'scorecard': scorecard,
         'evidence': evidence,
         'peer': peer_context(loan_request),
+        'guarantor_review': _guarantor_review(loan_request),
     })
+
+
+def _guarantor_review(loan_request):
+    from .guarantor_checks import loan_guarantor_review
+
+    return loan_guarantor_review(loan_request)
 
 
 @login_required

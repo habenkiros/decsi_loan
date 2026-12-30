@@ -234,6 +234,9 @@ class LoanCategoryForm(HubModelForm):
         model = LoanCategory
         fields = [
             'name', 'appraisal_mode', 'lending_model', 'processing_fee_etb', 'guarantors_required',
+            'guarantor_min_salaried', 'guarantor_require_fayda', 'guarantor_require_verified_income',
+            'guarantor_income_multiple', 'guarantor_max_open_guarantees', 'guarantor_max_days_past_due',
+            'guarantor_require_spouse_consent',
             'collateral_lending_pct',
             'applicant_summary', 'applicant_eligibility', 'applicant_notes',
         ]
@@ -248,6 +251,22 @@ class LoanCategoryForm(HubModelForm):
         self.fields['guarantors_required'].widget.attrs.update({'min': 0, 'max': 5})
         self.fields['collateral_lending_pct'].required = False
         self.fields['collateral_lending_pct'].widget.attrs.update({'min': 1, 'max': 100, 'step': '0.01'})
+        self.fields['guarantor_min_salaried'].required = False
+        self.fields['guarantor_min_salaried'].widget.attrs.update({'min': 0, 'max': 5})
+        self.fields['guarantor_income_multiple'].widget.attrs.update({'min': '0.5', 'step': '0.5'})
+
+    def clean_guarantor_min_salaried(self):
+        value = self.cleaned_data.get('guarantor_min_salaried') or 0
+        need = self.cleaned_data.get('guarantors_required') or 0
+        if value > need:
+            raise forms.ValidationError('Cannot be more than the guarantors needed.')
+        return value
+
+    def clean_guarantor_income_multiple(self):
+        value = self.cleaned_data.get('guarantor_income_multiple')
+        if value is not None and value <= 0:
+            raise forms.ValidationError('Use a number above 0, or leave blank for no limit.')
+        return value
 
     def clean_guarantors_required(self):
         value = self.cleaned_data.get('guarantors_required') or 0

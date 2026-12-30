@@ -157,3 +157,124 @@ def first_unsigned_guarantor(loan, agreement=None) -> Optional[LoanGuarantor]:
         if ' '.join(g.full_name.lower().split()) not in signed:
             return g
     return None
+
+
+def _clean_fin(value: str) -> str:
+    from loans.services.fayda import validate_fin
+
+    value = (value or '').strip()
+    if not value:
+        return ''
+    try:
+        return validate_fin(value)
+    except ValueError as exc:
+        raise forms.ValidationError(str(exc))
+
+
+class StaffGuarantorForm(GuarantorForm):
+    """Staff add form: the Digital Apply fields plus the identifiers the checks use."""
+
+    customer_number = forms.CharField(
+        label=_('DECSI customer number'), max_length=50, required=False,
+        help_text=_('If the guarantor banks with DECSI: used for the T24 lookup and arrears check.'),
+    )
+    fayda_fin = forms.CharField(label=_('Fayda FIN'), max_length=16, required=False)
+
+    field_order = ['full_name', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number',
+                   'address', 'monthly_income_etb', 'guarantee_document']
+
+    def clean_fayda_fin(self):
+        return _clean_fin(self.cleaned_data.get('fayda_fin'))
+
+    def apply_to(self, obj):
+        obj.customer_number = (self.cleaned_data.get('customer_number') or '').strip()
+        obj.fayda_fin = self.cleaned_data.get('fayda_fin') or ''
+        return super().apply_to(obj)
+
+
+class GuarantorDetailsForm(forms.ModelForm):
+    """Staff edit form: identity, capacity and consent for one guarantor."""
+
+    income_verified = forms.BooleanField(
+        label=_('I checked the income against the evidence above'), required=False,
+    )
+    spouse_consent = forms.BooleanField(
+        label=_('Spouse consent obtained (signed consent on file)'), required=False,
+    )
+
+    class Meta:
+        model = LoanGuarantor
+        fields = [
+            'full_name', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number', 'address',
+            'guaranteed_amount', 'income_source', 'employer_or_business', 'monthly_income_etb', 'income_evidence',
+            'marital_status', 'spouse_name',
+        ]
+
+    def __init__(self, *args, applicant_phone: str = '', **kwargs):
+        self.applicant_phone = applicant_phone or ''
+        super().__init__(*args, **kwargs)
+        self.fields['relationship'].choices = GuarantorForm.base_fields['relationship'].choices
+        self.fields['income_verified'].initial = bool(self.instance.income_verified_at)
+        self.fields['spouse_consent'].initial = bool(self.instance.spouse_consent_at)
+        for name, field in self.fields.items():
+            if isinstance(field.widget, forms.CheckboxInput):
+                continue
+            field.widget.attrs.setdefault('class', 'form-control')
+        self.fields['phone_number'].widget.attrs.update({'inputmode': 'tel', 'autocomplete': 'off'})
+
+    def clean_full_name(self):
+        name = ' '.join((self.cleaned_data.get('full_name') or '').split())
+        if len(name) < 3:
+            raise forms.ValidationError(_('Enter the guarantor’s full name.'))
+        return name
+
+    def clean_phone_number(self):
+        from applicant_portal.security import normalize_phone, validate_phone_format
+
+        phone = normalize_phone(self.cleaned_data.get('phone_number') or '')
+        validate_phone_format(phone)
+        if self.applicant_phone and phone == normalize_phone(self.applicant_phone):
+            raise forms.ValidationError(_('A guarantor must be someone other than the applicant.'))
+        return phone
+
+    def clean_fayda_fin(self):
+        return _clean_fin(self.cleaned_data.get('fayda_fin'))
+
+    def clean_customer_number(self):
+        return (self.cleaned_data.get('customer_number') or '').strip()
+
+    def clean(self):
+        data = super().clean()
+        if data.get('income_verified') and not (data.get('income_evidence') or '').strip():
+            self.add_error('income_evidence', _('Say what the income was checked against.'))
+        if data.get('income_verified') and not data.get('monthly_income_etb'):
+            self.add_error('monthly_income_etb', _('Enter the verified monthly income.'))
+        if data.get('spouse_consent') and not (data.get('spouse_name') or '').strip():
+            self.add_error('spouse_name', _('Enter the spouse’s name.'))
+        return data
+
+    def save_with(self, user):
+        """Save; identity checks reset when the identifier changes; ticks record who and when."""
+        from django.utils import timezone
+
+        g = self.instance
+        changed = set(self.changed_data)
+        if 'fayda_fin' in changed:
+            g.fayda_verified_at, g.fayda_name, g.fayda_provider = None, '', ''
+        if 'customer_number' in changed:
+            g.cbs_checked_at, g.cbs_name, g.cbs_provider = None, '', ''
+            g.cbs_total_outstanding = g.cbs_npl_amount = g.cbs_active_loans = None
+        if {'monthly_income_etb', 'income_evidence'} & changed and not self.cleaned_data.get('income_verified'):
+            g.income_verified_at, g.income_verified_by = None, None
+        if self.cleaned_data.get('income_verified'):
+            if not g.income_verified_at or {'monthly_income_etb', 'income_evidence'} & changed:
+                g.income_verified_at, g.income_verified_by = timezone.now(), user
+        else:
+            g.income_verified_at, g.income_verified_by = None, None
+        if self.cleaned_data.get('spouse_consent') and g.marital_status == LoanGuarantor.MARRIED:
+            if not g.spouse_consent_at:
+                g.spouse_consent_at, g.spouse_consent_by = timezone.now(), user
+        else:
+            g.spouse_consent_at, g.spouse_consent_by = None, None
+        g.save()
+        return g

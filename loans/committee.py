@@ -745,6 +745,8 @@ def officer_can_submit_to_committee(loan_request) -> Dict[str, Any]:
     if origination_compliance_blocked(loan_request):
         for msg in compliance_blockers(loan_request)[:2]:
             errors.append(f'Fraud/AML case open — {msg}')
+    from loans.guarantor_checks import guarantor_blockers
+    errors.extend(guarantor_blockers(loan_request)[:6])
     if loan_request.committee_status == loan_request.COMMITTEE_PENDING:
         errors.append('This loan is already in the approval committee workflow.')
     if loan_request.committee_status == loan_request.COMMITTEE_APPROVED:

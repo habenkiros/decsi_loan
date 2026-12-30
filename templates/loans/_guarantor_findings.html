@@ -1,0 +1,6 @@
+{% load i18n %}{# List of guarantor check findings. Expects findings. #}
+<ul class="gc-findings">
+  {% for f in findings %}
+  <li class="gc-{{ f.level }}"><span class="lw-badge {% if f.level == 'block' %}lw-bad{% elif f.level == 'warn' %}lw-warn{% elif f.level == 'ok' %}lw-ok{% else %}lw-muted{% endif %}">{% if f.level == 'block' %}{% trans "Blocks" %}{% elif f.level == 'warn' %}{% trans "Check" %}{% elif f.level == 'ok' %}{% trans "OK" %}{% else %}{% trans "Note" %}{% endif %}</span> {{ f.text }}</li>
+  {% endfor %}
+</ul>

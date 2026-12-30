@@ -151,6 +151,36 @@ class LoanCategory(models.Model):
         default=0,
         help_text='How many personal guarantors an applicant must name when applying (0 = none).',
     )
+    # Guarantor rules (loans/guarantor_checks.py). Findings are always shown on the loan;
+    # these decide which ones stop the file going to committee.
+    guarantor_require_fayda = models.BooleanField(
+        'Guarantors must be Fayda-verified', default=False,
+        help_text='Each guarantor’s Fayda FIN must be verified (OTP) before committee.',
+    )
+    guarantor_require_verified_income = models.BooleanField(
+        'Guarantor income must be verified', default=False,
+        help_text='Staff must confirm each guarantor’s income from evidence (pay slip, letter, statement).',
+    )
+    guarantor_income_multiple = models.DecimalField(
+        'Guaranteed amount ≤ monthly income ×', max_digits=5, decimal_places=2, null=True, blank=True,
+        help_text='E.g. 10: a guarantor earning 5,000 a month can guarantee up to 50,000. Blank = no limit.',
+    )
+    guarantor_max_open_guarantees = models.PositiveSmallIntegerField(
+        'Other loans a guarantor may already guarantee', null=True, blank=True,
+        help_text='Open loans (any branch) this person already guarantees. Blank = no limit; 0 = none allowed.',
+    )
+    guarantor_max_days_past_due = models.PositiveSmallIntegerField(
+        'Guarantor’s own loans: most days past due allowed', null=True, blank=True,
+        help_text='Block a guarantor whose own loan is further in arrears than this (0 = any arrears). Blank = warn only.',
+    )
+    guarantor_min_salaried = models.PositiveSmallIntegerField(
+        'Salaried guarantors needed', default=0,
+        help_text='How many of the guarantors must be salaried (income source: salary).',
+    )
+    guarantor_require_spouse_consent = models.BooleanField(
+        'Married guarantors need spouse consent', default=False,
+        help_text='Staff must record the spouse’s consent for a married guarantor.',
+    )
     collateral_lending_pct = models.DecimalField(
         'Collateral lending value (%)',
         max_digits=5, decimal_places=2, default=50,
@@ -4438,6 +4468,23 @@ class LoanGuarantor(models.Model):
         (SOURCE_STAFF, 'Staff'),
     ]
 
+    INCOME_SALARY = 'salary'
+    INCOME_SOURCE_CHOICES = [
+        (INCOME_SALARY, 'Salary'),
+        ('business', 'Own business / trade'),
+        ('farming', 'Farming / livestock'),
+        ('pension', 'Pension'),
+        ('rent', 'Rental income'),
+        ('other', 'Other'),
+    ]
+    MARRIED = 'married'
+    MARITAL_CHOICES = [
+        ('single', 'Single'),
+        (MARRIED, 'Married'),
+        ('divorced', 'Divorced'),
+        ('widowed', 'Widowed'),
+    ]
+
     loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='guarantors')
     full_name = models.CharField(max_length=255)
     phone_number = models.CharField(max_length=30)
@@ -4448,6 +4495,42 @@ class LoanGuarantor(models.Model):
     address = models.CharField(max_length=255, blank=True)
     monthly_income_etb = models.DecimalField(
         'Monthly income (ETB)', max_digits=12, decimal_places=2, null=True, blank=True,
+    )
+    guaranteed_amount = models.DecimalField(
+        'Amount guaranteed (ETB)', max_digits=14, decimal_places=2, null=True, blank=True,
+        help_text='Blank = the loan amount shared equally between the guarantors.',
+    )
+
+    # Identity: Fayda (verified by OTP to the guarantor's phone) and T24.
+    fayda_fin = models.CharField('Fayda FIN', max_length=16, blank=True, db_index=True)
+    fayda_verified_at = models.DateTimeField(null=True, blank=True)
+    fayda_name = models.CharField(max_length=255, blank=True)
+    fayda_provider = models.CharField(max_length=30, blank=True)
+    cbs_checked_at = models.DateTimeField('T24 checked', null=True, blank=True)
+    cbs_name = models.CharField('Name in T24', max_length=255, blank=True)
+    cbs_total_outstanding = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    cbs_npl_amount = models.DecimalField(max_digits=16, decimal_places=2, null=True, blank=True)
+    cbs_active_loans = models.PositiveIntegerField(null=True, blank=True)
+    cbs_provider = models.CharField(max_length=30, blank=True)
+
+    # Capacity
+    income_source = models.CharField(max_length=20, choices=INCOME_SOURCE_CHOICES, blank=True)
+    employer_or_business = models.CharField('Employer or business', max_length=255, blank=True)
+    income_evidence = models.CharField(
+        'Income evidence', max_length=255, blank=True,
+        help_text='What the income was checked against, e.g. "Pay slip Nov 2026, Mekelle University".',
+    )
+    income_verified_at = models.DateTimeField(null=True, blank=True)
+    income_verified_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+    )
+
+    # Spouse consent
+    marital_status = models.CharField(max_length=10, choices=MARITAL_CHOICES, blank=True)
+    spouse_name = models.CharField(max_length=255, blank=True)
+    spouse_consent_at = models.DateTimeField(null=True, blank=True)
+    spouse_consent_by = models.ForeignKey(
+        CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
     )
     guarantee_document = models.FileField(
         upload_to='guarantor_docs/%Y/%m/', blank=True,
@@ -4462,9 +4545,17 @@ class LoanGuarantor(models.Model):
 
     class Meta:
         ordering = ['created_at', 'id']
+        indexes = [
+            models.Index(fields=['customer_number'], name='loans_guarantor_cust_idx'),
+            models.Index(fields=['phone_number'], name='loans_guarantor_phone_idx'),
+        ]
 
     def __str__(self):
         return f'{self.full_name} (guarantor, {self.loan_request.loan_request_id})'
+
+    @property
+    def is_salaried(self) -> bool:
+        return self.income_source == self.INCOME_SALARY or self.relationship == 'salary'
 
 
 # ---------- CBS loan file import (loans/cbs_import.py) ----------
