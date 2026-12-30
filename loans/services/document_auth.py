@@ -527,6 +527,13 @@ def _loan_identity_match(loan_request, extracted_text: str, field_names: Optiona
                 checks[field] = {'matched': None, 'skipped': True, 'detail': 'No applicant name on loan request.', 'value': None}
             else:
                 matched, detail = _match_name_tokens(value, text_norm)
+                # Statements and letters are often printed in English while the loan
+                # holds the Tigrinya or Amharic spelling: try the English one too.
+                name_en = (getattr(loan_request, 'applicant_name_en', '') or '').strip()
+                if not matched and name_en and name_en.lower() != value.strip().lower():
+                    en_matched, en_detail = _match_name_tokens(name_en, text_norm)
+                    if en_matched:
+                        matched, detail, value = True, f'{en_detail} (English spelling)', f'{value} / {name_en}'
                 checks[field] = {'matched': matched, 'skipped': False, 'detail': detail, 'value': value}
         elif field == 'phone_number':
             value = getattr(loan_request, 'phone_number', '') or ''
@@ -648,7 +655,8 @@ def _llm_bank_statement_plausibility(document, ocr_text_preview: str) -> Dict[st
 
     masker = Masker()
     applicant_token = masker.add(getattr(lr, "applicant_name", ""), PERSON) or getattr(lr, "applicant_name", "")
-    masker.learn({"phone_number": getattr(lr, "phone_number", "")})
+    masker.learn({"phone_number": getattr(lr, "phone_number", ""),
+                  "applicant_name_en": getattr(lr, "applicant_name_en", "")})
     statement_text = masker.mask((ocr_text_preview or "")[:3500])
     prompt = f"""You are a bank document reviewer.
 Question: Does the following text look like a real bank statement? Answer for a human officer.

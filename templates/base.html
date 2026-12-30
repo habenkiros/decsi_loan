@@ -212,6 +212,12 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Collections" %}
                 </a>
+                {% if nav_show_restructuring %}
+                <a href="{% url 'restructure_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Restructuring" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if user.role == 'credit_head' %}
                 <a href="{% url 'manage_approval_committees' %}" class="nav-link">
@@ -292,6 +298,12 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Collections" %}
                 </a>
+                {% if nav_show_restructuring %}
+                <a href="{% url 'restructure_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Restructuring" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_approval_votes %}
                 <a href="{% url 'view_loan_requests_manager' %}?queue=my_votes" class="nav-link">
@@ -374,6 +386,12 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Collections" %}
                 </a>
+                {% if nav_show_restructuring %}
+                <a href="{% url 'restructure_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Restructuring" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
@@ -434,6 +452,12 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Collections" %}
                 </a>
+                {% if nav_show_restructuring %}
+                <a href="{% url 'restructure_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Restructuring" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
@@ -572,6 +596,12 @@
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Collections" %}
                 </a>
+                {% if nav_show_restructuring %}
+                <a href="{% url 'restructure_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Restructuring" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">

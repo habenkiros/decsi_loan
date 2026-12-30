@@ -118,6 +118,8 @@ def staff_nav(request):
     flags = nav_flags_for(request.user)
     from loans.provisioning import can_view as can_view_provisioning
     flags['nav_show_provisioning'] = can_view_provisioning(request.user)
+    from loans.restructuring import can_view as can_view_restructuring
+    flags['nav_show_restructuring'] = can_view_restructuring(request.user)
     flags['session_idle_timeout'] = idle_timeout_seconds()
     flags['session_idle_warning'] = idle_warning_seconds()
     return flags

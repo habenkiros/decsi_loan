@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Restructure {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+.rs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:0.6rem 1rem}
+.rs-grid label{display:block;font-size:0.85rem;font-weight:600}
+.rs-cmp td,.rs-cmp th{text-align:right}.rs-cmp td:first-child,.rs-cmp th:first-child{text-align:left}
+.rs-sched{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:900px){.rs-sched{grid-template-columns:1fr}}
+.rs-sched table{font-size:0.85rem}.rs-sched td{text-align:right}.rs-sched td:first-child,.rs-sched td:nth-child(2){text-align:left}
+.rs-block{color:#b02a37}.rs-warn{color:#8a5a00}
+</style>
+<p class="help"><a href="{% url 'collections_loan' loan_request.id %}">← {{ loan_request.loan_request_id }} collections</a> · <a href="{% url 'restructure_register' %}">Restructuring</a></p>
+<h1>{% if existing %}Change restructure #{{ existing.number }}{% else %}Propose a restructure{% endif %}</h1>
+<p><strong>{{ loan_request.applicant_name }}</strong> · {{ loan_request.loan_request_id }} · {{ loan_request.branch.name }}</p>
+{% if existing and existing.decision_note %}<div class="lw-panel" style="border-left:4px solid #c9a227;"><strong>Sent back by {{ existing.decided_by.get_full_name|default:existing.decided_by.username|default:"the approver" }}:</strong> {{ existing.decision_note }}</div>{% endif %}
+
+<div class="lw-panel">
+  <h3 style="margin-top:0;">The loan today</h3>
+  <div class="rs-grid">
+    <div><label>Principal outstanding</label>ETB {{ pos.principal|floatformat:"2g" }}</div>
+    <div><label>Unpaid interest</label>{% if pos.source == 'cbs' %}ETB {{ pos.unpaid_interest|floatformat:"2g" }}{% else %}not known{% endif %}</div>
+    <div><label>Overdue</label>{% if pos.overdue is not None %}ETB {{ pos.overdue|floatformat:"2g" }}{% else %}—{% endif %}{% if pos.days_past_due %} · {{ pos.days_past_due }} days{% endif %}</div>
+    <div><label>Rate and frequency</label>{{ pos.rate }}% · {{ freq_label }}</div>
+    <div><label>Next instalment</label>{% if pos.installment is not None %}ETB {{ pos.installment|floatformat:"2g" }}{% else %}—{% endif %}</div>
+    <div><label>Maturity</label>{{ pos.maturity|date:"d M Y"|default:"—" }}</div>
+  </div>
+  <p class="help" style="margin-bottom:0;">{% if pos.source == 'cbs' %}From the core-banking file of {{ pos.as_of|date:"d M Y" }}.{% else %}No core-banking file for this loan: figures come from the Loan Hub schedule.{% endif %}</p>
+</div>
+
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <h3 style="margin-top:0;">What changes</h3>
+    <p class="help">Choose one or more. The new schedule starts from today's balance.</p>
+    <div class="rs-grid">
+      <div><label>Extend the term by (months)</label><input type="number" min="0" max="{{ policy.max_extension_months }}" name="extend_months" value="{{ opts.extend_months|default:0 }}" class="form-control"><small class="help">at most {{ policy.max_extension_months }}</small></div>
+      <div><label>Grace, no payment (months)</label><input type="number" min="0" max="{{ policy.max_grace_months }}" name="grace_months" value="{{ opts.grace_months|default:0 }}" class="form-control"><small class="help">at most {{ policy.max_grace_months }}</small></div>
+      <div><label>Interest only (months)</label><input type="number" min="0" name="interest_only_months" value="{{ opts.interest_only_months|default:0 }}" class="form-control"></div>
+      <div><label>New rate (% a year)</label><input type="number" step="0.01" min="0" max="100" name="new_rate" value="{{ opts.new_rate|default_if_none:'' }}" placeholder="{{ pos.rate }} (keep)" class="form-control"></div>
+      <div><label>Repayment frequency</label><select name="new_payments_per_year" class="form-control"><option value="">Keep ({{ freq_label }})</option>{% for n, label in frequencies %}<option value="{{ n }}"{% if opts.new_payments_per_year == n %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>New schedule starts on</label><input type="date" name="effective_date" value="{{ opts.effective_date|date:'Y-m-d' }}" class="form-control"></div>
+    </div>
+    <p style="margin:0.7rem 0 0;"><label style="font-weight:600;"><input type="checkbox" name="capitalise_arrears" value="1"{% if opts.capitalise_arrears %} checked{% endif %}{% if pos.source != 'cbs' %} disabled{% endif %}> Add the unpaid interest to the balance</label><br>
+      <small class="help">If not ticked, the unpaid interest stays due and is paid with the first new instalment.{% if pos.source != 'cbs' %} Needs core-banking figures.{% endif %}</small></p>
+  </div>
+  <div class="lw-panel">
+    <h3 style="margin-top:0;">The borrower's situation</h3>
+    <div class="rs-grid">
+      <div><label>Reason</label><select name="reason" class="form-control">{% for c, label in reasons %}<option value="{{ c }}"{% if reason == c %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Monthly income now (ETB)</label><input type="number" step="0.01" min="0" name="monthly_income" value="{{ opts.monthly_income|default_if_none:'' }}" class="form-control" required></div>
+      <div><label>Monthly expenses (ETB)</label><input type="number" step="0.01" min="0" name="monthly_expenses" value="{{ opts.monthly_expenses|default_if_none:'' }}" class="form-control"></div>
+    </div>
+    <label style="display:block;font-weight:600;margin-top:0.6rem;">What happened, and why the new terms will work</label>
+    <textarea name="note" rows="3" class="form-control">{{ note }}</textarea>
+  </div>
+  <p style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+    <button type="submit" name="action" value="preview" class="btn btn-gray">Update preview</button>
+    <button type="submit" name="action" value="submit" class="btn btn-green"{% if not prop.ok and not fresh %} disabled title="Fix the problems below first"{% endif %}>{% if existing %}Send again for approval{% else %}Send for approval{% endif %}</button>
+  </p>
+</form>
+
+{% if not fresh %}
+<div class="lw-panel" id="preview">
+  <h3 style="margin-top:0;">Preview</h3>
+  {% if prop.blocks %}<p class="rs-block"><strong>Cannot be sent yet:</strong></p><ul class="rs-block">{% for b in prop.blocks %}<li>{{ b }}</li>{% endfor %}</ul>{% endif %}
+  {% if prop.warnings %}<ul class="rs-warn">{% for w in prop.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  {% if prop.rows %}
+  <p>Approval needed from a <strong>{{ prop.level_label }}</strong> or higher{% if prop.level_reasons %} (one level higher because {{ prop.level_reasons|join:", " }}){% endif %}.</p>
+  <table class="table rs-cmp" style="max-width:40rem;">
+    <thead><tr><th></th><th>Now</th><th>New</th></tr></thead>
+    <tbody>
+      <tr><td>Balance to repay</td><td>{{ pos.principal|floatformat:"2g" }}</td><td>{{ prop.principal|floatformat:"2g" }}</td></tr>
+      <tr><td>Rate</td><td>{{ pos.rate }}%</td><td>{{ prop.rate }}%</td></tr>
+      <tr><td>Regular instalment</td><td>{{ pos.installment|floatformat:"2g"|default:"—" }}</td><td>{{ prop.installment|floatformat:"2g" }}</td></tr>
+      <tr><td>Per month</td><td></td><td>{{ prop.monthly_installment|floatformat:"2g" }}{% if prop.net_income %} <small>({% widthratio prop.monthly_installment prop.net_income 100 %}% of net income)</small>{% endif %}</td></tr>
+      <tr><td>Maturity</td><td>{{ pos.maturity|date:"d M Y"|default:"—" }}</td><td>{{ prop.maturity|date:"d M Y" }}</td></tr>
+      <tr><td>Interest still to pay</td><td>{{ pos.remaining_interest|floatformat:"2g" }}</td><td>{{ prop.new_interest|floatformat:"2g" }}</td></tr>
+      <tr><td><strong>Extra interest for the borrower</strong></td><td></td><td><strong>{{ prop.extra_interest|floatformat:"2g" }}</strong></td></tr>
+    </tbody>
+  </table>
+  <div class="rs-sched">
+    <div><h4>Old schedule, still to come</h4>
+      <table class="table"><thead><tr><th>No.</th><th>Due</th><th>Instalment</th><th>Balance after</th></tr></thead><tbody>
+      {% for x in old_rows %}<tr><td>{{ x.period_number }}</td><td>{{ x.payment_date|date:"d M Y" }}</td><td>{{ x.payment_amount|floatformat:"2g" }}</td><td>{{ x.balance_after|floatformat:"2g" }}</td></tr>{% empty %}<tr><td colspan="4">No instalments left.</td></tr>{% endfor %}
+      </tbody></table></div>
+    <div><h4>New schedule</h4>
+      <table class="table"><thead><tr><th>No.</th><th>Due</th><th>Instalment</th><th>Principal</th><th>Interest</th><th>Balance after</th></tr></thead><tbody>
+      {% for x in prop.rows %}<tr><td>{{ x.period_number }}</td><td>{{ x.payment_date|date:"d M Y" }}</td><td>{{ x.payment_amount|floatformat:"2g" }}{% if x.carried_interest %}<br><small>incl. {{ x.carried_interest|floatformat:"2g" }} unpaid interest</small>{% endif %}</td><td>{{ x.principal|floatformat:"2g" }}</td><td>{{ x.interest|floatformat:"2g" }}</td><td>{{ x.balance_after|floatformat:"2g" }}</td></tr>{% endfor %}
+      </tbody></table></div>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

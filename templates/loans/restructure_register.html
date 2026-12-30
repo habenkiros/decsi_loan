@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Restructuring{% endblock %}
+{% block content %}
+<style>.rs-tabs a{margin-right:0.9rem}.rs-hot{color:#b02a37;font-weight:600}</style>
+<p class="help"><a href="{% url 'collections_desk' %}">← Collections</a> · <a href="{% url 'restructure_results' %}">Results</a>{% if can_edit_policy %} · <a href="{% url 'restructure_policy' %}">Policy</a>{% endif %} · <a href="?{{ querystring }}{% if querystring %}&{% endif %}format=xlsx">Excel</a></p>
+<h1>Restructuring</h1>
+<p>Every restructure and reschedule request: who asked, who decided, and whether it is live in core banking. To start one, open the loan from Collections or Early warning.</p>
+<p class="rs-tabs">
+  <a href="?status=mine"{% if status == 'mine' %} style="font-weight:700"{% endif %} class="{% if counts.mine %}rs-hot{% endif %}">Waiting for me ({{ counts.mine }})</a>
+  {% if can_book %}<a href="?status=to_book"{% if status == 'to_book' %} style="font-weight:700"{% endif %} class="{% if counts.to_book %}rs-hot{% endif %}">To book ({{ counts.to_book }})</a>{% endif %}
+  <a href="?"{% if not status %} style="font-weight:700"{% endif %}>All ({{ counts.all }})</a>
+  <a href="?status=submitted"{% if status == 'submitted' %} style="font-weight:700"{% endif %}>Waiting for approval ({{ counts.submitted }})</a>
+  <a href="?status=returned"{% if status == 'returned' %} style="font-weight:700"{% endif %}>Sent back ({{ counts.returned }})</a>
+  <a href="?status=approved"{% if status == 'approved' %} style="font-weight:700"{% endif %}>Approved, not booked ({{ counts.approved }})</a>
+  <a href="?status=booked"{% if status == 'booked' %} style="font-weight:700"{% endif %}>Live ({{ counts.booked }})</a>
+  <a href="?status=rejected"{% if status == 'rejected' %} style="font-weight:700"{% endif %}>Rejected ({{ counts.rejected }})</a>
+</p>
+<form method="get" style="margin-bottom:0.6rem;">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <select name="reason" class="form-control" style="max-width:20rem;" onchange="this.form.submit()"><option value="">Any reason</option>{% for c, label in reasons %}<option value="{{ c }}"{% if reason == c %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+</form>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Status</th><th>Changes</th><th style="text-align:right">Instalment</th><th>Maturity</th><th>Asked</th></tr></thead>
+  <tbody>
+  {% for r in page_obj %}{% with l=r.loan_request %}
+  <tr>
+    <td><a href="{% url 'restructure_detail' r.pk %}">{{ l.loan_request_id }} #{{ r.number }}</a><br><small>{{ l.branch.name }}</small></td>
+    <td>{{ l.applicant_name }}<br><small>{{ r.get_reason_display }}</small></td>
+    <td>{{ r.get_status_display }}{% if r.status == 'submitted' %}<br><small>needs {{ r.required_role_label }}</small>{% elif r.status == 'booked' %}<br><small>{{ r.booked_at|date:"d M Y" }}</small>{% elif r.status == 'approved' and r.agreement %}<br><small>addendum {{ r.agreement.get_status_display|lower }}</small>{% endif %}</td>
+    <td><small>{{ r.changes|join:", "|default:"—" }}</small></td>
+    <td style="text-align:right">{{ r.old_installment|floatformat:"0g"|default:"—" }} → {{ r.new_installment|floatformat:"0g"|default:"—" }}</td>
+    <td>{{ r.old_maturity|date:"M Y"|default:"—" }} → {{ r.new_maturity|date:"M Y"|default:"—" }}</td>
+    <td>{{ r.requested_at|date:"d M Y" }}<br><small>{{ r.requested_by.get_full_name|default:r.requested_by.username|default:"" }}</small></td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="7">No restructures{% if status or reason %} in this filter{% endif %}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

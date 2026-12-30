@@ -28,7 +28,7 @@
   <h1>DECSI — Loan Agreement</h1>
   <p class="meta">
     {{ agreement.title }}<br>
-    {{ loan_request.applicant_name }} · {{ loan_request.loan_request_id }}
+    {{ loan_request.applicant_name_display }} · {{ loan_request.loan_request_id }}
     · {{ agreement.get_status_display }}
     {% if agreement.generated_at %} · Generated {{ agreement.generated_at|date:"d M Y H:i" }}{% endif %}
   </p>

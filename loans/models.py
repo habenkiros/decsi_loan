@@ -945,6 +945,10 @@ class LatestLoanRequestID(models.Model):
 class LoanRequest(models.Model):
     loan_request_id = models.CharField(max_length=22, unique=True)
     applicant_name = models.CharField(max_length=255)
+    applicant_name_en = models.CharField(
+        'Name in English letters', max_length=255, blank=True,
+        help_text='Optional Latin-letter spelling when the name is written in Tigrinya or Amharic.',
+    )
     phone_number = models.CharField(max_length=15, default='0953333311')
     customer_number = models.CharField(
         max_length=50,
@@ -1507,6 +1511,13 @@ class LoanRequest(models.Model):
     @cooperative_approval.setter
     def cooperative_approval(self, value: bool) -> None:
         self.operation_manager_approval = bool(value)
+
+    @property
+    def applicant_name_display(self) -> str:
+        """Name as typed, with the English-letter spelling in brackets when there is one."""
+        from loans.name_latin import with_english
+
+        return with_english(self.applicant_name, self.applicant_name_en)
 
     @property
     def amount_approved_display(self):
@@ -3538,10 +3549,12 @@ class LoanAgreement(models.Model):
     KIND_LOAN = 'loan_agreement'
     KIND_COLLATERAL_PLEDGE = 'collateral_pledge'
     KIND_GUARANTEE = 'guarantee'
+    KIND_RESTRUCTURE = 'restructure_addendum'
     KIND_CHOICES = [
         (KIND_LOAN, 'Loan agreement'),
         (KIND_COLLATERAL_PLEDGE, 'Collateral pledge agreement'),
         (KIND_GUARANTEE, 'Guarantee agreement'),
+        (KIND_RESTRUCTURE, 'Restructure addendum'),
     ]
 
     STATUS_DRAFT = 'draft'
@@ -4498,6 +4511,7 @@ class LoanGuarantor(models.Model):
 
     loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='guarantors')
     full_name = models.CharField(max_length=255)
+    full_name_en = models.CharField('Name in English letters', max_length=255, blank=True)
     phone_number = models.CharField(max_length=30)
     relationship = models.CharField(max_length=20, choices=GUARANTOR_RELATIONSHIP_CHOICES, default='other')
     id_number = models.CharField('ID number', max_length=80, blank=True,
@@ -4563,6 +4577,12 @@ class LoanGuarantor(models.Model):
 
     def __str__(self):
         return f'{self.full_name} (guarantor, {self.loan_request.loan_request_id})'
+
+    @property
+    def full_name_display(self) -> str:
+        from loans.name_latin import with_english
+
+        return with_english(self.full_name, self.full_name_en)
 
     @property
     def is_salaried(self) -> bool:
@@ -5293,3 +5313,220 @@ class EarlyWarningEvent(models.Model):
 
     def __str__(self):
         return f'{self.loan_request_id} {self.from_band}→{self.to_band} {self.on_date}'
+
+
+# ---------- Loan restructuring (loans/restructuring.py) ----------
+
+def _restructure_default_tiers():
+    return [
+        {'up_to': 50000, 'role': 'branch_manager'},
+        {'up_to': 500000, 'role': 'district_manager'},
+        {'up_to': None, 'role': 'credit_head'},
+    ]
+
+
+class RestructurePolicy(models.Model):
+    """Singleton: limits, affordability rule and approval levels for restructuring."""
+
+    enabled = models.BooleanField(default=True)
+    max_per_loan = models.PositiveSmallIntegerField(default=2, help_text='Restructures allowed over a loan\'s life.')
+    min_months_between = models.PositiveSmallIntegerField(
+        default=6, help_text='Months after the last restructure before another one.')
+    max_extension_months = models.PositiveSmallIntegerField(default=12, help_text='Longest term extension.')
+    max_grace_months = models.PositiveSmallIntegerField(default=3, help_text='Longest grace (no payment) period.')
+    max_installment_percent = models.PositiveSmallIntegerField(
+        default=70, help_text='New instalment (monthly) at most this share of the borrower\'s net monthly income.')
+    tiers = models.JSONField(
+        default=_restructure_default_tiers, blank=True,
+        help_text='Approval levels by balance, lowest first: [{"up_to": 50000, "role": "branch_manager"}, ...]. '
+                  'The last level has no upper limit.')
+    escalate_rate_change = models.BooleanField(default=True, help_text='A rate change needs one level higher.')
+    escalate_capitalise = models.BooleanField(
+        default=True, help_text='Adding unpaid interest to the balance needs one level higher.')
+    escalate_repeat = models.BooleanField(default=True, help_text='A second or later restructure needs one level higher.')
+    require_addendum = models.BooleanField(
+        default=True, help_text='The borrower signs an addendum before booking (when agreement signing is on).')
+    outcome_days_past_due = models.PositiveSmallIntegerField(
+        default=30, help_text='Results report: "fell behind again" means at least this many days past due.')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Restructure policy'
+
+    def __str__(self):
+        return 'Restructure policy'
+
+
+class LoanRestructure(models.Model):
+    """One restructure / reschedule request on a disbursed loan, from request to booking."""
+
+    STATUS_SUBMITTED = 'submitted'
+    STATUS_RETURNED = 'returned'
+    STATUS_APPROVED = 'approved'
+    STATUS_BOOKED = 'booked'
+    STATUS_REJECTED = 'rejected'
+    STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_CHOICES = [
+        (STATUS_SUBMITTED, 'Waiting for approval'),
+        (STATUS_RETURNED, 'Sent back to the officer'),
+        (STATUS_APPROVED, 'Approved, not booked yet'),
+        (STATUS_BOOKED, 'Booked (live)'),
+        (STATUS_REJECTED, 'Rejected'),
+        (STATUS_WITHDRAWN, 'Withdrawn'),
+    ]
+    OPEN_STATUSES = (STATUS_SUBMITTED, STATUS_RETURNED, STATUS_APPROVED)
+
+    REASON_CHOICES = [
+        ('drought', 'Drought or crop failure'),
+        ('illness', 'Illness or death in the family'),
+        ('business', 'Business decline'),
+        ('disaster', 'Disaster, conflict or theft'),
+        ('income', 'Loss of job or income'),
+        ('other', 'Other'),
+    ]
+    SOURCE_CBS = 'cbs'
+    SOURCE_HUB = 'hub'
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='restructures')
+    number = models.PositiveSmallIntegerField(default=1, help_text='1 = first restructure of this loan.')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_SUBMITTED, db_index=True)
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='other')
+    note = models.TextField(blank=True)
+
+    # What changes
+    extend_months = models.PositiveSmallIntegerField(default=0)
+    grace_months = models.PositiveSmallIntegerField(default=0)
+    interest_only_months = models.PositiveSmallIntegerField(default=0)
+    capitalise_arrears = models.BooleanField(default=False, help_text='Unpaid interest added to the balance.')
+    new_rate = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True,
+                                   help_text='New annual rate (%); blank keeps the current rate.')
+    new_payments_per_year = models.PositiveSmallIntegerField(null=True, blank=True,
+                                                             help_text='Blank keeps the current frequency.')
+    effective_date = models.DateField(null=True, blank=True, help_text='New schedule counts from this day.')
+
+    # Borrower cash flow (monthly)
+    monthly_income = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    monthly_expenses = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+
+    # Position when asked
+    balance_source = models.CharField(max_length=4, blank=True)
+    balance_as_of = models.DateField(null=True, blank=True)
+    principal_outstanding = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    unpaid_interest = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    overdue_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    old_rate = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    old_payments_per_year = models.PositiveSmallIntegerField(null=True, blank=True)
+    old_installment = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    old_maturity = models.DateField(null=True, blank=True)
+    old_remaining_interest = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    old_schedule = models.JSONField(default=list, blank=True)
+
+    # New terms
+    new_principal = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    new_term_months = models.PositiveIntegerField(null=True, blank=True)
+    new_installment = models.DecimalField(max_digits=18, decimal_places=2, null=True, blank=True)
+    new_maturity = models.DateField(null=True, blank=True)
+    new_total_interest = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    new_schedule = models.JSONField(default=list, blank=True)
+    warnings = models.JSONField(default=list, blank=True)
+
+    # Approval
+    required_level = models.PositiveSmallIntegerField(default=0, help_text='Index into the policy levels.')
+    required_role = models.CharField(max_length=30, blank=True)
+    level_reasons = models.JSONField(default=list, blank=True)
+    requested_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='restructures_requested')
+    requested_at = models.DateTimeField(default=timezone.now)
+    decided_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='restructures_decided')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+
+    # Addendum and booking
+    agreement = models.ForeignKey('LoanAgreement', on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='restructures')
+    booked_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='restructures_booked')
+    booked_at = models.DateTimeField(null=True, blank=True)
+    cbs_reference = models.CharField(max_length=120, blank=True)
+    imported = models.BooleanField(default=False, help_text='Copied from the older single reschedule fields.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-requested_at', '-id']
+        indexes = [models.Index(fields=['loan_request', 'status'])]
+
+    def __str__(self):
+        return f'{self.loan_request_id} restructure #{self.number} ({self.status})'
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in self.OPEN_STATUSES
+
+    @property
+    def required_role_label(self) -> str:
+        return dict(CustomUser.ROLE_CHOICES).get(self.required_role, self.required_role)
+
+    @property
+    def net_income(self):
+        if self.monthly_income is None:
+            return None
+        return self.monthly_income - (self.monthly_expenses or 0)
+
+    @property
+    def extra_interest(self):
+        if self.new_total_interest is None or self.old_remaining_interest is None:
+            return None
+        return self.new_total_interest - self.old_remaining_interest
+
+    @property
+    def changes(self) -> list:
+        out = []
+        if self.extend_months:
+            out.append(f'term +{self.extend_months} months')
+        if self.grace_months:
+            out.append(f'{self.grace_months} months grace')
+        if self.interest_only_months:
+            out.append(f'{self.interest_only_months} months interest only')
+        if self.capitalise_arrears:
+            out.append('unpaid interest added to balance')
+        if self.new_rate is not None and self.new_rate != self.old_rate:
+            out.append(f'rate {self.old_rate}% → {self.new_rate}%')
+        if self.new_payments_per_year and self.new_payments_per_year != self.old_payments_per_year:
+            out.append('new repayment frequency')
+        return out
+
+
+class LoanRestructureEvent(models.Model):
+    ACTION_SUBMITTED = 'submitted'
+    ACTION_RESUBMITTED = 'resubmitted'
+    ACTION_RETURNED = 'returned'
+    ACTION_APPROVED = 'approved'
+    ACTION_REJECTED = 'rejected'
+    ACTION_WITHDRAWN = 'withdrawn'
+    ACTION_ADDENDUM = 'addendum'
+    ACTION_BOOKED = 'booked'
+    ACTION_CHOICES = [
+        (ACTION_SUBMITTED, 'Submitted'),
+        (ACTION_RESUBMITTED, 'Changed and sent again'),
+        (ACTION_RETURNED, 'Sent back'),
+        (ACTION_APPROVED, 'Approved'),
+        (ACTION_REJECTED, 'Rejected'),
+        (ACTION_WITHDRAWN, 'Withdrawn'),
+        (ACTION_ADDENDUM, 'Addendum prepared'),
+        (ACTION_BOOKED, 'Booked in core banking'),
+    ]
+
+    restructure = models.ForeignKey(LoanRestructure, on_delete=models.CASCADE, related_name='events')
+    action = models.CharField(max_length=12, choices=ACTION_CHOICES)
+    by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    note = models.TextField(blank=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['at', 'id']
+
+    def __str__(self):
+        return f'{self.restructure_id} {self.action}'

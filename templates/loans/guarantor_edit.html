@@ -4,7 +4,7 @@
 {% block content %}
 <style>.gc-findings{list-style:none;margin:0.25rem 0 0;padding:0}.gc-findings li{margin:0.3rem 0}.gc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1rem}.gc-inline{display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap}</style>
 <p class="help"><a href="{% url 'loan_request_detail' loan_request.pk %}#guarantors">← {{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}</a></p>
-<h1>{{ guarantor.full_name }} <small class="help">{% trans "guarantor" %}</small></h1>
+<h1>{{ guarantor.full_name_display }} <small class="help">{% trans "guarantor" %}</small></h1>
 <p class="help">{% trans "Guarantees" %} <strong>{{ review.amount|floatformat:"2g" }} {% trans "ETB" %}</strong>{% if not guarantor.guaranteed_amount %} ({% trans "loan amount shared equally" %}){% endif %} · {{ guarantor.get_relationship_display }} · {{ guarantor.phone_number }}</p>
 
 <div class="lw-panel">

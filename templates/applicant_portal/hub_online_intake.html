@@ -65,7 +65,7 @@
           <tr {% if loan.committee_status == 'committee_approved' %}style="background:#f0faf4;"{% elif loan.status == 'Pending' or not loan.queue_approved %}style="background:#fffbeb;"{% endif %}>
             <td><code>{{ loan.loan_request_id }}</code></td>
             <td>
-              <strong>{{ loan.applicant_name }}</strong><br>
+              <strong>{{ loan.applicant_name_display }}</strong><br>
               <span class="help" style="margin:0;">{{ loan.phone_number }}{% if loan.customer_number %} · {{ loan.customer_number }}{% endif %}</span>
             </td>
             <td>{{ loan.branch.name }}</td>

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Restructure policy{% endblock %}
+{% block content %}
+<style>.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0.6rem 1rem}.rp-grid label{display:block;font-size:0.85rem}</style>
+<p class="help"><a href="{% url 'restructure_register' %}">← Restructuring</a></p>
+<h1>Restructure policy</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <label><input type="checkbox" name="enabled" value="1"{% if policy.enabled %} checked{% endif %}> Officers can ask for restructures</label>
+    <h3>Limits</h3>
+    <div class="rp-grid">
+      <div><label>Restructures allowed per loan</label><input type="number" min="0" name="max_per_loan" value="{{ policy.max_per_loan }}" class="form-control"></div>
+      <div><label>Months before another restructure</label><input type="number" min="0" name="min_months_between" value="{{ policy.min_months_between }}" class="form-control"></div>
+      <div><label>Longest term extension (months)</label><input type="number" min="0" name="max_extension_months" value="{{ policy.max_extension_months }}" class="form-control"></div>
+      <div><label>Longest grace period (months)</label><input type="number" min="0" name="max_grace_months" value="{{ policy.max_grace_months }}" class="form-control"></div>
+      <div><label>New instalment at most (% of net monthly income)</label><input type="number" min="1" max="100" name="max_installment_percent" value="{{ policy.max_installment_percent }}" class="form-control"></div>
+    </div>
+  </div>
+  <div class="lw-panel">
+    <h3>Approval levels</h3>
+    <p class="help">By the balance after restructuring, lowest first. The last level has no upper limit. Higher levels can always approve lower ones. Leave a row's role empty to remove it.</p>
+    <table class="table" style="max-width:36rem;"><thead><tr><th>Up to (ETB)</th><th>Approved by</th></tr></thead><tbody>
+    {% for lv in levels %}<tr>
+      <td><input type="number" step="1" min="0" name="tier_up_to_{{ forloop.counter0 }}" value="{% if lv.up_to is not None %}{{ lv.up_to|floatformat:0 }}{% endif %}" class="form-control" placeholder="no limit"></td>
+      <td><select name="tier_role_{{ forloop.counter0 }}" class="form-control"><option value="">—</option>{% for k, label in roles %}<option value="{{ k }}"{% if lv.role == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+    </tr>{% endfor %}
+    </tbody></table>
+    <p><strong>One level higher when:</strong></p>
+    <label><input type="checkbox" name="escalate_rate_change" value="1"{% if policy.escalate_rate_change %} checked{% endif %}> the interest rate changes</label><br>
+    <label><input type="checkbox" name="escalate_capitalise" value="1"{% if policy.escalate_capitalise %} checked{% endif %}> unpaid interest is added to the balance</label><br>
+    <label><input type="checkbox" name="escalate_repeat" value="1"{% if policy.escalate_repeat %} checked{% endif %}> the loan was restructured before</label>
+    <p class="help">The person who asks, and the loan's own officer, can never approve.</p>
+  </div>
+  <div class="lw-panel">
+    <h3>Addendum and results</h3>
+    <label><input type="checkbox" name="require_addendum" value="1"{% if policy.require_addendum %} checked{% endif %}> The borrower signs an addendum before Finance books it (only where agreement signing is on)</label>
+    <div class="rp-grid" style="margin-top:0.6rem;">
+      <div><label>Results: "fell behind" means at least (days past due)</label><input type="number" min="1" name="outcome_days_past_due" value="{{ policy.outcome_days_past_due }}" class="form-control"></div>
+    </div>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

@@ -15,6 +15,7 @@ from . import views_collections
 from . import views_repeat
 from . import views_provisioning
 from . import views_early_warning
+from . import views_restructuring
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -90,6 +91,18 @@ urlpatterns = [
     path('repeat-loans/from/<int:loan_request_id>/start/', views_repeat.start, name='repeat_start'),
     path('repeat-loans/from/<int:loan_request_id>/contacted/', views_repeat.contacted, name='repeat_contacted'),
     path('repeat-loans/<int:loan_request_id>/', views_repeat.repeat_detail, name='repeat_loan_detail'),
+    path('restructuring/', views_restructuring.register, name='restructure_register'),
+    path('restructuring/results/', views_restructuring.results, name='restructure_results'),
+    path('restructuring/policy/', views_restructuring.policy_edit, name='restructure_policy'),
+    path('restructuring/loan/<int:loan_request_id>/new/', views_restructuring.new_request, name='restructure_new'),
+    path('restructuring/<int:pk>/', views_restructuring.detail, name='restructure_detail'),
+    path('restructuring/<int:pk>/edit/', views_restructuring.edit_request, name='restructure_edit'),
+    path('restructuring/<int:pk>/decide/', views_restructuring.decide, name='restructure_decide'),
+    path('restructuring/<int:pk>/withdraw/', views_restructuring.withdraw, name='restructure_withdraw'),
+    path('restructuring/<int:pk>/addendum/', views_restructuring.prepare_addendum, name='restructure_addendum'),
+    path('restructuring/<int:pk>/book/', views_restructuring.book, name='restructure_book'),
+    path('restructuring/<int:pk>/schedule.<str:fmt>', views_restructuring.schedule_download,
+         name='restructure_schedule'),
     path('early-warning/', views_early_warning.warning_list, name='early_warning_list'),
     path('early-warning/results/', views_early_warning.results, name='early_warning_results'),
     path('early-warning/policy/', views_early_warning.policy_edit, name='early_warning_policy'),

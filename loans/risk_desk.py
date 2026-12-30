@@ -98,7 +98,7 @@ def risk_queue_queryset(user, queue: str, search: str = '') -> Tuple[QuerySet, s
     if q and queue != 'alerts':
         qs = qs.filter(
             Q(loan_request_id__icontains=q) | Q(phone_number__icontains=q)
-            | Q(applicant_name__icontains=q) | Q(customer_number__icontains=q)
+            | Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q) | Q(customer_number__icontains=q)
         )
     return qs.order_by('-date_requested', '-id'), scope_label if queue == 'alerts' else f'{label} · {scope_label}'
 

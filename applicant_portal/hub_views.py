@@ -86,12 +86,12 @@ def online_loan_intake(request):
     if q:
         loans = loans.filter(
             Q(loan_request_id__icontains=q)
-            | Q(applicant_name__icontains=q)
+            | Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q)
             | Q(phone_number__icontains=q)
             | Q(customer_number__icontains=q)
         )
         drafts = drafts.filter(
-            Q(applicant_name__icontains=q)
+            Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q)
             | Q(phone_number__icontains=q)
             | Q(customer_number__icontains=q)
             | Q(applicant__full_name__icontains=q)

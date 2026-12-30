@@ -339,7 +339,8 @@ def mark_contacted(row, user, note: str = '') -> None:
 # ---------------------------------------------------------------- starting a repeat loan
 
 LOAN_COPY_FIELDS = (
-    'applicant_name', 'phone_number', 'customer_number', 'email', 'customer_profile_snapshot', 'fayda_fin',
+    'applicant_name', 'applicant_name_en', 'phone_number', 'customer_number', 'email', 'customer_profile_snapshot',
+    'fayda_fin',
     'category', 'collateral', 'branch', 'district', 'assigned_loan_officer', 'origin_level',
     'declared_address_text', 'declared_address_lat', 'declared_address_lon', 'declared_address_source',
     'collateral_held_via_poa', 'poa_grantor_name', 'poa_attorney_name',

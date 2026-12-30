@@ -293,7 +293,7 @@ def dashboard(request):
     if q:
         loan_requests = loan_requests.filter(
             Q(loan_request_id__icontains=q) |
-            Q(applicant_name__icontains=q) |
+            Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q) |
             Q(phone_number__icontains=q)
         )
     is_engineer = getattr(request.user, 'role', None) == 'engineer'
@@ -340,7 +340,7 @@ def collateral_list_superadmin(request):
     if q:
         qs = qs.filter(
             Q(loan_request_id__icontains=q) |
-            Q(applicant_name__icontains=q) |
+            Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q) |
             Q(phone_number__icontains=q)
         )
     status_filter = request.GET.get('status')

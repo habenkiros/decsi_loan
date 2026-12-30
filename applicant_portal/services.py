@@ -165,6 +165,7 @@ def submit_online_application(application) -> object:
     loan = LoanRequest(
         loan_request_id=loan_id,
         applicant_name=(application.applicant_name or application.applicant.full_name).strip(),
+        applicant_name_en=(application.applicant_name_en or '').strip(),
         phone_number=(application.phone_number or application.applicant.phone_number).strip()[:15],
         email=(application.email or application.applicant.email or None) or None,
         customer_number=(application.customer_number or None) or None,

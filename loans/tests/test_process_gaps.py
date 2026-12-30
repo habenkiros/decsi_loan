@@ -253,18 +253,13 @@ class BookOpsTests(_Base):
             'notes': 'Called borrower about instalment.',
         })
         self.assertEqual(self.loan.collection_actions.count(), 1)
-        client.post(reverse('collections_workout', args=[self.loan.id]), {
+        # Reschedule requests now go through Restructuring (loans/tests/test_restructuring.py).
+        resp = client.post(reverse('collections_workout', args=[self.loan.id]), {
             'action': 'request',
             'workout_note': 'Reschedule remaining 8 months at lower instalment.',
-            'workout_proposed_term_months': '8',
         })
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.workout_status, LoanRequest.WORKOUT_REQUESTED)
-        client.logout()
-        client.login(username='gap_ch', password='pass')
-        client.post(reverse('collections_workout', args=[self.loan.id]), {'action': 'approve'})
-        self.loan.refresh_from_db()
-        self.assertEqual(self.loan.workout_status, LoanRequest.WORKOUT_APPROVED)
+        self.assertRedirects(resp, reverse('restructure_new', args=[self.loan.id]), fetch_redirect_response=False)
+        self.assertEqual(client.get(resp.url).status_code, 200)
 
 
 class ProcessPolicyAdminTests(_Base):

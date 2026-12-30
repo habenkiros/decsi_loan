@@ -562,6 +562,7 @@ class ApplicationDetailsForm(forms.ModelForm):
         model = OnlineApplication
         fields = [
             'applicant_name',
+            'applicant_name_en',
             'phone_number',
             'customer_number',
             'customer_history',
@@ -577,6 +578,7 @@ class ApplicationDetailsForm(forms.ModelForm):
         }
         labels = {
             'applicant_name': _('Applicant name'),
+            'applicant_name_en': _('Name in English letters'),
             'phone_number': _('Phone number'),
             'customer_number': _('Customer number'),
             'customer_history': _('Customer history'),
@@ -611,6 +613,12 @@ class ApplicationDetailsForm(forms.ModelForm):
         self.fields['customer_number'].help_text = ''
         self.fields['applicant_name'].help_text = ''
         self.fields['phone_number'].help_text = ''
+        from loans.name_latin import HELP as LATIN_HELP
+
+        self.fields['applicant_name_en'].help_text = LATIN_HELP
+        self.fields['applicant_name_en'].widget.attrs.update({
+            'lang': 'en', 'autocomplete': 'off', 'autocapitalize': 'words', 'spellcheck': 'false',
+        })
 
         if self.instance and self.instance.pk:
             acct = getattr(self.instance, 'applicant', None)
@@ -657,7 +665,7 @@ class ApplicationDetailsForm(forms.ModelForm):
         self.fields['amount_requested'].help_text = ''
 
         desired = [
-            'applicant_name', 'phone_number', 'customer_number', 'customer_history',
+            'applicant_name', 'applicant_name_en', 'phone_number', 'customer_number', 'customer_history',
             'category', 'collateral', 'district', 'branch', 'amount_requested', 'reason',
         ]
         self.order_fields(desired)
@@ -671,6 +679,11 @@ class ApplicationDetailsForm(forms.ModelForm):
                 field.widget.attrs['id'] = 'id_district'
             if name == 'branch':
                 field.widget.attrs['id'] = 'id_branch'
+
+    def clean_applicant_name_en(self):
+        from loans.name_latin import clean_latin_name
+
+        return clean_latin_name(self.cleaned_data.get('applicant_name_en'))
 
     def clean_phone_number(self):
         phone = normalize_phone(self.cleaned_data.get('phone_number') or '')

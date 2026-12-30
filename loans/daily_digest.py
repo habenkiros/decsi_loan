@@ -89,6 +89,7 @@ class Digest:
     collections: Optional[Dict[str, int]] = None
     provisioning: Optional[Dict] = None
     early_warning: Optional[Dict] = None
+    restructuring: Optional[Dict] = None
 
     @property
     def more_count(self) -> int:
@@ -97,7 +98,7 @@ class Digest:
     @property
     def is_empty(self) -> bool:
         return (not self.waiting and not self.area_late and not self.area_escalated and not self.collections
-                and not self.provisioning and not self.early_warning)
+                and not self.provisioning and not self.early_warning and not self.restructuring)
 
     @property
     def headline(self) -> str:
@@ -142,6 +143,19 @@ class Digest:
                     'n': len(w['new_high']), 'late': w['overdue']})
                 for m in w['new_high']:
                     out.append('- ' + _('%(loan)s %(name)s (score %(score)s)') % m)
+        if self.restructuring:
+            r = self.restructuring
+            out.append('')
+            parts = []
+            if r['to_decide']:
+                parts.append(_('%(n)s to decide') % {'n': r['to_decide']})
+            if r['returned']:
+                parts.append(_('%(n)s sent back to you') % {'n': r['returned']})
+            if r['to_sign']:
+                parts.append(_('%(n)s waiting for the borrower to sign') % {'n': r['to_sign']})
+            if r['to_book']:
+                parts.append(_('%(n)s approved, to book in core banking') % {'n': r['to_book']})
+            out.append(_('Restructuring: %(parts)s.') % {'parts': ', '.join(parts)})
         if self.provisioning:
             p = self.provisioning
             out.append('')
@@ -178,6 +192,8 @@ def build_digest(user, *, today: Optional[datetime.date] = None) -> Digest:
     d.provisioning = provisioning_summary(user, today=today)
     from loans.early_warning import digest_summary as warning_summary
     d.early_warning = warning_summary(user, today=today)
+    from loans.restructuring import digest_summary as restructure_summary
+    d.restructuring = restructure_summary(user)
 
     role = 'superadmin' if user.is_superuser else getattr(user, 'role', '')
     if role in AREA_ROLES and user_can_access_reports(user):

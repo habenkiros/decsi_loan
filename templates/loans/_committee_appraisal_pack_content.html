@@ -2,7 +2,7 @@
 {% if for_pdf %}
 <p class="pack-banner"><strong>{% trans "Appraisal pack" %}</strong> — {% trans "Sheets 1–7" %}
   {% if mode_label %} · {% trans "Mode" %}: <strong>{{ mode_label }}</strong>{% endif %}
-  · {{ loan_request.loan_request_id }} — {{ loan_request.applicant_name }}
+  · {{ loan_request.loan_request_id }} — {{ loan_request.applicant_name_display }}
 </p>
 {% else %}
 <p class="pack-banner"><strong>{% trans "Read-only appraisal pack" %}</strong> — {% trans "Sheets 1–7 as completed by the loan officer. Committee members cannot edit this data here." %}
@@ -71,7 +71,7 @@
 
 {% if not for_pdf %}
 <p>
-  <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
+  <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name_display }}
   | {% trans "Branch" %}: {{ loan_request.branch.name }}
   | {% trans "Requested" %}: {{ loan_request.amount_requested|floatformat:"2g" }}
   {% if appraisal.created_by %}| {% trans "Officer" %}: {{ appraisal.created_by.username }}{% endif %}
@@ -86,7 +86,7 @@
 </p>
 {% else %}
 <p>
-  <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
+  <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name_display }}
   | {% trans "Branch" %}: {{ loan_request.branch.name }}
   | {% trans "Requested" %}: {{ loan_request.amount_requested|floatformat:"2g" }}
   {% if appraisal.created_by %}| {% trans "Officer" %}: {{ appraisal.created_by.username }}{% endif %}

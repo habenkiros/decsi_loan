@@ -34,7 +34,8 @@ logger = logging.getLogger('decsi.ai_privacy')
 PERSON, PHONE, ID, ACCOUNT, EMAIL, ADDRESS, ORG = 'PERSON', 'PHONE', 'ID', 'ACCOUNT', 'EMAIL', 'ADDRESS', 'ORG'
 
 KEY_KINDS: Dict[str, str] = {}
-for _k in ('applicant_name', 'full_name', 'signer_name', 'typed_name', 'spouse_name', 'owner_name',
+for _k in ('applicant_name', 'applicant_name_en', 'applicant_name_display', 'full_name', 'full_name_en',
+           'full_name_display', 'signer_name', 'typed_name', 'spouse_name', 'owner_name',
            'guarantor_name', 'customer_name', 'fayda_name', 'cbs_name', 'borrower_name', 'borrower',
            'member_name', 'grantor_name', 'contact_name', 'contact_person', 'next_of_kin', 'father_name',
            'mother_name', 'witness_name'):
@@ -291,6 +292,10 @@ def _names_on_file(text: str, limit: int = 40) -> List[str]:
                     .values_list('applicant_name', flat=True)[:limit])
         found |= set(LoanGuarantor.objects.annotate(n=Lower('full_name')).filter(n__in=phrases)
                      .values_list('full_name', flat=True)[:limit])
+        found |= set(LoanRequest.objects.annotate(n=Lower('applicant_name_en')).filter(n__in=phrases)
+                     .values_list('applicant_name_en', flat=True)[:limit])
+        found |= set(LoanGuarantor.objects.annotate(n=Lower('full_name_en')).filter(n__in=phrases)
+                     .values_list('full_name_en', flat=True)[:limit])
     except Exception:
         logger.warning('name lookup for masking failed', exc_info=True)
         return []

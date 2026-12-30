@@ -1,0 +1,16 @@
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="restructure">
+  <h2 style="font-size:1.1rem;margin-top:0;">Restructure / reschedule</h2>
+  {% if rs_open %}
+  <p>Open request: <a href="{% url 'restructure_detail' rs_open.pk %}"><strong>#{{ rs_open.number }} — {{ rs_open.get_status_display }}</strong></a>{% if rs_open.changes %} ({{ rs_open.changes|join:", " }}){% endif %}</p>
+  {% elif rs_can_request %}
+  <p><a class="btn btn-green" href="{% url 'restructure_new' loan_request.id %}">Propose a restructure</a></p>
+  <p class="help">Longer term, grace, interest only, unpaid interest added to the balance, or a new rate or frequency. You see the new schedule before sending it for approval.</p>
+  {% else %}
+  <p class="help">No open request.</p>
+  {% endif %}
+  {% if rs_rows %}
+  <table class="table" style="max-width:52rem;"><tbody>
+    {% for r in rs_rows %}<tr><td><a href="{% url 'restructure_detail' r.pk %}">#{{ r.number }}</a></td><td>{{ r.get_status_display }}</td><td><small>{{ r.changes|join:", "|default:r.note|truncatechars:80 }}</small></td><td>{{ r.requested_at|date:"d M Y" }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</div>

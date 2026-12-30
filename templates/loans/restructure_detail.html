@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Restructure #{{ r.number }} {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+.rs-cmp td,.rs-cmp th{text-align:right}.rs-cmp td:first-child,.rs-cmp th:first-child{text-align:left}
+.rs-sched{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media (max-width:900px){.rs-sched{grid-template-columns:1fr}}
+.rs-sched table{font-size:0.85rem}.rs-sched td{text-align:right}.rs-sched td:first-child,.rs-sched td:nth-child(2){text-align:left}
+.rs-steps{display:flex;gap:0.4rem;flex-wrap:wrap;list-style:none;padding:0;margin:0.4rem 0 0.8rem}
+.rs-steps li{padding:0.3rem 0.7rem;border-radius:999px;background:#eef2ef;font-size:0.85rem;color:#4f6558}
+.rs-steps li.done{background:#d9efe1;color:#0a6b2e;font-weight:600}.rs-steps li.now{background:#0a6b2e;color:#fff;font-weight:600}
+.rs-warn{color:#8a5a00}
+</style>
+<p class="help"><a href="{% url 'restructure_register' %}">← Restructuring</a> · <a href="{% url 'collections_loan' loan_request.id %}">{{ loan_request.loan_request_id }} collections</a> · <a href="{% url 'monitoring_loan' loan_request.id %}">monitoring</a></p>
+<h1>Restructure #{{ r.number }} · {{ loan_request.applicant_name }}</h1>
+<p>{{ loan_request.loan_request_id }} · {{ loan_request.branch.name }} · officer {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username|default:"—" }}</p>
+
+{% with s=r.status %}
+<ol class="rs-steps">
+  <li class="done">Asked {{ r.requested_at|date:"d M" }}</li>
+  <li class="{% if s == 'submitted' %}now{% elif s == 'approved' or s == 'booked' %}done{% endif %}">Approval{% if s == 'submitted' %}: {{ approver_label }} or higher{% endif %}</li>
+  {% if r.agreement_id or addendum_needed %}<li class="{% if s == 'approved' and not addendum_signed %}now{% elif addendum_signed %}done{% endif %}">Borrower signs addendum</li>{% endif %}
+  <li class="{% if s == 'approved' and addendum_signed %}now{% elif s == 'booked' %}done{% endif %}">Finance books it in core banking</li>
+  <li class="{% if s == 'booked' %}done{% endif %}">Live{% if r.booked_at %} {{ r.booked_at|date:"d M Y" }}{% endif %}</li>
+</ol>
+<p><span class="lw-badge {% if s == 'rejected' or s == 'withdrawn' %}lw-bad{% elif s == 'booked' %}lw-ok{% elif s == 'returned' %}lw-warn{% else %}lw-info{% endif %}">{{ r.get_status_display }}</span>
+  {% if r.decided_by %} · decided by {{ r.decided_by.get_full_name|default:r.decided_by.username }} on {{ r.decided_at|date:"d M Y" }}{% endif %}
+  {% if r.decision_note %}<br><em>{{ r.decision_note }}</em>{% endif %}</p>
+{% endwith %}
+
+{% if r.imported and not r.new_schedule %}
+<div class="lw-panel" style="border-left:4px solid #c9a227;">Copied from the older reschedule request: {{ r.note|default:"no note" }}{% if r.new_term_months %} · proposed term {{ r.new_term_months }} months{% endif %}. It has no new schedule. {% if can_edit %}<a href="{% url 'restructure_edit' r.pk %}">Add the new terms</a>.{% endif %}</div>
+{% else %}
+<div class="lw-panel">
+  <p><strong>{{ r.get_reason_display }}.</strong> {{ r.note }}</p>
+  <p>Changes: {{ r.changes|join:", "|default:"—" }}. New schedule from {{ r.effective_date|date:"d M Y" }}.</p>
+  <p>Borrower's income ETB {{ r.monthly_income|floatformat:"2g" }} a month, expenses ETB {{ r.monthly_expenses|default:0|floatformat:"2g" }} (net ETB {{ r.net_income|floatformat:"2g" }}).
+    Figures from {% if r.balance_source == 'cbs' %}the core-banking file of {{ r.balance_as_of|date:"d M Y" }}{% else %}the Loan Hub schedule{% endif %}.</p>
+  {% if r.warnings %}<ul class="rs-warn">{% for w in r.warnings %}<li>{{ w }}</li>{% endfor %}</ul>{% endif %}
+  <table class="table rs-cmp" style="max-width:40rem;">
+    <thead><tr><th></th><th>Before</th><th>After</th></tr></thead>
+    <tbody>
+      <tr><td>Balance to repay</td><td>{{ r.principal_outstanding|floatformat:"2g" }}</td><td>{{ r.new_principal|floatformat:"2g" }}</td></tr>
+      <tr><td>Unpaid interest</td><td>{% if r.balance_source == 'cbs' %}{{ r.unpaid_interest|floatformat:"2g" }}{% else %}not known{% endif %}</td><td>{% if r.capitalise_arrears %}added to balance{% else %}with first instalment{% endif %}</td></tr>
+      <tr><td>Rate</td><td>{{ r.old_rate }}%</td><td>{% if r.new_rate is not None %}{{ r.new_rate }}{% else %}{{ r.old_rate }}{% endif %}%</td></tr>
+      <tr><td>Frequency</td><td>{{ freq_old }}</td><td>{{ freq_new }}</td></tr>
+      <tr><td>Regular instalment</td><td>{{ r.old_installment|floatformat:"2g"|default:"—" }}</td><td>{{ r.new_installment|floatformat:"2g" }}</td></tr>
+      <tr><td>Maturity</td><td>{{ r.old_maturity|date:"d M Y"|default:"—" }}</td><td>{{ r.new_maturity|date:"d M Y" }}</td></tr>
+      <tr><td><strong>Extra interest for the borrower</strong></td><td></td><td><strong>{{ r.extra_interest|floatformat:"2g" }}</strong></td></tr>
+    </tbody>
+  </table>
+  <p class="help">Approval level: {{ approver_label }} or higher{% if r.level_reasons %} (one level higher because {{ r.level_reasons|join:", " }}){% endif %}.
+    Download: <a href="{% url 'restructure_schedule' r.pk 'xlsx' %}">schedule (Excel)</a> · <a href="{% url 'restructure_schedule' r.pk 'pdf' %}">summary (PDF)</a></p>
+</div>
+{% endif %}
+
+{% if r.status == 'submitted' %}
+<div class="lw-panel" id="decide">
+  <h3 style="margin-top:0;">Decision</h3>
+  {% if decide_problem %}<p class="help">{{ decide_problem }}</p>{% else %}
+  <form method="post" action="{% url 'restructure_decide' r.pk %}">{% csrf_token %}
+    <label style="font-weight:600;">Comment (needed to reject or send back)</label>
+    <textarea name="note" rows="2" class="form-control"></textarea>
+    <p style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+      <button type="submit" name="action" value="approve" class="btn btn-green">Approve</button>
+      <button type="submit" name="action" value="return" class="btn btn-gray">Send back to the officer</button>
+      <button type="submit" name="action" value="reject" class="btn btn-gray">Reject</button>
+    </p>
+  </form>{% endif %}
+</div>
+{% endif %}
+
+{% if r.status == 'approved' %}
+<div class="lw-panel">
+  <h3 style="margin-top:0;">Next steps</h3>
+  {% if r.agreement_id and r.agreement.status != 'void' %}
+  <p>Addendum: <strong>{{ r.agreement.get_status_display }}</strong>.{% if not addendum_signed and not can_sign %} The loan officer or Branch Manager captures the signatures.{% endif %}
+    {% if can_sign and not addendum_signed %}<a class="btn btn-green" href="{% url 'post_approval_agreement_sign' loan_request.id r.agreement_id %}">Capture signatures</a>{% endif %}</p>
+  {% elif addendum_needed %}
+  {% if r.agreement_id %}<p class="help">The addendum was voided.</p>{% endif %}
+  {% if can_prepare %}<form method="post" action="{% url 'restructure_addendum' r.pk %}">{% csrf_token %}<button type="submit" class="btn btn-green">Prepare {% if r.agreement_id %}a new{% else %}the{% endif %} addendum</button></form>{% endif %}
+  {% else %}<p class="help">No addendum needed (agreement signing is off for this loan).</p>{% endif %}
+  {% if can_book %}
+    {% if book_problem %}<p class="help">Booking: {{ book_problem }}</p>{% else %}
+    <form method="post" action="{% url 'restructure_book' r.pk %}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">{% csrf_token %}
+      <div><label>Core-banking reference</label><input type="text" name="cbs_reference" class="form-control" required maxlength="120"></div>
+      <div style="flex:1;min-width:14rem;"><label>Note</label><input type="text" name="note" class="form-control"></div>
+      <button type="submit" class="btn btn-green">Booked in core banking</button>
+    </form>
+    <p class="help">Enter the new schedule in core banking first (download it above). Booking makes it the loan's schedule in Loan Hub.</p>{% endif %}
+  {% else %}<p class="help">Finance books the new schedule in core banking once {% if r.agreement_id or addendum_needed %}the addendum is signed{% else %}approved{% endif %}.</p>{% endif %}
+</div>
+{% endif %}
+
+{% if r.status == 'booked' %}<div class="lw-panel">Booked by {{ r.booked_by.get_full_name|default:r.booked_by.username|default:"—" }} on {{ r.booked_at|date:"d M Y" }} · core-banking reference <strong>{{ r.cbs_reference|default:"—" }}</strong>{% if r.agreement_id %} · <a href="{% url 'post_approval_agreement_sign' loan_request.id r.agreement_id %}">signed addendum</a>{% endif %}</div>{% endif %}
+
+{% if can_edit or can_withdraw %}
+<p style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+  {% if can_edit %}<a class="btn btn-green" href="{% url 'restructure_edit' r.pk %}">Change and send again</a>{% endif %}
+  {% if can_withdraw %}<form method="post" action="{% url 'restructure_withdraw' r.pk %}" onsubmit="return confirm('Withdraw this restructure request?');">{% csrf_token %}<button type="submit" class="btn btn-gray">Withdraw</button></form>{% endif %}
+</p>
+{% endif %}
+
+{% if new_rows %}
+<div class="rs-sched">
+  <div><h3>Old schedule, still to come</h3>
+    <table class="table"><thead><tr><th>No.</th><th>Due</th><th>Instalment</th><th>Balance after</th></tr></thead><tbody>
+    {% for x in old_rows %}<tr><td>{{ x.period_number }}</td><td>{{ x.payment_date|date:"d M Y" }}</td><td>{{ x.payment_amount|floatformat:"2g" }}</td><td>{{ x.balance_after|floatformat:"2g" }}</td></tr>{% empty %}<tr><td colspan="4">No instalments left.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div><h3>New schedule</h3>
+    <table class="table"><thead><tr><th>No.</th><th>Due</th><th>Instalment</th><th>Principal</th><th>Interest</th><th>Balance after</th></tr></thead><tbody>
+    {% for x in new_rows %}<tr><td>{{ x.period_number }}</td><td>{{ x.payment_date|date:"d M Y" }}</td><td>{{ x.payment_amount|floatformat:"2g" }}{% if x.carried_interest %}<br><small>incl. {{ x.carried_interest|floatformat:"2g" }} unpaid interest</small>{% endif %}</td><td>{{ x.principal|floatformat:"2g" }}</td><td>{{ x.interest|floatformat:"2g" }}</td><td>{{ x.balance_after|floatformat:"2g" }}</td></tr>{% endfor %}
+    </tbody></table></div>
+</div>
+{% endif %}
+
+<h3>History</h3>
+<table class="table" style="max-width:52rem;"><tbody>
+{% for e in events %}<tr><td>{{ e.at|date:"d M Y H:i" }}</td><td>{{ e.get_action_display }}</td><td>{{ e.by.get_full_name|default:e.by.username|default:"—" }}</td><td><small>{{ e.note }}</small></td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}

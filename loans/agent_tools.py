@@ -902,7 +902,7 @@ def _tool_find_loans(user, args: Dict[str, Any]) -> Dict[str, Any]:
         qs = reporting_base_queryset(user)
 
     qs = qs.filter(
-        Q(applicant_name__icontains=query) | Q(loan_request_id__icontains=query)
+        Q(applicant_name__icontains=query) | Q(applicant_name_en__icontains=query) | Q(loan_request_id__icontains=query)
     )[:limit]
     rows = []
     for lr in qs:

@@ -52,6 +52,15 @@ def _early_warning_context(loan, user):
         return {}
 
 
+def _restructure_context(loan, user):
+    from loans.views_restructuring import panel_context
+    try:
+        return panel_context(loan, user)
+    except Exception:
+        logger.warning('restructure panel failed for loan %s', loan.pk, exc_info=True)
+        return {}
+
+
 def _repeat_context(loan, user):
     from loans.views_repeat import panel_context
     return panel_context(loan, user)
@@ -103,6 +112,7 @@ def monitoring_loan(request, loan_request_id):
         **_repeat_context(loan, request.user),
         **_classification_context(loan, request.user),
         **_early_warning_context(loan, request.user),
+        **_restructure_context(loan, request.user),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,
@@ -208,6 +218,7 @@ def collections_loan(request, loan_request_id):
         **_case_context(loan),
         'arrears_choices': LoanRequest.ARREARS_CHOICES,
         'can_decide': user_can_decide_workout(request.user),
+        **_restructure_context(loan, request.user),
     })
 
 
@@ -265,44 +276,14 @@ def collections_set_arrears(request, loan_request_id):
 @user_passes_test(user_can_access_book_ops)
 @require_POST
 def collections_workout(request, loan_request_id):
+    """Older single-field reschedule form: requests now go through Restructuring."""
     loan = _get_disbursed_loan(request.user, loan_request_id)
-    action = (request.POST.get('action') or '').strip()
-    if action == 'request':
-        note = (request.POST.get('workout_note') or '').strip()
-        if len(note) < 10:
-            messages.error(request, _('Describe the proposed reschedule (at least 10 characters).'))
-            return redirect('collections_loan', loan_request_id=loan.id)
-        amount = request.POST.get('workout_proposed_amount') or None
-        term = request.POST.get('workout_proposed_term_months') or None
-        try:
-            loan.workout_proposed_amount = Decimal(amount) if amount else None
-        except (InvalidOperation, TypeError):
-            loan.workout_proposed_amount = None
-        try:
-            loan.workout_proposed_term_months = int(term) if term else None
-        except (TypeError, ValueError):
-            loan.workout_proposed_term_months = None
-        loan.workout_note = note
-        loan.workout_status = LoanRequest.WORKOUT_REQUESTED
-        loan.save(update_fields=[
-            'workout_status', 'workout_note', 'workout_proposed_amount', 'workout_proposed_term_months',
-        ])
-        messages.success(request, _('Reschedule request submitted.'))
-        return redirect('collections_loan', loan_request_id=loan.id)
-    if action in ('approve', 'reject') and user_can_decide_workout(request.user):
-        if loan.workout_status != LoanRequest.WORKOUT_REQUESTED:
-            messages.warning(request, _('No pending reschedule request.'))
-            return redirect('collections_loan', loan_request_id=loan.id)
-        loan.workout_status = (
-            LoanRequest.WORKOUT_APPROVED if action == 'approve' else LoanRequest.WORKOUT_REJECTED
-        )
-        loan.workout_decided_at = timezone.now()
-        loan.workout_decided_by = request.user
-        loan.save(update_fields=['workout_status', 'workout_decided_at', 'workout_decided_by'])
-        messages.success(request, _('Workout decision saved. CBS posting is not done from the hub.'))
-        return redirect('collections_loan', loan_request_id=loan.id)
-    messages.warning(request, _('You cannot decide workout on this loan.'))
-    return redirect('collections_loan', loan_request_id=loan.id)
+    open_r = loan.restructures.filter(status__in=('submitted', 'returned', 'approved')).first()
+    if open_r is not None:
+        messages.info(request, _('Decide or change the restructure request on its own page.'))
+        return redirect('restructure_detail', pk=open_r.pk)
+    messages.info(request, _('Reschedules now go through Restructuring: choose the new terms and see the new schedule.'))
+    return redirect('restructure_new', loan_request_id=loan.id)
 
 
 @login_required

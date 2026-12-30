@@ -2508,7 +2508,7 @@ def loans_sent_for_collateral(request):
     q = request.GET.get('q')
     if q:
         qs = qs.filter(
-            Q(loan_request_id__icontains=q) | Q(applicant_name__icontains=q) | Q(phone_number__icontains=q)
+            Q(loan_request_id__icontains=q) | Q(applicant_name__icontains=q) | Q(applicant_name_en__icontains=q) | Q(phone_number__icontains=q)
         )
     from loans.pagination import page_querystring, paginate
     page_obj = paginate(request, qs)
@@ -3113,13 +3113,22 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
     from .models import LoanAgreement, LoanAgreementSignature
 
     loan_request = get_object_or_404(LoanRequest, pk=loan_request_id)
-    if not _can_view_post_approval(request.user, loan_request):
-        messages.warning(request, _('You do not have access to this post-approval workspace.'))
-        return redirect('view_loan_requests')
     agreement = get_object_or_404(
         LoanAgreement, pk=agreement_id, loan_request=loan_request,
     )
-    can_sign = can_manage_conditions(request.user, loan_request)
+    # A restructure addendum is signed after disbursement, by the loan's officer or Branch Manager.
+    is_addendum = agreement.kind == LoanAgreement.KIND_RESTRUCTURE
+    if is_addendum:
+        from .restructuring import can_sign_addendum, can_view as can_view_restructure, in_scope
+        if not (can_view_restructure(request.user) and in_scope(request.user, loan_request)):
+            messages.warning(request, _('You do not have access to this addendum.'))
+            return redirect('restructure_register')
+        can_sign = can_sign_addendum(request.user, agreement)
+    else:
+        if not _can_view_post_approval(request.user, loan_request):
+            messages.warning(request, _('You do not have access to this post-approval workspace.'))
+            return redirect('view_loan_requests')
+        can_sign = can_manage_conditions(request.user, loan_request)
 
     if request.method == 'POST':
         if not can_sign:
@@ -3192,6 +3201,13 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
         agreement.refresh_from_db()
         if agreement.status == LoanAgreement.STATUS_SIGNED:
             messages.success(request, _('Agreement is fully signed.'))
+            if is_addendum:
+                from .models import LoanRestructure
+                from .restructuring import addendum_signed_hook
+                addendum_signed_hook(agreement)
+                r = LoanRestructure.objects.filter(agreement=agreement).first()
+                if r is not None:
+                    return redirect('restructure_detail', pk=r.pk)
             return redirect('post_approval_detail', loan_request_id=loan_request_id)
         return redirect(
             'post_approval_agreement_sign',
@@ -3206,9 +3222,14 @@ def post_approval_agreement_sign(request, loan_request_id, agreement_id):
         getattr(request.user, 'get_full_name', lambda: '')()
         or request.user.username
     )
+    addendum_of = None
+    if is_addendum:
+        from .models import LoanRestructure
+        addendum_of = LoanRestructure.objects.filter(agreement=agreement).first()
     return render(request, 'loans/agreement_sign.html', {
         'loan_request': loan_request,
         'agreement': agreement,
+        'addendum_of': addendum_of,
         'signatures': list(agreement.signatures.filter(is_valid=True).order_by('signed_at')),
         'slots': signature_slots(agreement),
         'can_sign': can_sign,
@@ -3857,7 +3878,7 @@ def view_loan_requests(request):
 
     if query:
         loan_requests = loan_requests.filter(
-            Q(applicant_name__icontains=query) |
+            Q(applicant_name__icontains=query) | Q(applicant_name_en__icontains=query) |
             Q(phone_number__icontains=query) |
             Q(loan_request_id__icontains=query)
         )
@@ -3936,7 +3957,7 @@ def view_loan_requests_operation_manager(request):
     query = request.GET.get("q")
     if query:
         loan_requests = loan_requests.filter(
-            Q(applicant_name__icontains=query) |
+            Q(applicant_name__icontains=query) | Q(applicant_name_en__icontains=query) |
             Q(phone_number__icontains=query) |
             Q(loan_request_id__icontains=query)
         )
@@ -4012,7 +4033,7 @@ def view_loan_requests_finance_manager(request):
         loan_requests = loan_requests.filter(loan_request_id__icontains=loan_request_id)
     if query:
         loan_requests = loan_requests.filter(
-            Q(applicant_name__icontains=query) |
+            Q(applicant_name__icontains=query) | Q(applicant_name_en__icontains=query) |
             Q(phone_number__icontains=query) |
             Q(loan_request_id__icontains=query)
         )
@@ -4139,7 +4160,7 @@ def view_loan_requests_manager(request):
     query = request.GET.get("q")
     if query:
         loan_requests = loan_requests.filter(
-            Q(applicant_name__icontains=query) |
+            Q(applicant_name__icontains=query) | Q(applicant_name_en__icontains=query) |
             Q(phone_number__icontains=query) |
             Q(loan_request_id__icontains=query)
         )

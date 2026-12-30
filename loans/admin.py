@@ -35,7 +35,7 @@ class LoanRequestAdmin(admin.ModelAdmin):
         'amount_requested', 'branch', 'status', 'committee_status', 'queue_approved', 'date_requested',
     )
     list_filter = ('status', 'committee_status', 'branch', 'category', 'collateral', 'queue_approved')
-    search_fields = ('loan_request_id', 'applicant_name', 'phone_number')
+    search_fields = ('loan_request_id', 'applicant_name', 'applicant_name_en', 'phone_number')
     readonly_fields = ('loan_request_id',)
     list_per_page = 10
     inlines = [LoanRequestDocumentInline]

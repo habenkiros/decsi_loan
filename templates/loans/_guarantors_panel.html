@@ -15,7 +15,7 @@
       <tbody>
         {% for g in loan_request.guarantors.all %}
         <tr id="guarantor-{{ g.pk }}">
-          <td><strong>{{ g.full_name }}</strong>{% if g.address %}<br><small>{{ g.address }}</small>{% endif %}
+          <td><strong>{{ g.full_name }}</strong>{% if g.full_name_en %}<br><small lang="en">{{ g.full_name_en }}</small>{% endif %}{% if g.address %}<br><small>{{ g.address }}</small>{% endif %}
             <br><small class="help" style="margin:0;">{{ g.get_source_display }}{% if g.added_by %} · {{ g.added_by.get_full_name|default:g.added_by.username }}{% endif %} · {{ g.created_at|date:"Y-m-d" }}</small></td>
           <td>{{ g.phone_number }}</td>
           <td>{{ g.get_relationship_display }}</td>

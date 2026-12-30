@@ -28,7 +28,7 @@
 {% block content %}
 <div class="sig-page">
   <p class="help">
-    <a href="{% url 'post_approval_detail' loan_request.id %}">← Post-approval closing pack</a>
+    {% if addendum_of %}<a href="{% url 'restructure_detail' addendum_of.pk %}">← Restructure #{{ addendum_of.number }}</a>{% else %}<a href="{% url 'post_approval_detail' loan_request.id %}">← Post-approval closing pack</a>{% endif %}
     · <a href="{% url 'post_approval_agreement_print' loan_request.id agreement.id %}">Print view</a>
     · <a href="{% url 'post_approval_agreement_pdf' loan_request.id agreement.id %}">PDF</a>
   </p>
@@ -192,7 +192,7 @@
   </div>
   {% elif agreement.status == 'fully_signed' %}
   <p style="margin-top:1rem;"><span class="pa-badge pa-ok">Fully signed</span>
-    <a href="{% url 'post_approval_detail' loan_request.id %}">Return to closing pack</a>
+    {% if addendum_of %}<a href="{% url 'restructure_detail' addendum_of.pk %}">Return to the restructure</a>{% else %}<a href="{% url 'post_approval_detail' loan_request.id %}">Return to closing pack</a>{% endif %}
     · <a href="{% url 'post_approval_agreement_pdf' loan_request.id agreement.id %}">Download PDF</a>
   </p>
   {% else %}

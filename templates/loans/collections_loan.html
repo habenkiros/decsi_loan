@@ -137,34 +137,7 @@
   {% endfor %}
 </div>
 
-<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
-  <h2 style="font-size:1.1rem;margin-top:0;">Workout / reschedule</h2>
-  <p>Status: <strong>{{ loan_request.get_workout_status_display|default:"None" }}</strong>
-    {% if loan_request.workout_note %}<br>{{ loan_request.workout_note }}{% endif %}
-  </p>
-  <form method="post" action="{% url 'collections_workout' loan_request.id %}">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="request">
-    <label>Proposed amount</label>
-    <input type="number" step="0.01" name="workout_proposed_amount" class="form-control" style="max-width:12rem;">
-    <label>Proposed term (months)</label>
-    <input type="number" name="workout_proposed_term_months" class="form-control" style="max-width:8rem;">
-    <label>Proposal</label>
-    <textarea name="workout_note" class="form-control" rows="2" required></textarea>
-    <p><button type="submit" class="btn btn-gray">Submit request</button></p>
-  </form>
-  {% if can_decide and loan_request.workout_status == 'requested' %}
-  <form method="post" action="{% url 'collections_workout' loan_request.id %}" style="display:inline;">
-    {% csrf_token %}<input type="hidden" name="action" value="approve">
-    <button type="submit" class="btn btn-green">Approve</button>
-  </form>
-  <form method="post" action="{% url 'collections_workout' loan_request.id %}" style="display:inline;">
-    {% csrf_token %}<input type="hidden" name="action" value="reject">
-    <button type="submit" class="btn btn-gray">Reject</button>
-  </form>
-  <p class="help">Approval records the decision in the hub. CBS posting is not done here.</p>
-  {% endif %}
-</div>
+{% include "loans/includes/restructure_panel.html" %}
 
 <div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
   <h2 style="font-size:1.1rem;margin-top:0;">Write-off / write-back</h2>

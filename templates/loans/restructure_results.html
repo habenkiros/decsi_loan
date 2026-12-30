@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Restructure results{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'restructure_register' %}">← Restructuring</a></p>
+<h1>How restructured loans did</h1>
+<p>Restructures booked between the dates below. "Fell behind" means at least {{ res.policy.outcome_days_past_due }} days past due after the new schedule started (core-banking files, else the Loan Hub arrears record).</p>
+<form method="get" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;margin-bottom:0.8rem;">
+  <div><label>Booked from</label><input type="date" name="from" value="{{ res.date_from|date:'Y-m-d' }}" class="form-control"></div>
+  <div><label>to</label><input type="date" name="to" value="{{ res.date_to|date:'Y-m-d' }}" class="form-control"></div>
+  <button type="submit" class="btn btn-gray">Show</button>
+</form>
+<div class="lw-panel">
+  <p><strong>{{ res.n }}</strong> restructures booked · <strong>{{ res.behind }}</strong> fell behind again since · <strong>{{ res.cured }}</strong> finished the watch period current.</p>
+  <table class="table" style="max-width:36rem;">
+    <thead><tr><th>After</th><th style="text-align:right">Loans that got there</th><th style="text-align:right">Still current</th><th style="text-align:right">Share current</th></tr></thead>
+    <tbody>{% for h, t in res.totals_list %}
+      <tr><td>{{ h }} months</td><td style="text-align:right">{{ t.reached }}</td><td style="text-align:right">{{ t.current }}</td><td style="text-align:right">{% if t.current_pct is not None %}{{ t.current_pct }}%{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% if res.by_reason %}<h3>By reason</h3>
+  <table class="table" style="max-width:30rem;"><thead><tr><th>Reason</th><th style="text-align:right">Restructures</th><th style="text-align:right">Fell behind</th></tr></thead>
+  <tbody>{% for label, b in res.by_reason %}<tr><td>{{ label }}</td><td style="text-align:right">{{ b.n }}</td><td style="text-align:right">{{ b.behind }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+</div>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Booked</th><th>Reason</th>{% for h in horizons %}<th>{{ h }} months</th>{% endfor %}<th>Watch passed</th></tr></thead>
+  <tbody>
+  {% for row in res.rows %}{% with r=row.r %}
+  <tr><td><a href="{% url 'restructure_detail' r.pk %}">{{ r.loan_request.loan_request_id }} #{{ r.number }}</a></td><td>{{ r.loan_request.applicant_name }}</td><td>{{ row.start|date:"d M Y" }}</td><td>{{ r.get_reason_display }}</td>
+    {% for h, v in row.horizons.items %}<td>{% if v is None %}<small>not yet</small>{% elif v %}<strong style="color:#b02a37">fell behind</strong>{% else %}current{% endif %}</td>{% endfor %}
+    <td>{% if row.cured %}yes{% else %}—{% endif %}</td></tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="8">No restructures booked in these dates.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

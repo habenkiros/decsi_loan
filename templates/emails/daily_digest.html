@@ -53,6 +53,13 @@
     {% if d.early_warning.new_high %}<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#1f2a24;">{% for m in d.early_warning.new_high %}<li>{{ m.loan }} {{ m.name }} ({% trans "score" %} {{ m.score }})</li>{% endfor %}</ul>{% endif %}
   </td></tr>
   {% endif %}
+  {% if d.restructuring %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Restructuring" %}</div>
+    <p style="margin:6px 0 0;font-size:14px;color:#1f2a24;">{% if d.restructuring.to_decide %}{% blocktrans with n=d.restructuring.to_decide %}{{ n }} to decide.{% endblocktrans %} {% endif %}{% if d.restructuring.returned %}{% blocktrans with n=d.restructuring.returned %}{{ n }} sent back to you.{% endblocktrans %} {% endif %}{% if d.restructuring.to_sign %}{% blocktrans with n=d.restructuring.to_sign %}{{ n }} waiting for the borrower to sign.{% endblocktrans %} {% endif %}{% if d.restructuring.to_book %}{% blocktrans with n=d.restructuring.to_book %}{{ n }} approved, to book in core banking.{% endblocktrans %}{% endif %}
+      <a href="{{ site }}{% url 'restructure_register' %}?status={% if d.restructuring.to_decide %}mine{% elif d.restructuring.to_book %}to_book{% elif d.restructuring.returned %}returned{% else %}approved{% endif %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open Restructuring" %}</a></p>
+  </td></tr>
+  {% endif %}
   {% if d.provisioning %}
   <tr><td style="padding:20px 24px 0;">
     <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Loan classification" %}</div>

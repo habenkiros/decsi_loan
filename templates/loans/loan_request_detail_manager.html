@@ -36,7 +36,7 @@ details.committee-details > summary { cursor:pointer; font-weight:600; color:#06
 
   <h1 style="margin-bottom:0.35rem;">{% trans "Committee review" %}</h1>
   <p style="margin-top:0;">
-    <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name }}
+    <strong>{{ loan_request.loan_request_id }}</strong> — {{ loan_request.applicant_name_display }}
     &nbsp;|&nbsp; {{ loan_request.branch.name }}
     | {% trans "Requested" %}: <strong>{{ loan_request.amount_requested|floatformat:"2g" }}</strong>
     {% if appraisal and appraisal.amount_approved %}

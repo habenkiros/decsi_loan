@@ -545,6 +545,7 @@ class LoanRequestForm(HubModelForm):
             'customer_number',
             'fayda_fin',
             'applicant_name',
+            'applicant_name_en',
             'phone_number',
             'category',
             'collateral',
@@ -568,6 +569,10 @@ class LoanRequestForm(HubModelForm):
                 'id': 'id_fayda_fin',
             }),
             'applicant_name': forms.TextInput(attrs={'class': 'form-control'}),
+            'applicant_name_en': forms.TextInput(attrs={
+                'class': 'form-control', 'autocomplete': 'off', 'lang': 'en', 'spellcheck': 'false',
+                'placeholder': 'e.g. Hagos Tesfay',
+            }),
             'phone_number': forms.TextInput(attrs={'class': 'form-control', 'placeholder': '09…'}),
             'amount_requested': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}),
             'reason': forms.Textarea(attrs={'class': 'form-control', 'rows': 2}),
@@ -579,6 +584,7 @@ class LoanRequestForm(HubModelForm):
             'customer_number': 'Customer number',
             'fayda_fin': 'Fayda National ID (FIN)',
             'applicant_name': 'Applicant name',
+            'applicant_name_en': 'Name in English letters',
             'phone_number': 'Phone number',
             'amount_requested': 'Amount requested (ETB)',
             'customer_history': 'New or existing customer',
@@ -587,6 +593,7 @@ class LoanRequestForm(HubModelForm):
             'customer_number': '',
             'fayda_fin': '',
             'applicant_name': '',
+            'applicant_name_en': 'Optional. Fill in when the name is in Tigrinya or Amharic.',
             'phone_number': '',
         }
 
@@ -619,6 +626,11 @@ class LoanRequestForm(HubModelForm):
         if len(cn) < 4:
             raise forms.ValidationError('Customer number looks too short.')
         return cn
+
+    def clean_applicant_name_en(self):
+        from loans.name_latin import clean_latin_name
+
+        return clean_latin_name(self.cleaned_data.get('applicant_name_en'))
 
     def clean_fayda_fin(self):
         raw = (self.cleaned_data.get('fayda_fin') or '').strip()

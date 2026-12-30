@@ -15,6 +15,7 @@ from django import forms
 from django.core.files.base import ContentFile
 
 from loans.models import GUARANTOR_RELATIONSHIP_CHOICES, LoanGuarantor
+from loans.name_latin import clean_latin_name, latin_name_field
 from django.utils.translation import gettext_lazy as _
 
 GUARANTOR_FILE_EXTENSIONS = ('pdf', 'jpg', 'jpeg', 'png', 'webp')
@@ -39,6 +40,7 @@ def check_guarantor_file(raw: bytes, filename: str) -> List[str]:
 
 class GuarantorForm(forms.Form):
     full_name = forms.CharField(label=_('Full name'), max_length=255)
+    full_name_en = latin_name_field()
     phone_number = forms.CharField(label=_('Mobile number'), max_length=30)
     relationship = forms.ChoiceField(label=_('Relationship to applicant'), choices=[
         ('family', _('Family member')),
@@ -77,6 +79,9 @@ class GuarantorForm(forms.Form):
             raise forms.ValidationError(_('Enter the guarantor’s full name.'))
         return name
 
+    def clean_full_name_en(self):
+        return clean_latin_name(self.cleaned_data.get('full_name_en'))
+
     def clean_phone_number(self):
         from applicant_portal.security import normalize_phone, validate_phone_format
 
@@ -102,7 +107,7 @@ class GuarantorForm(forms.Form):
     def apply_to(self, obj):
         """Copy cleaned values onto a guarantor model instance (not saved)."""
         d = self.cleaned_data
-        for field in ('full_name', 'phone_number', 'relationship', 'id_number', 'address'):
+        for field in ('full_name', 'full_name_en', 'phone_number', 'relationship', 'id_number', 'address'):
             setattr(obj, field, (d.get(field) or '').strip())
         obj.monthly_income_etb = d.get('monthly_income_etb')
         f = d.get('guarantee_document')
@@ -125,6 +130,7 @@ def copy_application_guarantors(application, loan) -> int:
         lg = LoanGuarantor(
             loan_request=loan,
             full_name=g.full_name,
+            full_name_en=g.full_name_en,
             phone_number=g.phone_number,
             relationship=g.relationship or 'other',
             id_number=g.id_number,
@@ -183,7 +189,7 @@ class StaffGuarantorForm(GuarantorForm):
     )
     fayda_fin = forms.CharField(label=_('Fayda FIN'), max_length=16, required=False)
 
-    field_order = ['full_name', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number',
+    field_order = ['full_name', 'full_name_en', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number',
                    'address', 'monthly_income_etb', 'guarantee_document']
 
     def clean_fayda_fin(self):
@@ -208,8 +214,8 @@ class GuarantorDetailsForm(forms.ModelForm):
     class Meta:
         model = LoanGuarantor
         fields = [
-            'full_name', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number', 'address',
-            'guaranteed_amount', 'income_source', 'employer_or_business', 'monthly_income_etb', 'income_evidence',
+            'full_name', 'full_name_en', 'phone_number', 'relationship', 'fayda_fin', 'customer_number', 'id_number',
+            'address', 'guaranteed_amount', 'income_source', 'employer_or_business', 'monthly_income_etb', 'income_evidence',
             'marital_status', 'spouse_name',
         ]
 
@@ -224,12 +230,18 @@ class GuarantorDetailsForm(forms.ModelForm):
                 continue
             field.widget.attrs.setdefault('class', 'form-control')
         self.fields['phone_number'].widget.attrs.update({'inputmode': 'tel', 'autocomplete': 'off'})
+        self.fields['full_name_en'].label = latin_name_field().label
+        self.fields['full_name_en'].help_text = latin_name_field().help_text
+        self.fields['full_name_en'].widget.attrs.update({'lang': 'en', 'autocomplete': 'off', 'spellcheck': 'false'})
 
     def clean_full_name(self):
         name = ' '.join((self.cleaned_data.get('full_name') or '').split())
         if len(name) < 3:
             raise forms.ValidationError(_('Enter the guarantor’s full name.'))
         return name
+
+    def clean_full_name_en(self):
+        return clean_latin_name(self.cleaned_data.get('full_name_en'))
 
     def clean_phone_number(self):
         from applicant_portal.security import normalize_phone, validate_phone_format

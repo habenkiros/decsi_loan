@@ -298,6 +298,7 @@ class OnlineApplication(models.Model):
     )
 
     applicant_name = models.CharField(max_length=255, blank=True)
+    applicant_name_en = models.CharField(max_length=255, blank=True)
     phone_number = models.CharField(max_length=30, blank=True)
     email = models.EmailField(blank=True)
     customer_number = models.CharField(max_length=50, blank=True)
@@ -520,6 +521,7 @@ class OnlineApplicationGuarantor(models.Model):
         OnlineApplication, on_delete=models.CASCADE, related_name='guarantors',
     )
     full_name = models.CharField(max_length=255)
+    full_name_en = models.CharField(max_length=255, blank=True)
     phone_number = models.CharField(max_length=30)
     relationship = models.CharField(max_length=20, default='other')
     id_number = models.CharField(max_length=80, blank=True)
