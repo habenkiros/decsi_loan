@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Write-off candidates{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'writeoff_register' %}">← Write-offs</a></p>
+<h1>Write-off candidates</h1>
+<p>Loans in your area that are Loss or at least {{ policy.min_days_past_due }} days past due. A loan is ready when it meets every rule of the <a href="{% url 'writeoff_policy' %}">write-off policy</a>{% if policy.require_loss_class %}: Loss class{% endif %}, {{ policy.min_days_past_due }}+ days past due{% if policy.recent_action_months %}, a collections step in the last {{ policy.recent_action_months }} months{% endif %}, no restructure open{% if policy.restructure_gap_months %} or booked in the last {{ policy.restructure_gap_months }} months{% endif %}.</p>
+<p><a href="?"{% if ready %} style="font-weight:700"{% endif %}>Ready ({{ n_ready }})</a> · <a href="?show=all"{% if not ready %} style="font-weight:700"{% endif %}>All near the limit ({{ n_all }})</a></p>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Class</th><th style="text-align:right">Days</th><th style="text-align:right">Balance</th><th style="text-align:right">Provision</th><th style="text-align:right">Collateral</th><th>Last paid</th><th>Last step</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}{% with l=row.loan p=row.pos %}
+  <tr>
+    <td><a href="{% url 'collections_loan' l.pk %}">{{ l.loan_request_id }}</a><br><small>{{ l.branch.name }} · {{ l.assigned_loan_officer.get_full_name|default:l.assigned_loan_officer.username|default:"—" }}</small></td>
+    <td>{{ l.applicant_name }}</td>
+    <td>{{ p.loan_class_label }}</td>
+    <td style="text-align:right">{{ p.days_past_due }}</td>
+    <td style="text-align:right">{{ p.total|floatformat:"0g" }}{% if p.source == 'hub' %}<br><small>Hub</small>{% endif %}</td>
+    <td style="text-align:right">{{ p.provision|floatformat:"0g"|default:"—" }}</td>
+    <td style="text-align:right">{% if p.collateral_value %}{{ p.collateral_value|floatformat:"0g" }}{% else %}—{% endif %}</td>
+    <td>{{ p.last_payment_date|date:"d M Y"|default:"—" }}</td>
+    <td>{{ p.last_step|date:"d M Y"|default:"none" }}</td>
+    <td>{% if row.open %}<a href="{% url 'writeoff_detail' row.open.pk %}">{{ row.open.get_status_display }}</a>
+      {% elif row.blocks %}<small style="color:#8a5a00">{{ row.blocks|join:" " }}</small>
+      {% elif can_request %}<a class="btn btn-gray" href="{% url 'writeoff_new' l.pk %}">Propose</a>{% else %}<small>ready</small>{% endif %}</td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="10">{% if ready %}No loan meets every rule today.{% else %}No loan is near the write-off limit.{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

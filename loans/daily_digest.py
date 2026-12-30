@@ -90,6 +90,7 @@ class Digest:
     provisioning: Optional[Dict] = None
     early_warning: Optional[Dict] = None
     restructuring: Optional[Dict] = None
+    writeoff: Optional[Dict] = None
 
     @property
     def more_count(self) -> int:
@@ -98,7 +99,8 @@ class Digest:
     @property
     def is_empty(self) -> bool:
         return (not self.waiting and not self.area_late and not self.area_escalated and not self.collections
-                and not self.provisioning and not self.early_warning and not self.restructuring)
+                and not self.provisioning and not self.early_warning and not self.restructuring
+                and not self.writeoff)
 
     @property
     def headline(self) -> str:
@@ -156,6 +158,19 @@ class Digest:
             if r['to_book']:
                 parts.append(_('%(n)s approved, to book in core banking') % {'n': r['to_book']})
             out.append(_('Restructuring: %(parts)s.') % {'parts': ', '.join(parts)})
+        if self.writeoff:
+            w = self.writeoff
+            out.append('')
+            parts = []
+            for key, text in (('to_review', _('%(n)s to review for Risk')), ('to_decide', _('%(n)s to decide')),
+                              ('returned', _('%(n)s sent back to you')),
+                              ('to_book', _('%(n)s approved, to book in core banking')),
+                              ('payments', _('%(n)s payments to record')),
+                              ('overdue', _('%(n)s recovery actions overdue')),
+                              ('closing', _('%(n)s cases to agree to close'))):
+                if w.get(key):
+                    parts.append(text % {'n': w[key]})
+            out.append(_('Write-offs and recovery: %(parts)s.') % {'parts': ', '.join(parts)})
         if self.provisioning:
             p = self.provisioning
             out.append('')
@@ -194,6 +209,8 @@ def build_digest(user, *, today: Optional[datetime.date] = None) -> Digest:
     d.early_warning = warning_summary(user, today=today)
     from loans.restructuring import digest_summary as restructure_summary
     d.restructuring = restructure_summary(user)
+    from loans.writeoff import digest_summary as writeoff_summary
+    d.writeoff = writeoff_summary(user)
 
     role = 'superadmin' if user.is_superuser else getattr(user, 'role', '')
     if role in AREA_ROLES and user_can_access_reports(user):

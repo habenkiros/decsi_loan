@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Write-off results{% endblock %}
+{% block content %}
+<style>.wr-cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media (max-width:900px){.wr-cols{grid-template-columns:1fr}}.wr-num{text-align:right}
+.wr-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(11rem,1fr));gap:0.8rem}.wr-kpi div{background:#f4f7f5;border-radius:8px;padding:0.6rem 0.8rem}.wr-kpi strong{display:block;font-size:1.3rem}</style>
+<p class="help"><a href="{% url 'writeoff_register' %}">← Write-offs</a> · <a href="{% url 'recovery_cases' %}">Recovery cases</a></p>
+<h1>Write-offs and recovery</h1>
+<form method="get" class="lw-panel" style="display:flex;gap:0.8rem;align-items:end;flex-wrap:wrap;">
+  <div><label>From</label><input type="date" name="from" value="{{ res.date_from|date:'Y-m-d' }}" class="form-control"></div>
+  <div><label>To</label><input type="date" name="to" value="{{ res.date_to|date:'Y-m-d' }}" class="form-control"></div>
+  <button class="btn btn-gray">Show</button>
+</form>
+<div class="wr-kpi">
+  <div>Written off<strong>{{ res.n }}</strong><small>ETB {{ res.amount|floatformat:"0g" }}</small></div>
+  <div>Recovered in the period<strong>ETB {{ res.gross|floatformat:"0g" }}</strong><small>costs {{ res.costs|floatformat:"0g" }}, net {{ res.net|floatformat:"0g" }}</small></div>
+  <div>Recovery rate, all write-offs<strong>{% if res.rate_all is not None %}{{ res.rate_all }}%{% else %}—{% endif %}</strong><small>{{ res.recovered_all|floatformat:"0g" }} of {{ res.due_all|floatformat:"0g" }}</small></div>
+  <div>Open cases<strong>{{ res.open_n }}</strong></div>
+</div>
+<div class="wr-cols" style="margin-top:1rem;">
+  <div class="lw-panel"><h3 style="margin-top:0;">Written off by month</h3>
+    <table class="table"><thead><tr><th>Month</th><th class="wr-num">Loans</th><th class="wr-num">ETB</th></tr></thead><tbody>
+    {% for k, v in res.by_month %}<tr><td>{{ k }}</td><td class="wr-num">{{ v.n }}</td><td class="wr-num">{{ v.amount|floatformat:"0g" }}</td></tr>{% empty %}<tr><td colspan="3">None in this period.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">By branch</h3>
+    <table class="table"><thead><tr><th>Branch</th><th class="wr-num">Loans</th><th class="wr-num">ETB</th></tr></thead><tbody>
+    {% for k, v in res.by_branch %}<tr><td>{{ k }}</td><td class="wr-num">{{ v.n }}</td><td class="wr-num">{{ v.amount|floatformat:"0g" }}</td></tr>{% empty %}<tr><td colspan="3">None.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">By reason</h3>
+    <table class="table"><thead><tr><th>Reason</th><th class="wr-num">Loans</th><th class="wr-num">ETB</th></tr></thead><tbody>
+    {% for k, v in res.by_reason %}<tr><td>{{ k }}</td><td class="wr-num">{{ v.n }}</td><td class="wr-num">{{ v.amount|floatformat:"0g" }}</td></tr>{% empty %}<tr><td colspan="3">None.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">Recovered by source</h3>
+    <table class="table"><tbody>
+    {% for k, v in res.by_source %}<tr><td>{{ k }}</td><td class="wr-num">{{ v|floatformat:"0g" }}</td></tr>{% empty %}<tr><td>Nothing recovered in this period.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">Recovered by age of the write-off</h3>
+    <table class="table"><tbody>{% for k, v in res.by_age %}<tr><td>{{ k }}</td><td class="wr-num">{{ v|floatformat:"0g" }}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">Open cases by age and last step</h3>
+    <table class="table"><tbody>{% for k, v in res.open_age %}<tr><td>{{ k }}</td><td class="wr-num">{{ v }}</td></tr>{% endfor %}</tbody></table>
+    <table class="table"><tbody>{% for k, v in res.stages %}<tr><td>{{ k }}</td><td class="wr-num">{{ v }}</td></tr>{% empty %}<tr><td>No open cases.</td></tr>{% endfor %}</tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">Open cases by owner</h3>
+    <table class="table"><thead><tr><th>Owner</th><th class="wr-num">Cases</th><th class="wr-num">Next action overdue</th></tr></thead><tbody>
+    {% for o in res.owners %}<tr><td>{{ o.name }}</td><td class="wr-num">{{ o.n }}</td><td class="wr-num">{{ o.overdue }}</td></tr>{% empty %}<tr><td colspan="3">No open cases.</td></tr>{% endfor %}
+    </tbody></table></div>
+  <div class="lw-panel"><h3 style="margin-top:0;">Closed in the period</h3>
+    <table class="table"><tbody>{% for k, v in res.closed %}<tr><td>{{ k }}</td><td class="wr-num">{{ v }}</td></tr>{% empty %}<tr><td>None.</td></tr>{% endfor %}</tbody></table></div>
+</div>
+{% endblock %}

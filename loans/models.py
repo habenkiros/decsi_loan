@@ -5530,3 +5530,339 @@ class LoanRestructureEvent(models.Model):
 
     def __str__(self):
         return f'{self.restructure_id} {self.action}'
+
+
+# ---------------------------------------------------------------- write-off and recovery
+
+def _writeoff_default_tiers():
+    return [
+        {'up_to': 50000, 'role': 'credit_head'},
+        {'up_to': 500000, 'role': 'vp_operations'},
+        {'up_to': 2000000, 'role': 'ceo'},
+        {'up_to': None, 'role': 'board_member'},
+    ]
+
+
+class WriteOffPolicy(models.Model):
+    """Singleton: who may be written off, approval levels by amount, and recovery follow-up."""
+
+    enabled = models.BooleanField(default=True)
+    min_days_past_due = models.PositiveIntegerField(default=360, help_text='Candidates are at least this many days past due.')
+    require_loss_class = models.BooleanField(default=True, help_text='Candidates are in the Loss class.')
+    recent_action_months = models.PositiveSmallIntegerField(
+        default=6, help_text='A collections step must be logged in this many months before the request (0 = not needed).')
+    restructure_gap_months = models.PositiveSmallIntegerField(
+        default=6, help_text='No write-off within this many months of a booked restructure.')
+    collateral_warn_percent = models.PositiveSmallIntegerField(
+        default=50, help_text='Warn when collateral value is above this share of the amount written off.')
+    require_risk_review = models.BooleanField(default=True, help_text='Risk & Compliance reviews before the approver.')
+    tiers = models.JSONField(
+        default=_writeoff_default_tiers, blank=True,
+        help_text='Approval levels by amount written off, lowest first. The last level has no upper limit.')
+    next_action_days = models.PositiveSmallIntegerField(
+        default=30, help_text='A recovery case with no next action date gets one this many days ahead.')
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Write-off policy'
+
+    def __str__(self):
+        return 'Write-off policy'
+
+
+class LoanWriteOff(models.Model):
+    """One write-off request on a disbursed loan, from request to booking (and write-back)."""
+
+    STATUS_REVIEW = 'review'
+    STATUS_APPROVAL = 'approval'
+    STATUS_RETURNED = 'returned'
+    STATUS_APPROVED = 'approved'
+    STATUS_BOOKED = 'booked'
+    STATUS_REJECTED = 'rejected'
+    STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_WRITTEN_BACK = 'written_back'
+    STATUS_CHOICES = [
+        (STATUS_REVIEW, 'Waiting for Risk review'),
+        (STATUS_APPROVAL, 'Waiting for approval'),
+        (STATUS_RETURNED, 'Sent back to the officer'),
+        (STATUS_APPROVED, 'Approved, not booked yet'),
+        (STATUS_BOOKED, 'Written off'),
+        (STATUS_REJECTED, 'Rejected'),
+        (STATUS_WITHDRAWN, 'Withdrawn'),
+        (STATUS_WRITTEN_BACK, 'Written back'),
+    ]
+    OPEN_STATUSES = (STATUS_REVIEW, STATUS_APPROVAL, STATUS_RETURNED, STATUS_APPROVED)
+
+    REASON_CHOICES = [
+        ('deceased', 'Borrower died, no estate'),
+        ('absconded', 'Borrower cannot be found'),
+        ('business', 'Business failed, no income'),
+        ('disaster', 'Disaster, conflict or theft'),
+        ('fraud', 'Fraud'),
+        ('uneconomic', 'Recovery would cost more than it brings'),
+        ('other', 'Other'),
+    ]
+    COLLATERAL_CHOICES = [
+        ('none', 'No collateral'),
+        ('realisable', 'Collateral can be sold'),
+        ('selling', 'Collateral being seized or sold'),
+        ('not_realisable', 'Collateral cannot be sold'),
+    ]
+    SOURCE_CBS = 'cbs'
+    SOURCE_HUB = 'hub'
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='writeoffs')
+    status = models.CharField(max_length=14, choices=STATUS_CHOICES, default=STATUS_REVIEW, db_index=True)
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='other')
+    note = models.TextField(blank=True)
+    steps_taken = models.TextField(blank=True, help_text='Collection steps already taken.')
+    collateral_position = models.CharField(max_length=16, choices=COLLATERAL_CHOICES, default='none')
+
+    # Amount and position when asked
+    principal = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    interest = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    charges = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    balance_source = models.CharField(max_length=4, blank=True)
+    balance_as_of = models.DateField(null=True, blank=True)
+    days_past_due = models.PositiveIntegerField(null=True, blank=True)
+    loan_class = models.CharField(max_length=20, blank=True)
+    provision_held = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    collateral_value = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    forced_sale_value = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    last_payment_date = models.DateField(null=True, blank=True)
+    warnings = models.JSONField(default=list, blank=True)
+
+    # Approval
+    required_level = models.PositiveSmallIntegerField(default=0)
+    required_role = models.CharField(max_length=30, blank=True)
+    requested_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                     related_name='writeoffs_requested')
+    requested_at = models.DateTimeField(default=timezone.now)
+    reviewed_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='writeoffs_reviewed')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    review_note = models.TextField(blank=True)
+    decided_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                   related_name='writeoffs_decided')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+
+    # Booking and write-back
+    booked_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                  related_name='writeoffs_booked')
+    booked_at = models.DateTimeField(null=True, blank=True)
+    cbs_reference = models.CharField(max_length=120, blank=True)
+    written_back_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                        related_name='writeoffs_written_back')
+    written_back_at = models.DateTimeField(null=True, blank=True)
+    write_back_note = models.TextField(blank=True)
+    imported = models.BooleanField(default=False, help_text='Copied from the older single write-off fields.')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-requested_at', '-id']
+        indexes = [models.Index(fields=['loan_request', 'status'])]
+
+    def __str__(self):
+        return f'{self.loan_request_id} write-off ({self.status})'
+
+    @property
+    def total(self):
+        return (self.principal or 0) + (self.interest or 0) + (self.charges or 0)
+
+    @property
+    def is_open(self) -> bool:
+        return self.status in self.OPEN_STATUSES
+
+    @property
+    def required_role_label(self) -> str:
+        return dict(CustomUser.ROLE_CHOICES).get(self.required_role, self.required_role)
+
+
+class LoanWriteOffEvent(models.Model):
+    ACTION_CHOICES = [
+        ('submitted', 'Submitted'),
+        ('resubmitted', 'Changed and sent again'),
+        ('reviewed', 'Reviewed by Risk'),
+        ('returned', 'Sent back'),
+        ('approved', 'Approved'),
+        ('rejected', 'Rejected'),
+        ('withdrawn', 'Withdrawn'),
+        ('booked', 'Booked in core banking'),
+        ('written_back', 'Written back'),
+    ]
+
+    writeoff = models.ForeignKey(LoanWriteOff, on_delete=models.CASCADE, related_name='events')
+    action = models.CharField(max_length=14, choices=ACTION_CHOICES)
+    by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    note = models.TextField(blank=True)
+    at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ['at', 'id']
+
+
+class RecoveryCase(models.Model):
+    """Follow-up of a written-off loan: steps, recoveries, costs, settlement, closing."""
+
+    STATUS_OPEN = 'open'
+    STATUS_CLOSING = 'closing'
+    STATUS_CLOSED = 'closed'
+    STATUS_CHOICES = [
+        (STATUS_OPEN, 'Open'),
+        (STATUS_CLOSING, 'Closing: waiting for Risk'),
+        (STATUS_CLOSED, 'Closed'),
+    ]
+    OUTCOME_CHOICES = [
+        ('recovered', 'Recovered in full'),
+        ('settled', 'Settled'),
+        ('uncollectable', 'Uncollectable'),
+        ('written_back', 'Written back'),
+    ]
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='recovery_cases')
+    writeoff = models.OneToOneField(LoanWriteOff, on_delete=models.SET_NULL, null=True, blank=True,
+                                    related_name='recovery_case')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN, db_index=True)
+    outcome = models.CharField(max_length=14, choices=OUTCOME_CHOICES, blank=True)
+    amount_due = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'),
+                                     help_text='Amount written off.')
+    written_off_on = models.DateField(null=True, blank=True)
+    owner = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                              related_name='recovery_cases_owned')
+    agent_name = models.CharField(max_length=160, blank=True, help_text='Outside collection agent or lawyer.')
+    next_action = models.CharField(max_length=200, blank=True)
+    next_action_on = models.DateField(null=True, blank=True, db_index=True)
+    cbs_payment_date = models.DateField(null=True, blank=True, help_text='Latest payment the CBS file shows.')
+    cbs_payment_amount = models.DecimalField(max_digits=20, decimal_places=2, null=True, blank=True)
+    cbs_payment_pending = models.BooleanField(default=False, help_text='CBS shows a payment not yet recorded here.')
+    opened_at = models.DateTimeField(default=timezone.now)
+    opened_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    close_outcome = models.CharField(max_length=14, blank=True, help_text='Outcome asked for while closing.')
+    close_note = models.TextField(blank=True)
+    close_requested_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True,
+                                           related_name='+')
+    closed_at = models.DateTimeField(null=True, blank=True)
+    closed_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-opened_at', '-id']
+
+    def __str__(self):
+        return f'{self.loan_request_id} recovery ({self.status})'
+
+
+class RecoveryStep(models.Model):
+    KIND_CHOICES = [
+        ('demand_letter', 'Demand letter'),
+        ('call', 'Phone call'),
+        ('visit', 'Visit'),
+        ('guarantor', 'Guarantor contacted'),
+        ('agent', 'Handed to an agent'),
+        ('legal_filing', 'Case filed in court'),
+        ('hearing', 'Court hearing'),
+        ('judgment', 'Judgment'),
+        ('seizure', 'Collateral seized'),
+        ('valuation', 'Collateral valued for sale'),
+        ('auction', 'Auction'),
+        ('sale', 'Collateral sold'),
+        ('other', 'Other'),
+    ]
+
+    case = models.ForeignKey(RecoveryCase, on_delete=models.CASCADE, related_name='steps')
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES)
+    on = models.DateField(default=timezone.localdate)
+    note = models.TextField()
+    document = models.FileField(upload_to='recovery/%Y/%m/', blank=True)
+    by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-on', '-id']
+
+
+class RecoveryPayment(models.Model):
+    SOURCE_CHOICES = [
+        ('borrower', 'Borrower'),
+        ('guarantor', 'Guarantor'),
+        ('collateral', 'Collateral sale'),
+        ('insurance', 'Insurance'),
+        ('other', 'Other'),
+    ]
+
+    case = models.ForeignKey(RecoveryCase, on_delete=models.CASCADE, related_name='payments')
+    paid_on = models.DateField()
+    amount = models.DecimalField(max_digits=20, decimal_places=2)
+    source = models.CharField(max_length=12, choices=SOURCE_CHOICES, default='borrower')
+    cbs_reference = models.CharField(max_length=120)
+    note = models.CharField(max_length=255, blank=True)
+    recorded_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-paid_on', '-id']
+
+
+class RecoveryCost(models.Model):
+    KIND_CHOICES = [
+        ('legal', 'Legal or court fees'),
+        ('agent', 'Agent commission'),
+        ('auction', 'Auction costs'),
+        ('valuation', 'Valuation'),
+        ('travel', 'Travel'),
+        ('other', 'Other'),
+    ]
+
+    case = models.ForeignKey(RecoveryCase, on_delete=models.CASCADE, related_name='costs')
+    incurred_on = models.DateField()
+    amount = models.DecimalField(max_digits=20, decimal_places=2)
+    kind = models.CharField(max_length=12, choices=KIND_CHOICES, default='other')
+    note = models.CharField(max_length=255, blank=True)
+    recorded_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-incurred_on', '-id']
+
+
+class RecoverySettlement(models.Model):
+    """The borrower pays less than the full amount and the rest is given up."""
+
+    STATUS_SUBMITTED = 'submitted'
+    STATUS_APPROVED = 'approved'
+    STATUS_REJECTED = 'rejected'
+    STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_PAID = 'paid'
+    STATUS_LAPSED = 'lapsed'
+    STATUS_CHOICES = [
+        (STATUS_SUBMITTED, 'Waiting for approval'),
+        (STATUS_APPROVED, 'Approved, being paid'),
+        (STATUS_REJECTED, 'Rejected'),
+        (STATUS_WITHDRAWN, 'Withdrawn'),
+        (STATUS_PAID, 'Paid'),
+        (STATUS_LAPSED, 'Lapsed (not paid in time)'),
+    ]
+
+    case = models.ForeignKey(RecoveryCase, on_delete=models.CASCADE, related_name='settlements')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_SUBMITTED, db_index=True)
+    amount = models.DecimalField(max_digits=20, decimal_places=2, help_text='What the borrower pays in total.')
+    recovered_before = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    given_up = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    pay_by = models.DateField()
+    note = models.TextField(blank=True)
+    required_level = models.PositiveSmallIntegerField(default=0)
+    required_role = models.CharField(max_length=30, blank=True)
+    requested_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    requested_at = models.DateTimeField(default=timezone.now)
+    decided_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    decided_at = models.DateTimeField(null=True, blank=True)
+    decision_note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-requested_at', '-id']
+
+    @property
+    def required_role_label(self) -> str:
+        return dict(CustomUser.ROLE_CHOICES).get(self.required_role, self.required_role)

@@ -218,6 +218,12 @@
                     {% trans "Restructuring" %}
                 </a>
                 {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if user.role == 'credit_head' %}
                 <a href="{% url 'manage_approval_committees' %}" class="nav-link">
@@ -302,6 +308,12 @@
                 <a href="{% url 'restructure_register' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     {% trans "Restructuring" %}
+                </a>
+                {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
                 </a>
                 {% endif %}
                 {% endif %}
@@ -392,6 +404,12 @@
                     {% trans "Restructuring" %}
                 </a>
                 {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
@@ -458,6 +476,12 @@
                     {% trans "Restructuring" %}
                 </a>
                 {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
+                </a>
+                {% endif %}
                 {% endif %}
                 {% if nav_show_reports %}
                 <a href="{% url 'branch_report_dashboard' %}" class="nav-link">
@@ -517,6 +541,12 @@
                 <a href="{% url 'post_approval_queue' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="money" only %}
                     {% trans "Post-approval" %}
+                </a>
+                {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
                 </a>
                 {% endif %}
                 {% if nav_show_reports %}
@@ -600,6 +630,12 @@
                 <a href="{% url 'restructure_register' %}" class="nav-link">
                     {% include "includes/nav_icon.html" with icon="list" only %}
                     {% trans "Restructuring" %}
+                </a>
+                {% endif %}
+                {% if nav_show_writeoff %}
+                <a href="{% url 'writeoff_register' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="list" only %}
+                    {% trans "Write-offs" %}
                 </a>
                 {% endif %}
                 {% endif %}

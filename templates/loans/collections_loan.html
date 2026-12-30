@@ -139,31 +139,5 @@
 
 {% include "loans/includes/restructure_panel.html" %}
 
-<div style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;">
-  <h2 style="font-size:1.1rem;margin-top:0;">Write-off / write-back</h2>
-  <p>Status: <strong>{{ loan_request.get_writeoff_status_display|default:"None" }}</strong></p>
-  <form method="post" action="{% url 'collections_writeoff' loan_request.id %}">
-    {% csrf_token %}
-    <input type="hidden" name="action" value="request">
-    <label>Amount</label>
-    <input type="number" step="0.01" name="writeoff_amount" class="form-control" style="max-width:12rem;">
-    <label>Reason</label>
-    <textarea name="writeoff_note" class="form-control" rows="2" required></textarea>
-    <p><button type="submit" class="btn btn-gray">Request write-off</button></p>
-  </form>
-  {% if can_decide %}
-  {% if loan_request.writeoff_status == 'requested' %}
-  <form method="post" action="{% url 'collections_writeoff' loan_request.id %}">
-    {% csrf_token %}<input type="hidden" name="action" value="approve">
-    <button type="submit" class="btn btn-green">Approve write-off</button>
-  </form>
-  {% endif %}
-  {% if loan_request.writeoff_status == 'approved' %}
-  <form method="post" action="{% url 'collections_writeoff' loan_request.id %}">
-    {% csrf_token %}<input type="hidden" name="action" value="write_back">
-    <button type="submit" class="btn btn-gray">Write back</button>
-  </form>
-  {% endif %}
-  {% endif %}
-</div>
+{% include "loans/includes/writeoff_panel.html" %}
 {% endblock %}

@@ -60,6 +60,13 @@
       <a href="{{ site }}{% url 'restructure_register' %}?status={% if d.restructuring.to_decide %}mine{% elif d.restructuring.to_book %}to_book{% elif d.restructuring.returned %}returned{% else %}approved{% endif %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open Restructuring" %}</a></p>
   </td></tr>
   {% endif %}
+  {% if d.writeoff %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Write-offs and recovery" %}</div>
+    <p style="margin:6px 0 0;font-size:14px;color:#1f2a24;">{% if d.writeoff.to_review %}{% blocktrans with n=d.writeoff.to_review %}{{ n }} to review for Risk.{% endblocktrans %} {% endif %}{% if d.writeoff.to_decide %}{% blocktrans with n=d.writeoff.to_decide %}{{ n }} to decide.{% endblocktrans %} {% endif %}{% if d.writeoff.returned %}{% blocktrans with n=d.writeoff.returned %}{{ n }} sent back to you.{% endblocktrans %} {% endif %}{% if d.writeoff.to_book %}{% blocktrans with n=d.writeoff.to_book %}{{ n }} approved, to book in core banking.{% endblocktrans %} {% endif %}{% if d.writeoff.payments %}{% blocktrans with n=d.writeoff.payments %}{{ n }} payments to record.{% endblocktrans %} {% endif %}{% if d.writeoff.overdue %}{% blocktrans with n=d.writeoff.overdue %}{{ n }} recovery actions overdue.{% endblocktrans %} {% endif %}{% if d.writeoff.closing %}{% blocktrans with n=d.writeoff.closing %}{{ n }} cases to agree to close.{% endblocktrans %}{% endif %}
+      <a href="{{ site }}{% if d.writeoff.to_review or d.writeoff.to_decide or d.writeoff.to_book or d.writeoff.returned %}{% url 'writeoff_register' %}?status={% if d.writeoff.to_book and not d.writeoff.to_decide and not d.writeoff.to_review %}to_book{% elif d.writeoff.returned and not d.writeoff.to_decide and not d.writeoff.to_review %}returned{% else %}mine{% endif %}{% else %}{% url 'recovery_cases' %}?view={% if d.writeoff.payments %}payments{% elif d.writeoff.closing %}closing{% else %}mine{% endif %}{% endif %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open Write-offs" %}</a></p>
+  </td></tr>
+  {% endif %}
   {% if d.provisioning %}
   <tr><td style="padding:20px 24px 0;">
     <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Loan classification" %}</div>

@@ -1,0 +1,27 @@
+{% if wo_rows is not None %}
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="writeoff">
+  <h2 style="font-size:1.1rem;margin-top:0;">Write-off and recovery</h2>
+  {% if wo_case %}
+  <p>Recovery case: <a href="{% url 'recovery_detail' wo_case.pk %}"><strong>{{ wo_case.get_status_display }}{% if wo_case.outcome %} — {{ wo_case.get_outcome_display }}{% endif %}</strong></a>.
+    Written off ETB {{ wo_case.amount_due|floatformat:"2g" }}, recovered ETB {{ wo_case_totals.recovered|floatformat:"2g" }}{% if wo_case.next_action_on %}; next: {{ wo_case.next_action|default:"follow up" }} by {{ wo_case.next_action_on|date:"d M Y" }}{% endif %}.</p>
+  {% endif %}
+  {% if wo_open %}
+  <p>Open request: <a href="{% url 'writeoff_detail' wo_open.pk %}"><strong>{{ wo_open.get_status_display }}</strong></a> — ETB {{ wo_open.total|floatformat:"2g" }}.</p>
+  {% elif wo_can_request %}
+    {% if wo_blocks %}
+    <p class="help">Not a write-off candidate yet:</p>
+    <ul class="help" style="margin-top:0;">{% for b in wo_blocks %}<li>{{ b }}</li>{% endfor %}</ul>
+    {% else %}
+    <p><a class="btn btn-gray" href="{% url 'writeoff_new' loan_request.id %}">Propose a write-off</a></p>
+    <p class="help">The loan meets the write-off policy ({{ wo_pos.loan_class_label }}, {{ wo_pos.days_past_due }} days past due). Risk reviews it, then an approver at the level for the amount decides.</p>
+    {% endif %}
+  {% elif not wo_case %}
+  <p class="help">No write-off.</p>
+  {% endif %}
+  {% if wo_rows %}
+  <table class="table" style="max-width:52rem;"><tbody>
+    {% for w in wo_rows %}<tr><td><a href="{% url 'writeoff_detail' w.pk %}">{{ w.requested_at|date:"d M Y" }}</a></td><td>{{ w.get_status_display }}</td><td style="text-align:right">ETB {{ w.total|floatformat:"2g" }}</td><td><small>{{ w.get_reason_display }}</small></td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+</div>
+{% endif %}

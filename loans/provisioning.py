@@ -496,6 +496,9 @@ def compute_run(period_end: date, user=None, *, today: Optional[date] = None):
         run.policy = policy_snapshot(policy)
         run.totals = run_totals(lines)
         run.movement = movement(run.previous, lines)
+        from loans.writeoff import recoveries_between
+        run.movement['recovered'] = str(recoveries_between(
+            run.previous.period_end if run.previous else add_months(period_end, -1), period_end))
         latest = latest_applied()
         run.cbs_as_of = latest.as_of_date if latest else None
         run.computed_at = timezone.now()
@@ -648,6 +651,7 @@ MOVEMENT_ROWS = (
     ('repaid', 'Released: loans repaid or closed'),
     ('used', 'Used by write-offs'),
     ('closing', 'Closing provision'),
+    ('recovered', 'Memo: recovered on written-off loans in the month'),
 )
 
 

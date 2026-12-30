@@ -61,6 +61,15 @@ def _restructure_context(loan, user):
         return {}
 
 
+def _writeoff_context(loan, user):
+    from loans.writeoff import panel_context
+    try:
+        return panel_context(loan, user)
+    except Exception:
+        logger.warning('write-off panel failed for loan %s', loan.pk, exc_info=True)
+        return {}
+
+
 def _repeat_context(loan, user):
     from loans.views_repeat import panel_context
     return panel_context(loan, user)
@@ -113,6 +122,7 @@ def monitoring_loan(request, loan_request_id):
         **_classification_context(loan, request.user),
         **_early_warning_context(loan, request.user),
         **_restructure_context(loan, request.user),
+        **_writeoff_context(loan, request.user),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,
@@ -219,6 +229,7 @@ def collections_loan(request, loan_request_id):
         'arrears_choices': LoanRequest.ARREARS_CHOICES,
         'can_decide': user_can_decide_workout(request.user),
         **_restructure_context(loan, request.user),
+        **_writeoff_context(loan, request.user),
     })
 
 
@@ -290,35 +301,15 @@ def collections_workout(request, loan_request_id):
 @user_passes_test(user_can_access_book_ops)
 @require_POST
 def collections_writeoff(request, loan_request_id):
+    """Older single-field write-off form: requests now go through Write-offs."""
     loan = _get_disbursed_loan(request.user, loan_request_id)
-    action = (request.POST.get('action') or '').strip()
-    if action == 'request':
-        note = (request.POST.get('writeoff_note') or '').strip()
-        if len(note) < 10:
-            messages.error(request, _('Describe the write-off request.'))
-            return redirect('collections_loan', loan_request_id=loan.id)
-        amount = request.POST.get('writeoff_amount') or None
-        try:
-            loan.writeoff_amount = Decimal(amount) if amount else None
-        except (InvalidOperation, TypeError):
-            loan.writeoff_amount = None
-        loan.writeoff_note = note
-        loan.writeoff_status = LoanRequest.WRITEOFF_REQUESTED
-        loan.save(update_fields=['writeoff_status', 'writeoff_note', 'writeoff_amount'])
-        messages.success(request, _('Write-off request submitted.'))
-        return redirect('collections_loan', loan_request_id=loan.id)
-    if action in ('approve', 'write_back') and user_can_decide_workout(request.user):
-        if action == 'approve':
-            if loan.writeoff_status != LoanRequest.WRITEOFF_REQUESTED:
-                messages.warning(request, _('No pending write-off request.'))
-                return redirect('collections_loan', loan_request_id=loan.id)
-            loan.writeoff_status = LoanRequest.WRITEOFF_APPROVED
-        else:
-            loan.writeoff_status = LoanRequest.WRITEOFF_WRITTEN_BACK
-        loan.writeoff_decided_at = timezone.now()
-        loan.writeoff_decided_by = request.user
-        loan.save(update_fields=['writeoff_status', 'writeoff_decided_at', 'writeoff_decided_by'])
-        messages.success(request, _('Write-off status updated. CBS posting is not done from the hub.'))
-        return redirect('collections_loan', loan_request_id=loan.id)
-    messages.warning(request, _('You cannot decide write-off on this loan.'))
-    return redirect('collections_loan', loan_request_id=loan.id)
+    open_w = loan.writeoffs.filter(status__in=('review', 'approval', 'returned', 'approved')).first()
+    if open_w is not None:
+        messages.info(request, _('Decide or change the write-off request on its own page.'))
+        return redirect('writeoff_detail', pk=open_w.pk)
+    booked = loan.writeoffs.filter(status='booked').first()
+    if booked is not None:
+        messages.info(request, _('Write-backs are done from the write-off page.'))
+        return redirect('writeoff_detail', pk=booked.pk)
+    messages.info(request, _('Write-offs now go through their own page: check the policy and send it for approval.'))
+    return redirect('writeoff_new', loan_request_id=loan.id)

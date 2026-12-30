@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Recovery {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+.wo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:0.6rem 1rem}
+.wo-grid label{display:block;font-size:0.85rem;font-weight:600}
+.rc-cols{display:grid;grid-template-columns:1fr 1fr;gap:1rem}@media (max-width:900px){.rc-cols{grid-template-columns:1fr}}
+.rc-num{text-align:right}.rs-hot{color:#b02a37;font-weight:600}
+.lw-panel form label{display:block;font-size:0.85rem;font-weight:600;margin-top:0.4rem}
+</style>
+<p class="help"><a href="{% url 'recovery_cases' %}">← Recovery cases</a> · <a href="{% url 'collections_loan' loan_request.id %}">{{ loan_request.loan_request_id }} collections</a>{% if case.writeoff %} · <a href="{% url 'writeoff_detail' case.writeoff.pk %}">write-off</a>{% endif %}</p>
+<h1>Recovery · {{ loan_request.applicant_name }}</h1>
+<p>{{ loan_request.loan_request_id }} · {{ loan_request.branch.name }} · <span class="lw-badge {% if case.status == 'closed' %}lw-ok{% elif case.status == 'closing' %}lw-warn{% else %}lw-info{% endif %}">{{ case.get_status_display }}{% if case.outcome %}: {{ case.get_outcome_display }}{% endif %}</span></p>
+{% if not case.writeoff %}<p class="help">Opened from the core-banking file, which shows this loan written off; there is no write-off request in Loan Hub.</p>{% endif %}
+{% if case.cbs_payment_pending %}<div class="lw-panel" style="border-left:4px solid #b02a37;"><strong>Core banking shows a payment of ETB {{ case.cbs_payment_amount|floatformat:"2g" }} on {{ case.cbs_payment_date|date:"d M Y" }}.</strong> {% if can_pay %}Record it below with its core-banking reference.{% else %}Finance records it here.{% endif %}</div>{% endif %}
+{% if case.close_note %}<p><em>{{ case.close_note }}</em>{% if case.closed_by %} — {{ case.closed_by.get_full_name|default:case.closed_by.username }}, {{ case.closed_at|date:"d M Y" }}{% endif %}</p>{% endif %}
+
+<div class="lw-panel">
+  <div class="wo-grid">
+    <div><label>Written off</label>ETB {{ case.amount_due|floatformat:"2g" }}<br><small>{{ case.written_off_on|date:"d M Y"|default:"" }}</small></div>
+    <div><label>Recovered</label>ETB {{ t.recovered|floatformat:"2g" }}{% if t.pct is not None %} ({{ t.pct }}%){% endif %}</div>
+    <div><label>Costs</label>ETB {{ t.costs|floatformat:"2g" }}</div>
+    <div><label>Net recovery</label>ETB {{ t.net|floatformat:"2g" }}</div>
+    <div><label>Still owed</label><strong>ETB {{ t.remaining|floatformat:"2g" }}</strong></div>
+    <div><label>Owner</label>{{ case.owner.get_full_name|default:case.owner.username|default:"—" }}{% if case.agent_name %}<br><small>agent: {{ case.agent_name }}</small>{% endif %}</div>
+    <div><label>Next action</label>{% if case.next_action_on %}<span{% if case.next_action_on < today and case.status == 'open' %} class="rs-hot"{% endif %}>{{ case.next_action_on|date:"d M Y" }}</span> — {{ case.next_action }}{% else %}—{% endif %}</div>
+  </div>
+</div>
+
+{% if open_settlement %}
+<div class="lw-panel" style="border-left:4px solid #c9a227;">
+  <h3 style="margin-top:0;">Settlement: {{ open_settlement.get_status_display }}</h3>
+  <p>{{ loan_request.applicant_name }} pays <strong>ETB {{ open_settlement.amount|floatformat:"2g" }}</strong> by {{ open_settlement.pay_by|date:"d M Y" }}; ETB {{ open_settlement.given_up|floatformat:"2g" }} is given up. Needs a {{ open_settlement.required_role_label }} or higher. <em>{{ open_settlement.note }}</em></p>
+  {% if not settlement_problem %}
+  <form method="post" action="{% url 'recovery_settlement' case.pk %}">{% csrf_token %}<input type="hidden" name="settlement" value="{{ open_settlement.pk }}">
+    <textarea name="note" rows="2" class="form-control" placeholder="Note (needed to reject)"></textarea>
+    <p style="margin-bottom:0;"><button name="action" value="approve" class="btn btn-green">Approve settlement</button> <button name="action" value="reject" class="btn btn-gray">Reject</button></p>
+  </form>
+  {% elif open_settlement.status == 'submitted' %}<p class="help">{{ settlement_problem }}</p>{% endif %}
+  {% if can_work %}<form method="post" action="{% url 'recovery_settlement' case.pk %}">{% csrf_token %}<input type="hidden" name="settlement" value="{{ open_settlement.pk }}"><button name="action" value="withdraw" class="btn btn-gray">Withdraw settlement</button></form>{% endif %}
+</div>
+{% endif %}
+
+{% if can_confirm %}
+<div class="lw-panel" style="border-left:4px solid #0a6b2e;">
+  <h3 style="margin-top:0;">Close as uncollectable?</h3>
+  <p>{{ case.close_requested_by.get_full_name|default:case.close_requested_by.username }} asks to close this case. Agree, or keep it open.</p>
+  <form method="post" action="{% url 'recovery_close' case.pk %}">{% csrf_token %}
+    <textarea name="note" rows="2" class="form-control" placeholder="Your note (needed to keep it open)"></textarea>
+    <p style="margin-bottom:0;"><button name="action" value="confirm" class="btn btn-green">Agree and close</button> <button name="action" value="reopen" class="btn btn-gray">Keep open</button></p>
+  </form>
+</div>
+{% endif %}
+
+<div class="rc-cols">
+  <div>
+    {% if can_work %}
+    <div class="lw-panel">
+      <h3 style="margin-top:0;">Record a step</h3>
+      <form method="post" action="{% url 'recovery_step' case.pk %}" enctype="multipart/form-data">{% csrf_token %}
+        <div class="wo-grid">
+          <div><label>What was done</label><select name="kind" class="form-control">{% for k, v in step_kinds %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+          <div><label>Date</label><input type="date" name="on" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+        </div>
+        <label>What happened</label><textarea name="note" rows="2" class="form-control" required minlength="5"></textarea>
+        <label>Document (letter, court paper, sale record)</label><input type="file" name="document" class="form-control">
+        <div class="wo-grid">
+          <div><label>Next action</label><input name="next_action" class="form-control" maxlength="200" placeholder="e.g. hearing, auction"></div>
+          <div><label>Next action by</label><input type="date" name="next_action_on" min="{{ today|date:'Y-m-d' }}" class="form-control"></div>
+        </div>
+        <p style="margin-bottom:0;"><button class="btn btn-green">Save step</button></p>
+      </form>
+    </div>
+    {% endif %}
+    <div class="lw-panel">
+      <h3 style="margin-top:0;">Steps</h3>
+      <table class="table"><tbody>
+      {% for s in steps %}<tr><td>{{ s.on|date:"d M Y" }}</td><td><strong>{{ s.get_kind_display }}</strong><br><small>{{ s.note }}</small>{% if s.document %}<br><a href="{% url 'recovery_step_document' s.pk %}">document</a>{% endif %}</td><td><small>{{ s.by.get_full_name|default:s.by.username|default:"" }}</small></td></tr>
+      {% empty %}<tr><td>No steps yet.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+  <div>
+    {% if can_pay %}
+    <div class="lw-panel">
+      <h3 style="margin-top:0;">Record a recovery</h3>
+      <form method="post" action="{% url 'recovery_payment' case.pk %}">{% csrf_token %}
+        <div class="wo-grid">
+          <div><label>Paid on</label><input type="date" name="paid_on" value="{{ case.cbs_payment_date|date:'Y-m-d'|default:'' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" required></div>
+          <div><label>Amount</label><input type="number" step="0.01" min="0.01" name="amount" value="{{ case.cbs_payment_amount|default_if_none:'' }}" class="form-control" required></div>
+          <div><label>From</label><select name="source" class="form-control">{% for k, v in sources %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+          <div><label>Core-banking reference</label><input name="cbs_reference" class="form-control" required minlength="3"></div>
+        </div>
+        <label>Note</label><input name="note" class="form-control" maxlength="255">
+        <p style="margin-bottom:0;"><button class="btn btn-green">Record recovery</button></p>
+      </form>
+    </div>
+    {% endif %}
+    <div class="lw-panel">
+      <h3 style="margin-top:0;">Recoveries</h3>
+      <table class="table"><tbody>
+      {% for p in payments %}<tr><td>{{ p.paid_on|date:"d M Y" }}</td><td>{{ p.get_source_display }}<br><small>{{ p.cbs_reference }}{% if p.note %} · {{ p.note }}{% endif %}</small></td><td class="rc-num">{{ p.amount|floatformat:"2g" }}</td></tr>
+      {% empty %}<tr><td>Nothing recovered yet.</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+    <div class="lw-panel">
+      <h3 style="margin-top:0;">Costs</h3>
+      <table class="table"><tbody>
+      {% for c in costs %}<tr><td>{{ c.incurred_on|date:"d M Y" }}</td><td>{{ c.get_kind_display }}{% if c.note %}<br><small>{{ c.note }}</small>{% endif %}</td><td class="rc-num">{{ c.amount|floatformat:"2g" }}</td></tr>
+      {% empty %}<tr><td>No costs recorded.</td></tr>{% endfor %}
+      </tbody></table>
+      {% if can_cost %}
+      <details><summary>Record a cost</summary>
+      <form method="post" action="{% url 'recovery_cost' case.pk %}">{% csrf_token %}
+        <div class="wo-grid">
+          <div><label>Date</label><input type="date" name="incurred_on" value="{{ today|date:'Y-m-d' }}" max="{{ today|date:'Y-m-d' }}" class="form-control" required></div>
+          <div><label>Amount</label><input type="number" step="0.01" min="0.01" name="amount" class="form-control" required></div>
+          <div><label>Kind</label><select name="kind" class="form-control">{% for k, v in cost_kinds %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+        </div>
+        <label>Note</label><input name="note" class="form-control" maxlength="255">
+        <p style="margin-bottom:0;"><button class="btn btn-gray">Record cost</button></p>
+      </form></details>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if can_assign %}
+<details class="lw-panel"><summary><strong>Owner</strong></summary>
+  <form method="post" action="{% url 'recovery_assign' case.pk %}">{% csrf_token %}
+    <div class="wo-grid">
+      <div><label>Case owner</label><select name="owner" class="form-control"><option value="">— nobody —</option>{% for u in staff %}<option value="{{ u.pk }}"{% if u.pk == case.owner_id %} selected{% endif %}>{{ u.get_full_name|default:u.username }} ({{ u.get_role_display }})</option>{% endfor %}</select></div>
+      <div><label>Outside agent or lawyer</label><input name="agent_name" value="{{ case.agent_name }}" class="form-control" maxlength="160"></div>
+    </div>
+    <p style="margin-bottom:0;"><button class="btn btn-gray">Save owner</button></p>
+  </form>
+</details>
+{% endif %}
+
+{% if can_work and not open_settlement %}
+<details class="lw-panel"><summary><strong>Propose a settlement</strong> (borrower pays less than what is owed)</summary>
+  <form method="post" action="{% url 'recovery_settlement' case.pk %}">{% csrf_token %}<input type="hidden" name="action" value="propose">
+    <div class="wo-grid">
+      <div><label>Borrower pays (ETB)</label><input type="number" step="0.01" min="0.01" name="amount" class="form-control" required><small class="help">less than ETB {{ t.remaining|floatformat:"2g" }}</small></div>
+      <div><label>Pays by</label><input type="date" name="pay_by" min="{{ today|date:'Y-m-d' }}" class="form-control" required></div>
+    </div>
+    <label>Why the settlement is fair</label><textarea name="note" rows="2" class="form-control" required minlength="10"></textarea>
+    <p class="help">Approved at the level for the amount given up. If it is not paid by the date, it lapses and the full amount is owed again.</p>
+    <p style="margin-bottom:0;"><button class="btn btn-gray">Send for approval</button></p>
+  </form>
+</details>
+{% endif %}
+
+{% if can_work and case.status == 'open' %}
+<details class="lw-panel"><summary><strong>Close as uncollectable</strong></summary>
+  <form method="post" action="{% url 'recovery_close' case.pk %}">{% csrf_token %}<input type="hidden" name="action" value="request">
+    <textarea name="note" rows="2" class="form-control" required minlength="10" placeholder="Why nothing more can be recovered"></textarea>
+    <p class="help">Risk & Compliance must agree. A case closes by itself when it is recovered in full or a settlement is paid.</p>
+    <p style="margin-bottom:0;"><button class="btn btn-gray">Ask to close</button></p>
+  </form>
+</details>
+{% endif %}
+
+{% if settlements %}
+<div class="lw-panel"><h3 style="margin-top:0;">Settlements</h3>
+  <table class="table"><tbody>{% for s in settlements %}<tr><td>{{ s.requested_at|date:"d M Y" }}</td><td>{{ s.get_status_display }}</td><td class="rc-num">{{ s.amount|floatformat:"2g" }}</td><td><small>given up {{ s.given_up|floatformat:"2g" }} · by {{ s.pay_by|date:"d M Y" }}</small></td></tr>{% endfor %}</tbody></table>
+</div>
+{% endif %}
+{% endblock %}

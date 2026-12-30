@@ -597,6 +597,8 @@ def apply_batch(batch, user) -> Dict[str, Any]:
     classify_loans(touched)  # loan class and provision from the new days past due
     from loans.early_warning import refresh_loans as warn_loans
     warn_loans(touched)  # early warning on current loans
+    from loans.writeoff import cbs_refresh
+    cbs_refresh(touched)  # recovery cases: written off in CBS, payments on written-off loans
     from loans.repeat_loans import refresh as repeat_refresh
     for loan in LR.objects.filter(pk__in=touched, repeat_loans__isnull=True):
         try:

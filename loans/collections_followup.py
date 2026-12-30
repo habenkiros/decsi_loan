@@ -110,6 +110,13 @@ REQUIRED_TEXT = {
 
 
 def _finished(loan) -> bool:
+    from loans.models import LoanRequest
+
+    if loan.writeoff_status == LoanRequest.WRITEOFF_APPROVED:
+        return True  # written off: the recovery case follows it now
+    pos = _position(loan)
+    if pos is not None and pos.cbs_status == pos.STATUS_WRITTEN_OFF:
+        return True
     try:
         care = loan.collateral_aftercare
     except Exception:

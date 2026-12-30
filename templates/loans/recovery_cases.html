@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Recovery cases{% endblock %}
+{% block content %}
+<style>.rs-tabs a{margin-right:0.9rem}.rs-hot{color:#b02a37;font-weight:600}</style>
+<p class="help"><a href="{% url 'writeoff_register' %}">← Write-offs</a> · <a href="{% url 'writeoff_results' %}">Results</a></p>
+<h1>Recovery cases</h1>
+<p>Written-off loans still being followed: who owns each case, what was done last and what comes next.</p>
+<p class="rs-tabs">
+  <a href="?view=mine"{% if view == 'mine' %} style="font-weight:700"{% endif %}>Mine ({{ counts.mine }})</a>
+  <a href="?"{% if not view %} style="font-weight:700"{% endif %}>Open ({{ counts.open }})</a>
+  <a href="?view=overdue"{% if view == 'overdue' %} style="font-weight:700"{% endif %} class="{% if counts.overdue %}rs-hot{% endif %}">Next action overdue ({{ counts.overdue }})</a>
+  <a href="?view=payments"{% if view == 'payments' %} style="font-weight:700"{% endif %} class="{% if counts.payments %}rs-hot{% endif %}">Payments to record ({{ counts.payments }})</a>
+  <a href="?view=settlements"{% if view == 'settlements' %} style="font-weight:700"{% endif %}>Settlements to decide ({{ counts.settlements }})</a>
+  <a href="?view=closing"{% if view == 'closing' %} style="font-weight:700"{% endif %}>Closing ({{ counts.closing }})</a>
+  <a href="?view=closed"{% if view == 'closed' %} style="font-weight:700"{% endif %}>Closed ({{ counts.closed }})</a>
+  <a href="?view=all"{% if view == 'all' %} style="font-weight:700"{% endif %}>All ({{ counts.all }})</a>
+</p>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Status</th><th style="text-align:right">Written off</th><th style="text-align:right">Recovered</th><th>Owner</th><th>Last step</th><th>Next action</th></tr></thead>
+  <tbody>
+  {% for c in page_obj %}{% with l=c.loan_request %}
+  <tr>
+    <td><a href="{% url 'recovery_detail' c.pk %}">{{ l.loan_request_id }}</a><br><small>{{ l.branch.name }}</small></td>
+    <td>{{ l.applicant_name }}</td>
+    <td>{{ c.get_status_display }}{% if c.outcome %}<br><small>{{ c.get_outcome_display }}</small>{% endif %}{% if c.cbs_payment_pending %}<br><small class="rs-hot">payment to record</small>{% endif %}</td>
+    <td style="text-align:right">{{ c.amount_due|floatformat:"0g" }}<br><small>{{ c.written_off_on|date:"M Y" }}</small></td>
+    <td style="text-align:right">{{ c.recovered|default:0|floatformat:"0g" }}</td>
+    <td>{{ c.owner.get_full_name|default:c.owner.username|default:"—" }}{% if c.agent_name %}<br><small>agent: {{ c.agent_name }}</small>{% endif %}</td>
+    <td>{{ c.last_step|date:"d M Y"|default:"none" }}</td>
+    <td>{% if c.next_action_on %}<span{% if c.next_action_on < today and c.status == 'open' %} class="rs-hot"{% endif %}>{{ c.next_action_on|date:"d M Y" }}</span><br><small>{{ c.next_action }}</small>{% else %}—{% endif %}</td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="8">No recovery cases in this view.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

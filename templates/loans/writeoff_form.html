@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Write-off {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+.wo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:0.6rem 1rem}
+.wo-grid label{display:block;font-size:0.85rem;font-weight:600}
+.wo-block{color:#b02a37}.wo-warn{color:#8a5a00}
+</style>
+<p class="help"><a href="{% url 'collections_loan' loan_request.id %}">← {{ loan_request.loan_request_id }} collections</a> · <a href="{% url 'writeoff_register' %}">Write-offs</a></p>
+<h1>{% if existing %}Change the write-off request{% else %}Propose a write-off{% endif %}</h1>
+<p><strong>{{ loan_request.applicant_name }}</strong> · {{ loan_request.loan_request_id }} · {{ loan_request.branch.name }}</p>
+{% if existing %}{% with by=existing.decided_by|default:existing.reviewed_by %}{% if existing.decision_note or existing.review_note %}<div class="lw-panel" style="border-left:4px solid #c9a227;"><strong>Sent back by {{ by.get_full_name|default:by.username|default:"the reviewer" }}:</strong> {{ existing.decision_note|default:existing.review_note }}</div>{% endif %}{% endwith %}{% endif %}
+
+<div class="lw-panel">
+  <h3 style="margin-top:0;">The loan today</h3>
+  <div class="wo-grid">
+    <div><label>Principal outstanding</label>ETB {{ pos.principal|floatformat:"2g" }}</div>
+    <div><label>Unpaid interest</label>{% if pos.source == 'cbs' %}ETB {{ pos.interest|floatformat:"2g" }}{% else %}not known{% endif %}</div>
+    <div><label>Days past due</label>{{ pos.days_past_due }}</div>
+    <div><label>Class</label>{{ pos.loan_class_label }}</div>
+    <div><label>Provision held</label>{% if pos.provision is not None %}ETB {{ pos.provision|floatformat:"2g" }}{% else %}—{% endif %}</div>
+    <div><label>Collateral (forced sale)</label>{% if pos.collateral_value %}ETB {{ pos.collateral_value|floatformat:"2g" }} ({{ pos.forced_sale|floatformat:"2g" }}){% else %}none recorded{% endif %}</div>
+    <div><label>Last payment</label>{{ pos.last_payment_date|date:"d M Y"|default:"not known" }}</div>
+    <div><label>Last collections step</label>{{ pos.last_step|date:"d M Y"|default:"none" }}</div>
+  </div>
+  <p class="help" style="margin-bottom:0;">{% if pos.source == 'cbs' %}From the core-banking file of {{ pos.as_of|date:"d M Y" }}.{% else %}No core-banking file for this loan: figures come from the Loan Hub schedule.{% endif %}</p>
+</div>
+
+{% if blocks %}
+<div class="lw-panel" style="border-left:4px solid #b02a37;">
+  <h3 style="margin-top:0;">This loan cannot be written off yet</h3>
+  <ul class="wo-block">{% for b in blocks %}<li>{{ b }}</li>{% endfor %}</ul>
+  <p class="help" style="margin-bottom:0;">The rules are on the <a href="{% url 'writeoff_policy' %}">write-off policy</a>.</p>
+</div>
+{% else %}
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <h3 style="margin-top:0;">Amount to write off</h3>
+    <div class="wo-grid">
+      <div><label>Principal</label><input type="number" step="0.01" min="0" name="principal" value="{{ data.principal }}" class="form-control"></div>
+      <div><label>Interest</label><input type="number" step="0.01" min="0" name="interest" value="{{ data.interest }}" class="form-control"></div>
+      <div><label>Charges</label><input type="number" step="0.01" min="0" name="charges" value="{{ data.charges }}" class="form-control" placeholder="0"></div>
+    </div>
+    <p class="help" style="margin-bottom:0;">Total ETB {{ total|floatformat:"2g" }} needs a <strong>{{ level_label }}</strong> or higher{% if policy.require_risk_review %}, after Risk & Compliance reviews it{% endif %}. The level is set again from the amount you send.</p>
+  </div>
+  <div class="lw-panel">
+    <h3 style="margin-top:0;">Why</h3>
+    <div class="wo-grid">
+      <div><label>Reason</label><select name="reason" class="form-control">{% for k, v in reasons %}<option value="{{ k }}"{% if data.reason == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+      <div><label>Collateral</label><select name="collateral_position" class="form-control">{% for k, v in collateral_choices %}<option value="{{ k }}"{% if data.collateral_position == k %} selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+    </div>
+    <label style="display:block;margin-top:0.6rem;font-weight:600;font-size:0.85rem;">Why the loan cannot be collected</label>
+    <textarea name="note" rows="3" class="form-control" required minlength="10">{{ data.note }}</textarea>
+    <label style="display:block;margin-top:0.6rem;font-weight:600;font-size:0.85rem;">Collection steps already taken</label>
+    <textarea name="steps_taken" rows="5" class="form-control" required minlength="10">{{ data.steps_taken }}</textarea>
+    <small class="help">Filled in from the collections log; add anything else (guarantors, legal, collateral).</small>
+  </div>
+  {% if warnings %}
+  <div class="lw-panel" style="border-left:4px solid #c9a227;">
+    <h3 style="margin-top:0;">Check before sending</h3>
+    <ul class="wo-warn" style="margin-bottom:0;">{% for x in warnings %}<li>{{ x }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+  <p><button type="submit" class="btn btn-green">{% if existing %}Send again{% else %}Send for {% if policy.require_risk_review %}Risk review{% else %}approval{% endif %}{% endif %}</button>
+    <a class="btn btn-gray" href="{% url 'collections_loan' loan_request.id %}">Cancel</a></p>
+</form>
+{% endif %}
+{% endblock %}

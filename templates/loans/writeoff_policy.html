@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Write-off policy{% endblock %}
+{% block content %}
+<style>.rp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:0.6rem 1rem}.rp-grid label{display:block;font-size:0.85rem}</style>
+<p class="help"><a href="{% url 'writeoff_register' %}">← Write-offs</a></p>
+<h1>Write-off policy</h1>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <label><input type="checkbox" name="enabled" value="1"{% if policy.enabled %} checked{% endif %}> Officers can propose write-offs</label>
+    <h3>Who can be written off</h3>
+    <div class="rp-grid">
+      <div><label>At least this many days past due</label><input type="number" min="0" name="min_days_past_due" value="{{ policy.min_days_past_due }}" class="form-control"></div>
+      <div><label>A collections step in the last (months, 0 = not needed)</label><input type="number" min="0" name="recent_action_months" value="{{ policy.recent_action_months }}" class="form-control"></div>
+      <div><label>No write-off within (months) of a restructure</label><input type="number" min="0" name="restructure_gap_months" value="{{ policy.restructure_gap_months }}" class="form-control"></div>
+      <div><label>Warn when collateral is above (% of the amount)</label><input type="number" min="1" max="100" name="collateral_warn_percent" value="{{ policy.collateral_warn_percent }}" class="form-control"></div>
+    </div>
+    <p><label><input type="checkbox" name="require_loss_class" value="1"{% if policy.require_loss_class %} checked{% endif %}> The loan must be in the Loss class</label></p>
+  </div>
+  <div class="lw-panel">
+    <h3>Approval levels</h3>
+    <p class="help">By the amount written off (or, for a settlement, the amount given up), lowest first. The last level has no upper limit. Higher levels can always approve lower ones. Leave a row's role empty to remove it.</p>
+    <table class="table" style="max-width:36rem;"><thead><tr><th>Up to (ETB)</th><th>Approved by</th></tr></thead><tbody>
+    {% for lv in levels %}<tr>
+      <td><input type="number" step="1" min="0" name="tier_up_to_{{ forloop.counter0 }}" value="{% if lv.up_to is not None %}{{ lv.up_to|floatformat:0 }}{% endif %}" class="form-control" placeholder="no limit"></td>
+      <td><select name="tier_role_{{ forloop.counter0 }}" class="form-control"><option value="">—</option>{% for k, label in roles %}<option value="{{ k }}"{% if lv.role == k %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></td>
+    </tr>{% endfor %}
+    </tbody></table>
+    <label><input type="checkbox" name="require_risk_review" value="1"{% if policy.require_risk_review %} checked{% endif %}> Risk & Compliance reviews each request before the approver</label>
+    <p class="help">The person who asks, the loan's own officer and the Risk reviewer can never approve. Finance books the write-off in core banking with a reference.</p>
+  </div>
+  <div class="lw-panel">
+    <h3>Recovery</h3>
+    <div class="rp-grid">
+      <div><label>Next action due after (days)</label><input type="number" min="1" name="next_action_days" value="{{ policy.next_action_days }}" class="form-control"></div>
+    </div>
+    <p class="help" style="margin-bottom:0;">Used when a case opens and when a step is saved without a next action date.</p>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

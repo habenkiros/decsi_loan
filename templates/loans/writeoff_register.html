@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Write-offs{% endblock %}
+{% block content %}
+<style>.rs-tabs a{margin-right:0.9rem}.rs-hot{color:#b02a37;font-weight:600}</style>
+<p class="help"><a href="{% url 'collections_desk' %}">← Collections</a> · <a href="{% url 'writeoff_candidates' %}">Candidates</a> · <a href="{% url 'recovery_cases' %}">Recovery cases ({{ case_counts.open }})</a> · <a href="{% url 'writeoff_results' %}">Results</a>{% if can_edit_policy %} · <a href="{% url 'writeoff_policy' %}">Policy</a>{% endif %} · <a href="?{{ querystring }}{% if querystring %}&{% endif %}format=xlsx">Excel</a></p>
+<h1>Write-offs</h1>
+<p>Every write-off request: who asked, who reviewed and approved it, and whether it is booked in core banking. {% if can_request %}Start one from the <a href="{% url 'writeoff_candidates' %}">candidates list</a> or the loan's collections page.{% endif %}</p>
+<p class="rs-tabs">
+  <a href="?status=mine"{% if status == 'mine' %} style="font-weight:700"{% endif %} class="{% if counts.mine %}rs-hot{% endif %}">Waiting for me ({{ counts.mine }})</a>
+  <a href="?status=to_book"{% if status == 'to_book' %} style="font-weight:700"{% endif %} class="{% if counts.to_book %}rs-hot{% endif %}">To book ({{ counts.to_book }})</a>
+  <a href="?"{% if not status %} style="font-weight:700"{% endif %}>All ({{ counts.all }})</a>
+  <a href="?status=review"{% if status == 'review' %} style="font-weight:700"{% endif %}>Risk review ({{ counts.review }})</a>
+  <a href="?status=approval"{% if status == 'approval' %} style="font-weight:700"{% endif %}>Waiting for approval ({{ counts.approval }})</a>
+  <a href="?status=returned"{% if status == 'returned' %} style="font-weight:700"{% endif %}>Sent back ({{ counts.returned }})</a>
+  <a href="?status=booked"{% if status == 'booked' %} style="font-weight:700"{% endif %}>Written off ({{ counts.booked }})</a>
+  <a href="?status=rejected"{% if status == 'rejected' %} style="font-weight:700"{% endif %}>Rejected ({{ counts.rejected }})</a>
+  <a href="?status=written_back"{% if status == 'written_back' %} style="font-weight:700"{% endif %}>Written back ({{ counts.written_back }})</a>
+</p>
+<form method="get" style="margin-bottom:0.6rem;">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <select name="reason" class="form-control" style="max-width:20rem;" onchange="this.form.submit()"><option value="">Any reason</option>{% for c, label in reasons %}<option value="{{ c }}"{% if reason == c %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+</form>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Status</th><th style="text-align:right">Amount</th><th style="text-align:right">Days past due</th><th>Asked</th></tr></thead>
+  <tbody>
+  {% for w in page_obj %}{% with l=w.loan_request %}
+  <tr>
+    <td><a href="{% url 'writeoff_detail' w.pk %}">{{ l.loan_request_id }}</a><br><small>{{ l.branch.name }}</small></td>
+    <td>{{ l.applicant_name }}<br><small>{{ w.get_reason_display }}</small></td>
+    <td>{{ w.get_status_display }}{% if w.status == 'approval' %}<br><small>needs {{ w.required_role_label }}</small>{% elif w.status == 'booked' %}<br><small>{{ w.booked_at|date:"d M Y" }}</small>{% endif %}</td>
+    <td style="text-align:right">{{ w.total|floatformat:"2g" }}</td>
+    <td style="text-align:right">{{ w.days_past_due|default_if_none:"—" }}</td>
+    <td>{{ w.requested_at|date:"d M Y" }}<br><small>{{ w.requested_by.get_full_name|default:w.requested_by.username|default:"" }}</small></td>
+  </tr>
+  {% endwith %}{% empty %}
+  <tr><td colspan="6">No write-offs{% if status or reason %} in this filter{% endif %}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% include "includes/pagination.html" %}
+{% endblock %}

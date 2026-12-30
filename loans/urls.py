@@ -16,6 +16,7 @@ from . import views_repeat
 from . import views_provisioning
 from . import views_early_warning
 from . import views_restructuring
+from . import views_writeoff
 from . import views_peer
 from . import views_cooperative
 from . import views_book
@@ -91,6 +92,27 @@ urlpatterns = [
     path('repeat-loans/from/<int:loan_request_id>/start/', views_repeat.start, name='repeat_start'),
     path('repeat-loans/from/<int:loan_request_id>/contacted/', views_repeat.contacted, name='repeat_contacted'),
     path('repeat-loans/<int:loan_request_id>/', views_repeat.repeat_detail, name='repeat_loan_detail'),
+    path('write-offs/', views_writeoff.register, name='writeoff_register'),
+    path('write-offs/candidates/', views_writeoff.candidates, name='writeoff_candidates'),
+    path('write-offs/results/', views_writeoff.results, name='writeoff_results'),
+    path('write-offs/policy/', views_writeoff.policy_edit, name='writeoff_policy'),
+    path('write-offs/loan/<int:loan_request_id>/new/', views_writeoff.new_request, name='writeoff_new'),
+    path('write-offs/<int:pk>/', views_writeoff.detail, name='writeoff_detail'),
+    path('write-offs/<int:pk>/edit/', views_writeoff.edit_request, name='writeoff_edit'),
+    path('write-offs/<int:pk>/review/', views_writeoff.review, name='writeoff_review'),
+    path('write-offs/<int:pk>/decide/', views_writeoff.decide, name='writeoff_decide'),
+    path('write-offs/<int:pk>/withdraw/', views_writeoff.withdraw, name='writeoff_withdraw'),
+    path('write-offs/<int:pk>/book/', views_writeoff.book, name='writeoff_book'),
+    path('write-offs/<int:pk>/write-back/', views_writeoff.write_back, name='writeoff_write_back'),
+    path('recovery/', views_writeoff.cases, name='recovery_cases'),
+    path('recovery/<int:pk>/', views_writeoff.case_detail, name='recovery_detail'),
+    path('recovery/<int:pk>/step/', views_writeoff.case_step, name='recovery_step'),
+    path('recovery/<int:pk>/assign/', views_writeoff.case_assign, name='recovery_assign'),
+    path('recovery/<int:pk>/payment/', views_writeoff.case_payment, name='recovery_payment'),
+    path('recovery/<int:pk>/cost/', views_writeoff.case_cost, name='recovery_cost'),
+    path('recovery/<int:pk>/settlement/', views_writeoff.case_settlement, name='recovery_settlement'),
+    path('recovery/<int:pk>/close/', views_writeoff.case_close, name='recovery_close'),
+    path('recovery/step/<int:pk>/document/', views_writeoff.step_document, name='recovery_step_document'),
     path('restructuring/', views_restructuring.register, name='restructure_register'),
     path('restructuring/results/', views_restructuring.results, name='restructure_results'),
     path('restructuring/policy/', views_restructuring.policy_edit, name='restructure_policy'),

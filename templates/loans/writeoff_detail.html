@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Write-off {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>
+.rs-steps{display:flex;gap:0.4rem;flex-wrap:wrap;list-style:none;padding:0;margin:0.4rem 0 0.8rem}
+.rs-steps li{padding:0.3rem 0.7rem;border-radius:999px;background:#eef2ef;font-size:0.85rem;color:#4f6558}
+.rs-steps li.done{background:#d9efe1;color:#0a6b2e;font-weight:600}.rs-steps li.now{background:#0a6b2e;color:#fff;font-weight:600}
+.wo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:0.6rem 1rem}
+.wo-grid label{display:block;font-size:0.85rem;font-weight:600}
+.wo-warn{color:#8a5a00}
+</style>
+<p class="help"><a href="{% url 'writeoff_register' %}">← Write-offs</a> · <a href="{% url 'collections_loan' loan_request.id %}">{{ loan_request.loan_request_id }} collections</a>{% if case %} · <a href="{% url 'recovery_detail' case.pk %}">recovery case</a>{% endif %}</p>
+<h1>Write-off · {{ loan_request.applicant_name }}</h1>
+<p>{{ loan_request.loan_request_id }} · {{ loan_request.branch.name }} · officer {{ loan_request.assigned_loan_officer.get_full_name|default:loan_request.assigned_loan_officer.username|default:"—" }}</p>
+
+{% with s=w.status %}
+<ol class="rs-steps">
+  <li class="done">Asked {{ w.requested_at|date:"d M" }}</li>
+  {% if policy.require_risk_review or w.reviewed_by_id %}<li class="{% if s == 'review' %}now{% elif w.reviewed_by_id and s != 'returned' %}done{% endif %}">Risk review</li>{% endif %}
+  <li class="{% if s == 'approval' %}now{% elif s == 'approved' or s == 'booked' or s == 'written_back' %}done{% endif %}">Approval: {{ w.required_role_label }} or higher</li>
+  <li class="{% if s == 'approved' %}now{% elif s == 'booked' or s == 'written_back' %}done{% endif %}">Finance books it in core banking</li>
+  <li class="{% if s == 'booked' %}done{% endif %}">Written off{% if w.booked_at %} {{ w.booked_at|date:"d M Y" }}{% endif %}</li>
+</ol>
+<p><span class="lw-badge {% if s == 'rejected' or s == 'withdrawn' %}lw-bad{% elif s == 'booked' %}lw-ok{% elif s == 'returned' or s == 'written_back' %}lw-warn{% else %}lw-info{% endif %}">{{ w.get_status_display }}</span>
+  {% if w.reviewed_by %} · reviewed by {{ w.reviewed_by.get_full_name|default:w.reviewed_by.username }} on {{ w.reviewed_at|date:"d M Y" }}{% endif %}
+  {% if w.decided_by and w.decided_by_id != w.reviewed_by_id %} · decided by {{ w.decided_by.get_full_name|default:w.decided_by.username }} on {{ w.decided_at|date:"d M Y" }}{% endif %}
+  {% if w.booked_by %} · booked by {{ w.booked_by.get_full_name|default:w.booked_by.username }} ({{ w.cbs_reference }}){% endif %}</p>
+{% if w.review_note %}<p><strong>Risk:</strong> <em>{{ w.review_note }}</em></p>{% endif %}
+{% if w.decision_note and w.decision_note != w.review_note %}<p><strong>Approver:</strong> <em>{{ w.decision_note }}</em></p>{% endif %}
+{% if w.write_back_note %}<p><strong>Written back</strong> by {{ w.written_back_by.get_full_name|default:w.written_back_by.username }} on {{ w.written_back_at|date:"d M Y" }}: <em>{{ w.write_back_note }}</em></p>{% endif %}
+{% endwith %}
+
+<div class="lw-panel">
+  <p style="margin-top:0;"><strong>{{ w.get_reason_display }}.</strong> {{ w.note|linebreaksbr }}</p>
+  <div class="wo-grid">
+    <div><label>Principal</label>ETB {{ w.principal|floatformat:"2g" }}</div>
+    <div><label>Interest</label>ETB {{ w.interest|floatformat:"2g" }}</div>
+    <div><label>Charges</label>ETB {{ w.charges|floatformat:"2g" }}</div>
+    <div><label>Total written off</label><strong>ETB {{ w.total|floatformat:"2g" }}</strong></div>
+    <div><label>Days past due</label>{{ w.days_past_due|default_if_none:"—" }}</div>
+    <div><label>Class when asked</label>{{ w.loan_class|default:"—"|capfirst }}</div>
+    <div><label>Provision held</label>{% if w.provision_held is not None %}ETB {{ w.provision_held|floatformat:"2g" }}{% else %}—{% endif %}</div>
+    <div><label>Collateral</label>{{ w.get_collateral_position_display }}{% if w.collateral_value %}<br><small>ETB {{ w.collateral_value|floatformat:"2g" }}, forced sale {{ w.forced_sale_value|floatformat:"2g" }}</small>{% endif %}</div>
+    <div><label>Last payment</label>{{ w.last_payment_date|date:"d M Y"|default:"not known" }}</div>
+  </div>
+  <p class="help">{% if w.balance_source == 'cbs' %}Amounts from the core-banking file of {{ w.balance_as_of|date:"d M Y" }}.{% elif w.balance_source == 'hub' %}Amounts from the Loan Hub schedule (no core-banking file).{% endif %}</p>
+  <h3>Collection steps taken</h3>
+  <p style="white-space:pre-line;margin-bottom:0;">{{ w.steps_taken|default:"—" }}</p>
+  {% if w.warnings %}
+  <h3>Checks</h3>
+  <ul class="wo-warn" style="margin-bottom:0;">{% for x in w.warnings %}<li>{{ x }}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
+
+{% if not review_problem %}
+<div class="lw-panel" style="border-left:4px solid #0a6b2e;">
+  <h3 style="margin-top:0;">Risk review</h3>
+  <form method="post" action="{% url 'writeoff_review' w.pk %}">{% csrf_token %}
+    <textarea name="note" rows="2" class="form-control" placeholder="Your review (needed to reject or send back)"></textarea>
+    <p style="margin-bottom:0;"><button name="action" value="pass" class="btn btn-green">Pass to the approver</button>
+      <button name="action" value="return" class="btn btn-gray">Send back</button>
+      <button name="action" value="reject" class="btn btn-gray">Reject</button></p>
+  </form>
+</div>
+{% elif w.status == 'review' %}<p class="help">{{ review_problem }}</p>{% endif %}
+
+{% if not decide_problem %}
+<div class="lw-panel" style="border-left:4px solid #0a6b2e;">
+  <h3 style="margin-top:0;">Your decision</h3>
+  <form method="post" action="{% url 'writeoff_decide' w.pk %}">{% csrf_token %}
+    <textarea name="note" rows="2" class="form-control" placeholder="Note (needed to reject or send back)"></textarea>
+    <p style="margin-bottom:0;"><button name="action" value="approve" class="btn btn-green">Approve write-off</button>
+      <button name="action" value="return" class="btn btn-gray">Send back</button>
+      <button name="action" value="reject" class="btn btn-gray">Reject</button></p>
+  </form>
+</div>
+{% elif w.status == 'approval' %}<p class="help">{{ decide_problem }}</p>{% endif %}
+
+{% if can_book %}
+<div class="lw-panel" style="border-left:4px solid #0a6b2e;">
+  <h3 style="margin-top:0;">Book in core banking</h3>
+  <p>Write off ETB {{ w.total|floatformat:"2g" }} in core banking, then record the reference here. A recovery case opens for the loan.</p>
+  <form method="post" action="{% url 'writeoff_book' w.pk %}">{% csrf_token %}
+    <label>Core-banking reference</label>
+    <input name="cbs_reference" class="form-control" style="max-width:20rem;" required minlength="3">
+    <label>Note</label><input name="note" class="form-control">
+    <p style="margin-bottom:0;"><button class="btn btn-green">Mark as written off</button></p>
+  </form>
+</div>
+{% elif w.status == 'approved' %}<p class="help">Finance writes it off in core banking and records the reference.</p>{% endif %}
+
+{% if w.status == 'booked' and not write_back_problem %}
+<details class="lw-panel">
+  <summary><strong>Write back</strong> (reverse the write-off)</summary>
+  <p>Only when the write-off was a mistake or the loan is to be carried on the active book again. Reverse it in core banking first.</p>
+  <form method="post" action="{% url 'writeoff_write_back' w.pk %}">{% csrf_token %}
+    <textarea name="note" rows="2" class="form-control" required minlength="10" placeholder="Why, and the core-banking reference"></textarea>
+    <p style="margin-bottom:0;"><button class="btn btn-gray">Write back</button></p>
+  </form>
+</details>
+{% endif %}
+
+{% if can_edit or can_withdraw %}
+<p>{% if can_edit %}<a class="btn btn-green" href="{% url 'writeoff_edit' w.pk %}">Change and send again</a>{% endif %}
+  {% if can_withdraw %}<form method="post" action="{% url 'writeoff_withdraw' w.pk %}" style="display:inline;">{% csrf_token %}<button class="btn btn-gray" onclick="return confirm('Withdraw this write-off request?');">Withdraw</button></form>{% endif %}</p>
+{% endif %}
+
+<div class="lw-panel">
+  <h3 style="margin-top:0;">History</h3>
+  <table class="table"><tbody>
+  {% for e in events %}<tr><td>{{ e.at|date:"d M Y H:i" }}</td><td>{{ e.get_action_display }}</td><td>{{ e.by.get_full_name|default:e.by.username|default:"—" }}</td><td><small>{{ e.note }}</small></td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}
