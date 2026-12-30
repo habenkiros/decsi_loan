@@ -868,6 +868,11 @@ class AIProviderSettings(models.Model):
         default=True,
         help_text='Off: Assist and the AI document checks run in offline mode, even with a key.',
     )
+    mask_personal_data = models.BooleanField(
+        default=True,
+        help_text='Replace names, phone, ID and account numbers with placeholders before anything is sent to '
+                  'the AI provider (loans/ai_privacy.py). Turn off only for testing.',
+    )
     api_key_encrypted = models.TextField(blank=True, default='')
     api_key_last4 = models.CharField(max_length=4, blank=True, default='')
     model = models.CharField(

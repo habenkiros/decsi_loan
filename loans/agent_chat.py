@@ -416,10 +416,17 @@ def _openai_turn(user, conversation, text: str) -> Dict[str, Any]:
     final_text = ''
     role_tools = tools_for_user(user)
 
+    # Personal data is replaced with placeholders on the way out and put back on the way in
+    # (loans/ai_privacy.py); api_messages itself always holds the real values.
+    from loans.ai_privacy import Masker
+
+    masker = Masker()
+    masker.learn(conversation_story(conversation))
+
     for _ in range(MAX_TOOL_ROUNDS):
-        data = _openai_chat(api_messages, role_tools)
+        data = _openai_chat(masker.mask_messages(api_messages), role_tools)
         choice = (data.get('choices') or [{}])[0]
-        msg = choice.get('message') or {}
+        msg = masker.unmask_obj(choice.get('message') or {})
         tool_calls = msg.get('tool_calls') or []
 
         if tool_calls:
@@ -451,7 +458,9 @@ def _openai_turn(user, conversation, text: str) -> Dict[str, Any]:
 
     conversation.messages = [m for m in api_messages if m.get('role') != 'system']
     _ui_append(conversation, 'assistant', final_text, tools_audit or None)
-    return _result_payload(user, conversation, 'openai', final_text, tools_audit)
+    masker.log('assist')
+    return _result_payload(user, conversation, 'openai', final_text, tools_audit,
+                           privacy={'masked': masker.enabled, 'hidden': masker.summary()})
 
 
 # ---------------------------------------------------------------------------

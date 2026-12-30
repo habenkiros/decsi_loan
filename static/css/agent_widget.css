@@ -292,3 +292,5 @@ html[data-theme="dark"] .dai-more a { color: #6fd39a; }
   border: 0 !important; box-shadow: none !important; background: transparent !important;
   border-radius: 0; padding: 6px 0; margin: 0; width: auto; min-width: 0; outline: 0;
 }
+
+.dai-privacy { font-size: 0.72rem; color: #4b5563; margin-left: auto; align-self: center; }

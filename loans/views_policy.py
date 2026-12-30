@@ -173,7 +173,7 @@ def manage_ai_settings(request):
     from loans.security import encrypt_mfa_secret, log_security_event
 
     row = get_ai_settings() or AIProviderSettings()
-    initial = {'enabled': row.enabled, 'model': row.model}
+    initial = {'enabled': row.enabled, 'model': row.model, 'mask_personal_data': row.mask_personal_data}
     form = AIProviderSettingsForm(request.POST or None, initial=initial)
 
     if request.method == 'POST' and form.is_valid():
@@ -191,6 +191,7 @@ def manage_ai_settings(request):
             changed_key = removed_key = False
             row.enabled = form.cleaned_data['enabled']
             row.model = form.cleaned_data['model']
+            row.mask_personal_data = form.cleaned_data['mask_personal_data']
             if form.cleaned_data['remove_key']:
                 row.api_key_encrypted, row.api_key_last4 = '', ''
                 removed_key = True
@@ -203,6 +204,7 @@ def manage_ai_settings(request):
             log_security_event(
                 SecurityAuditLog.EVT_USER_UPDATED, request=request, user=request.user,
                 detail={'setting': 'ai_provider', 'enabled': row.enabled, 'model': row.model,
+                        'mask_personal_data': row.mask_personal_data,
                         'key_saved': changed_key, 'key_removed': removed_key},
             )
             messages.success(request, _('AI assistant settings saved. They apply from the next question.'))

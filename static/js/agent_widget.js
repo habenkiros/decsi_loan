@@ -468,6 +468,15 @@
             });
           });
           actions.appendChild(copy);
+          var hidden = opts.privacy && opts.privacy.masked && opts.privacy.hidden;
+          var hiddenCount = 0;
+          if (hidden) Object.keys(hidden).forEach(function (k) { hiddenCount += hidden[k] || 0; });
+          if (hiddenCount) {
+            var note = el('span', 'dai-privacy');
+            note.title = 'Names, phone, ID and account numbers were replaced with placeholders before the question went to the AI model.';
+            note.textContent = 'Personal data hidden from the AI: ' + hiddenCount;
+            actions.appendChild(note);
+          }
           wrap.appendChild(actions);
         }
       }
@@ -575,7 +584,7 @@
             } catch (e) {}
           }
           var failed = !data.ok && !data.tools;
-          appendMsg('assistant', data.reply || data.error || 'No reply.', data.tools || [], { error: failed && data.error === 'rate_limited' });
+          appendMsg('assistant', data.reply || data.error || 'No reply.', data.tools || [], { error: failed && data.error === 'rate_limited', privacy: data.privacy });
           renderStory(data.story);
           renderPending(data.pending_action);
           if (statusEl) {

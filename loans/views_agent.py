@@ -223,6 +223,7 @@ def agent_chat_api(request):
         'llm_error': result.get('llm_error'),
         'error': result.get('error'),
         'pending_action': result.get('pending_action'),
+        'privacy': result.get('privacy'),
     }
     if payload.get('loan_request_id') and not payload.get('loan_request_code'):
         lr = conversation.last_loan_request

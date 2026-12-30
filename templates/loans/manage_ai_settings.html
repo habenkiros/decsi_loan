@@ -75,6 +75,12 @@
           <div><label for="{{ form.enabled.id_for_label }}">{{ form.enabled.label }}</label>
           <span class="help">{{ form.enabled.help_text }}</span></div>
         </div>
+        <div class="da-check">
+          {{ form.mask_personal_data }}
+          <div><label for="{{ form.mask_personal_data.id_for_label }}">{{ form.mask_personal_data.label }}</label>
+          <span class="help">{{ form.mask_personal_data.help_text }}</span>
+          {% if not row.mask_personal_data %}<span class="help" style="color:#b45309;">{% trans "Off: real names and numbers are being sent." %}</span>{% endif %}</div>
+        </div>
       </div>
       <div class="ai-field" style="margin-top:12px;">
         <label for="{{ form.model.id_for_label }}">{{ form.model.label }}</label>
@@ -82,7 +88,7 @@
         <span class="help" style="margin:0;">{{ form.model.help_text }} {% blocktrans with m=server_model %}Server setting: {{ m }}.{% endblocktrans %}</span>
         {{ form.model.errors }}
       </div>
-      <p class="help">{% trans "Questions and the loan details Assist looks up are sent to OpenAI to get an answer. Check this fits DECSI's data policy before turning it on." %}</p>
+      <p class="help">{% trans "Questions and the loan details Assist looks up are sent to OpenAI to get an answer, with personal data replaced by placeholders while the setting above is on. Amounts, dates, loan IDs, branches and statuses are sent as they are. Check this fits DECSI's data policy before turning it on." %}</p>
     </section>
 
     <div class="da-actions">

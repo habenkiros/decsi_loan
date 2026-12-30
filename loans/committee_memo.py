@@ -258,7 +258,10 @@ def _ai_draft(f) -> Optional[Dict[str, Any]]:
 
     if resolve_llm_provider() != 'openai':
         return None
-    facts = {k: v for k, v in f.items() if k not in AI_FIELDS_DROPPED}
+    from loans.ai_privacy import Masker
+
+    masker = Masker()
+    facts = masker.mask_obj({k: v for k, v in f.items() if k not in AI_FIELDS_DROPPED})
     messages = [
         {'role': 'system', 'content': (
             'You draft one-page credit memos for the loan committee of Dedebit Credit and Saving Institution '
@@ -274,7 +277,8 @@ def _ai_draft(f) -> Optional[Dict[str, Any]]:
     try:
         data = _openai_chat(messages, response_format={'type': 'json_object'})
         content = data['choices'][0]['message']['content']
-        out = json.loads(content)
+        out = masker.unmask_obj(json.loads(content))
+        masker.log('committee_memo')
         summary = str(out.get('summary') or '').strip()
         questions = [str(x).strip() for x in (out.get('questions') or []) if str(x).strip()][:6]
         if not summary:

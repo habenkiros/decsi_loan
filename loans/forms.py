@@ -1991,6 +1991,12 @@ class AIProviderSettingsForm(HubForm):
         help_text='Paste a new key to save or replace it. Leave blank to keep the saved key.',
     )
     remove_key = forms.BooleanField(required=False, label='Remove the saved key')
+    mask_personal_data = forms.BooleanField(
+        required=False, label='Hide personal data from the AI provider',
+        help_text='Names, phone numbers, Fayda / TIN / ID numbers, customer and account numbers, emails and '
+                  'addresses are replaced with placeholders such as [PERSON_1] before sending, and put back in '
+                  'the answer. Turn off only for testing.',
+    )
     model = forms.CharField(
         required=False, max_length=64, label='Model',
         help_text='For example gpt-4o-mini. Leave blank to use the server setting.',

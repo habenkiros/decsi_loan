@@ -644,16 +644,23 @@ def _llm_bank_statement_plausibility(document, ocr_text_preview: str) -> Dict[st
         return {"enabled": False, "error": "GEMINI_API_KEY not configured.", "provider": "gemini"}
 
     lr = document.loan_request
+    from loans.ai_privacy import PERSON, Masker
+
+    masker = Masker()
+    applicant_token = masker.add(getattr(lr, "applicant_name", ""), PERSON) or getattr(lr, "applicant_name", "")
+    masker.learn({"phone_number": getattr(lr, "phone_number", "")})
+    statement_text = masker.mask((ocr_text_preview or "")[:3500])
     prompt = f"""You are a bank document reviewer.
 Question: Does the following text look like a real bank statement? Answer for a human officer.
+Personal data (names, phone, ID and account numbers) is replaced with placeholders such as [PERSON_1]; judge the layout and figures.
 Return JSON only.
 
-Applicant name (Sheet 1): {getattr(lr, "applicant_name", "")}
+Applicant name (Sheet 1): {applicant_token}
 Loan request ID: {getattr(lr, "loan_request_id", lr.pk)}
 Document type: {document.document_type.name}
 
 Text (truncated):
-{(ocr_text_preview or "")[:3500]}
+{statement_text}
 
 JSON format:
 {{
@@ -697,7 +704,8 @@ JSON format:
         if content.startswith("```"):
             content = re.sub(r"^```(?:json)?\s*", "", content)
             content = re.sub(r"\s*```$", "", content)
-        parsed = json.loads(content)
+        parsed = masker.unmask_obj(json.loads(content))
+        masker.log("document_check")
         parsed.update({"enabled": True, "provider": provider, "checked_at": timezone.now().isoformat()})
         return parsed
     except Exception as exc:
