@@ -19,7 +19,7 @@
   <meta name="description" content="{% trans 'Digital loan apply — register, upload documents, pay your fee, and track your application online.' %}">
   <title>{% block title %}{% trans "Apply" %}{% endblock %} · AI-powered Credit Intelligence</title>
   <link rel="stylesheet" href="{% static 'css/fonts.css' %}?v=hub-m10">
-  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-9">
+  <link rel="stylesheet" href="{% static 'css/portal.css' %}?v=ap-10">
   {% block extra_head %}{% endblock %}
   <link rel="stylesheet" href="{% static 'css/password_toggle.css' %}?v=1">
   <script defer src="{% static 'js/password_toggle.js' %}?v=1"></script>
@@ -35,22 +35,37 @@
             <span class="ap-brand-line">{% trans "Digital Apply" %}</span>
           </span>
         </a>
+        {% with un=request.resolver_match.url_name ns=request.resolver_match.namespace %}
         <nav class="ap-nav" id="ap-main-nav" aria-label="{% trans 'Main' %}">
-          <a href="{% url 'applicant_portal:help_index' %}">{% trans "Help" %}</a>
-          <a href="{% url 'branch_queue:join' %}">{% trans "Book a consultation" %}</a>
           {% if request.session.applicant_portal_account_id %}
-            <a href="{% url 'applicant_portal:home' %}">{% trans "My applications" %}</a>
-            <a href="{% url 'applicant_portal:notices' %}">
-              {% trans "Notices" %}{% if applicant_unread_notices %} ({{ applicant_unread_notices }}){% endif %}
+            <a href="{% url 'applicant_portal:home' %}"{% if ns == 'applicant_portal' and un == 'home' or ns == 'applicant_portal' and un != 'apply_start' and un|slice:':6' == 'apply_' %} class="is-active" aria-current="page"{% endif %}>{% trans "My applications" %}</a>
+            <a href="{% url 'applicant_portal:notices' %}"{% if ns == 'applicant_portal' and un == 'notices' %} class="is-active" aria-current="page"{% endif %}>
+              {% trans "Notices" %}{% if applicant_unread_notices %} <span class="ap-nav-badge" aria-label="{% blocktrans count n=applicant_unread_notices %}{{ n }} unread{% plural %}{{ n }} unread{% endblocktrans %}">{{ applicant_unread_notices }}</span>{% endif %}
             </a>
-            <a href="{% url 'applicant_portal:apply_start' %}">{% trans "New apply" %}</a>
-            <a href="{% url 'applicant_portal:change_password' %}">{% trans "Password" %}</a>
-            <a href="{% url 'applicant_portal:logout' %}">{% trans "Sign out" %}</a>
+          {% endif %}
+          <a href="{% url 'branch_queue:join' %}"{% if ns == 'branch_queue' %} class="is-active" aria-current="page"{% endif %}>{% trans "Book a consultation" %}</a>
+          <a href="{% url 'applicant_portal:help_index' %}"{% if ns == 'applicant_portal' and un|slice:':5' == 'help_' %} class="is-active" aria-current="page"{% endif %}>{% trans "Help" %}</a>
+          {% if request.session.applicant_portal_account_id %}
+            <a class="ap-nav-cta" href="{% url 'applicant_portal:apply_start' %}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{% trans "New application" %}
+            </a>
+            <div class="ap-account">
+              <button type="button" class="ap-account-btn" aria-expanded="false" aria-controls="ap-account-menu">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
+                <span>{% trans "Account" %}</span>
+                <svg class="ap-account-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+              </button>
+              <div class="ap-account-menu" id="ap-account-menu">
+                <a href="{% url 'applicant_portal:change_password' %}"{% if ns == 'applicant_portal' and un == 'change_password' %} class="is-active" aria-current="page"{% endif %}>{% trans "Change password" %}</a>
+                <a class="ap-account-signout" href="{% url 'applicant_portal:logout' %}">{% trans "Sign out" %}</a>
+              </div>
+            </div>
           {% else %}
-            <a href="{% url 'applicant_portal:login' %}">{% trans "Sign in" %}</a>
+            <a href="{% url 'applicant_portal:login' %}"{% if ns == 'applicant_portal' and un == 'login' %} class="is-active" aria-current="page"{% endif %}>{% trans "Sign in" %}</a>
             <a class="ap-nav-cta" href="{% url 'applicant_portal:register' %}">{% trans "Register" %}</a>
           {% endif %}
         </nav>
+        {% endwith %}
         <div class="ap-top-tools">
           <form class="ap-lang" method="post" action="{% url 'applicant_portal:set_language' %}">
             {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
@@ -101,7 +116,7 @@
     </footer>
   </div>
   <script src="{% static 'js/hub_theme.js' %}"></script>
-  <script src="{% static 'js/portal.js' %}" defer></script>
+  <script src="{% static 'js/portal.js' %}?v=2" defer></script>
   {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -17,11 +17,28 @@
     link.addEventListener('click', function () { setOpen(false); });
   });
 
+  var account = document.querySelector('.ap-account');
+  var accountBtn = account && account.querySelector('.ap-account-btn');
+  function setAccount(open) {
+    if (!account) return;
+    account.classList.toggle('is-open', open);
+    accountBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (accountBtn) {
+    accountBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      setAccount(!account.classList.contains('is-open'));
+    });
+    document.addEventListener('click', function (e) {
+      if (!account.contains(e.target)) setAccount(false);
+    });
+  }
+
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') setOpen(false);
+    if (e.key === 'Escape') { setOpen(false); setAccount(false); }
   });
 
   window.addEventListener('resize', function () {
-    if (window.matchMedia('(min-width: 721px)').matches) setOpen(false);
+    if (window.matchMedia('(min-width: 1101px)').matches) setOpen(false);
   });
 })();
