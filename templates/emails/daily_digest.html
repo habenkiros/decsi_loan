@@ -45,6 +45,15 @@
       <a href="{{ site }}{% url 'my_collections' %}" style="color:#0a6b2e;font-weight:700;">{% trans "Open the follow-up list" %}</a></p>
   </td></tr>
   {% endif %}
+  {% if d.provisioning %}
+  <tr><td style="padding:20px 24px 0;">
+    <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{% trans "Loan classification" %}</div>
+    <p style="margin:6px 0 0;font-size:14px;color:#1f2a24;">{% blocktrans count n=d.provisioning.moved_count %}{{ n }} loan moved into Substandard or worse yesterday.{% plural %}{{ n }} loans moved into Substandard or worse yesterday.{% endblocktrans %}
+      {% if d.provisioning.change is not None %}{% trans "Provision change" %}: ETB {{ d.provisioning.change|floatformat:0 }}.{% endif %}
+      <a href="{{ site }}{% url 'provisioning_book' %}?cls=npl" style="color:#0a6b2e;font-weight:700;">{% trans "Open the classification" %}</a></p>
+    {% if d.provisioning.moved %}<ul style="margin:6px 0 0 18px;padding:0;font-size:13px;color:#1f2a24;">{% for m in d.provisioning.moved %}<li>{{ m.loan }} {{ m.name }}: {{ m.from }} → {{ m.to }} ({{ m.days }} {% trans "days past due" %})</li>{% endfor %}</ul>{% endif %}
+  </td></tr>
+  {% endif %}
   {% if d.has_area %}
   <tr><td style="padding:20px 24px 0;">
     <div style="font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#5d6b63;font-weight:700;">{{ d.area_label }}</div>

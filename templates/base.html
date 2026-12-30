@@ -244,6 +244,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'cooperative_manager' or user.role == 'operation_manager' %}
@@ -318,6 +324,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'finance_manager' %}
@@ -388,6 +400,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'risk_compliance' %}
@@ -438,6 +456,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'legal_officer' %}
@@ -492,6 +516,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'accountant' or user.role == 'district_manager' or user.role == 'ceo' or user.role == 'vp' or user.role == 'vp_operations' or user.role == 'vp_it' or user.role == 'vp_customer_service' or user.role == 'board_member' or user.role == 'auditor' %}
@@ -564,6 +594,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'engineering_head' or user.role == 'Engineering Head' %}
@@ -620,6 +656,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'engineer' %}
@@ -672,6 +714,12 @@
                     {% include "includes/nav_icon.html" with icon="report" only %}
                     {% trans "Management report" %}
                 </a>
+                {% if nav_show_provisioning %}
+                <a href="{% url 'provisioning_book' %}" class="nav-link">
+                    {% include "includes/nav_icon.html" with icon="money" only %}
+                    {% trans "Provisioning" %}
+                </a>
+                {% endif %}
                 {% endif %}
 
             {% elif user.role == 'admin' or user.role == 'superadmin' %}

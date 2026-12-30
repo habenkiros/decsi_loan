@@ -44,6 +44,8 @@ def management_report_view(request):
     ctx = _context(request)
     compare = ctx['report']['compare']
     ctx['compare_tables'] = [(key, title, compare[key]) for key, title in COMPARE_SHEETS]
+    from loans.provisioning import can_view as can_view_provisioning
+    ctx['can_view_provisioning'] = can_view_provisioning(request.user)
     return render(request, 'loans/management_report.html', ctx)
 
 

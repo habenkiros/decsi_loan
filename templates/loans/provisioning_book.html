@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Loan classification and provision{% endblock %}
+{% block content %}
+<style>.pv-num{text-align:right}.pv-bad{color:#b02a37;font-weight:600}.pv-tabs a{margin-right:0.8rem}</style>
+<p class="help">{% if sees_runs %}<a href="{% url 'provisioning_runs' %}">Month-end runs</a> · {% endif %}{% if can_edit_policy %}<a href="{% url 'provisioning_policy' %}">Policy</a> · {% endif %}<a href="?{% if filters.branch %}branch={{ filters.branch }}&{% endif %}{% if filters.category %}category={{ filters.category }}&{% endif %}export=xlsx">Excel</a></p>
+<h1>Loan classification and provision</h1>
+<p>{{ scope_label }} · classified daily from days past due{% if latest_run %} · last month-end run {{ latest_run.period_end|date:"d M Y" }} ({{ latest_run.get_status_display|lower }}){% endif %}</p>
+
+<form method="get" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:0.8rem;">
+  <select name="branch" class="form-control" style="max-width:14rem;" onchange="this.form.submit()"><option value="">All branches</option>{% for b in branches %}<option value="{{ b.id }}"{% if filters.branch == b.id %} selected{% endif %}>{{ b.name }}</option>{% endfor %}</select>
+  <select name="category" class="form-control" style="max-width:14rem;" onchange="this.form.submit()"><option value="">All products</option>{% for c in categories %}<option value="{{ c.id }}"{% if filters.category == c.id %} selected{% endif %}>{{ c.name }}</option>{% endfor %}</select>
+  {% if cls %}<input type="hidden" name="cls" value="{{ cls }}">{% endif %}
+</form>
+
+<div class="lw-panel">
+  <table class="table" style="max-width:52rem;">
+    <thead><tr><th>Class</th><th>Days past due</th><th class="pv-num">Rate</th><th class="pv-num">Loans</th><th class="pv-num">Balance (ETB)</th><th class="pv-num">Share</th><th class="pv-num">Provision (ETB)</th></tr></thead>
+    <tbody>
+    {% for r in table.rows %}
+    <tr><td><a href="?cls={{ r.code }}{% if filters.branch %}&branch={{ filters.branch }}{% endif %}{% if filters.category %}&category={{ filters.category }}{% endif %}">{{ r.label }}</a></td>
+      <td>{% for band in bands %}{% if band.code == r.code %}{{ band.from }}{% if band.to is not None %}–{{ band.to }}{% else %}+{% endif %}{% endif %}{% endfor %}</td>
+      <td class="pv-num">{% for band in bands %}{% if band.code == r.code %}{{ band.rate|floatformat:-2 }}%{% endif %}{% endfor %}</td>
+      <td class="pv-num">{{ r.count|intcomma }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num">{{ r.share }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>
+    {% endfor %}
+    <tr><th colspan="3">Active book</th><th class="pv-num">{{ table.count|intcomma }}</th><th class="pv-num">{{ table.balance|floatformat:0|intcomma }}</th><th class="pv-num">100%</th><th class="pv-num">{{ table.provision|floatformat:0|intcomma }}</th></tr>
+    </tbody>
+  </table>
+  <p>NPL (Substandard or worse): <a href="?cls=npl" class="{% if table.npl_rate > 5 %}pv-bad{% endif %}">{{ table.npl_count }} loans, {{ table.npl_rate }}% of the book</a> · provision coverage {{ table.coverage }}% ·
+    <a href="?cls=written_off">written off: {{ table.written_off_count }}</a> (ETB {{ table.written_off_balance|floatformat:0|intcomma }}, not in the active book) ·
+    <a href="?cls=manual">downgraded by hand: {{ table.manual }}</a></p>
+  {% if table.hub_source %}<p class="help">{{ table.hub_source }} loans have no CBS figures yet: their days past due come from the arrears record in Loan Hub and their balance is the approved amount.</p>{% endif %}
+  {% if table.not_classified %}<p class="help">{{ table.not_classified }} loans are not classified yet; they are picked up in the next hourly run.</p>{% endif %}
+  {% if policy.collateral_offset_enabled %}<p class="help">Collateral offset is on: {{ policy.collateral_offset_percent }}% of the latest collateral value is subtracted before the rate (not for Loss).</p>{% endif %}
+</div>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(24rem,1fr));gap:1rem;">
+<div class="lw-panel"><h3>By branch</h3>
+  <table class="table"><thead><tr><th>Branch</th><th class="pv-num">Loans</th><th class="pv-num">Balance</th><th class="pv-num">NPL</th><th class="pv-num">Provision</th></tr></thead><tbody>
+  {% for r in by_branch %}<tr><td>{{ r.label }}</td><td class="pv-num">{{ r.count }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num{% if r.npl_rate > 5 %} pv-bad{% endif %}">{{ r.npl_rate }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% empty %}<tr><td colspan="5">No loans.</td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="lw-panel"><h3>By product</h3>
+  <table class="table"><thead><tr><th>Product</th><th class="pv-num">Loans</th><th class="pv-num">Balance</th><th class="pv-num">NPL</th><th class="pv-num">Provision</th></tr></thead><tbody>
+  {% for r in by_category %}<tr><td>{{ r.label }}</td><td class="pv-num">{{ r.count }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num{% if r.npl_rate > 5 %} pv-bad{% endif %}">{{ r.npl_rate }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% empty %}<tr><td colspan="5">No loans.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+<h3>Loans{% if cls %} — {% if cls == 'npl' %}Substandard or worse{% elif cls == 'written_off' %}written off{% elif cls == 'manual' %}downgraded by hand{% else %}{% for c, label in class_choices %}{% if c == cls %}{{ label }}{% endif %}{% endfor %}{% endif %} <small><a href="?{% if filters.branch %}branch={{ filters.branch }}&{% endif %}{% if filters.category %}category={{ filters.category }}{% endif %}">all</a></small>{% endif %}</h3>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Branch</th><th>Class</th><th class="pv-num">Days</th><th class="pv-num">Balance</th><th class="pv-num">Provision</th><th>Why</th></tr></thead>
+  <tbody>
+  {% for r in page_obj %}
+  <tr><td><a href="{% url 'monitoring_loan' r.loan_request.id %}#classification">{{ r.loan_request.loan_request_id }}</a></td><td>{{ r.loan_request.applicant_name }}</td><td>{{ r.loan_request.branch.name }}</td>
+    <td>{{ r.get_loan_class_display }}{% if r.manual_class %} <small>(by hand)</small>{% endif %}{% if r.written_off %} <small>(written off)</small>{% endif %}</td>
+    <td class="pv-num">{{ r.days_past_due }}{% if r.source == 'hub' %}*{% endif %}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td><td><small>{{ r.reason }}</small></td></tr>
+  {% empty %}<tr><td colspan="8">No loans.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="help">* No CBS figures: days past due from the Loan Hub arrears record.</p>
+{% include "includes/pagination.html" %}
+{% endblock %}

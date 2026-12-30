@@ -253,7 +253,13 @@ def portfolio_quality(qs: QuerySet) -> Dict[str, Any]:
     from loans.cbs_import import latest_applied, stale_info
 
     latest = latest_applied()
+    from loans.provisioning import class_table
+    try:
+        classes = class_table(qs)
+    except Exception:
+        classes = None
     return {
+        'classes': classes,
         'loans': total['n'],
         'amount': _money(total['amt']),
         'with_cbs': total['with_cbs'],
@@ -513,6 +519,18 @@ def build_management_workbook(report: Dict[str, Any], scope_label: str, filter_c
         ws.append([r['label'], r['count'], r['amount'], r['share']])
     ws.append(['Total disbursed book', q['loans'], q['amount'], 100 if q['amount'] else 0])
     _autosize(ws)
+
+    if q.get('classes'):
+        c = q['classes']
+        ws = wb.create_sheet('Classification')
+        _write_header(ws, ['Class', 'Loans', 'Balance (ETB)', 'Share %', 'Provision (ETB)'])
+        for r in c['rows']:
+            ws.append([r['label'], r['count'], float(r['balance']), r['share'], float(r['provision'])])
+        ws.append(['Active book', c['count'], float(c['balance']), 100 if c['balance'] else 0, float(c['provision'])])
+        ws.append(['NPL (Substandard or worse) %', c['npl_rate']])
+        ws.append(['Provision coverage %', c['coverage']])
+        ws.append(['Written off (not in the active book)', c['written_off_count'], float(c['written_off_balance'])])
+        _autosize(ws)
 
     for key, title in COMPARE_SHEETS:
         ws = wb.create_sheet(title)

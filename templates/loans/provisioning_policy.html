@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Provisioning policy{% endblock %}
+{% block content %}
+<style>.pp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(14rem,1fr));gap:0.6rem 1rem}.pp-grid label{display:block;font-size:0.85rem}</style>
+<p class="help"><a href="{% url 'provisioning_book' %}">← Classification today</a></p>
+<h1>Provisioning policy</h1>
+<p class="help">The defaults follow the usual National Bank of Ethiopia classes. DECSI must confirm the bands and rates before the first month-end run is approved. Approved runs keep the rates they used.</p>
+<form method="post">
+  {% csrf_token %}
+  <div class="lw-panel">
+    <h3>Classes by days past due</h3>
+    <table class="table" style="max-width:40rem;">
+      <thead><tr><th>Class</th><th>From (days past due)</th><th>Provision rate (%)</th></tr></thead>
+      <tbody>
+        <tr><td>Pass</td><td>0</td><td><input type="number" step="0.01" min="0" max="100" name="pass_rate" value="{{ policy.pass_rate }}" class="form-control"></td></tr>
+        <tr><td>Special Mention</td><td><input type="number" min="1" name="special_from_days" value="{{ policy.special_from_days }}" class="form-control"></td><td><input type="number" step="0.01" min="0" max="100" name="special_rate" value="{{ policy.special_rate }}" class="form-control"></td></tr>
+        <tr><td>Substandard</td><td><input type="number" min="1" name="substandard_from_days" value="{{ policy.substandard_from_days }}" class="form-control"></td><td><input type="number" step="0.01" min="0" max="100" name="substandard_rate" value="{{ policy.substandard_rate }}" class="form-control"></td></tr>
+        <tr><td>Doubtful</td><td><input type="number" min="1" name="doubtful_from_days" value="{{ policy.doubtful_from_days }}" class="form-control"></td><td><input type="number" step="0.01" min="0" max="100" name="doubtful_rate" value="{{ policy.doubtful_rate }}" class="form-control"></td></tr>
+        <tr><td>Loss</td><td><input type="number" min="1" name="loss_from_days" value="{{ policy.loss_from_days }}" class="form-control"></td><td><input type="number" step="0.01" min="0" max="100" name="loss_rate" value="{{ policy.loss_rate }}" class="form-control"></td></tr>
+      </tbody>
+    </table>
+    <p class="help">Written-off loans are Loss and are reported apart from the active book.</p>
+  </div>
+  <div class="lw-panel">
+    <h3>Rescheduled loans</h3>
+    <div class="pp-grid">
+      <div><label>At least this class</label><select name="restructured_floor" class="form-control">{% for c, label in class_choices %}<option value="{{ c }}"{% if policy.restructured_floor == c %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Until current for (months)</label><input type="number" min="0" name="restructured_watch_months" value="{{ policy.restructured_watch_months }}" class="form-control"></div>
+    </div>
+    <p class="help">Applies to loans with an approved reschedule (workout). The watch period starts from the later of the reschedule date and the day the loan became current, and starts again if the loan falls behind before it ends.</p>
+  </div>
+  <div class="lw-panel">
+    <h3>Balance and collateral</h3>
+    <div class="pp-grid">
+      <div><label>Balance used</label><select name="balance_basis" class="form-control">{% for v, label in policy.BALANCE_CHOICES %}<option value="{{ v }}"{% if policy.balance_basis == v %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div><label>Collateral offset (% of value)</label><input type="number" min="0" max="100" name="collateral_offset_percent" value="{{ policy.collateral_offset_percent }}" class="form-control"></div>
+    </div>
+    <label><input type="checkbox" name="collateral_offset_enabled" value="1"{% if policy.collateral_offset_enabled %} checked{% endif %}> Subtract this share of the latest collateral value (after revaluations) before the rate. Never for Loss.</label>
+    <p class="help">Loans with no CBS figures use the approved amount as the balance.</p>
+  </div>
+  <div class="lw-panel">
+    <h3>Month end</h3>
+    <label><input type="checkbox" name="auto_month_end_run" value="1"{% if policy.auto_month_end_run %} checked{% endif %}> Prepare the draft run on the last day of the month if nobody has</label>
+  </div>
+  <p><button type="submit" class="btn btn-blue">Save</button></p>
+</form>
+{% endblock %}

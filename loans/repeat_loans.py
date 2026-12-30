@@ -214,6 +214,12 @@ def evaluate(loan, *, today: Optional[date] = None, policy=None) -> Dict[str, An
     src = 'CBS history' if source == 'cbs' else 'arrears record in Loan Hub (no CBS history)'
     rule('Never too far behind', worst <= policy.max_days_past_due,
          f'Worst {worst} days past due ({src}); limit {policy.max_days_past_due}.')
+    cls_row = loan.classification if _has(loan, 'classification') else None
+    if cls_row is not None:
+        from loans.models import LOAN_CLASS_ORDER
+        bad = LOAN_CLASS_ORDER.index(cls_row.worst_class or 'pass') >= LOAN_CLASS_ORDER.index('substandard')
+        rule('Never classified Substandard or worse', not bad,
+             f'Worst class: {cls_row.get_worst_class_display()}.')
     rule('No write-off', loan.writeoff_status not in (LoanRequest.WRITEOFF_REQUESTED, LoanRequest.WRITEOFF_APPROVED),
          loan.get_writeoff_status_display() or 'None.')
     rule('No workout / reschedule', loan.workout_status not in (LoanRequest.WORKOUT_REQUESTED, LoanRequest.WORKOUT_APPROVED),

@@ -47,6 +47,16 @@ class Command(BaseCommand):
             self.stdout.write(f"collections: loans={got['loans']} late={got['late']} sms={sms['sent']}")
         except Exception as exc:
             self.stderr.write(f'collections follow-up failed: {exc}')
+        from loans.provisioning import auto_month_end, refresh_all as classify_all
+
+        try:
+            got = classify_all()  # loan classification and provision
+            self.stdout.write(f"classification: loans={got['loans']} changed={got['changed']} failed={got['failed']}")
+            run = auto_month_end()
+            if run is not None:
+                self.stdout.write(f'month-end provisioning run prepared for {run.period_end}')
+        except Exception as exc:
+            self.stderr.write(f'classification failed: {exc}')
         from loans.repeat_loans import refresh_all as repeat_refresh
 
         try:

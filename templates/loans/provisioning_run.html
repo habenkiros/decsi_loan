@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Provision {{ run.period_end|date:"d M Y" }}{% endblock %}
+{% block content %}
+<style>.pv-num{text-align:right}.pv-bad{color:#b02a37;font-weight:600}</style>
+<p class="help"><a href="{% url 'provisioning_runs' %}">← Month-end runs</a> · <a href="?export=xlsx">Excel</a> · <a href="?export=pdf">PDF summary</a></p>
+<h1>Classification and provision — {{ run.period_end|date:"d F Y" }}</h1>
+<p><strong>{{ run.get_status_display }}</strong> · prepared {% if run.created_by %}by {{ run.created_by.get_full_name|default:run.created_by.username }}{% else %}by the scheduled run{% endif %} {{ run.computed_at|date:"d M Y H:i" }}{% if run.approved_by %} · approved by {{ run.approved_by.get_full_name|default:run.approved_by.username }} {{ run.approved_at|date:"d M Y H:i" }}{% endif %} · CBS figures as of {{ run.cbs_as_of|date:"d M Y"|default:"— (no CBS file)" }}</p>
+{% if run.note %}<p>Note: {{ run.note }}</p>{% endif %}
+
+{% if not run.is_locked and can_run %}
+<div class="lw-panel" style="display:flex;gap:1rem;flex-wrap:wrap;align-items:flex-end;">
+  {% if can_approve %}
+  <form method="post" action="{% url 'provisioning_run_action' run.id %}" style="display:flex;gap:0.5rem;align-items:flex-end;" onsubmit="return confirm('Approve and lock the run for {{ run.period_end|date:'d M Y' }}? It cannot be changed afterwards.');">
+    {% csrf_token %}<input type="hidden" name="action" value="approve">
+    <div><label>Note (optional)</label><input type="text" name="note" class="form-control" style="min-width:16rem;"></div>
+    <button type="submit" class="btn btn-green">Approve and lock</button>
+  </form>
+  {% else %}<p class="help" style="margin:0;">You prepared this run: a second person approves it.</p>{% endif %}
+  <form method="post" action="{% url 'provisioning_run_action' run.id %}">{% csrf_token %}<input type="hidden" name="action" value="recompute"><button type="submit" class="btn btn-gray">Recompute from today's figures</button></form>
+  <form method="post" action="{% url 'provisioning_run_action' run.id %}" onsubmit="return confirm('Delete this draft run?');">{% csrf_token %}<input type="hidden" name="action" value="delete"><button type="submit" class="btn btn-gray">Delete draft</button></form>
+</div>
+{% endif %}
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(26rem,1fr));gap:1rem;">
+<div class="lw-panel"><h3>By class</h3>
+  <table class="table"><thead><tr><th>Class</th><th class="pv-num">Rate</th><th class="pv-num">Loans</th><th class="pv-num">Balance</th><th class="pv-num">Share</th><th class="pv-num">Provision</th></tr></thead><tbody>
+  {% for r in class_rows %}<tr><td><a href="?cls={{ r.code }}">{{ r.label }}</a></td><td class="pv-num">{{ r.rate }}%</td><td class="pv-num">{{ r.count|intcomma }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num">{{ r.share }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% endfor %}
+  <tr><th colspan="2">Active book</th><th class="pv-num">{{ run.totals.count|intcomma }}</th><th class="pv-num">{{ run.totals.balance|floatformat:0|intcomma }}</th><th class="pv-num">100%</th><th class="pv-num">{{ run.totals.provision|floatformat:0|intcomma }}</th></tr>
+  </tbody></table>
+  <p>NPL {{ run.totals.npl_rate }}% · coverage {{ run.totals.coverage }}% · <a href="?cls=written_off">written off {{ run.totals.written_off_count }}</a> (ETB {{ run.totals.written_off_balance|floatformat:0|intcomma }})</p>
+</div>
+<div class="lw-panel"><h3>Movement</h3>
+  <p class="help">Against {% if run.previous %}the approved run for {{ run.previous.period_end|date:"d M Y" }}{% else %}nothing: this is the first approved month, so everything counts as new{% endif %}.</p>
+  <table class="table"><tbody>
+  {% for label, v in movement %}<tr><td>{{ label }}</td><td class="pv-num">{{ v|floatformat:0|intcomma }}</td></tr>{% endfor %}
+  <tr><th>Net charge for the month</th><th class="pv-num">{{ charge|floatformat:0|intcomma }}</th></tr>
+  </tbody></table>
+  <p class="help">{{ counts.new|default:0 }} new loans · {{ counts.worse|default:0 }} moved to a worse class · {{ counts.better|default:0 }} to a better class · {{ counts.repaid|default:0 }} repaid or closed · {{ counts.written_off|default:0 }} written off.</p>
+  {% if matrix %}<table class="table"><thead><tr><th>From</th><th>To</th><th class="pv-num">Loans</th></tr></thead><tbody>{% for m in matrix %}<tr><td>{{ m.from }}</td><td{% if m.worse %} class="pv-bad"{% endif %}>{{ m.to }}</td><td class="pv-num">{{ m.count }}</td></tr>{% endfor %}</tbody></table>{% endif %}
+</div>
+<div class="lw-panel"><h3>By branch</h3>
+  <table class="table"><thead><tr><th>Branch</th><th class="pv-num">Loans</th><th class="pv-num">Balance</th><th class="pv-num">NPL</th><th class="pv-num">Provision</th></tr></thead><tbody>
+  {% for r in by_branch %}<tr><td>{{ r.label }}</td><td class="pv-num">{{ r.count }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num{% if r.npl_rate > 5 %} pv-bad{% endif %}">{{ r.npl_rate }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% endfor %}
+  </tbody></table></div>
+<div class="lw-panel"><h3>By product</h3>
+  <table class="table"><thead><tr><th>Product</th><th class="pv-num">Loans</th><th class="pv-num">Balance</th><th class="pv-num">NPL</th><th class="pv-num">Provision</th></tr></thead><tbody>
+  {% for r in by_category %}<tr><td>{{ r.label }}</td><td class="pv-num">{{ r.count }}</td><td class="pv-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="pv-num{% if r.npl_rate > 5 %} pv-bad{% endif %}">{{ r.npl_rate }}%</td><td class="pv-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+
+<h3>Loans{% if cls %} — {% if cls == 'written_off' %}written off{% else %}{% for c, label in class_choices %}{% if c == cls %}{{ label }}{% endif %}{% endfor %}{% endif %} <small><a href="?">all</a></small>{% endif %}</h3>
+<table class="table">
+  <thead><tr><th>Loan</th><th>Customer</th><th>Branch</th><th>Product</th><th>Class</th><th class="pv-num">Days</th><th class="pv-num">Balance</th><th class="pv-num">Offset</th><th class="pv-num">Provision</th><th>Why</th></tr></thead>
+  <tbody>
+  {% for ln in page_obj %}<tr><td>{% if ln.loan_request_id %}<a href="{% url 'monitoring_loan' ln.loan_request_id %}">{{ ln.loan_ref }}</a>{% else %}{{ ln.loan_ref }}{% endif %}</td><td>{{ ln.applicant_name }}</td><td>{{ ln.branch_name }}</td><td>{{ ln.category_name }}</td><td>{{ ln.get_loan_class_display }}{% if ln.written_off %} <small>(written off)</small>{% endif %}</td><td class="pv-num">{{ ln.days_past_due }}{% if ln.source == 'hub' %}*{% endif %}</td><td class="pv-num">{{ ln.balance|floatformat:0|intcomma }}</td><td class="pv-num">{{ ln.collateral_offset|floatformat:0|intcomma }}</td><td class="pv-num">{{ ln.provision|floatformat:0|intcomma }}</td><td><small>{{ ln.reason }}</small></td></tr>
+  {% empty %}<tr><td colspan="10">No loans.</td></tr>{% endfor %}
+  </tbody>
+</table>
+<p class="help">* No CBS figures: days past due from the Loan Hub arrears record.</p>
+{% include "includes/pagination.html" %}
+{% endblock %}

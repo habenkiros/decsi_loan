@@ -135,6 +135,21 @@
       <p class="mr-note">Watchlist {{ q.watchlist.count }} ({{ q.watchlist.amount|floatformat:0|intcomma }} ETB) · in workout {{ q.workout.count }} · write-off {{ q.writeoff.count }} ({{ q.writeoff.amount|floatformat:0|intcomma }} ETB)</p>
     </div>
 
+    {% if q.classes %}{% with c=q.classes %}
+    <div class="dash-panel" id="mr-classification">
+      <h2>Classification and provision</h2>
+      <p class="dash-panel-hint">Active book by class from days past due, with the loan-loss provision.{% if c.not_classified %} {{ c.not_classified }} loans not classified yet.{% endif %}</p>
+      <div class="dash-table-wrap"><table class="dash-table">
+        <thead><tr><th>Class</th><th class="mr-num">Loans</th><th class="mr-num">Balance (ETB)</th><th class="mr-num">Share</th><th class="mr-num">Provision (ETB)</th></tr></thead>
+        <tbody>
+          {% for r in c.rows %}<tr><td>{{ r.label }}</td><td class="mr-num">{{ r.count|intcomma }}</td><td class="mr-num">{{ r.balance|floatformat:0|intcomma }}</td><td class="mr-num">{{ r.share }}%</td><td class="mr-num">{{ r.provision|floatformat:0|intcomma }}</td></tr>{% endfor %}
+          <tr><th>Active book</th><th class="mr-num">{{ c.count|intcomma }}</th><th class="mr-num">{{ c.balance|floatformat:0|intcomma }}</th><th class="mr-num">{% if c.balance %}100%{% else %}—{% endif %}</th><th class="mr-num">{{ c.provision|floatformat:0|intcomma }}</th></tr>
+        </tbody>
+      </table></div>
+      <p class="mr-note">NPL (Substandard or worse) {{ c.npl_rate }}% · coverage {{ c.coverage }}% · written off {{ c.written_off_count }} ({{ c.written_off_balance|floatformat:0|intcomma }} ETB){% if can_view_provisioning %} · <a href="{% url 'provisioning_book' %}">Classification details</a>{% endif %}</p>
+    </div>
+    {% endwith %}{% endif %}
+
     <div class="dash-panel" id="mr-levels">
       <h2>Committee levels</h2>
       <p class="dash-panel-hint">How each level of the branch → district → head office → management chain decided, and what's waiting.</p>

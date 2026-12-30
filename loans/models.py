@@ -4842,3 +4842,204 @@ class RepeatLoanEligibility(models.Model):
 
     def __str__(self):
         return f'{self.loan_request_id} eligible={self.eligible}'
+
+
+# ---------------------------------------------------------------- loan classification and provisioning
+
+CLASS_PASS = 'pass'
+CLASS_SPECIAL = 'special_mention'
+CLASS_SUBSTANDARD = 'substandard'
+CLASS_DOUBTFUL = 'doubtful'
+CLASS_LOSS = 'loss'
+LOAN_CLASS_CHOICES = [
+    (CLASS_PASS, 'Pass'),
+    (CLASS_SPECIAL, 'Special Mention'),
+    (CLASS_SUBSTANDARD, 'Substandard'),
+    (CLASS_DOUBTFUL, 'Doubtful'),
+    (CLASS_LOSS, 'Loss'),
+]
+LOAN_CLASS_ORDER = [c for c, _ in LOAN_CLASS_CHOICES]
+
+
+class ProvisionPolicy(models.Model):
+    """Days-past-due bands and provision rates (Settings → Provisioning policy). One row."""
+
+    BALANCE_TOTAL = 'total'
+    BALANCE_PRINCIPAL = 'principal'
+    BALANCE_CHOICES = [(BALANCE_TOTAL, 'Total outstanding'), (BALANCE_PRINCIPAL, 'Principal outstanding')]
+
+    special_from_days = models.PositiveIntegerField(default=30)
+    substandard_from_days = models.PositiveIntegerField(default=90)
+    doubtful_from_days = models.PositiveIntegerField(default=180)
+    loss_from_days = models.PositiveIntegerField(default=360)
+    pass_rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('1'))
+    special_rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('3'))
+    substandard_rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('20'))
+    doubtful_rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('50'))
+    loss_rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('100'))
+    restructured_floor = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, default=CLASS_SUBSTANDARD)
+    restructured_watch_months = models.PositiveIntegerField(
+        default=6, help_text='A rescheduled loan keeps at least the floor class until current this many months.')
+    collateral_offset_enabled = models.BooleanField(default=False)
+    collateral_offset_percent = models.PositiveIntegerField(
+        default=50, help_text='Share of the latest collateral value subtracted before the rate (not for Loss).')
+    balance_basis = models.CharField(max_length=12, choices=BALANCE_CHOICES, default=BALANCE_TOTAL)
+    auto_month_end_run = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    updated_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
+    class Meta:
+        verbose_name = 'Provisioning policy'
+        verbose_name_plural = 'Provisioning policy'
+
+    def __str__(self):
+        return 'Provisioning policy'
+
+    def rate_for(self, cls: str) -> Decimal:
+        return {
+            CLASS_PASS: self.pass_rate, CLASS_SPECIAL: self.special_rate, CLASS_SUBSTANDARD: self.substandard_rate,
+            CLASS_DOUBTFUL: self.doubtful_rate, CLASS_LOSS: self.loss_rate,
+        }.get(cls, self.pass_rate)
+
+    def class_for_days(self, days: int) -> str:
+        days = int(days or 0)
+        if days >= self.loss_from_days:
+            return CLASS_LOSS
+        if days >= self.doubtful_from_days:
+            return CLASS_DOUBTFUL
+        if days >= self.substandard_from_days:
+            return CLASS_SUBSTANDARD
+        if days >= self.special_from_days:
+            return CLASS_SPECIAL
+        return CLASS_PASS
+
+
+class LoanClassification(models.Model):
+    """Today's class and provision of one disbursed loan, refreshed daily."""
+
+    SOURCE_CBS = 'cbs'
+    SOURCE_HUB = 'hub'
+    SOURCE_CHOICES = [(SOURCE_CBS, 'CBS file'), (SOURCE_HUB, 'Loan Hub arrears record (no CBS figures)')]
+
+    loan_request = models.OneToOneField(LoanRequest, on_delete=models.CASCADE, related_name='classification')
+    loan_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, default=CLASS_PASS, db_index=True)
+    days_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, default=CLASS_PASS)
+    reason = models.CharField(max_length=255, blank=True)
+    days_past_due = models.PositiveIntegerField(default=0)
+    source = models.CharField(max_length=6, choices=SOURCE_CHOICES, default=SOURCE_HUB)
+    balance = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    collateral_offset = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('0'))
+    provision = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    written_off = models.BooleanField(default=False, db_index=True)
+    current_since = models.DateField(null=True, blank=True, help_text='First day of the current run with no days past due.')
+    watch_until = models.DateField(null=True, blank=True)
+    watch_cleared_on = models.DateField(null=True, blank=True, help_text='Restructure watch period passed on this day.')
+    worst_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, default=CLASS_PASS)
+    manual_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, blank=True)
+    manual_reason = models.CharField(max_length=255, blank=True)
+    manual_review_on = models.DateField(null=True, blank=True)
+    manual_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    manual_at = models.DateTimeField(null=True, blank=True)
+    as_of_date = models.DateField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Loan classification'
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.loan_class}'
+
+    @property
+    def rank(self) -> int:
+        return LOAN_CLASS_ORDER.index(self.loan_class)
+
+    @property
+    def manual_review_due(self) -> bool:
+        return bool(self.manual_class and self.manual_review_on and self.manual_review_on <= timezone.localdate())
+
+
+class LoanClassEvent(models.Model):
+    """A change of a loan's class (automatic or a manual downgrade)."""
+
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.CASCADE, related_name='class_events')
+    on_date = models.DateField(db_index=True)
+    from_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES, blank=True)
+    to_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES)
+    days_past_due = models.PositiveIntegerField(default=0)
+    reason = models.CharField(max_length=255, blank=True)
+    by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-on_date', '-id']
+
+    def __str__(self):
+        return f'{self.loan_request_id} {self.from_class}→{self.to_class} {self.on_date}'
+
+
+class ProvisionDailyTotal(models.Model):
+    """Total provision per day, by branch, for the daily change in the digest."""
+
+    on_date = models.DateField(unique=True)
+    total = models.DecimalField(max_digits=22, decimal_places=2, default=Decimal('0'))
+    by_branch = models.JSONField(default=dict, blank=True, help_text='{branch_id: provision}')
+
+    class Meta:
+        ordering = ['-on_date']
+
+
+class ProvisionRun(models.Model):
+    """Month-end classification and provision, frozen once approved."""
+
+    STATUS_DRAFT = 'draft'
+    STATUS_APPROVED = 'approved'
+    STATUS_CHOICES = [(STATUS_DRAFT, 'Draft, waiting for approval'), (STATUS_APPROVED, 'Approved and locked')]
+
+    period_end = models.DateField(unique=True)
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=STATUS_DRAFT, db_index=True)
+    policy = models.JSONField(default=dict, blank=True, help_text='Bands and rates used')
+    totals = models.JSONField(default=dict, blank=True)
+    movement = models.JSONField(default=dict, blank=True)
+    cbs_as_of = models.DateField(null=True, blank=True)
+    previous = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    computed_at = models.DateTimeField(null=True, blank=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+    approved_by = models.ForeignKey(CustomUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    note = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ['-period_end']
+
+    def __str__(self):
+        return f'Provision run {self.period_end} ({self.status})'
+
+    @property
+    def is_locked(self) -> bool:
+        return self.status == self.STATUS_APPROVED
+
+
+class ProvisionRunLine(models.Model):
+    run = models.ForeignKey(ProvisionRun, on_delete=models.CASCADE, related_name='lines')
+    loan_request = models.ForeignKey(LoanRequest, on_delete=models.SET_NULL, null=True, related_name='+')
+    loan_ref = models.CharField(max_length=40)
+    applicant_name = models.CharField(max_length=255, blank=True)
+    branch = models.ForeignKey(Branch, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    branch_name = models.CharField(max_length=120, blank=True)
+    category = models.ForeignKey(LoanCategory, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    category_name = models.CharField(max_length=120, blank=True)
+    loan_class = models.CharField(max_length=20, choices=LOAN_CLASS_CHOICES)
+    days_past_due = models.PositiveIntegerField(default=0)
+    source = models.CharField(max_length=6, blank=True)
+    balance = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    collateral_offset = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    rate = models.DecimalField(max_digits=6, decimal_places=2, default=Decimal('0'))
+    provision = models.DecimalField(max_digits=20, decimal_places=2, default=Decimal('0'))
+    written_off = models.BooleanField(default=False)
+    reason = models.CharField(max_length=255, blank=True)
+
+    class Meta:
+        ordering = ['loan_ref']
+        indexes = [models.Index(fields=['run', 'loan_class'])]

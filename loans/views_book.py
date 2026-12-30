@@ -1,5 +1,6 @@
 """Post-disbursement monitoring and collections desks."""
 
+import logging
 from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
@@ -26,9 +27,20 @@ from loans.pagination import paginate
 from django.utils.translation import gettext as _
 
 
+logger = logging.getLogger(__name__)
+
 def position_context(loan):
     from loans.views_cbs_import import position_context as _pc
     return _pc(loan)
+
+
+def _classification_context(loan, user):
+    from loans.views_provisioning import panel_context
+    try:
+        return panel_context(loan, user)
+    except Exception:
+        logger.warning('classification panel failed for loan %s', loan.pk, exc_info=True)
+        return {}
 
 
 def _repeat_context(loan, user):
@@ -80,6 +92,7 @@ def monitoring_loan(request, loan_request_id):
         'collateral_care': refresh_attention(loan),
         **position_context(loan),
         **_repeat_context(loan, request.user),
+        **_classification_context(loan, request.user),
         'covenants': covenants,
         'overdue': overdue_covenants(loan),
         'visits': visits,

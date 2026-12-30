@@ -87,6 +87,7 @@ class Digest:
     disbursed_yesterday: int = 0
     has_area: bool = False
     collections: Optional[Dict[str, int]] = None
+    provisioning: Optional[Dict] = None
 
     @property
     def more_count(self) -> int:
@@ -94,7 +95,8 @@ class Digest:
 
     @property
     def is_empty(self) -> bool:
-        return not self.waiting and not self.area_late and not self.area_escalated and not self.collections
+        return (not self.waiting and not self.area_late and not self.area_escalated and not self.collections
+                and not self.provisioning)
 
     @property
     def headline(self) -> str:
@@ -129,6 +131,15 @@ class Digest:
             out.append('')
             out.append(_('Collections: %(all)s overdue loans, %(new)s new, %(late)s with a late action, '
                          '%(flagged)s with broken promises.') % c)
+        if self.provisioning:
+            p = self.provisioning
+            out.append('')
+            out.append(_('Loan classification: %(n)s loans moved into Substandard or worse yesterday.') % {
+                'n': p['moved_count']})
+            for m in p['moved']:
+                out.append('- ' + _('%(loan)s %(name)s: %(from)s → %(to)s (%(days)s days past due)') % m)
+            if p['change'] is not None:
+                out.append(_('Provision change: ETB %(change)s.') % {'change': f"{p['change']:+,.0f}"})
         if self.has_area:
             out.append('')
             out.append(_('%(area)s: %(open)s open, %(late)s late, %(esc)s escalated.') % {
@@ -152,6 +163,8 @@ def build_digest(user, *, today: Optional[datetime.date] = None) -> Digest:
     d.late_count = sum(1 for r in d.waiting if r.status in ('overdue', 'escalated'))
     from loans.collections_followup import digest_summary
     d.collections = digest_summary(user)
+    from loans.provisioning import digest_summary as provisioning_summary
+    d.provisioning = provisioning_summary(user, today=today)
 
     role = 'superadmin' if user.is_superuser else getattr(user, 'role', '')
     if role in AREA_ROLES and user_can_access_reports(user):

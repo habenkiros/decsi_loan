@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Month-end provisioning runs{% endblock %}
+{% block content %}
+<p class="help"><a href="{% url 'provisioning_book' %}">← Classification today</a></p>
+<h1>Month-end provisioning runs</h1>
+<p>A run freezes every loan's class and provision at the month end, with the movement against the last approved month. A second person approves it; then it is locked. Nothing is posted to the CBS general ledger: Finance books the monthly charge from the report.</p>
+{% if can_run %}
+<form method="post" action="{% url 'provisioning_run_compute' %}" class="lw-panel" style="display:flex;gap:0.5rem;align-items:flex-end;flex-wrap:wrap;">
+  {% csrf_token %}
+  <div><label>Month end</label>
+    <select name="period_end" class="form-control">
+      <option value="{{ last_month_end|date:'Y-m-d' }}">{{ last_month_end|date:"d M Y" }} (last month)</option>
+      <option value="{{ this_month_end|date:'Y-m-d' }}">{{ this_month_end|date:"d M Y" }} (this month)</option>
+    </select></div>
+  <div><button type="submit" class="btn btn-blue">Prepare run</button></div>
+  <p class="help" style="flex-basis:100%;margin:0;">Uses today's figures (the latest CBS file). Run it on or just after the month end, once the month-end CBS file is applied. A scheduled run is prepared on the last day of each month if nobody has.</p>
+</form>
+{% endif %}
+<table class="table">
+  <thead><tr><th>Month end</th><th>Status</th><th class="pv-num" style="text-align:right">Loans</th><th style="text-align:right">Balance (ETB)</th><th style="text-align:right">NPL</th><th style="text-align:right">Provision (ETB)</th><th style="text-align:right">Net charge (ETB)</th><th>Prepared</th><th>Approved</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+  <tr><td><a href="{% url 'provisioning_run' r.id %}">{{ r.period_end|date:"d M Y" }}</a></td><td>{{ r.get_status_display }}</td>
+    <td style="text-align:right">{{ r.totals.count|default:0|intcomma }}</td><td style="text-align:right">{{ r.totals.balance|floatformat:0|intcomma }}</td><td style="text-align:right">{{ r.totals.npl_rate|default:0 }}%</td><td style="text-align:right">{{ r.totals.provision|floatformat:0|intcomma }}</td><td style="text-align:right">{{ r.movement.charge|floatformat:0|intcomma }}</td>
+    <td>{% if r.created_by %}{{ r.created_by.get_full_name|default:r.created_by.username }}{% else %}Scheduled{% endif %}<br><small>{{ r.computed_at|date:"d M Y H:i" }}</small></td>
+    <td>{% if r.approved_by %}{{ r.approved_by.get_full_name|default:r.approved_by.username }}<br><small>{{ r.approved_at|date:"d M Y H:i" }}</small>{% else %}—{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="9">No runs yet.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

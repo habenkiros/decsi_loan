@@ -1,0 +1,28 @@
+{% load humanize %}
+{% if class_row %}
+<div class="pa-panel" style="background:#f8f9fa;border:1px solid #dee2e6;border-radius:8px;padding:1rem;margin:1rem 0;" id="classification">
+  <h2 style="font-size:1.1rem;margin-top:0;">Classification and provision</h2>
+  <p><strong{% if class_row.rank >= 2 %} style="color:#b02a37"{% endif %}>{{ class_row.get_loan_class_display }}</strong>{% if class_row.written_off %} (written off){% endif %} · {{ class_row.reason }}</p>
+  <p>Balance ETB {{ class_row.balance|floatformat:0|intcomma }}{% if class_row.source == 'hub' %} <small>(approved amount, no CBS figures)</small>{% endif %}{% if class_row.collateral_offset %} − collateral offset {{ class_row.collateral_offset|floatformat:0|intcomma }}{% endif %} × {{ class_row.rate|floatformat:-2 }}% = <strong>provision ETB {{ class_row.provision|floatformat:0|intcomma }}</strong>{% if class_row.worst_class != class_row.loan_class %} · worst so far: {{ class_row.get_worst_class_display }}{% endif %}</p>
+  {% if class_row.manual_class %}<p>Downgraded by hand to {{ class_row.get_manual_class_display }}{% if class_row.manual_by %} by {{ class_row.manual_by.get_full_name|default:class_row.manual_by.username }}{% endif %} on {{ class_row.manual_at|date:"d M Y" }}: {{ class_row.manual_reason }}{% if class_row.manual_review_on %} · review {{ class_row.manual_review_on|date:"d M Y" }}{% if class_row.manual_review_due %} <strong>(due)</strong>{% endif %}{% endif %}</p>{% endif %}
+  {% if class_can_downgrade %}
+    {% if class_row.manual_class %}
+    <form method="post" action="{% url 'provisioning_loan_class' loan_request.id %}">{% csrf_token %}<input type="hidden" name="action" value="clear"><button type="submit" class="btn btn-gray">Remove the manual class</button></form>
+    {% elif class_worse %}
+    <form method="post" action="{% url 'provisioning_loan_class' loan_request.id %}" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-end;">
+      {% csrf_token %}
+      <div><label>Move to</label><select name="loan_class" class="form-control">{% for c, label in class_worse %}<option value="{{ c }}">{{ label }}</option>{% endfor %}</select></div>
+      <div style="flex:1;min-width:14rem;"><label>Reason</label><input type="text" name="reason" class="form-control" required placeholder="e.g. business closed, customer left the area"></div>
+      <div><label>Review on (optional)</label><input type="date" name="review_on" class="form-control"></div>
+      <div><button type="submit" class="btn btn-gray">Downgrade</button></div>
+    </form>
+    <p class="help">A loan can only be moved to a worse class than its days past due give.</p>
+    {% endif %}
+  {% endif %}
+  {% if class_events %}
+  <details><summary>Class history</summary>
+    <table class="table"><tbody>{% for e in class_events %}<tr><td>{{ e.on_date|date:"d M Y" }}</td><td>{{ e.get_from_class_display|default:"—" }} → {{ e.get_to_class_display }}</td><td>{{ e.days_past_due }} days</td><td><small>{{ e.reason }}{% if e.by %} ({{ e.by.get_full_name|default:e.by.username }}){% endif %}</small></td></tr>{% endfor %}</tbody></table>
+  </details>
+  {% endif %}
+</div>
+{% endif %}
