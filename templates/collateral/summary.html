@@ -190,7 +190,10 @@
         <thead>
             <tr>
                 <th>Building</th>
-                <th>Total value</th>
+                <th>Cost new (BOQ)</th>
+                <th>Market value</th>
+                <th>Forced sale</th>
+                <th>Counted</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -199,22 +202,27 @@
             <tr>
                 <td>{{ bt.building.name }}</td>
                 <td><span data-live-building-total="{{ bt.building.id }}">{{ bt.total|floatformat:"2g" }}</span></td>
+                <td>{% if bt.value.assessed or bt.value.entered_market %}{{ bt.value.market_value|floatformat:"2g" }}{% else %}<span class="field-check-fail">Not assessed</span>{% endif %}</td>
+                <td>{{ bt.value.forced_sale|floatformat:"2g" }}</td>
+                <td>{{ bt.value.counted|floatformat:"2g" }}</td>
                 <td>
                   <div class="list-actions">
                   {% url 'collateral:building_estimation_summary' bt.building.id as est_url %}
                   {% include "includes/list_action.html" with href=est_url icon="summary" label="Estimation summary" tone="blue" only %}
+                  {% url 'collateral:building_market_value' bt.building.id as mv_url %}
+                  {% include "includes/list_action.html" with href=mv_url icon="summary" label="Market value" tone="green" only %}
                   </div>
                 </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="3">No buildings.</td>
+                <td colspan="6">No buildings.</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
 </div>
-<p><strong>Total (buildings): {{ total_buildings|floatformat:"2g" }}</strong></p>
+<p><strong>Total (buildings, counted toward coverage): {{ total_buildings|floatformat:"2g" }}</strong></p>
 {% endif %}
 
 {% if loan_request.collateral.uses_land %}

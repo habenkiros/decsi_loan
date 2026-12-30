@@ -15,6 +15,8 @@
     {% endif %}
     {% url 'collateral:building_estimation_summary' building.id as est_url %}
     {% include "includes/list_action.html" with href=est_url icon="summary" label="Estimation summary" tone="gray" only %}
+    {% url 'collateral:building_market_value' building.id as mv_url %}
+    {% include "includes/list_action.html" with href=mv_url icon="summary" label="Market value" tone="green" only %}
     {% url 'collateral:building_list' building.loan_request.id as buildings_url %}
     {% include "includes/list_action.html" with href=buildings_url icon="building" label="Buildings" tone="gray" only %}
 </p>

@@ -37,6 +37,7 @@
                 <th>Name</th>
                 <th>Woreda</th>
                 <th>Field readiness</th>
+                <th>Value</th>
                 <th>Actions</th>
             </tr>
         </thead>
@@ -50,12 +51,18 @@
                   {% if r.ready %}<span class="field-check-ok">Ready</span>{% else %}<span class="field-check-fail">Incomplete</span>{% endif %}
                   <br><small>{{ r.image_count }}/{{ r.min_images }} photos · {{ r.valuation_count }} BOQ · {{ r.building_total|floatformat:"0g" }}</small>
                 </td>
+                <td>{% with v=row.value %}
+                  {% if v.assessed or v.entered_market %}Market {{ v.market_value|floatformat:"0g" }}<br><small>Forced sale {{ v.forced_sale|floatformat:"0g" }} · counted {{ v.counted|floatformat:"0g" }}</small>
+                  {% else %}<span class="field-check-fail">Market value not assessed</span><br><small>Counted at cost new {{ v.counted|floatformat:"0g" }}</small>{% endif %}
+                {% endwith %}</td>
                 <td>
                     <div class="list-actions">
                     {% url 'collateral:field_visit' b.id as visit_url %}
                     {% include "includes/list_action.html" with href=visit_url icon="open" label="Continue field visit" tone="green" only %}
                     {% url 'collateral:valuation_list' b.id as boq_url %}
                     {% include "includes/list_action.html" with href=boq_url icon="list" label="Desktop BOQ" tone="blue" only %}
+                    {% url 'collateral:building_market_value' b.id as mv_url %}
+                    {% include "includes/list_action.html" with href=mv_url icon="summary" label="Market value" tone="green" only %}
                     {% url 'collateral:building_images' b.id as img_url %}
                     {% include "includes/list_action.html" with href=img_url icon="summary" label="Images" tone="gray" only %}
                     {% if not locked %}
@@ -72,7 +79,7 @@
             {% endwith %}
             {% empty %}
             <tr>
-                <td colspan="4">No buildings yet.{% if not locked %} <a href="{% url 'collateral:building_add' loan_request.id %}">Add one</a> — you will go straight to the field visit.{% endif %}</td>
+                <td colspan="5">No buildings yet.{% if not locked %} <a href="{% url 'collateral:building_add' loan_request.id %}">Add one</a> — you will go straight to the field visit.{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>

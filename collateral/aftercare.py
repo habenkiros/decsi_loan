@@ -180,15 +180,17 @@ def _add_years(d: date, years: int) -> date:
 def original_assets(loan) -> List[Dict[str, Any]]:
     """Pledged assets with the value accepted before disbursement (counted engines only)."""
     from collateral.models import (
-        Building, BuildingValuation, LandValuation, LivestockCollateral, OtherCollateralItem,
+        Building, LandValuation, LivestockCollateral, OtherCollateralItem,
     )
     from loans.collateral_kind import engines_for_loan
 
     engines = engines_for_loan(loan)
     rows: List[Dict[str, Any]] = []
     if engines['building']:
+        from collateral.building_value import counted_value
+
         for b in Building.objects.filter(loan_request=loan).order_by('id'):
-            total = sum((r.total or Decimal('0')) for r in BuildingValuation.objects.filter(building=b))
+            total = counted_value(b)
             rows.append({'asset_type': AFTERCARE_ASSET_BUILDING, 'asset_id': b.pk, 'label': b.name,
                          'value': Decimal(total), 'reference': b.title_or_parcel_ref or ''})
     if engines['land']:

@@ -324,12 +324,70 @@ class CollateralPolicyConfigForm(forms.ModelForm):
             'expiry_alert_days', 'insurance_required_for', 'revaluation_years_building',
             'revaluation_years_land', 'revaluation_years_movable', 'revaluation_years_livestock',
             'watchlist_on_collateral_alert',
+            'building_value_basis', 'building_forced_sale_pct', 'building_max_depreciation_pct',
+            'building_rent_years', 'building_market_flag_unassessed',
         ]
         widgets = {
             'group_min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'min_coverage_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
             'flag_coverage_below_ratio': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
+            'building_value_basis': forms.Select(attrs={'class': 'form-control'}),
+            'building_forced_sale_pct': forms.NumberInput(attrs={'class': 'form-control', 'min': 10, 'max': 100}),
+            'building_max_depreciation_pct': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 95}),
+            'building_rent_years': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.5', 'min': 1}),
         }
+
+    # Building market value: maps stored as JSON, edited as one number each.
+    from collateral.models import CONDITION_CHOICES as _COND, LOCATION_CHOICES as _LOC, STRUCTURE_CHOICES as _STRUCT
+
+    VALUE_MAPS = (
+        ('building_useful_life', 'life', _STRUCT, 'Useful life (years): ', 'int', 5, 150),
+        ('building_condition_extra', 'cond', _COND, 'Extra depreciation (points): ', 'int', 0, 80),
+        ('building_location_factors', 'loc', _LOC, 'Location factor: ', 'dec', '0.30', '2.00'),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from decimal import Decimal as D
+
+        for model_field, prefix, choices, label, kind, lo, hi in self.VALUE_MAPS:
+            current = getattr(self.instance, model_field) or self.instance._meta.get_field(model_field).get_default()
+            for key, text in choices:
+                name = f'{prefix}_{key}'
+                short = text.split(':')[0]
+                if kind == 'int':
+                    field = forms.IntegerField(min_value=lo, max_value=hi, label=label + short,
+                                               widget=forms.NumberInput(attrs={'class': 'form-control'}))
+                else:
+                    field = forms.DecimalField(min_value=D(lo), max_value=D(hi), decimal_places=2,
+                                               label=label + short,
+                                               widget=forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01'}))
+                field.required = False  # blank keeps the saved value
+                if isinstance(current, dict) and key in current:
+                    self.initial.setdefault(name, current[key])
+                self.fields[name] = field
+
+    @property
+    def building_value_fields(self):
+        names = ['building_value_basis', 'building_forced_sale_pct', 'building_max_depreciation_pct',
+                 'building_rent_years']
+        names += [f'{prefix}_{key}' for _m, prefix, choices, *_r in self.VALUE_MAPS for key, _t in choices]
+        return [self[n] for n in names]
+
+    def save(self, commit=True):
+        obj = super().save(commit=False)
+        for model_field, prefix, choices, _label, kind, _lo, _hi in self.VALUE_MAPS:
+            saved = getattr(self.instance, model_field)
+            values = dict(saved) if isinstance(saved, dict) else {}
+            for key, _t in choices:
+                v = self.cleaned_data.get(f'{prefix}_{key}')
+                if v is not None:
+                    values[key] = int(v) if kind == 'int' else str(v)
+            setattr(obj, model_field, values)
+        if commit:
+            obj.save()
+            self.save_m2m()
+        return obj
 
 
 class CollateralUnlockRequestForm(forms.Form):
@@ -358,4 +416,62 @@ class CollateralEngineeringReviewForm(forms.Form):
 
     def clean(self):
         data = super().clean()
+        return data
+
+
+class BuildingMarketValueForm(forms.ModelForm):
+    """Engineer's inputs for a building's current market value (collateral/building_value.py)."""
+
+    override_reason = forms.CharField(
+        required=False, max_length=300, label='Reason the market value differs from the calculation',
+        widget=forms.TextInput(attrs={'class': 'form-control'}),
+    )
+
+    class Meta:
+        model = Building
+        fields = ['structure_class', 'age_years', 'condition', 'location_grade', 'market_evidence',
+                  'annual_rent', 'market_value_entered', 'market_evidence_note']
+        labels = {
+            'structure_class': 'Structure type', 'age_years': 'Age (years)', 'condition': 'Condition',
+            'location_grade': 'Location', 'market_evidence': 'Market evidence',
+            'annual_rent': 'Rent per year (ETB)', 'market_value_entered': 'Market value from evidence (ETB)',
+            'market_evidence_note': 'Evidence details (sales seen, rent, who gave the estimate)',
+        }
+        widgets = {
+            'structure_class': forms.Select(attrs={'class': 'form-control'}),
+            'age_years': forms.NumberInput(attrs={'class': 'form-control', 'min': 0, 'max': 200}),
+            'condition': forms.Select(attrs={'class': 'form-control'}),
+            'location_grade': forms.Select(attrs={'class': 'form-control'}),
+            'market_evidence': forms.Select(attrs={'class': 'form-control'}),
+            'annual_rent': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
+            'market_value_entered': forms.NumberInput(attrs={'class': 'form-control', 'step': '0.01', 'min': 0}),
+            'market_evidence_note': forms.TextInput(attrs={'class': 'form-control'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ('structure_class', 'age_years', 'condition', 'location_grade'):
+            self.fields[name].required = True
+        self.values = None
+
+    def clean(self):
+        from collateral.building_value import calculate, needs_reason
+
+        data = super().clean()
+        if data.get('age_years') is not None and data['age_years'] > 200:
+            self.add_error('age_years', 'Enter the age in years (0–200).')
+        evidence = data.get('market_evidence')
+        if data.get('market_value_entered') and not evidence:
+            self.add_error('market_evidence', 'Say what the market value is based on.')
+        if evidence == 'rent' and not data.get('annual_rent') and not data.get('market_value_entered'):
+            self.add_error('annual_rent', 'Enter the rent per year.')
+        if evidence and not (data.get('market_evidence_note') or '').strip():
+            self.add_error('market_evidence_note', 'Describe the evidence.')
+        if self.errors:
+            return data
+        fields = {k: data.get(k) for k in self.Meta.fields}
+        self.values = calculate(self.instance, **fields)
+        if needs_reason(self.values) and len((data.get('override_reason') or '').strip()) < 10:
+            self.add_error('override_reason',
+                           'The market value is far from the calculation: give the reason (at least 10 characters).')
         return data

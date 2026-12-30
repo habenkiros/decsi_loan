@@ -62,4 +62,19 @@
         </tbody>
     </table>
 </div>
+<div class="table-container" style="margin-top:1rem;">
+    <table>
+        <tbody>
+            <tr><td>Cost to build new (BOQ total)</td><td>{{ v.cost_new|floatformat:"2g" }}</td></tr>
+            {% if v.assessed %}
+            <tr><td>Depreciation ({{ building.get_structure_class_display }}, {{ building.age_years }} years, {{ building.get_condition_display|default:"" }})</td><td>− {{ v.depreciation_pct }}%</td></tr>
+            <tr><td>Location factor ({{ building.get_location_grade_display|default:"Average" }})</td><td>× {{ v.location_factor }}</td></tr>
+            {% endif %}
+            <tr><td><strong>Current market value</strong></td><td><strong>{{ v.market_value|floatformat:"2g" }}</strong>{% if not v.assessed and not v.entered_market %} <small>(not assessed)</small>{% endif %}</td></tr>
+            <tr><td>Forced-sale value ({{ v.forced_sale_pct }}%)</td><td>{{ v.forced_sale|floatformat:"2g" }}</td></tr>
+            <tr><td>Counted toward loan coverage ({{ v.basis_label }})</td><td>{{ v.counted|floatformat:"2g" }}</td></tr>
+        </tbody>
+    </table>
+    <p><a href="{% url 'collateral:building_market_value' building.id %}">Market value details</a></p>
+</div>
 {% endblock %}

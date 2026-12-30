@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% block title %}Market value – {{ building.name }}{% endblock %}
+{% block content %}
+<h2>Current market value — {{ building.name }}</h2>
+<p>Loan: <strong>{{ loan_request.loan_request_id }}</strong> · {{ loan_request.applicant_name }}{% if building.city %} · {{ building.city.name }}{% endif %}</p>
+<p class="list-actions" style="margin:0.75rem 0;">
+  {% url 'collateral:valuation_list' building.id as boq_url %}
+  {% include "includes/list_action.html" with href=boq_url icon="open" label="BOQ (cost to build new)" tone="gray" only %}
+  {% url 'collateral:building_estimation_summary' building.id as est_url %}
+  {% include "includes/list_action.html" with href=est_url icon="summary" label="Estimation summary" tone="gray" only %}
+  {% url 'collateral:building_list' loan_request.id as buildings_url %}
+  {% include "includes/list_action.html" with href=buildings_url icon="building" label="Buildings" tone="gray" only %}
+</p>
+
+<div class="lw-panel">
+  <h3 style="margin-top:0;">Values</h3>
+  <table class="table" style="max-width:46rem;">
+    <tr><td>Cost to build new (BOQ total)</td><td style="text-align:right;">{{ v.cost_new|floatformat:2|intcomma }}</td></tr>
+    {% if v.assessed %}
+    <tr><td>Depreciation: age {{ v.age_depreciation_pct }}% (useful life {{ v.useful_life }} years){% if v.condition_extra_pct %} + condition {{ v.condition_extra_pct }}%{% endif %}{% if v.depreciation_pct == v.max_depreciation_pct %} (capped at {{ v.max_depreciation_pct }}%){% endif %}</td>
+        <td style="text-align:right;">− {{ v.depreciation_pct }}%</td></tr>
+    <tr><td>Depreciated cost</td><td style="text-align:right;">{{ v.depreciated_cost|floatformat:2|intcomma }}</td></tr>
+    <tr><td>Location factor</td><td style="text-align:right;">× {{ v.location_factor }}</td></tr>
+    <tr><td>Calculated market value</td><td style="text-align:right;">{{ v.calculated_market|floatformat:2|intcomma }}</td></tr>
+    {% endif %}
+    {% if v.rent_value %}<tr><td>Value from rent (rent per year × {{ v.rent_years|floatformat:"-2" }} years)</td><td style="text-align:right;">{{ v.rent_value|floatformat:2|intcomma }}</td></tr>{% endif %}
+    {% if v.entered_market %}<tr><td>Market value from evidence</td><td style="text-align:right;">{{ v.entered_market|floatformat:2|intcomma }}</td></tr>{% endif %}
+    <tr style="font-weight:600;"><td>Current market value
+        <small>({% if v.market_source == 'entered' %}from evidence{% elif v.market_source == 'rent' %}from rent{% elif v.market_source == 'calculated' %}calculated{% else %}not assessed: cost new{% endif %})</small></td>
+        <td style="text-align:right;">{{ v.market_value|floatformat:2|intcomma }}</td></tr>
+    <tr><td>Forced-sale value ({{ v.forced_sale_pct }}% of market value)</td><td style="text-align:right;">{{ v.forced_sale|floatformat:2|intcomma }}</td></tr>
+    <tr style="font-weight:600;background:#eef6f0;"><td>Counted toward loan coverage <small>(policy: {{ v.basis_label }})</small></td>
+        <td style="text-align:right;">{{ v.counted|floatformat:2|intcomma }}</td></tr>
+  </table>
+  {% if not v.assessed and not v.entered_market %}
+  <p class="lw-inline-alert warn"><span class="lw-badge lw-warn">Not assessed</span> Record the structure type, age and condition. Until then the building counts at the cost to build new.</p>
+  {% endif %}
+</div>
+
+{% if locked %}
+<p style="padding:0.65rem 0.85rem;background:#fff3cd;border-radius:6px;">{% if collateral_view_only %}View only — you can see this collateral but not change it.{% else %}Collateral submitted — read-only.{% endif %}</p>
+{% else %}
+<form method="post" class="lw-panel">
+  {% csrf_token %}
+  <h3 style="margin-top:0;">Site assessment</h3>
+  {{ form.non_field_errors }}
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:0.75rem;">
+    {% for field in form %}{% if field.name != 'override_reason' %}
+    <div>
+      <label for="{{ field.id_for_label }}"><strong>{{ field.label }}</strong></label>
+      {{ field }}
+      {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+      {{ field.errors }}
+    </div>
+    {% endif %}{% endfor %}
+  </div>
+  <div style="margin-top:0.75rem;">
+    <label for="{{ form.override_reason.id_for_label }}"><strong>{{ form.override_reason.label }}</strong>{% if reason_needed %} <span style="color:#c62828;">*</span>{% endif %}</label>
+    {{ form.override_reason }}
+    <span class="help">Needed when the market value from evidence differs from the calculated value by more than the valuation tolerance.</span>
+    {{ form.override_reason.errors }}
+  </div>
+  <p style="margin-top:0.8rem;"><button type="submit" class="btn btn-green">Save market value</button></p>
+</form>
+{% endif %}
+
+{% if records %}
+<div class="lw-panel">
+  <h3 style="margin-top:0;">History</h3>
+  {% for r in records %}
+  <p style="margin:0.3rem 0;"><small>{{ r.created_at|date:"d M Y H:i" }} · {{ r.recorded_by|default:"—" }}</small><br>
+    Market value {{ r.final_value|floatformat:2|intcomma }}{% if r.suggested_value %} (calculated {{ r.suggested_value|floatformat:2|intcomma }}){% endif %}{% if r.override_reason %} — {{ r.override_reason }}{% endif %}</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

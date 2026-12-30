@@ -29,9 +29,12 @@ def build_collateral_evidence_pack(loan_request) -> Dict[str, Any]:
         vals = BuildingValuation.objects.filter(building=b).select_related('sub_work', 'sub_sub_work')
         building_total = sum(v.total for v in vals)
         images = list(BuildingImage.objects.filter(building=b).order_by('created_at'))
+        from collateral.building_value import calculate as _building_values
+
         buildings_data.append({
             'building': b,
             'total': building_total,
+            'value': _building_values(b, rcn=building_total),
             'valuations': list(vals),
             'images': images,
             'map_data': building_map_data(b),

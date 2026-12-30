@@ -21,6 +21,22 @@ from collateral.policy import get_collateral_policy
 from loans.services.appraisal_prefill import compute_collateral_totals
 
 
+
+def _market_value_payload(building, boq_total):
+    from collateral.building_value import calculate
+
+    v = calculate(building, rcn=boq_total)
+    return {
+        'structure_class': building.structure_class, 'age_years': building.age_years,
+        'condition': building.condition, 'location_grade': building.location_grade,
+        'assessed': v['assessed'], 'depreciation_pct': str(v['depreciation_pct']),
+        'location_factor': str(v['location_factor']), 'calculated_market': str(v['calculated_market']),
+        'market_value': str(v['market_value']), 'market_source': v['market_source'],
+        'evidence': building.market_evidence, 'evidence_note': building.market_evidence_note,
+        'forced_sale': str(v['forced_sale']), 'basis': v['basis'], 'counted': str(v['counted']),
+        'valued_at': building.market_valued_at.isoformat() if building.market_valued_at else None,
+    }
+
 def _json_default(obj):
     if isinstance(obj, Decimal):
         return str(obj)
@@ -124,6 +140,7 @@ def build_collateral_dossier(loan_request) -> Dict[str, Any]:
                 'pin_moved_m': b.site_gps_pin_moved_m,
             },
             'boq_total': sum((v.total or Decimal('0')) for v in vals),
+            'market_value': _market_value_payload(b, sum((v.total or Decimal('0')) for v in vals)),
             'boq_lines': [
                 {
                     'id': v.pk,

@@ -115,14 +115,17 @@ def uses_livestock(obj) -> bool:
 def compute_engine_totals(loan_request) -> Dict[str, Any]:
     """Raw engine totals plus grand_total using CollateralType.kind (not name parsing)."""
     from collateral.models import (
-        Building, BuildingValuation, LandValuation, LivestockCollateral, OtherCollateralItem,
+        Building, LandValuation, LivestockCollateral, OtherCollateralItem,
     )
+
+    from collateral.building_value import _policy, counted_value
 
     buildings = Building.objects.filter(loan_request=loan_request)
     total_buildings = Decimal('0')
+    value_policy = _policy() if buildings else None
     for building in buildings:
-        rows = BuildingValuation.objects.filter(building=building)
-        total_buildings += sum((r.total or Decimal('0')) for r in rows)
+        # Market value, forced-sale value or cost new, as the collateral policy says.
+        total_buildings += counted_value(building, policy=value_policy)
     try:
         land = LandValuation.objects.get(loan_request=loan_request)
         land_value = land.total_value or Decimal('0')

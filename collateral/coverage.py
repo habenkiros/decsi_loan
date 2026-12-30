@@ -49,6 +49,12 @@ def compute_coverage_adequacy(loan_request) -> Dict[str, Any]:
         else:
             flags.append({'level': 'ok', 'key': 'coverage_ok', 'message': f'Coverage {ratio_pct}% meets policy.'})
 
+    from collateral.building_value import coverage_flags as building_value_flags
+
+    for f in building_value_flags(loan_request):
+        flags.append(f)
+        warnings.append(f['message'])
+
     geo_flags = _geo_policy_flags(loan_request, policy)
     flags.extend(geo_flags['flags'])
     warnings.extend(geo_flags['warnings'])

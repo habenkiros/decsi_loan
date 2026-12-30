@@ -364,9 +364,13 @@ def building_list(request, loan_request_id):
     loan_request = get_object_or_404(_collateral_eligible_loans(request.user), pk=loan_request_id)
     buildings = Building.objects.filter(loan_request=loan_request).select_related('city')
     engines = engines_for_loan(loan_request)
+    from .building_value import _policy as _value_policy, calculate as _building_values
+
+    value_policy = _value_policy()
     building_rows = []
     for b in buildings:
-        building_rows.append({'building': b, 'readiness': get_building_readiness(b)})
+        building_rows.append({'building': b, 'readiness': get_building_readiness(b),
+                              'value': _building_values(b, policy=value_policy)})
     return render(request, 'collateral/building_list.html', {
         'loan_request': loan_request,
         'buildings': buildings,
@@ -1543,11 +1547,15 @@ def summary(request, loan_request_id):
     buildings = Building.objects.filter(loan_request=loan_request).prefetch_related(
         'buildingvaluation_set__sub_work', 'buildingvaluation_set__sub_sub_work'
     )
+    from .building_value import _policy as _value_policy, calculate as _building_values
+
+    value_policy = _value_policy()
     building_totals = []
     for b in buildings:
         rows = BuildingValuation.objects.filter(building=b)
         total_val = sum(r.total for r in rows)
-        building_totals.append({'building': b, 'total': total_val})
+        building_totals.append({'building': b, 'total': total_val,
+                                'value': _building_values(b, policy=value_policy, rcn=total_val)})
     try:
         land = LandValuation.objects.get(loan_request=loan_request)
         land_value = land.total_value or Decimal('0')
@@ -1722,13 +1730,60 @@ def building_estimation_summary(request, building_id):
     total_b = sum(s['subtotal'] for s in section_list[1:]) if len(section_list) > 1 else Decimal('0')
     grand_total = sum(s['subtotal'] for s in section_list)
     location_label = building.city.name if building.city_id else building.name
+    from .building_value import calculate as _building_values
+
     return render(request, 'collateral/building_estimation_summary.html', {
+        'v': _building_values(building, rcn=grand_total),
         'building': building,
         'section_list': section_list,
         'total_a': total_a,
         'total_b': total_b,
         'grand_total': grand_total,
         'location_label': location_label,
+    })
+
+
+@login_required
+@user_passes_test(_can_access_collateral)
+def building_market_value(request, building_id):
+    """Current market value: age, condition, location and market evidence on top of the BOQ cost."""
+    from .building_value import calculate, needs_reason, save_assessment
+    from .forms import BuildingMarketValueForm
+    from .valuation_method import records_for
+    from .models import CollateralValuationRecord
+
+    building = get_object_or_404(Building, pk=building_id)
+    loan_request = building.loan_request
+    _require_loan_collateral_access(request.user, loan_request)
+    locked = _view_locked(request, loan_request)
+    if request.method == 'POST':
+        _require_collateral_edit(request.user, loan_request)
+        blocked = block_if_collateral_locked(request, loan_request, 'collateral:building_market_value', building.pk)
+        if blocked:
+            return blocked
+        form = BuildingMarketValueForm(request.POST, instance=building)
+        if form.is_valid():
+            reason = form.cleaned_data.get('override_reason') or ''
+            values = save_assessment(building, form.cleaned_data, user=request.user, reason=reason)
+            log_collateral_event(
+                loan_request, 'building_market_value', user=request.user, subject_type='building',
+                subject_id=building.pk,
+                payload={'market_value': str(values['market_value']), 'forced_sale': str(values['forced_sale']),
+                         'counted': str(values['counted']), 'basis': values['basis']})
+            messages.success(request, f'Market value saved: {values["market_value"]:,.2f} ETB.')
+            return redirect('collateral:building_market_value', building_id=building.pk)
+        values = form.values or calculate(building)
+    else:
+        form = BuildingMarketValueForm(instance=building)
+        values = calculate(building)
+    return render(request, 'collateral/building_market_value.html', {
+        'building': building,
+        'loan_request': loan_request,
+        'form': form,
+        'v': values,
+        'reason_needed': needs_reason(values),
+        'locked': locked,
+        'records': records_for(loan_request, CollateralValuationRecord.ASSET_BUILDING_VALUE, building.pk, limit=5),
     })
 
 

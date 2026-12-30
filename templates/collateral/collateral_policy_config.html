@@ -234,6 +234,28 @@
       </div>
     </section>
 
+    <section class="da-panel">
+      <h2><span>6</span> Building value</h2>
+      <p class="help">The BOQ total is the cost to build new. Depreciated cost = cost new × (1 − age ÷ useful life − condition points), never below 100% − the maximum. Market value = depreciated cost × location factor, unless the engineer records a value from evidence. Forced-sale value = market value × forced-sale %.</p>
+      <div class="da-grid-3">
+        {% for field in form.building_value_fields %}
+        <div class="da-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}<span class="help">{{ field.help_text }}</span>{% endif %}
+          {{ field.errors }}
+        </div>
+        {% endfor %}
+      </div>
+      <div class="da-check">
+        {{ form.building_market_flag_unassessed }}
+        <div>
+          <label for="{{ form.building_market_flag_unassessed.id_for_label }}">{{ form.building_market_flag_unassessed.label }}</label>
+          <span class="help">{{ form.building_market_flag_unassessed.help_text }}</span>
+        </div>
+      </div>
+    </section>
+
     <div class="da-actions">
       <button type="submit" class="btn-primary">Save collateral policy</button>
       <a href="{% url 'collateral:dashboard' %}">Back to collateral</a>

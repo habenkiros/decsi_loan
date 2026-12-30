@@ -58,6 +58,7 @@ urlpatterns = [
     path('land/image/<int:image_id>/delete/', views.land_image_delete, name='land_image_delete'),
     path('other/image/<int:image_id>/delete/', views.other_image_delete, name='other_image_delete'),
     path('building/<int:building_id>/estimation-summary/', views.building_estimation_summary, name='building_estimation_summary'),
+    path('building/<int:building_id>/market-value/', views.building_market_value, name='building_market_value'),
     path('loan/<int:loan_request_id>/land/field-visit/', views.land_field_visit, {'step': 1}, name='land_field_visit'),
     path('loan/<int:loan_request_id>/land/field-visit/<int:step>/', views.land_field_visit, name='land_field_visit_step'),
     path('loan/<int:loan_request_id>/land/', views.land_valuation, name='land_valuation'),

@@ -106,6 +106,60 @@ GPS_SOURCE_CHOICES = [
 
 # ---------- Building & valuation ----------
 
+STRUCTURE_RC_FRAME = 'rc_frame'
+STRUCTURE_MASONRY = 'masonry'
+STRUCTURE_STEEL = 'steel'
+STRUCTURE_WOOD_MUD = 'wood_mud'
+STRUCTURE_OTHER = 'other'
+STRUCTURE_CHOICES = [
+    (STRUCTURE_RC_FRAME, 'Reinforced concrete frame'),
+    (STRUCTURE_MASONRY, 'Block / stone masonry'),
+    (STRUCTURE_STEEL, 'Steel frame / light structure'),
+    (STRUCTURE_WOOD_MUD, 'Wood and mud (chika)'),
+    (STRUCTURE_OTHER, 'Other'),
+]
+CONDITION_GOOD = 'good'
+CONDITION_FAIR = 'fair'
+CONDITION_POOR = 'poor'
+CONDITION_CHOICES = [
+    (CONDITION_GOOD, 'Good: well kept, no repairs needed'),
+    (CONDITION_FAIR, 'Fair: minor repairs needed'),
+    (CONDITION_POOR, 'Poor: major repairs needed'),
+]
+LOCATION_PRIME = 'prime'
+LOCATION_GOOD = 'good'
+LOCATION_AVERAGE = 'average'
+LOCATION_REMOTE = 'remote'
+LOCATION_CHOICES = [
+    (LOCATION_PRIME, 'Prime: town centre, main road, business area'),
+    (LOCATION_GOOD, 'Good: established area with services'),
+    (LOCATION_AVERAGE, 'Average'),
+    (LOCATION_REMOTE, 'Remote: outskirts, poor access, few buyers'),
+]
+MARKET_EVIDENCE_SALES = 'sales'
+MARKET_EVIDENCE_RENT = 'rent'
+MARKET_EVIDENCE_BROKER = 'broker'
+MARKET_EVIDENCE_OTHER = 'other'
+MARKET_EVIDENCE_CHOICES = [
+    (MARKET_EVIDENCE_SALES, 'Recent sales of similar buildings nearby'),
+    (MARKET_EVIDENCE_RENT, 'Rent the building earns or could earn'),
+    (MARKET_EVIDENCE_BROKER, 'Broker / kebele estimate'),
+    (MARKET_EVIDENCE_OTHER, 'Other'),
+]
+
+
+def default_building_useful_life():
+    return {'rc_frame': 60, 'masonry': 50, 'steel': 40, 'wood_mud': 20, 'other': 40}
+
+
+def default_building_condition_extra():
+    return {'good': 0, 'fair': 10, 'poor': 25}
+
+
+def default_building_location_factors():
+    return {'prime': '1.15', 'good': '1.05', 'average': '1.00', 'remote': '0.85'}
+
+
 class Building(models.Model):
     """One physical building under a loan request."""
     loan_request = models.ForeignKey('loans.LoanRequest', on_delete=models.CASCADE)
@@ -167,6 +221,23 @@ class Building(models.Model):
         max_digits=10, decimal_places=1, null=True, blank=True,
         help_text='How far the officer dragged the map pin from the device GPS fix (metres).',
     )
+    # Current market value (collateral/building_value.py). The BOQ total is the cost to build new.
+    structure_class = models.CharField(max_length=16, choices=STRUCTURE_CHOICES, blank=True)
+    age_years = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text='Years since the building was finished (as seen on the site visit).')
+    condition = models.CharField(max_length=8, choices=CONDITION_CHOICES, blank=True)
+    location_grade = models.CharField(max_length=8, choices=LOCATION_CHOICES, blank=True)
+    annual_rent = models.DecimalField(
+        max_digits=20, decimal_places=2, null=True, blank=True,
+        help_text='Rent per year in ETB the building earns or could earn (optional).')
+    market_value_entered = models.DecimalField(
+        max_digits=20, decimal_places=2, null=True, blank=True,
+        help_text='Market value from sales, rent or broker evidence; leave blank to use the calculated value.')
+    market_evidence = models.CharField(max_length=8, choices=MARKET_EVIDENCE_CHOICES, blank=True)
+    market_evidence_note = models.CharField(max_length=300, blank=True)
+    market_valued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    market_valued_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -593,6 +664,7 @@ class CollateralFieldAuditLog(models.Model):
         ('release_approved', 'Collateral released'),
         ('release_rejected', 'Collateral release refused'),
         ('collateral_foreclosed', 'Collateral taken by the bank'),
+        ('building_market_value', 'Building market value saved'),
     ]
 
     loan_request = models.ForeignKey(
@@ -721,6 +793,35 @@ class CollateralPolicyConfig(models.Model):
         default=True,
         help_text='Put the loan on the watchlist when coverage falls below the minimum or a paper has expired.',
     )
+    # Building market value (collateral/building_value.py)
+    BASIS_COST_NEW = 'cost_new'
+    BASIS_MARKET = 'market'
+    BASIS_FORCED_SALE = 'forced_sale'
+    BASIS_CHOICES = [
+        (BASIS_MARKET, 'Current market value'),
+        (BASIS_FORCED_SALE, 'Forced-sale value'),
+        (BASIS_COST_NEW, 'Cost to build new (BOQ total)'),
+    ]
+    building_value_basis = models.CharField(
+        max_length=12, choices=BASIS_CHOICES, default=BASIS_MARKET,
+        help_text='Which building value counts toward loan coverage.',
+    )
+    building_forced_sale_pct = models.PositiveSmallIntegerField(
+        default=70, help_text='Forced-sale value as % of market value (a quick sale by the bank).')
+    building_max_depreciation_pct = models.PositiveSmallIntegerField(
+        default=70, help_text='Depreciation never takes more than this % off the cost to build new.')
+    building_useful_life = models.JSONField(
+        default=default_building_useful_life, blank=True, help_text='Useful life in years by structure type.')
+    building_condition_extra = models.JSONField(
+        default=default_building_condition_extra, blank=True,
+        help_text='Extra depreciation points by condition.')
+    building_location_factors = models.JSONField(
+        default=default_building_location_factors, blank=True, help_text='Multiplier by location grade.')
+    building_rent_years = models.DecimalField(
+        max_digits=6, decimal_places=2, default=Decimal('10'),
+        help_text='Value from rent = rent per year × this many years (10 = a 10% yield).')
+    building_market_flag_unassessed = models.BooleanField(
+        default=True, help_text='Warn on coverage when a building has no age or condition recorded.')
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -890,17 +991,21 @@ class CollateralValuationRecord(models.Model):
     ASSET_BUILDING = 'building'
     ASSET_LIVESTOCK = 'livestock'
     ASSET_MOVABLE = 'movable'
+    ASSET_BUILDING_VALUE = 'building_value'
     ASSET_CHOICES = [
         (ASSET_LAND, 'Land'),
         (ASSET_BUILDING, 'Building (BOQ row)'),
+        (ASSET_BUILDING_VALUE, 'Building market value'),
         (ASSET_LIVESTOCK, 'Livestock'),
         (ASSET_MOVABLE, 'Vehicle / machinery'),
     ]
     SOURCE_BAND = 'band'
     SOURCE_COMPS = 'comps'
     SOURCE_CATALOG = 'catalog'
+    SOURCE_COST = 'cost'
     SOURCE_NONE = 'none'
     SOURCE_CHOICES = [
+        (SOURCE_COST, 'Depreciated cost × location'),
         (SOURCE_BAND, 'Market price band'),
         (SOURCE_COMPS, 'Past valuations (comparables)'),
         (SOURCE_CATALOG, 'Engineering unit-price catalog'),
