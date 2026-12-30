@@ -168,3 +168,17 @@ class AuditExportTests(TestCase):
         qs, meta = parse_audit_filters({'event_type': 'login_success', 'username': 'some'})
         self.assertEqual(meta['event_type'], 'login_success')
         self.assertTrue(qs.filter(username='someone').exists())
+
+
+class SecurityAuditStreamTests(TestCase):
+    def test_event_written_as_json_line(self):
+        import json
+
+        from loans.security import log_security_event
+
+        with self.assertLogs('decsi.security_audit', level='INFO') as logs:
+            entry = log_security_event('login_failed', username='someone', detail={'reason': 'bad password'})
+        line = json.loads(logs.records[0].getMessage())
+        self.assertEqual((line['type'], line['id'], line['event']), ('security_audit', entry.pk, 'login_failed'))
+        self.assertEqual(line['username'], 'someone')
+        self.assertEqual(line['detail'], {'reason': 'bad password'})

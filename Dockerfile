@@ -6,10 +6,13 @@ WORKDIR /app
 # Tesseract OCR for scanned document text extraction
 # WeasyPrint needs Pango/Cairo for HTML→PDF appraisal packs
 # gosu drops to appuser when USE_GUNICORN=1
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# apt-get upgrade picks up Debian security fixes released after the base image was built.
+RUN apt-get update && apt-get upgrade -y \
+    && apt-get install -y --no-install-recommends \
     tesseract-ocr \
     tesseract-ocr-eng \
     tesseract-ocr-amh \
+    tesseract-ocr-tir \
     poppler-utils \
     libpango-1.0-0 \
     libpangocairo-1.0-0 \

@@ -172,7 +172,7 @@ DECSI_CBS_BOOK_ON_DISBURSE=True
 ADOPAY_FORCE_MOCK=True
 # Keep empty: an AI key sends applicant text to an outside service.
 OPENAI_API_KEY=
-DOCUMENT_OCR_LANG=eng+amh
+DOCUMENT_OCR_LANG=eng+amh+tir
 
 BACKUP_HOST_DIR=./backups
 # BACKUP_OFFSITE_DIR=/mnt/nas/decsi-loan-hub   # second disk / NAS (strongly recommended)

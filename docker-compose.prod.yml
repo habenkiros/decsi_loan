@@ -84,6 +84,7 @@ services:
     volumes:
       # Mounted as a template: the nginx image fills in ${HTTPS_PORT} at start-up.
       - ./deploy/nginx/nginx.prod.conf:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/nginx/staff_networks.conf:/etc/nginx/staff_networks.conf:ro
       - ${TLS_CERT_DIR:-./deploy/nginx/certs}:/etc/nginx/certs:ro
     depends_on:
       web:

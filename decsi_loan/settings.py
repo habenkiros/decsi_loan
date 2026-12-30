@@ -333,8 +333,8 @@ QUEUE_DEFAULT_SERVICE_MINUTES = int(os.getenv('QUEUE_DEFAULT_SERVICE_MINUTES', '
 GROUP_LENDING_MIN_MEMBERS = int(os.getenv('GROUP_LENDING_MIN_MEMBERS', '3'))
 GROUP_LENDING_MAX_MEMBERS = int(os.getenv('GROUP_LENDING_MAX_MEMBERS', '30'))
 
-# Document OCR (Tesseract language packs: eng, amh, or eng+amh)
-DOCUMENT_OCR_LANG = os.getenv('DOCUMENT_OCR_LANG', 'eng+amh')
+# Document OCR (Tesseract language packs: eng, amh, tir). Packs not installed are skipped.
+DOCUMENT_OCR_LANG = os.getenv('DOCUMENT_OCR_LANG', 'eng+amh+tir')
 
 # Core banking / party customer lookup (Sheet 1 intake)
 DECSI_BASE_URL = os.getenv('DECSI_BASE_URL', '').rstrip('/')
@@ -559,6 +559,11 @@ LOGGING = {
             'format': '{levelname} {asctime} {name} {message}',
             'style': '{',
         },
+        # Security audit events are already JSON; keep the line machine-readable.
+        'audit_json': {
+            'format': 'decsi-loan-hub {message}',
+            'style': '{',
+        },
     },
     'handlers': {
         'console': {
@@ -569,6 +574,10 @@ LOGGING = {
             'level': 'ERROR',
             'class': 'django.utils.log.AdminEmailHandler',
             'filters': ['require_debug_false'],
+        },
+        'audit_console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'audit_json',
         },
     },
     'root': {
@@ -586,8 +595,32 @@ LOGGING = {
             'level': 'WARNING',
             'propagate': False,
         },
+        # Sign-in, lockout, MFA, password and user-admin events (loans.security.log_security_event).
+        'decsi.security_audit': {
+            'handlers': ['audit_console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
     },
 }
+
+# Optional: also send security audit events straight to DECSI's SIEM / syslog server.
+# SECURITY_SYSLOG_HOST=siem.decsi.local  SECURITY_SYSLOG_PORT=514  SECURITY_SYSLOG_PROTOCOL=udp|tcp
+_SYSLOG_HOST = os.getenv('SECURITY_SYSLOG_HOST', '').strip()
+if _SYSLOG_HOST:
+    import socket as _socket
+
+    LOGGING['handlers']['audit_syslog'] = {
+        'class': 'logging.handlers.SysLogHandler',
+        'address': (_SYSLOG_HOST, int(os.getenv('SECURITY_SYSLOG_PORT', '514') or '514')),
+        'socktype': (
+            _socket.SOCK_STREAM if os.getenv('SECURITY_SYSLOG_PROTOCOL', 'udp').strip().lower() == 'tcp'
+            else _socket.SOCK_DGRAM
+        ),
+        'facility': 'auth',
+        'formatter': 'audit_json',
+    }
+    LOGGING['loggers']['decsi.security_audit']['handlers'].append('audit_syslog')
 
 if os.getenv('USE_HTTPS_PROXY', '') == '1' and os.getenv('HTTPS_SECURE_COOKIES', '0') == '1':
     SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000') or '0')

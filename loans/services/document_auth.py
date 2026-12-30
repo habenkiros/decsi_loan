@@ -16,8 +16,27 @@ from django.utils import timezone
 logger = logging.getLogger(__name__)
 
 
+_INSTALLED_OCR_LANGS: Optional[set] = None
+
+
+def _installed_ocr_langs() -> set:
+    """Tesseract language packs on this server (asked once per process)."""
+    global _INSTALLED_OCR_LANGS
+    if _INSTALLED_OCR_LANGS is None:
+        try:
+            import pytesseract
+            _INSTALLED_OCR_LANGS = set(pytesseract.get_languages(config=''))
+        except Exception:
+            _INSTALLED_OCR_LANGS = set()
+    return _INSTALLED_OCR_LANGS
+
+
 def _ocr_lang() -> str:
-    return getattr(settings, 'DOCUMENT_OCR_LANG', 'eng+amh') or 'eng'
+    """Configured languages that are installed; a missing pack (e.g. tir on an old image) is skipped."""
+    wanted = [x for x in (getattr(settings, 'DOCUMENT_OCR_LANG', '') or 'eng').split('+') if x]
+    installed = _installed_ocr_langs()
+    usable = [x for x in wanted if x in installed] if installed else wanted
+    return '+'.join(usable) or 'eng'
 
 
 def _ocr_image(img) -> str:

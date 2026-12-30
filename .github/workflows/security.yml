@@ -1,0 +1,70 @@
+name: Security scans
+
+# Dependency, code and container-image scans. Runs on every push and pull request
+# to main, and weekly so a vulnerability published after the last push still shows up.
+# Separate from CI: a finding here does not block the deploy job, but the run turns red.
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  schedule:
+    - cron: "0 4 * * 1"   # Mondays 04:00 UTC (07:00 Addis Ababa)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Python dependencies (pip-audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Audit requirements.txt
+        # Each --ignore-vuln is a known issue with no fixed release yet. Remove it as soon
+        # as a fix is published, and review the list at every release.
+        #   CVE-2026-137940  pillow 13.0.0, no fix released (checked 30 Dec 2026)
+        run: |
+          python -m pip install --upgrade pip pip-audit
+          pip-audit -r requirements.txt --progress-spinner off \
+            --ignore-vuln CVE-2026-137940
+
+  code:
+    name: Code (bandit, high severity)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan application code
+        run: |
+          python -m pip install --upgrade pip bandit
+          bandit -q -r loans collateral partners applicant_portal group_lending branch_queue decsi_loan \
+            -x '*/tests/*,*/migrations/*' --severity-level high --confidence-level medium
+
+  image:
+    name: Docker image (Trivy)
+    runs-on: ubuntu-latest
+    env:
+      TRIVY_IMAGE: aquasec/trivy:0.77.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build . --file Dockerfile --tag decsi-loan-hub:scan
+      - name: Fail on critical issues that have a fix
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+            image --quiet --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 \
+            decsi-loan-hub:scan
+      - name: Report high issues (does not fail)
+        if: always()
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+            image --quiet --scanners vuln --severity HIGH --ignore-unfixed --exit-code 0 \
+            decsi-loan-hub:scan

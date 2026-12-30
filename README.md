@@ -68,7 +68,7 @@ Optional AI layers assist staff without replacing policy gates:
 
 | Layer | Technology |
 |-------|------------|
-| Backend | Python 3.9, Django 3.2 |
+| Backend | Python 3.12, Django 5.2 LTS |
 | Database | PostgreSQL 16 |
 | Frontend | Django templates, jQuery, Leaflet/MapLibre (Gebeta tiles), agent chat widget CSS/JS |
 | Documents | Tesseract OCR (`eng` + `amh`), Pillow, pypdf, pdf2image |
@@ -354,7 +354,7 @@ decsi_loan/
 
 ### Prerequisites
 
-- Docker Compose, **or** Python 3.9+, PostgreSQL 16
+- Docker Compose, **or** Python 3.12+, PostgreSQL 16
 - Host OCR + PDF stack if not using Docker: Tesseract (eng/amh), poppler, WeasyPrint libs (Pango/Cairo)
 
 ### Docker Compose — DECSI simple install (recommended)
@@ -566,7 +566,8 @@ docker compose exec web python manage.py test
 
 ## CI/CD
 
-`.github/workflows/docker-image.yml` builds the Docker image on pushes and PRs to `main`.
+- `.github/workflows/docker-image.yml` (CI): runs the test suite and builds the Docker image on pushes and PRs to `main`; deploys to the DECSI server when `DEPLOY_ENABLED` is on.
+- `.github/workflows/security.yml` (Security scans): pip-audit on `requirements.txt`, bandit (high severity) on the application code, and Trivy on the built image (fails on fixable critical issues, reports high ones). Also runs every Monday.
 
 ---
 

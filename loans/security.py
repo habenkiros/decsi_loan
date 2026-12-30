@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
+import logging
 import re
 from datetime import timedelta
 from typing import Any, Optional
@@ -45,7 +47,7 @@ def log_security_event(
     ip = client_ip(request) if request is not None else None
     ua = client_user_agent(request) if request is not None else ''
     uname = username or (getattr(user, 'username', '') if user else '')
-    return SecurityAuditLog.objects.create(
+    entry = SecurityAuditLog.objects.create(
         event_type=event_type,
         username=uname or '',
         user=user if getattr(user, 'pk', None) else None,
@@ -53,6 +55,33 @@ def log_security_event(
         user_agent=ua,
         detail=detail or {},
     )
+    _emit_audit_line(entry)
+    return entry
+
+
+audit_logger = logging.getLogger('decsi.security_audit')
+
+
+def _emit_audit_line(entry: SecurityAuditLog) -> None:
+    """Copy the event to the log stream as one JSON line, for DECSI's SIEM.
+
+    The database row stays the record the auditor screen reads; this copy leaves the
+    server (container logs or syslog) so it cannot be quietly changed afterwards.
+    """
+    try:
+        audit_logger.info(json.dumps({
+            'type': 'security_audit',
+            'id': entry.pk,
+            'at': entry.created_at.isoformat() if getattr(entry, 'created_at', None) else timezone.now().isoformat(),
+            'event': entry.event_type,
+            'username': entry.username,
+            'user_id': entry.user_id,
+            'ip': entry.ip_address,
+            'user_agent': (entry.user_agent or '')[:200],
+            'detail': entry.detail or {},
+        }, default=str, ensure_ascii=False))
+    except Exception:  # logging must never break sign-in
+        logging.getLogger(__name__).exception('security audit log line failed')
 
 
 SESSION_READ_LOG_KEY = 'read_log_seen'
