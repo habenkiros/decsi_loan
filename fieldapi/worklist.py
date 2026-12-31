@@ -29,9 +29,13 @@ def _values(obj, kind):
     return {name: jsonable(getattr(obj, name)) for name in DETAIL_FIELDS[kind]}
 
 
-def _item(kind, obj, label, photos, min_photos):
+def _item(kind, obj, label, images, min_photos, required_types=()):
+    """images: the item's photo queryset. required_types: photo types that must be present."""
+    present = sorted({t for t in images.values_list('photo_type', flat=True) if t})
     return {'kind': kind, 'id': obj.pk, 'label': label, 'site_gps': _gps(obj),
-            'values': _values(obj, kind), 'photos': photos, 'min_photos': min_photos}
+            'values': _values(obj, kind), 'photos': images.count(), 'min_photos': min_photos,
+            'photo_types_present': present,
+            'required_photo_types': [t for t in required_types]}
 
 
 def loans_for(user):
@@ -60,22 +64,25 @@ def build(user) -> Dict[str, Any]:
     )
     from collateral.policy import get_collateral_policy
 
+    from collateral.constants import REQUIRED_MOVABLE_PHOTO_TYPES
+
     policy = get_collateral_policy()
+    movable_types = [t for t, _l in REQUIRED_MOVABLE_PHOTO_TYPES] if policy.require_movable_photo_types else []
     visits: List[Dict[str, Any]] = []
     for loan in loans_for(user):
         items = []
         for b in Building.objects.filter(loan_request=loan).order_by('id'):
             items.append(_item('building', b, b.name or f'Building {b.pk}',
-                               BuildingImage.objects.filter(building=b).count(), policy.min_images_per_building))
+                               BuildingImage.objects.filter(building=b), policy.min_images_per_building))
         land = LandValuation.objects.filter(loan_request=loan).first()
         if land is not None:
             items.append(_item('land', land, 'Land',
-                               LandValuationImage.objects.filter(land_valuation=land).count(),
+                               LandValuationImage.objects.filter(land_valuation=land),
                                policy.min_images_per_land))
         for o in OtherCollateralItem.objects.filter(loan_request=loan).order_by('id'):
             items.append(_item('other', o, o.name or f'Item {o.pk}',
-                               OtherCollateralItemImage.objects.filter(item=o).count(),
-                               policy.min_images_per_other_item))
+                               OtherCollateralItemImage.objects.filter(item=o),
+                               policy.min_images_per_other_item, movable_types))
         if not items:
             continue
         visits.append({

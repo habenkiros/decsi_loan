@@ -39,6 +39,7 @@ def my_devices(request):
         'devices': mine, 'new': new, 'can_pair': dev.can_pair(request.user),
         'can_manage_all': dev.can_manage_all(request.user), 'days': dev.device_days(),
         'max_live': dev.MAX_LIVE_DEVICES,
+        'app_url': dev.api_base_url() + '/field/api/v1/app/download/',
     })
 
 

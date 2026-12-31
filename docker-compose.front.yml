@@ -64,6 +64,8 @@ services:
       <<: *app-env
     volumes:
       - front_media:/app/media
+      # Field app releases (APK + latest.json), see field_app/README.md.
+      - ./field_app_dist:/app/field_app_dist:ro
     expose:
       - "8000"
     depends_on:

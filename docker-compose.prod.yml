@@ -40,6 +40,8 @@ services:
       - media_data:/app/media
       # Read-only so the Go-live page can show the newest backup.
       - ${BACKUP_HOST_DIR:-./backups}:/backups:ro
+      # Field app releases (APK + latest.json), see field_app/README.md.
+      - ./field_app_dist:/app/field_app_dist:ro
     expose:
       - "8000"
     depends_on:

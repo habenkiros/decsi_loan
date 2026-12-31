@@ -186,6 +186,7 @@ FRONTLINK_DRAFT_RETENTION_DAYS = int(os.getenv('FRONTLINK_DRAFT_RETENTION_DAYS',
 FIELD_DEVICE_DAYS = int(os.getenv('FIELD_DEVICE_DAYS', '90') or '90')
 FIELD_GPS_REVIEW_M = float(os.getenv('FIELD_GPS_REVIEW_M', '30') or '30')
 FIELD_PHOTO_MAX_MB = int(os.getenv('FIELD_PHOTO_MAX_MB', '15') or '15')
+FIELD_APP_DIR = os.getenv('FIELD_APP_DIR', str(BASE_DIR / 'field_app_dist'))
 FIELD_CAPTURE_RETENTION_DAYS = int(os.getenv('FIELD_CAPTURE_RETENTION_DAYS', '30') or '30')
 
 # Password validation

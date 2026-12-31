@@ -48,3 +48,10 @@ release/
 
 # server_cert.sh backups of .env (contain secrets)
 .env.bak.*
+
+# Field app releases and build output
+field_app_dist/
+field_app/build/
+field_app/.dart_tool/
+field_app/android/key.properties
+field_app/android/*.jks

@@ -1,0 +1,35 @@
+name: creditnexa_field
+description: CreditNexa Field — collateral field visits for DECSI loan officers and engineers.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.7.0
+  sqflite: ^2.4.8
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  flutter_secure_storage: ^11.2.0
+  mobile_scanner: ^7.5.1
+  geolocator: ^14.2.0
+  image_picker: ^1.2.4
+  flutter_image_compress: ^2.5.2
+  crypto: ^3.0.8
+  workmanager: ^0.10.11
+  local_auth: ^3.0.4
+  uuid: ^4.7.0
+  shared_preferences: ^2.5.6
+  package_info_plus: ^10.2.2
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

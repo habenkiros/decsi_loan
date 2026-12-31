@@ -5,6 +5,8 @@ from fieldapi import api
 app_name = 'fieldapi'
 
 urlpatterns = [
+    path('app/', api.app_latest, name='app_latest'),
+    path('app/download/', api.app_download, name='app_download'),
     path('pair/', api.pair, name='pair'),
     path('me/', api.me, name='me'),
     path('visits/', api.visits, name='visits'),

@@ -36,6 +36,7 @@ from django.core.cache import cache
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
 from django.http import Http404, JsonResponse
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
@@ -310,3 +311,48 @@ def capture_photo(request, capture_id):
     queue_capture(c)
     c.refresh_from_db()
     return JsonResponse({'ok': True, 'capture': capture_json(c)})
+
+
+# --------------------------------------------------------------------------- app updates
+
+def _release():
+    """latest.json in FIELD_APP_DIR: {"version_code", "version_name", "file", "sha256", "notes", "min_version_code"}."""
+    folder = getattr(settings, 'FIELD_APP_DIR', '') or ''
+    try:
+        with open(os.path.join(folder, 'latest.json'), encoding='utf-8') as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None, ''
+    name = os.path.basename(str(data.get('file') or ''))
+    path = os.path.join(folder, name)
+    if not name.endswith('.apk') or not os.path.isfile(path):
+        return None, ''
+    return data, path
+
+
+def app_latest(request):
+    """Newest field app (no key needed: the pairing screen checks too)."""
+    if roles.is_core():
+        raise Http404()
+    data, path = _release()
+    if data is None:
+        return JsonResponse({'ok': True, 'available': False})
+    return JsonResponse({
+        'ok': True, 'available': True,
+        'version_code': int(data.get('version_code') or 0), 'version_name': str(data.get('version_name') or ''),
+        'min_version_code': int(data.get('min_version_code') or 0), 'sha256': str(data.get('sha256') or ''),
+        'size': os.path.getsize(path), 'notes': str(data.get('notes') or '')[:2000],
+        'download_url': request.build_absolute_uri(reverse('fieldapi:app_download')),
+    })
+
+
+def app_download(request):
+    if roles.is_core():
+        raise Http404()
+    data, path = _release()
+    if data is None:
+        raise Http404()
+    from django.http import FileResponse
+
+    return FileResponse(open(path, 'rb'), as_attachment=True, filename=os.path.basename(path),
+                        content_type='application/vnd.android.package-archive')

@@ -297,6 +297,33 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
         page = self.hub.get(reverse('field_hub:review', args=[self.loan.pk]))
         self.assertContains(page, 'Back wall has cracks')
 
+    def test_vehicle_items_list_the_required_photo_types(self):
+        from collateral.models import OtherCollateralItem
+
+        item = OtherCollateralItem.objects.create(loan_request=self.loan, name='Isuzu truck')
+        key = self.pair()
+        items = self.phone('GET', 'visits/', key).json()['visits'][0]['items']
+        other = next(i for i in items if i['kind'] == 'other')
+        self.assertEqual(other['id'], item.pk)
+        self.assertEqual(other['required_photo_types'], ['plate', 'asset', 'serial_label'])
+        self.assertEqual(other['photo_types_present'], [])
+
+    def test_app_update_check_and_download(self):
+        import os
+
+        folder = tempfile.mkdtemp(prefix='fieldapp-')
+        self.addCleanup(shutil.rmtree, folder, True)
+        with self.settings(FIELD_APP_DIR=folder):
+            self.assertFalse(Client().get(API + 'app/').json()['available'])
+            with open(os.path.join(folder, 'cn-field-1.0.1.apk'), 'wb') as fh:
+                fh.write(b'PK-fake-apk')
+            with open(os.path.join(folder, 'latest.json'), 'w') as fh:
+                json.dump({'version_code': 2, 'version_name': '1.0.1', 'file': '../cn-field-1.0.1.apk'}, fh)
+            info = Client().get(API + 'app/').json()
+            self.assertEqual((info['available'], info['version_code']), (True, 2))
+            res = Client().get(API + 'app/download/')
+            self.assertEqual(b''.join(res.streaming_content), b'PK-fake-apk')
+
     def test_review_page_is_not_open_to_unrelated_officers(self):
         other = User.objects.create_user(username='fld_other', password='pass', phone_number='0911000066',
                                          role='loan_officer')
