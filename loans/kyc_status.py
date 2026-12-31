@@ -34,6 +34,12 @@ def _fayda_chip(status: str, fin: str = '') -> dict:
 
 
 def _sanctions_enabled() -> bool:
+    from frontlink.roles import is_front
+
+    if is_front():
+        from frontlink.remote import capability
+
+        return bool(capability('sanctions_enabled'))
     from loans.compliance.sanctions_screen import provider_mode
 
     return provider_mode() != 'off'
@@ -43,6 +49,12 @@ def _sanctions_enabled() -> bool:
 
 def chips_for_application(application) -> List[dict]:
     """Before submit: Fayda from the account, document check from uploads, AML after submit."""
+    from frontlink.roles import is_front
+
+    if is_front() and application.in_bank:
+        from frontlink.snapshot import front_chips
+
+        return front_chips(application)
     if application.loan_request_id:
         # Never show screening results or open cases to the applicant (no tipping-off).
         chips = [c for c in chips_for_loan(application.loan_request) if c['key'] != 'aml']

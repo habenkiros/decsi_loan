@@ -69,13 +69,13 @@ def _get_owned_app(request, public_id) -> OnlineApplication:
 def _draft_continue_url(app) -> str:
     from django.urls import reverse
 
-    if app.loan_request_id:
+    if app.in_bank:
         return ''
     if app.status == OnlineApplication.STATUS_DOCUMENTS and app.category_id:
         return reverse('applicant_portal:apply_documents', args=[app.public_id])
     if app.status == OnlineApplication.STATUS_PAYMENT:
         return reverse('applicant_portal:apply_payment', args=[app.public_id])
-    if app.status == OnlineApplication.STATUS_SUBMITTED and not app.loan_request_id:
+    if app.status == OnlineApplication.STATUS_SUBMITTED and not app.in_bank:
         return reverse('applicant_portal:apply_submit', args=[app.public_id])
     return reverse('applicant_portal:apply_details', args=[app.public_id])
 
@@ -470,7 +470,7 @@ def apply_details(request, public_id):
     if closed:
         return closed
     app = _get_owned_app(request, public_id)
-    if app.loan_request_id or app.status == OnlineApplication.STATUS_SUBMITTED:
+    if app.in_bank or app.status == OnlineApplication.STATUS_SUBMITTED:
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
     form = ApplicationDetailsForm(request.POST or None, instance=app)
@@ -500,7 +500,7 @@ def apply_documents(request, public_id):
     if closed:
         return closed
     app = _get_owned_app(request, public_id)
-    if app.loan_request_id:
+    if app.in_bank:
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
     if not app.category_id:
         messages.warning(request, _('Choose a loan product first.'))
@@ -639,7 +639,7 @@ def apply_payment(request, public_id):
     if closed:
         return closed
     app = _get_owned_app(request, public_id)
-    if app.loan_request_id:
+    if app.in_bank:
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
     ok, reason = can_proceed_to_payment(app)
@@ -679,7 +679,7 @@ def apply_payment(request, public_id):
             )
             (messages.success if paid else messages.error)(request, msg)
         app.refresh_from_db()
-        if app.loan_request_id:
+        if app.in_bank:
             return redirect('applicant_portal:apply_status', public_id=app.public_id)
         if app.payment_satisfied():
             return redirect('applicant_portal:apply_submit', public_id=app.public_id)
@@ -739,7 +739,7 @@ def apply_submit(request, public_id):
     if closed:
         return closed
     app = _get_owned_app(request, public_id)
-    if app.loan_request_id:
+    if app.in_bank:
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
     ok, reason = can_submit(app)
@@ -756,10 +756,15 @@ def apply_submit(request, public_id):
         except ValueError as exc:
             messages.error(request, str(exc))
             return redirect('applicant_portal:apply_submit', public_id=app.public_id)
-        messages.success(
-            request,
-            _('LOAN REQUESTED. Your queue ID is %(qid)s.') % {'qid': loan.loan_request_id},
-        )
+        if loan is None:  # external front: queued for DECSI, the queue ID follows
+            messages.success(request, _(
+                'Application sent to DECSI. Your queue ID appears on this page in a moment.'
+            ))
+        else:
+            messages.success(
+                request,
+                _('LOAN REQUESTED. Your queue ID is %(qid)s.') % {'qid': loan.loan_request_id},
+            )
         return redirect('applicant_portal:apply_status', public_id=app.public_id)
 
     from loans.kyc_status import chips_for_application
@@ -791,22 +796,32 @@ def apply_status(request, public_id):
         'status': status,
         'kyc_chips': chips_for_application(app) if app.status != OnlineApplication.STATUS_CANCELLED else [],
         'continue_url': _draft_continue_url(app) if status.can_continue_draft else '',
-        'step': 4 if app.loan_request_id else app.step_index(),
-        'can_withdraw': (
-            app.status != OnlineApplication.STATUS_CANCELLED
-            and (
-                not app.loan_request_id
-                or not (
-                    app.loan_request
-                    and (
-                        app.loan_request.queue_approved
-                        or app.loan_request.appraisal_completed_at
-                        or app.loan_request.disbursed_at
-                    )
+        'step': 4 if app.in_bank else app.step_index(),
+        'can_withdraw': _can_withdraw(app),
+    })
+
+
+def _can_withdraw(app) -> bool:
+    from frontlink.roles import is_front
+
+    if is_front() and app.in_bank:
+        from frontlink.snapshot import front_can_withdraw
+
+        return front_can_withdraw(app)
+    return (
+        app.status != OnlineApplication.STATUS_CANCELLED
+        and (
+            not app.loan_request_id
+            or not (
+                app.loan_request
+                and (
+                    app.loan_request.queue_approved
+                    or app.loan_request.appraisal_completed_at
+                    or app.loan_request.disbursed_at
                 )
             )
-        ),
-    })
+        )
+    )
 
 
 @applicant_login_required
@@ -838,6 +853,10 @@ def apply_withdraw(request, public_id):
     reason = (request.POST.get('reason') or '').strip()
     try:
         withdraw_application(app, reason=reason)
+        app.refresh_from_db()
+        if app.withdraw_requested_at and app.status != OnlineApplication.STATUS_CANCELLED:
+            messages.info(request, _('Withdrawal requested. DECSI will confirm it shortly.'))
+            return redirect('applicant_portal:apply_status', public_id=app.public_id)
         messages.info(request, _('Application withdrawn.'))
     except ValueError as exc:
         messages.error(request, str(exc))

@@ -23,8 +23,18 @@ def notify_applicant(
     also_sms: bool = False,
 ) -> None:
     from applicant_portal.models import ApplicantNotification, ApplicantMessageOutbox
+    from frontlink.roles import is_core
 
     if not account:
+        return
+    if is_core():
+        # Applicants live on the external front: it shows the notice and sends email/SMS.
+        from frontlink.core_publish import queue_notice
+
+        queue_notice(
+            account, title=title, message=message, kind=kind,
+            application=application, also_sms=also_sms,
+        )
         return
     ApplicantNotification.objects.create(
         account=account,

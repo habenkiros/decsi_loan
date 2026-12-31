@@ -98,7 +98,7 @@ def can_submit(application) -> Tuple[bool, str]:
         return False, reason
     if not application.payment_satisfied():
         return False, _('Pay the processing fee before submitting.')
-    if application.loan_request_id:
+    if application.in_bank:
         return False, _('Already submitted.')
     return True, ''
 
@@ -111,7 +111,7 @@ def mark_fee_paid(
     reference: str = '',
     waive: bool = False,
 ) -> None:
-    if application.loan_request_id:
+    if application.in_bank:
         raise ValueError(_('Application already submitted.'))
     if application.processing_fee_amount <= 0 or waive:
         application.payment_status = application.PAY_WAIVED
@@ -127,7 +127,7 @@ def mark_fee_paid(
         'status', 'updated_at',
     ])
     from django.conf import settings
-    if getattr(settings, 'DECSI_AUTO_QUEUE_ON_PAID', True) and not application.loan_request_id:
+    if getattr(settings, 'DECSI_AUTO_QUEUE_ON_PAID', True) and not application.in_bank:
         ok, _reason = can_submit(application)
         if ok:
             submit_online_application(application)
@@ -135,7 +135,16 @@ def mark_fee_paid(
 
 @transaction.atomic
 def submit_online_application(application) -> object:
-    """Create LoanRequest + copy documents; return loan."""
+    """Create LoanRequest + copy documents; return loan.
+
+    On the external front there is no loan record here: the application is queued
+    for the core, which collects it and creates the loan. Returns None then.
+    """
+    from frontlink.roles import is_front
+
+    if is_front():
+        _send_to_core(application)
+        return None
     from loans.models import LoanRequest, LoanRequestDocument
     from loans.services.document_auth import run_automated_document_checks
     from loans.ids import generate_incremental_loan_request_id
@@ -286,8 +295,55 @@ def submit_online_application(application) -> object:
     return loan
 
 
+def _send_to_core(application) -> None:
+    """Front: mark as sent and queue it for the core (one queued copy at a time)."""
+    from frontlink.models import FrontOutbox
+
+    ok, reason = can_submit(application)
+    if not ok:
+        raise ValueError(reason)
+    application = type(application).objects.select_for_update().get(pk=application.pk)
+    if application.in_bank:
+        return
+    application.status = application.STATUS_SUBMITTED
+    application.front_state = application.FRONT_SENDING
+    application.front_error = ''
+    application.submitted_at = timezone.now()
+    application.save(update_fields=[
+        'status', 'front_state', 'front_error', 'submitted_at', 'updated_at',
+    ])
+    FrontOutbox.objects.filter(
+        kind=FrontOutbox.KIND_SUBMIT, ref=str(application.public_id),
+        status__in=[FrontOutbox.ST_PENDING, FrontOutbox.ST_LEASED],
+    ).delete()
+    FrontOutbox.objects.create(kind=FrontOutbox.KIND_SUBMIT, ref=str(application.public_id))
+
+
+def _request_withdraw_from_core(application, reason: str) -> None:
+    from frontlink.models import FrontOutbox
+
+    if application.front_state == application.FRONT_SENDING:
+        raise ValueError(_(
+            'Your application is still being delivered to DECSI. Try again in a minute.'
+        ))
+    if application.withdraw_requested_at:
+        raise ValueError(_('Withdrawal already requested. DECSI will confirm shortly.'))
+    application.withdraw_requested_at = timezone.now()
+    application.save(update_fields=['withdraw_requested_at', 'updated_at'])
+    FrontOutbox.objects.create(
+        kind=FrontOutbox.KIND_WITHDRAW, ref=str(application.public_id),
+        payload={'public_id': str(application.public_id), 'reason': (reason or '')[:255]},
+    )
+
+
 def withdraw_application(application, *, reason: str = '') -> None:
     from applicant_portal.notify import cancel_submitted_application, notify_applicant
+    from frontlink.roles import is_front
+
+    if is_front() and application.in_bank:
+        # The core decides (it knows whether the branch has started work).
+        _request_withdraw_from_core(application, reason)
+        return
 
     if application.loan_request_id:
         loan = application.loan_request

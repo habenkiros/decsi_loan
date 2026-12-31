@@ -62,6 +62,12 @@ def can_show_schedule(loan) -> bool:
 
 def build_repayment_schedule(application) -> ScheduleView:
     """Read amortization entries created by staff (Sheet 7 / post-approval)."""
+    from frontlink.roles import is_front
+
+    if is_front() and application.in_bank:
+        from frontlink.snapshot import front_schedule
+
+        return front_schedule(application)
     from loans.committee import get_appraisal_for_loan
     from loans.disbursement import final_annual_rate_pct, final_loan_amount, final_term_months
     from loans.models import LoanRequest

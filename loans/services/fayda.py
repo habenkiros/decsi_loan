@@ -59,7 +59,17 @@ def validate_fin(value: str) -> str:
     return fin
 
 
+def _front():
+    from frontlink.roles import is_front
+
+    return is_front()
+
+
 def fayda_api_is_live() -> bool:
+    if _front():
+        from frontlink.remote import capability
+
+        return bool(capability('fayda_live'))
     base = (getattr(settings, 'FAYDA_BASE_URL', None) or '').strip()
     force_mock = getattr(settings, 'FAYDA_FORCE_MOCK', False)
     enabled = getattr(settings, 'FAYDA_ENABLED', True)
@@ -68,6 +78,10 @@ def fayda_api_is_live() -> bool:
 
 def fayda_otp_required() -> bool:
     """Live eKYC should challenge OTP unless the partner gateway allows lookup."""
+    if _front():
+        from frontlink.remote import capability
+
+        return bool(capability('fayda_otp_required'))
     if getattr(settings, 'FAYDA_REQUIRE_OTP', None) is True:
         return True
     if getattr(settings, 'FAYDA_REQUIRE_OTP', None) is False:
@@ -420,6 +434,13 @@ def live_fetch_kyc(fin: str, *, otp: str = '') -> Optional[Dict[str, Any]]:
 
 def fetch_kyc(fin: str, *, otp: str = '') -> Optional[Dict[str, Any]]:
     """Lookup KYC. Live when FAYDA_BASE_URL is set; otherwise mock catalog."""
+    if _front():
+        from frontlink import remote
+
+        try:
+            return remote.call('fayda.fetch_kyc', fin=fin, otp=otp) or None
+        except remote.CoreUnavailable:
+            return None
     enabled = getattr(settings, 'FAYDA_ENABLED', True)
     if not enabled:
         return None
@@ -450,6 +471,14 @@ def _otp_hash(fin: str, otp: str) -> str:
 
 def send_otp(fin: str) -> Tuple[bool, str, Dict[str, Any]]:
     """Send (or mock) OTP to the phone registered on Fayda. Returns (ok, message, extra)."""
+    if _front():
+        from frontlink import remote
+
+        try:
+            ok, msg, extra = remote.call('fayda.send_otp', fin=fin)
+        except remote.CoreUnavailable as exc:
+            return False, str(exc), {}
+        return bool(ok), msg or '', extra or {}
     try:
         fin = validate_fin(fin)
     except ValueError as exc:
@@ -515,6 +544,14 @@ def _mock_send_otp(fin: str, extra: Dict[str, Any], *, live_attempted: bool = Fa
 
 
 def verify_otp(fin: str, otp: str, *, challenge_id: str = '') -> Tuple[Optional[Dict[str, Any]], str]:
+    if _front():
+        from frontlink import remote
+
+        try:
+            profile, msg = remote.call('fayda.verify_otp', fin=fin, otp=otp, challenge_id=challenge_id)
+        except remote.CoreUnavailable as exc:
+            return None, str(exc)
+        return (profile or None), msg or ''
     try:
         fin = validate_fin(fin)
     except ValueError as exc:

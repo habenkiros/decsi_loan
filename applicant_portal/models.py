@@ -366,6 +366,29 @@ class OnlineApplication(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     submitted_at = models.DateTimeField(null=True, blank=True)
 
+    # External front (CREDITNEXA_ROLE=front): the loan record lives on the core, so the
+    # front tracks delivery and shows the status the core last sent.
+    FRONT_LOCAL = ''
+    FRONT_SENDING = 'sending'
+    FRONT_RECEIVED = 'received'
+    FRONT_FAILED = 'failed'
+    FRONT_STATE_CHOICES = [
+        (FRONT_LOCAL, 'Not sent'),
+        (FRONT_SENDING, 'Sending to DECSI'),
+        (FRONT_RECEIVED, 'Received by DECSI'),
+        (FRONT_FAILED, 'DECSI could not accept it'),
+    ]
+    front_state = models.CharField(
+        max_length=12, choices=FRONT_STATE_CHOICES, default=FRONT_LOCAL, blank=True, db_index=True,
+    )
+    front_error = models.CharField(max_length=500, blank=True)
+    core_snapshot = models.JSONField(
+        default=dict, blank=True,
+        help_text='Status, schedule and checks per language, as last sent by the core.',
+    )
+    core_snapshot_at = models.DateTimeField(null=True, blank=True)
+    withdraw_requested_at = models.DateTimeField(null=True, blank=True)
+
     class Meta:
         ordering = ['-updated_at']
         indexes = [
@@ -376,12 +399,19 @@ class OnlineApplication(models.Model):
         return f'{self.applicant_name or self.applicant.full_name} · {self.get_status_display()}'
 
     @property
+    def in_bank(self) -> bool:
+        """Submitted to DECSI: a loan record exists here, or (on the front) it was sent."""
+        return bool(self.loan_request_id) or self.front_state in (
+            self.FRONT_SENDING, self.FRONT_RECEIVED,
+        )
+
+    @property
     def is_editable(self) -> bool:
         return self.status in {
             self.STATUS_DRAFT,
             self.STATUS_DOCUMENTS,
             self.STATUS_PAYMENT,
-        } and self.loan_request_id is None
+        } and not self.in_bank
 
     def payment_satisfied(self) -> bool:
         if self.processing_fee_amount <= 0:

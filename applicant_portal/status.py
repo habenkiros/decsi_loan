@@ -91,8 +91,13 @@ def _schedule_flags(loan) -> tuple:
 
 def build_applicant_status(application) -> ApplicantStatus:
     """Map OnlineApplication (+ linked LoanRequest) to a public status panel."""
+    from frontlink.roles import is_front
     from loans.models import LoanRequest
 
+    if is_front() and application.in_bank:
+        from frontlink.snapshot import front_status
+
+        return front_status(application)
     if not application.loan_request_id:
         return _draft_status(application)
 

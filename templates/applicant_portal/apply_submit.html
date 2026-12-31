@@ -6,6 +6,9 @@
 <div class="ap-card">
   <h1 class="ap-hero-title">{% trans "Review & submit" %}</h1>
   <p class="ap-sub">{% trans "Submitting creates a loan request in the selected branch queue and issues your queue ID." %}</p>
+  {% if application.front_error %}
+  <p class="ap-help" style="color:var(--warn);font-weight:600;">{% trans "DECSI could not accept your last submission:" %} {{ application.front_error }}</p>
+  {% endif %}
   <ul style="margin:0;padding-left:1.1rem;line-height:1.6;color:var(--muted);">
     <li><strong>{% trans "Name:" %}</strong> {{ application.applicant_name }}{% if application.applicant_name_en %} ({{ application.applicant_name_en }}){% endif %}</li>
     <li><strong>{% trans "Phone:" %}</strong> {{ application.phone_number }}</li>

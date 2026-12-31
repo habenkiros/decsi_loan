@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     'applicant_portal',
     'group_lending',
     'branch_queue',
+    'frontlink',
 ]
 
 MIDDLEWARE = [
@@ -75,6 +76,8 @@ MIDDLEWARE = [
     'loans.lan_hosts.PrivateNetworkHostMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
+    # Front/core split: each server only serves its own pages (frontlink/middleware.py)
+    'frontlink.middleware.RoleGateMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -152,6 +155,32 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '5432'),
     }
 }
+if is_manage_py_test(sys.argv):
+    # Second test database: the front-link tests run the external front and the core
+    # side by side, each with its own rows (frontlink/testing.py).
+    DATABASES['front'] = {
+        **DATABASES['default'],
+        'TEST': {'NAME': 'test_front_' + str(DATABASES['default']['NAME'])},
+    }
+    DATABASE_ROUTERS = ['frontlink.testing.SideRouter']
+
+# --- Front / core split (frontlink/) -----------------------------------------------
+# all   = one server for the Hub and Digital Apply (default)
+# core  = the Hub in the DECSI data centre; Digital Apply runs on the external front
+# front = the external server (Digital Apply only). The core opens every connection.
+CREDITNEXA_ROLE = (os.getenv('CREDITNEXA_ROLE', 'all') or 'all').strip().lower()
+FRONTLINK_SECRET = os.getenv('FRONTLINK_SECRET', '').strip()
+FRONTLINK_KEY_ID = os.getenv('FRONTLINK_KEY_ID', 'core').strip() or 'core'
+# Core: the front's address for the link, and where applicants are sent.
+FRONTLINK_URL = os.getenv('FRONTLINK_URL', '').strip()
+FRONTLINK_PUBLIC_URL = os.getenv('FRONTLINK_PUBLIC_URL', '').strip() or FRONTLINK_URL
+FRONTLINK_VERIFY_TLS = os.getenv('FRONTLINK_VERIFY_TLS', 'true').strip()
+# Front: DECSI's outgoing address(es) allowed to call the link (comma list, CIDR ok).
+FRONTLINK_ALLOWED_IPS = os.getenv('FRONTLINK_ALLOWED_IPS', '').strip()
+FRONTLINK_MAX_SKEW = int(os.getenv('FRONTLINK_MAX_SKEW', '300') or '300')
+FRONTLINK_LOOKUP_WAIT = float(os.getenv('FRONTLINK_LOOKUP_WAIT', '12') or '12')
+FRONTLINK_DRAFT_RETENTION_DAYS = int(os.getenv('FRONTLINK_DRAFT_RETENTION_DAYS', '90') or '90')
+
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators
 
@@ -634,5 +663,10 @@ _prod_errors = production_setting_errors(
     db_password=os.getenv('DB_PASSWORD', 'decsiloandbpassword'),
     allow_any_host=_https_allow_any_host(),
 )
+if CREDITNEXA_ROLE in ('core', 'front') and not DEBUG and len(FRONTLINK_SECRET) < 32:
+    _prod_errors.append(
+        f'CREDITNEXA_ROLE={CREDITNEXA_ROLE} needs FRONTLINK_SECRET (the same 32+ character '
+        'secret on the core and the front).'
+    )
 if _prod_errors and not is_manage_py_test(sys.argv):
     raise ImproperlyConfigured(' '.join(_prod_errors))

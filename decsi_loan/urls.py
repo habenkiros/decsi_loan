@@ -84,6 +84,8 @@ _staff_auth_urlpatterns = [
 
 urlpatterns = [
     path('healthz/', healthz, name='healthz'),
+    # Front/core link (signed; answers only on the external front)
+    path('frontlink/', include('frontlink.urls')),
     path('admin/', admin.site.urls),
     path('license/', license_status_view, name='product_license_status'),
     # Browsers request /favicon.ico by default (outside static/)

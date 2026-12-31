@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Front link{% endblock %}
+{% block content %}
+<style>.fl-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:0.8rem;margin:0.8rem 0}.fl-kpi div{background:#f4f7f5;border-radius:8px;padding:0.6rem 0.8rem}.fl-kpi strong{display:block;font-size:1.15rem}.fl-bad{color:#b71c1c}.fl-ok{color:#155724}</style>
+<h1>Front link</h1>
+<p class="help">
+  Digital Apply can run on an external server (the <em>front</em>) while the Hub stays in the DECSI data centre
+  (the <em>core</em>). The core opens every connection: it collects new applications and lookups from the front
+  and sends back reference data, notices and loan status.
+</p>
+
+{% if role == 'all' %}
+<div class="lw-panel">
+  <strong>Not in use.</strong> This server runs the Hub and Digital Apply together (<code>CREDITNEXA_ROLE=all</code>).
+  To split them, see the notes at the top of <code>docker-compose.front.yml</code>.
+</div>
+{% elif role == 'front' %}
+<div class="lw-panel">This is the front. Its link health is shown on the core's Hub.</div>
+{% else %}
+<div class="fl-kpi">
+  <div>Front address<strong style="font-size:0.95rem;word-break:break-all;">{{ front_url|default:"not set" }}</strong>
+    {% if not configured %}<small class="fl-bad">Set FRONTLINK_URL and FRONTLINK_SECRET.</small>{% endif %}</div>
+  <div>Last good contact<strong class="{% if state.last_ok_at %}fl-ok{% else %}fl-bad{% endif %}">{% if state.last_ok_at %}{{ state.last_ok_at|timesince }} ago{% else %}never{% endif %}</strong>
+    {% if state.last_error_at and state.last_error_at > state.last_ok_at %}<small class="fl-bad">{{ state.last_error }}</small>{% endif %}</div>
+  <div>Messages waiting<strong>{{ outbox.pending }}</strong>{% if outbox.failed %}<small class="fl-bad">{{ outbox.failed }} failed</small>{% endif %}</div>
+  <div>On the front<strong>{{ health.waiting|default:"0" }} waiting</strong>
+    <small>{% if health.stuck %}<span class="fl-bad">{{ health.stuck }} stuck</span> · {% endif %}{{ health.sending_applications|default:"0" }} applications being sent · {{ health.accounts|default:"0" }} accounts · {{ health.drafts|default:"0" }} drafts</small></div>
+</div>
+
+<form method="post" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1rem;">{% csrf_token %}
+  <button class="btn btn-gray" name="action" value="check">Check the front now</button>
+  <button class="btn btn-gray" name="action" value="reference">Send reference data now</button>
+  {% if outbox.failed %}<button class="btn btn-gray" name="action" value="retry">Retry failed messages</button>{% endif %}
+</form>
+
+{% if problems %}
+<div class="lw-panel"><h3 style="margin-top:0;">Items that did not go through</h3>
+<table class="table"><thead><tr><th>When</th><th>Kind</th><th>Application</th><th>Tries</th><th>Outcome</th></tr></thead><tbody>
+{% for p in problems %}<tr><td>{{ p.processed_at|date:"d M H:i" }}</td><td>{{ p.kind }}</td><td><code>{{ p.ref|truncatechars:13 }}</code></td><td>{{ p.attempts }}</td>
+<td>{% if p.permanent %}Refused, applicant told: {% else %}Will retry: {% endif %}{{ p.error|truncatechars:160 }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if failed_messages %}
+<div class="lw-panel"><h3 style="margin-top:0;">Messages the front would not take</h3>
+<table class="table"><tbody>{% for m in failed_messages %}<tr><td>{{ m.created_at|date:"d M H:i" }}</td><td>{{ m.get_kind_display }}</td><td>{{ m.last_error|truncatechars:160 }}</td></tr>{% endfor %}</tbody></table></div>
+{% endif %}
+{% endif %}
+
+<div class="lw-panel"><h3 style="margin-top:0;">Recent exchanges</h3>
+<table class="table"><thead><tr><th>When</th><th>What</th><th>Kind</th><th>Count</th><th></th></tr></thead><tbody>
+{% for e in log %}<tr><td>{{ e.created_at|date:"d M H:i:s" }}</td><td>{{ e.direction }}</td><td>{{ e.kind }}</td><td>{{ e.count }}</td>
+<td class="{% if not e.ok %}fl-bad{% endif %}">{{ e.detail|truncatechars:160 }}</td></tr>
+{% empty %}<tr><td colspan="5">Nothing yet.</td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

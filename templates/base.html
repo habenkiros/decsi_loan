@@ -916,6 +916,10 @@
                         {% include "includes/dropdown_link.html" with href=nav_doc_types_url icon="loan" label=_("Document types") only %}
                         {% url 'manage_applicant_portal_settings' as nav_apply_settings_url %}
                         {% include "includes/dropdown_link.html" with href=nav_apply_settings_url icon="settings" label=_("Digital apply") only %}
+                        {% if user.is_superuser or user.role == 'superadmin' or user.role == 'admin' %}
+                        {% url 'front_link' as nav_front_link_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_front_link_url icon="shield" label=_("Front link") only %}
+                        {% endif %}
                         {% url 'manage_process_policy' as nav_process_policy_url %}
                         {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label=_("Process policy") only %}
                         {% url 'manage_access_hours' as nav_access_hours_url %}

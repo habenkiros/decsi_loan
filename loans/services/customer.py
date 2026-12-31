@@ -128,6 +128,12 @@ def attach_profile_snapshot_to_loan(loan, profile: Optional[Dict[str, Any]]) -> 
 
 def customer_api_is_live() -> bool:
     """True when DECSI party API base URL is configured and mock is not forced."""
+    from frontlink.roles import is_front
+
+    if is_front():  # the external front asks the core, which holds the API settings
+        from frontlink.remote import capability
+
+        return bool(capability('customer_api_live'))
     base = (getattr(settings, 'DECSI_BASE_URL', None) or '').strip()
     force_mock = getattr(settings, 'DECSI_CUSTOMER_FORCE_MOCK', False)
     return bool(base) and not force_mock
@@ -416,10 +422,20 @@ def portal_customer_lookup(
     When DECSI API is live (or require=True), missing customers are errors.
     """
     from applicant_portal.security import get_portal_settings
+    from frontlink.roles import is_front
 
     cn = (customer_number or '').strip()
     if not cn:
         return None, 'Enter a customer number.'
+
+    if is_front():
+        from frontlink import remote
+
+        try:
+            profile, msg = remote.call('customer.lookup', customer_number=cn, require=require)
+        except remote.CoreUnavailable as exc:
+            return None, str(exc)
+        return (profile or None), msg or ''
 
     if require is None:
         policy = get_portal_settings()

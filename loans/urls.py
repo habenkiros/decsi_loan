@@ -27,6 +27,7 @@ from . import guarantor_views
 from . import views_policy
 from . import views_ops
 from applicant_portal import hub_views as applicant_hub_views
+from frontlink import views_hub as frontlink_hub_views
 
 urlpatterns = [
     path('', views.home, name='home'),
@@ -464,6 +465,7 @@ urlpatterns = [
         applicant_hub_views.online_loan_intake,
         name='online_loan_intake',
     ),
+    path('front_link/', frontlink_hub_views.front_link, name='front_link'),
     path('intake/export.csv', intake_export.intake_queue_csv, name='intake_queue_csv'),
     path('edit_loan_application_document_type/<int:document_type_id>/', views.edit_loan_application_document_type, name='edit_loan_application_document_type'),
     path(

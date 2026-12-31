@@ -180,7 +180,7 @@ def _apply_paid_to_target(target, payment: ProcessingFeePayment) -> None:
     except Exception:
         logger.exception('Fee-paid notice failed for %s', target.public_id)
 
-    if getattr(settings, 'DECSI_AUTO_QUEUE_ON_PAID', True) and not target.loan_request_id:
+    if getattr(settings, 'DECSI_AUTO_QUEUE_ON_PAID', True) and not target.in_bank:
         try:
             from applicant_portal.services import can_submit, submit_online_application
 
