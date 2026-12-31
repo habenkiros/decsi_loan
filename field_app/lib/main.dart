@@ -168,7 +168,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
       return Scaffold(
         body: Center(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.lock, size: 64, color: brandGreen),
+            Image.asset('assets/logo.png', height: 120, semanticLabel: 'CreditNexa'),
+            const SizedBox(height: 16),
+            const Icon(Icons.lock, size: 40, color: brandGreen),
             const SizedBox(height: 12),
             Text(l.t('locked')),
             const SizedBox(height: 12),

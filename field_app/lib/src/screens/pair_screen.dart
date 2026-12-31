@@ -62,6 +62,9 @@ class _PairScreenState extends State<PairScreen> {
               color: Colors.orange.shade50,
               child: Padding(
                   padding: const EdgeInsets.all(12), child: Text(l.t('not_paired', {'why': problem})))),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+            child: Image.asset('assets/logo.png', height: 140, semanticLabel: 'CreditNexa')),
         Text(l.t('pair_help'), style: Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height: 20),
         if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
