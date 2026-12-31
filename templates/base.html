@@ -919,6 +919,8 @@
                         {% if user.is_superuser or user.role == 'superadmin' or user.role == 'admin' %}
                         {% url 'front_link' as nav_front_link_url %}
                         {% include "includes/dropdown_link.html" with href=nav_front_link_url icon="shield" label=_("Front link") only %}
+                        {% url 'field_hub:all_devices' as nav_field_devices_url %}
+                        {% include "includes/dropdown_link.html" with href=nav_field_devices_url icon="shield" label=_("Field phones") only %}
                         {% endif %}
                         {% url 'manage_process_policy' as nav_process_policy_url %}
                         {% include "includes/dropdown_link.html" with href=nav_process_policy_url icon="shield" label=_("Process policy") only %}

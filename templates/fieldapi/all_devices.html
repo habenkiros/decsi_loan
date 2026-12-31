@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Field phones{% endblock %}
+{% block content %}
+<h1>Field phones</h1>
+<p class="help">Phones staff paired for collateral field visits. Revoke a lost or replaced phone; a person who is
+  deactivated loses all their phones automatically.</p>
+<p>
+  <a class="btn {% if show == 'live' %}btn-green{% else %}btn-blue{% endif %}" href="?show=live">Active and waiting</a>
+  <a class="btn {% if show == 'all' %}btn-green{% else %}btn-blue{% endif %}" href="?show=all">All (latest 500)</a>
+</p>
+<table class="table">
+  <thead><tr><th>Person</th><th>Role</th><th>Phone</th><th>State</th><th>Last seen</th><th>Valid until</th><th></th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+  <tr>
+    <td>{{ d.user.get_full_name|default:d.user.username }}</td>
+    <td>{{ d.user.get_role_display|default:d.user.role }}</td>
+    <td>{{ d.name }}</td>
+    <td>{{ d.state|capfirst }}{% if d.state == 'revoked' %} by {{ d.revoked_by|default:"system" }}{% if d.revoke_reason %}: {{ d.revoke_reason }}{% endif %}{% endif %}</td>
+    <td>{% if d.last_seen_at %}{{ d.last_seen_at|timesince }} ago{% else %}—{% endif %}</td>
+    <td>{{ d.expires_at|date:"d M Y" }}</td>
+    <td>{% if d.state == 'active' or d.state == 'pending' %}
+      <form method="post" action="{% url 'field_hub:revoke' d.pk %}" style="display:flex;gap:0.3rem;" onsubmit="return confirm('Revoke this phone?');">{% csrf_token %}
+        <input type="hidden" name="next" value="all">
+        <input type="text" name="reason" placeholder="Reason" maxlength="200" style="width:9rem;">
+        <button class="btn btn-gray">Revoke</button></form>{% endif %}</td>
+  </tr>
+  {% empty %}<tr><td colspan="7">No phones.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% endblock %}

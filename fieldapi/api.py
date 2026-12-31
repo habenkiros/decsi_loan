@@ -1,0 +1,312 @@
+"""
+Field API v1 — what the phone app talks to (on the front; on a single server, beside the Hub).
+
+Every call sends ``Authorization: Device <key>`` (the key from the Hub's pairing QR code).
+
+  POST /field/api/v1/pair/                   first use of a new key (within 15 minutes)
+  GET  /field/api/v1/me/                     who this phone belongs to
+  GET  /field/api/v1/visits/                 open field visits + the forms to fill
+  POST /field/api/v1/captures/               one capture (JSON, see below); repeats are safe
+  PUT  /field/api/v1/captures/<id>/photo/?offset=N   photo bytes, in pieces; resume from `received`
+  GET  /field/api/v1/captures/<id>/          state of one capture
+  GET  /field/api/v1/captures/?ids=a,b,c     state of several (up to 200)
+
+Capture body:
+  {"client_uid": "<unique per phone>", "loan_id": 12, "subject_kind": "building|land|other",
+   "subject_id": 5, "kind": "site|details|photo|note", "captured_at": "2026-12-31T09:15:00Z",
+   "fields": {...}, "photo": {"size": 123456, "sha256": "<hex>", "name": "IMG_1.jpg"}}
+
+  site    fields: lat, lon, accuracy_m, weak_ack, attestation_note
+  details fields: any of the names in /visits/ forms.<kind>.fields
+  photo   fields: photo_type, lat, lon, accuracy_m, weak_ack, attestation_note, caption
+  note    fields: text
+
+Capture states: receiving → queued → imported | review | refused (with `detail`).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+from functools import wraps
+
+from django.conf import settings
+from django.core.cache import cache
+from django.core.files.base import ContentFile
+from django.db import IntegrityError, transaction
+from django.http import Http404, JsonResponse
+from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
+
+from fieldapi import front_side
+from fieldapi.models import FieldCapture
+from fieldapi.spec import DETAIL_FIELDS, SUBJECT_KINDS
+from frontlink import roles
+from frontlink.serial import to_datetime
+
+API_VERSION = '1'
+RATE_LIMIT = 1200        # requests per device per window
+RATE_WINDOW = 600        # seconds
+MAX_FIELDS_BYTES = 20_000
+MAX_CHUNK = 5 * 1024 * 1024
+
+
+def max_photo_bytes() -> int:
+    return int(getattr(settings, 'FIELD_PHOTO_MAX_MB', 15) or 15) * 1024 * 1024
+
+
+def _error(message, status=400, **extra):
+    return JsonResponse({'ok': False, 'error': message, **extra}, status=status)
+
+
+def device_endpoint(*, require_active=True):
+    def deco(view):
+        @csrf_exempt
+        @wraps(view)
+        def wrapper(request, *args, **kwargs):
+            if roles.is_core():
+                raise Http404()  # phones talk to the front
+            device, reason = front_side.authenticate(request.headers.get('Authorization', ''))
+            if device is None:
+                return _error(reason, 401)
+            count_key = f'fieldapi:rate:{device.device_id}'
+            count = cache.get_or_set(count_key, 0, RATE_WINDOW)
+            try:
+                count = cache.incr(count_key)
+            except ValueError:
+                cache.set(count_key, 1, RATE_WINDOW)
+                count = 1
+            if count > RATE_LIMIT:
+                return _error('Too many requests from this phone. Wait a few minutes.', 429)
+            if require_active and not device.activated_at:
+                return _error('Pair this phone first (POST /field/api/v1/pair/).', 403)
+            now = timezone.now()
+            if not device.last_seen_at or (now - device.last_seen_at).total_seconds() > 60:
+                device.last_seen_at = now
+                device.save(update_fields=['last_seen_at', 'updated_at'])
+            request.field_device = device
+            return view(request, *args, **kwargs)
+        return wrapper
+    return deco
+
+
+def _me(device):
+    return {'ok': True, 'api_version': API_VERSION, 'device': {
+        'id': str(device.device_id), 'name': device.name, 'expires_at': device.expires_at.isoformat(),
+    }, 'user': {'name': device.user_name, 'role': device.user_role}}
+
+
+@device_endpoint(require_active=False)
+def pair(request):
+    if request.method != 'POST':
+        return _error('POST only', 405)
+    if not front_side.activate(request.field_device):
+        return _error('This pairing code has run out (15 minutes). Make a new one in CreditNexa.', 403)
+    return JsonResponse(_me(request.field_device))
+
+
+@device_endpoint()
+def me(request):
+    return JsonResponse(_me(request.field_device))
+
+
+@device_endpoint()
+def visits(request):
+    data = front_side.worklist_for(request.field_device)
+    data.pop('user_ref', None)
+    return JsonResponse({'ok': True, **data})
+
+
+def capture_json(c: FieldCapture) -> dict:
+    return {
+        'id': str(c.pk), 'client_uid': c.client_uid, 'kind': c.kind, 'loan_id': c.loan_id,
+        'subject_kind': c.subject_kind, 'subject_id': c.subject_id, 'status': c.status,
+        'status_label': c.get_status_display(), 'detail': c.detail,
+        'received': c.received_size, 'size': c.photo_size,
+    }
+
+
+def _num(value, lo, hi):
+    try:
+        n = float(value)
+    except (TypeError, ValueError):
+        return None
+    return n if lo <= n <= hi else None
+
+
+def _clean_fields(kind, subject_kind, fields):
+    """Returns (clean fields, error)."""
+    if not isinstance(fields, dict):
+        return None, 'fields must be an object.'
+    if len(json.dumps(fields)) > MAX_FIELDS_BYTES:
+        return None, 'fields too large.'
+    if kind in (FieldCapture.KIND_SITE, FieldCapture.KIND_PHOTO):
+        lat, lon = fields.get('lat'), fields.get('lon')
+        if kind == FieldCapture.KIND_SITE or lat not in (None, '') or lon not in (None, ''):
+            if _num(lat, -90, 90) is None or _num(lon, -180, 180) is None:
+                return None, 'lat and lon must be valid coordinates.'
+        if fields.get('accuracy_m') not in (None, '') and _num(fields.get('accuracy_m'), 0, 100000) is None:
+            return None, 'accuracy_m must be a number of metres.'
+    if kind == FieldCapture.KIND_DETAILS:
+        allowed = set(DETAIL_FIELDS[subject_kind])
+        unknown = sorted(set(fields) - allowed)
+        if unknown:
+            return None, f'Not a {subject_kind} field: {", ".join(unknown)}.'
+        if not fields:
+            return None, 'No details sent.'
+    if kind == FieldCapture.KIND_NOTE and not str(fields.get('text') or '').strip():
+        return None, 'A note needs text.'
+    for k, v in fields.items():
+        if isinstance(v, str) and len(v) > 4000:
+            return None, f'{k} is too long.'
+    return fields, ''
+
+
+@device_endpoint()
+def captures(request):
+    device = request.field_device
+    if request.method == 'GET':
+        ids = [i for i in (request.GET.get('ids') or '').split(',') if i.strip()][:200]
+        rows = []
+        for cid in ids:
+            try:
+                c = FieldCapture.objects.filter(pk=cid.strip(), device=device).first()
+            except Exception:
+                c = None
+            if c is not None:
+                rows.append(capture_json(_retry_if_stuck(c)))
+        return JsonResponse({'ok': True, 'captures': rows})
+    if request.method != 'POST':
+        return _error('GET or POST only', 405)
+    try:
+        body = json.loads(request.body.decode('utf-8') or '{}')
+    except (ValueError, UnicodeDecodeError):
+        return _error('Send JSON.')
+    client_uid = str(body.get('client_uid') or '').strip()[:80]
+    if not client_uid:
+        return _error('client_uid is required (unique per capture on this phone).')
+    existing = FieldCapture.objects.filter(device=device, client_uid=client_uid).first()
+    if existing is not None:
+        return JsonResponse({'ok': True, 'capture': capture_json(existing)})
+    kind = body.get('kind')
+    subject_kind = body.get('subject_kind')
+    if kind not in FieldCapture.KINDS:
+        return _error('kind must be site, details, photo or note.')
+    if subject_kind not in SUBJECT_KINDS:
+        return _error('subject_kind must be building, land or other.')
+    try:
+        loan_id, subject_id = int(body.get('loan_id')), int(body.get('subject_id'))
+    except (TypeError, ValueError):
+        return _error('loan_id and subject_id must be numbers.')
+    if front_side.find_item(device, loan_id, subject_kind, subject_id) is None:
+        return _error('This item is not on your field list any more (submitted or reassigned).', 409)
+    fields, problem = _clean_fields(kind, subject_kind, body.get('fields') or {})
+    if problem:
+        return _error(problem)
+    photo = body.get('photo') or {}
+    size, digest = 0, ''
+    if kind == FieldCapture.KIND_PHOTO:
+        try:
+            size = int(photo.get('size') or 0)
+        except (TypeError, ValueError):
+            size = 0
+        digest = str(photo.get('sha256') or '').lower()
+        if size <= 0 or size > max_photo_bytes():
+            return _error(f'Photo size must be 1 byte to {max_photo_bytes() // (1024 * 1024)} MB.')
+        if len(digest) != 64:
+            return _error('photo.sha256 (64 hex characters) is required.')
+    try:
+        with transaction.atomic():
+            c = FieldCapture.objects.create(
+                device=device, client_uid=client_uid, user_ref=device.user_ref, loan_id=loan_id,
+                subject_kind=subject_kind, subject_id=subject_id, kind=kind, fields=fields,
+                captured_at=to_datetime(body.get('captured_at')),
+                photo_name=os.path.basename(str(photo.get('name') or 'photo.jpg'))[:120],
+                photo_size=size, photo_sha256=digest,
+                status=FieldCapture.ST_RECEIVING if kind == FieldCapture.KIND_PHOTO else FieldCapture.ST_QUEUED,
+            )
+    except IntegrityError:  # the same capture sent twice at once
+        c = FieldCapture.objects.get(device=device, client_uid=client_uid)
+        return JsonResponse({'ok': True, 'capture': capture_json(c)})
+    if c.status == FieldCapture.ST_QUEUED:
+        from fieldapi.bridge import queue_capture
+        queue_capture(c)
+        c.refresh_from_db()
+    return JsonResponse({'ok': True, 'capture': capture_json(c)}, status=201)
+
+
+def _retry_if_stuck(c: FieldCapture) -> FieldCapture:
+    """Single server: a capture whose import hit a passing error is retried when the phone asks."""
+    if roles.is_all() and c.status == FieldCapture.ST_QUEUED and (
+            timezone.now() - c.updated_at).total_seconds() > 30:
+        from fieldapi.bridge import queue_capture
+        queue_capture(c)
+        c.refresh_from_db()
+    return c
+
+
+@device_endpoint()
+def capture_detail(request, capture_id):
+    c = FieldCapture.objects.filter(pk=capture_id, device=request.field_device).first()
+    if c is None:
+        return _error('No such capture.', 404)
+    return JsonResponse({'ok': True, 'capture': capture_json(_retry_if_stuck(c))})
+
+
+def _looks_like_image(path) -> bool:
+    with open(path, 'rb') as fh:
+        head = fh.read(12)
+    return head.startswith(b'\xff\xd8\xff') or head.startswith(b'\x89PNG\r\n\x1a\n') or (
+        head[:4] == b'RIFF' and head[8:12] == b'WEBP') or head[4:12] in (b'ftypheic', b'ftypheix', b'ftypmif1')
+
+
+@device_endpoint()
+def capture_photo(request, capture_id):
+    if request.method not in ('PUT', 'POST'):
+        return _error('PUT the photo bytes.', 405)
+    with transaction.atomic():
+        c = FieldCapture.objects.select_for_update().filter(pk=capture_id, device=request.field_device).first()
+        if c is None or c.kind != FieldCapture.KIND_PHOTO:
+            return _error('No such photo capture.', 404)
+        if c.status != FieldCapture.ST_RECEIVING:
+            return JsonResponse({'ok': True, 'capture': capture_json(c)})
+        try:
+            offset = int(request.GET.get('offset') or 0)
+        except ValueError:
+            return _error('offset must be a number.')
+        if offset != c.received_size:
+            return _error('Wrong offset: continue from `received`.', 409, capture=capture_json(c))
+        chunk = request.body
+        if not chunk or len(chunk) > MAX_CHUNK:
+            return _error(f'Send 1 byte to {MAX_CHUNK // (1024 * 1024)} MB per piece.')
+        if c.received_size + len(chunk) > c.photo_size:
+            return _error('More bytes than the photo size you declared.', 400, capture=capture_json(c))
+        path = front_side.part_path(c)
+        mode = 'ab' if offset else 'wb'
+        with open(path, mode) as fh:
+            fh.write(chunk)
+        c.received_size += len(chunk)
+        if c.received_size < c.photo_size:
+            c.save(update_fields=['received_size', 'updated_at'])
+            return JsonResponse({'ok': True, 'capture': capture_json(c)})
+        # Complete: check it is the photo the phone meant, then hand it over.
+        digest = hashlib.sha256()
+        with open(path, 'rb') as fh:
+            for block in iter(lambda: fh.read(1024 * 1024), b''):
+                digest.update(block)
+        if digest.hexdigest() != c.photo_sha256 or not _looks_like_image(path):
+            os.remove(path)
+            c.received_size = 0
+            c.save(update_fields=['received_size', 'updated_at'])
+            return _error('The photo arrived damaged or is not an image. Send it again from offset 0.', 422,
+                          capture=capture_json(c))
+        with open(path, 'rb') as fh:
+            c.photo.save(c.photo_name or 'photo.jpg', ContentFile(fh.read()), save=False)
+        os.remove(path)
+        c.status = FieldCapture.ST_QUEUED
+        c.save(update_fields=['photo', 'received_size', 'status', 'updated_at'])
+    from fieldapi.bridge import queue_capture
+    queue_capture(c)
+    c.refresh_from_db()
+    return JsonResponse({'ok': True, 'capture': capture_json(c)})

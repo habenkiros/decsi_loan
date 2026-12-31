@@ -282,6 +282,13 @@ def process(item: Dict[str, Any], client) -> Outcome:
             outcome = process_submit(item, client)
         elif kind == FrontOutbox.KIND_WITHDRAW:
             outcome = process_withdraw(item)
+        elif kind == 'field.capture':
+            from fieldapi.importer import process_capture
+            outcome = process_capture(item, client.fetch_file)
+        elif kind == 'field.activated':
+            from fieldapi.importer import process_activation
+            process_activation(item.get('payload') or {})
+            outcome = (True, False, {}, '')
         else:
             outcome = (False, True, {}, f'Unknown item kind {kind!r}')
     except Exception as exc:

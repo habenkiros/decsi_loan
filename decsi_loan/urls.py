@@ -15,6 +15,7 @@ from loans.media_views import serve_protected_media
 
 # Staff (branch / credit / ops) hub — not on the public root
 _staff_auth_urlpatterns = [
+    path('field/', include('fieldapi.hub_urls')),
     path('login/', staff_auth.StaffLoginView.as_view(), name='login'),
     path('logout/', staff_auth.StaffLogoutView.as_view(), name='logout'),
     path('mfa/verify/', staff_auth.mfa_verify, name='mfa_verify'),
@@ -86,6 +87,7 @@ urlpatterns = [
     path('healthz/', healthz, name='healthz'),
     # Front/core link (signed; answers only on the external front)
     path('frontlink/', include('frontlink.urls')),
+    path('field/api/v1/', include('fieldapi.urls')),
     path('admin/', admin.site.urls),
     path('license/', license_status_view, name='product_license_status'),
     # Browsers request /favicon.ico by default (outside static/)

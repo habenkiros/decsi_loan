@@ -7,7 +7,8 @@
 {% else %}
 <p>Queue-approved loans. On site use <strong>Field visit</strong> (tablet: GPS, camera, BOQ). <strong>Summary</strong> → submit when ready.</p>
 {% endif %}
-<p><a href="{% url 'collateral:field_checklist' %}">Tablet field checklist</a> — HTTPS for phone GPS, prepare offline, sync, submit.</p>
+<p><a href="{% url 'collateral:field_checklist' %}">Tablet field checklist</a> — HTTPS for phone GPS, prepare offline, sync, submit.
+{% if user.is_superuser or user.role == 'loan_officer' or user.role == 'credit_loan_officer' or user.role == 'engineer' or user.role == 'engineering_head' or user.role == 'branch_manager' %} · <a href="{% url 'field_hub:devices' %}">My field phones</a> — pair the field app{% endif %}</p>
 
 <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;">
   {% for pf in pipeline_filters %}

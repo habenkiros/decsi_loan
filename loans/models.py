@@ -3269,6 +3269,7 @@ class LoanNotification(models.Model):
     KIND_COLLATERAL_REVALUATION = 'collateral_revaluation'
     KIND_COLLATERAL_COVERAGE = 'collateral_coverage'
     KIND_COLLATERAL_RELEASE = 'collateral_release'
+    KIND_COLLATERAL_FIELD_REVIEW = 'collateral_field_review'
     KIND_CBS_ARREARS = 'cbs_arrears'
     KIND_CBS_IMPORT = 'cbs_import'
     KIND_COLLECTIONS = 'collections'
@@ -3299,6 +3300,7 @@ class LoanNotification(models.Model):
         (KIND_COLLATERAL_REVALUATION, 'Collateral revaluation'),
         (KIND_COLLATERAL_COVERAGE, 'Collateral coverage low'),
         (KIND_COLLATERAL_RELEASE, 'Collateral release'),
+        (KIND_COLLATERAL_FIELD_REVIEW, 'Field data waiting for review'),
         (KIND_CBS_ARREARS, 'Arrears worse in CBS'),
         (KIND_CBS_IMPORT, 'CBS file imported'),
         (KIND_COLLECTIONS, 'Collections follow-up'),

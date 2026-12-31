@@ -1,0 +1,372 @@
+"""
+Field API: phones pair through the Hub, send captures, and the core imports them.
+
+FieldApiSingleServerTests run as CREDITNEXA_ROLE=all (one server, imports at once).
+FieldApiSplitTests play both servers as in the front link tests: the phone talks to
+the front, the core collects over the signed link.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shutil
+import tempfile
+from datetime import timedelta
+from decimal import Decimal
+from io import BytesIO
+
+from django.contrib.auth import get_user_model
+from django.test import Client, TestCase
+from django.urls import reverse
+from django.utils import timezone
+from PIL import Image
+
+from collateral.models import Building, BuildingImage
+from collateral.policy import clear_policy_cache
+from fieldapi import devices as dev
+from fieldapi.models import CaptureImport, DeviceKey, FieldCapture, FieldDevice, FieldReview
+from frontlink.tests.test_frontlink import LinkTestBase
+
+User = get_user_model()
+API = '/field/api/v1/'
+SITE = {'lat': '13.496700', 'lon': '39.475300', 'accuracy_m': '5'}
+FAR = {'lat': '13.501700', 'lon': '39.475300', 'accuracy_m': '5'}   # ~550 m north
+NEAR = {'lat': '13.496750', 'lon': '39.475300', 'accuracy_m': '5'}  # ~6 m
+
+
+def jpeg(color=(40, 120, 40)) -> bytes:
+    buf = BytesIO()
+    Image.new('RGB', (16, 16), color=color).save(buf, format='JPEG')
+    return buf.getvalue()
+
+
+def make_loan(officer, branch, code='LR-FLD-001'):
+    from loans.models import CollateralEstimationConfig, CollateralType, LoanCategory, LoanRequest
+
+    loan = LoanRequest.objects.create(
+        loan_request_id=code, applicant_name='Field Applicant', phone_number='0911000000',
+        amount_requested=Decimal('200000'), reason='Working capital',
+        category=LoanCategory.objects.create(name=f'MSME {code}'), branch=branch,
+        collateral=CollateralType.objects.create(name=f'Building {code}'),
+        operation_manager_approval=True, finance_approval=True, queue_approved=True,
+        assigned_loan_officer=officer,
+    )
+    CollateralEstimationConfig.objects.all().delete()
+    CollateralEstimationConfig.objects.create(mode=CollateralEstimationConfig.MODE_LOAN_OFFICER)
+    clear_policy_cache()
+    building = Building.objects.create(loan_request=loan, name='Site House', construction_type='RC', floors=1)
+    return loan, building
+
+
+class PhoneMixin:
+    def phone(self, method, path, key, body=None, *, raw=None, query=''):
+        c = Client()
+        url = API + path + (('?' + query) if query else '')
+        headers = {'HTTP_AUTHORIZATION': f'Device {key}'}
+        if raw is not None:
+            return c.generic(method, url, raw, content_type='application/octet-stream', **headers)
+        data = json.dumps(body) if body is not None else ''
+        return c.generic(method, url, data, content_type='application/json', **headers)
+
+    def capture(self, key, loan, building, kind, fields, uid, **extra):
+        body = {'client_uid': uid, 'loan_id': loan.pk, 'subject_kind': 'building', 'subject_id': building.pk,
+                'kind': kind, 'fields': fields, 'captured_at': timezone.now().isoformat(), **extra}
+        return self.phone('POST', 'captures/', key, body)
+
+
+class FieldApiSingleServerTests(PhoneMixin, TestCase):
+    def setUp(self):
+        from loans.models import Branch, District
+
+        self.media = tempfile.mkdtemp(prefix='fieldapi-media-')
+        self.addCleanup(shutil.rmtree, self.media, True)
+        media = self.settings(MEDIA_ROOT=self.media)
+        media.enable()
+        self.addCleanup(media.disable)
+        self.branch = Branch.objects.create(name='Field Branch', district=District.objects.create(name='FD'))
+        self.officer = User.objects.create_user(username='fld_officer', password='pass',
+                                                phone_number='0911000088', role='loan_officer')
+        self.loan, self.building = make_loan(self.officer, self.branch)
+        self.hub = Client()
+        self.hub.force_login(self.officer)
+
+    def pair(self):
+        res = self.hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Work phone'})
+        self.assertEqual(res.status_code, 200)
+        key = res.context['new']['key']
+        self.assertIn('<svg', res.context['new']['qr'])
+        self.assertEqual(self.phone('POST', 'pair/', key).status_code, 200)
+        return key
+
+    # ------------------------------------------------------------------ devices
+    def test_pair_then_visits_list_the_open_field_work(self):
+        res = self.hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Work phone'})
+        key = res.context['new']['key']
+        device = FieldDevice.objects.get(user=self.officer)
+        self.assertNotIn(key.split('.')[1], device.key_hash)  # only the hash is kept
+        self.assertEqual(self.phone('GET', 'visits/', key).status_code, 403)  # not paired yet
+        self.assertEqual(self.phone('POST', 'pair/', key).status_code, 200)
+        device.refresh_from_db()
+        self.assertEqual(device.status, FieldDevice.ST_ACTIVE)
+        me = self.phone('GET', 'me/', key).json()
+        self.assertEqual(me['user']['role'], 'loan_officer')
+        data = self.phone('GET', 'visits/', key).json()
+        visit = data['visits'][0]
+        self.assertEqual(visit['loan_code'], 'LR-FLD-001')
+        item = visit['items'][0]
+        self.assertEqual((item['kind'], item['id'], item['photos']), ('building', self.building.pk, 0))
+        self.assertEqual(item['values']['floors'], 1)
+        names = {f['name'] for f in data['forms']['building']['fields']}
+        self.assertIn('construction_type', names)
+        self.assertTrue(data['forms']['building']['photo_types'])
+
+    def test_pairing_code_runs_out_after_15_minutes(self):
+        res = self.hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Late phone'})
+        key = res.context['new']['key']
+        past = timezone.now() - timedelta(minutes=1)
+        FieldDevice.objects.update(activate_by=past)
+        DeviceKey.objects.update(activate_by=past)
+        self.assertEqual(self.phone('POST', 'pair/', key).status_code, 403)
+
+    def test_bad_revoked_and_expired_keys_are_refused(self):
+        key = self.pair()
+        self.assertEqual(self.phone('GET', 'me/', key[:-2] + 'xx').status_code, 401)
+        self.assertEqual(self.phone('GET', 'me/', 'not-a-key').status_code, 401)
+        device = FieldDevice.objects.get(user=self.officer)
+        self.hub.post(reverse('field_hub:revoke', args=[device.pk]), {'reason': 'Lost'})
+        self.assertEqual(self.phone('GET', 'me/', key).status_code, 401)
+
+        key2 = self.pair()
+        DeviceKey.objects.filter(revoked=False).update(expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.phone('GET', 'me/', key2).status_code, 401)
+
+    def test_deactivated_user_loses_the_phone(self):
+        key = self.pair()
+        User.objects.filter(pk=self.officer.pk).update(is_active=False)
+        self.assertEqual(self.phone('GET', 'me/', key).status_code, 401)
+
+    def test_only_field_roles_can_pair(self):
+        other = User.objects.create_user(username='fld_acct', password='pass', phone_number='0911000077',
+                                         role='accountant')
+        c = Client()
+        c.force_login(other)
+        self.assertEqual(c.get(reverse('field_hub:devices')).status_code, 404)
+
+    # ------------------------------------------------------------------ site GPS
+    def test_site_gps_fills_blank_then_a_far_reading_waits_for_review(self):
+        from loans.models import LoanNotification
+
+        key = self.pair()
+        res = self.capture(key, self.loan, self.building, 'site', SITE, 'site-1')
+        self.assertEqual(res.status_code, 201, res.content)
+        self.assertEqual(res.json()['capture']['status'], 'imported')
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.site_gps_lat, Decimal('13.4967'))
+
+        again = self.capture(key, self.loan, self.building, 'site', SITE, 'site-1')  # phone retried
+        self.assertEqual(again.status_code, 200)
+        self.assertEqual(FieldCapture.objects.count(), 1)
+
+        near = self.capture(key, self.loan, self.building, 'site', NEAR, 'site-2').json()['capture']
+        self.assertEqual(near['status'], 'imported')
+        self.assertIn('Matches', near['detail'])
+
+        far = self.capture(key, self.loan, self.building, 'site', FAR, 'site-3').json()['capture']
+        self.assertEqual(far['status'], 'review')
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.site_gps_lat, Decimal('13.4967'))  # not overwritten
+        review = FieldReview.objects.get(field='site_gps')
+        self.assertTrue(LoanNotification.objects.filter(
+            user=self.officer, kind=LoanNotification.KIND_COLLATERAL_FIELD_REVIEW).exists())
+
+        page = self.hub.get(reverse('collateral:summary', args=[self.loan.pk]))
+        self.assertContains(page, 'Field data waiting for review')
+        res = self.hub.post(reverse('field_hub:review', args=[self.loan.pk]),
+                            {'review': [review.pk], 'decision': 'accept'})
+        self.assertEqual(res.status_code, 302)
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.site_gps_lat, Decimal('13.5017'))
+        state = self.phone('GET', f'captures/{far["id"]}/', key).json()['capture']
+        self.assertEqual(state['status'], 'imported')
+        self.assertIn('1 accepted', state['detail'])
+
+    def test_weak_site_gps_needs_an_explanation(self):
+        key = self.pair()
+        weak = {**SITE, 'accuracy_m': '400'}
+        bad = self.capture(key, self.loan, self.building, 'site', weak, 'weak-1').json()['capture']
+        self.assertEqual(bad['status'], 'refused')
+        self.assertIn('weak', bad['detail'].lower())
+        ok = self.capture(key, self.loan, self.building, 'site',
+                          {**weak, 'weak_ack': True, 'attestation_note': 'Checked against title deed map'},
+                          'weak-2').json()['capture']
+        self.assertEqual(ok['status'], 'imported')
+        self.building.refresh_from_db()
+        self.assertTrue(self.building.site_gps_weak_acknowledged)
+
+    # ------------------------------------------------------------------ details
+    def test_details_fill_blanks_and_hold_differences(self):
+        key = self.pair()
+        res = self.capture(key, self.loan, self.building, 'details',
+                           {'floors': 3, 'kebele_or_site': 'Kebele 05', 'construction_type': 'RC'}, 'det-1')
+        cap = res.json()['capture']
+        self.assertEqual(cap['status'], 'review')
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.kebele_or_site, 'Kebele 05')   # blank: filled
+        self.assertEqual(self.building.floors, 1)                     # differs: waits
+        review = FieldReview.objects.get(field='floors')
+        self.assertEqual((review.current_value, review.proposed_value), ('1', '3'))
+        self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'keep'})
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.floors, 1)
+        review.refresh_from_db()
+        self.assertEqual(review.status, FieldReview.ST_KEPT)
+
+    def test_unknown_or_invalid_details_are_refused(self):
+        key = self.pair()
+        res = self.capture(key, self.loan, self.building, 'details', {'unit_price': 1}, 'det-x')
+        self.assertEqual(res.status_code, 400)
+        cap = self.capture(key, self.loan, self.building, 'details', {'condition': 'nonsense'},
+                           'det-y').json()['capture']
+        self.assertEqual(cap['status'], 'refused')
+
+    # ------------------------------------------------------------------ photos
+    def start_photo(self, key, raw, uid, fields=None):
+        body = {'photo': {'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'name': 'IMG_1.jpg'}}
+        res = self.capture(key, self.loan, self.building, 'photo',
+                           fields or {'photo_type': 'front', **SITE}, uid, **body)
+        self.assertEqual(res.status_code, 201, res.content)
+        return res.json()['capture']
+
+    def test_photo_upload_resumes_and_runs_the_hub_photo_checks(self):
+        key = self.pair()
+        raw = jpeg()
+        cap = self.start_photo(key, raw, 'ph-1')
+        self.assertEqual(cap['status'], 'receiving')
+        half = len(raw) // 2
+        r1 = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw[:half], query='offset=0').json()
+        self.assertEqual(r1['capture']['received'], half)
+        wrong = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw[half:], query='offset=0')
+        self.assertEqual(wrong.status_code, 409)  # resume from `received`
+        r2 = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw[half:], query=f'offset={half}').json()
+        self.assertEqual(r2['capture']['status'], 'imported', r2)
+        img = BuildingImage.objects.get(building=self.building)
+        self.assertEqual(img.uploaded_by, self.officer)
+        self.assertEqual(img.gps_lat, Decimal('13.4967'))
+        self.assertEqual(img.image_sha256, hashlib.sha256(raw).hexdigest())
+        self.assertFalse(FieldCapture.objects.get(pk=cap['id']).photo)  # no copy kept on the front side
+        # Repeat upload of a finished photo changes nothing.
+        self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw, query='offset=0')
+        self.assertEqual(BuildingImage.objects.filter(building=self.building).count(), 1)
+        data = self.phone('GET', 'visits/', key).json()
+        self.assertEqual(data['visits'][0]['items'][0]['photos'], 1)
+
+    def test_damaged_photo_starts_again(self):
+        key = self.pair()
+        raw = jpeg()
+        cap = self.start_photo(key, raw, 'ph-2')
+        broken = bytes([raw[0] ^ 1]) + raw[1:]
+        res = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=broken, query='offset=0')
+        self.assertEqual(res.status_code, 422)
+        self.assertEqual(res.json()['capture']['received'], 0)
+        ok = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw, query='offset=0').json()
+        self.assertEqual(ok['capture']['status'], 'imported')
+
+    def test_photo_with_missing_gps_needs_attestation(self):
+        key = self.pair()
+        raw = jpeg()
+        cap = self.start_photo(key, raw, 'ph-3', fields={'photo_type': 'front'})
+        res = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw, query='offset=0').json()
+        self.assertEqual(res['capture']['status'], 'refused')
+        self.assertFalse(BuildingImage.objects.exists())
+
+    # ------------------------------------------------------------------ refusals and notes
+    def test_submitted_collateral_refuses_field_data(self):
+        key = self.pair()
+        type(self.loan).objects.filter(pk=self.loan.pk).update(collateral_submitted_at=timezone.now())
+        cap = self.capture(key, self.loan, self.building, 'site', SITE, 'late-1').json()['capture']
+        self.assertEqual(cap['status'], 'refused')
+        self.assertIn('submitted', cap['detail'])
+        self.assertEqual(self.phone('GET', 'visits/', key).json()['visits'], [])
+
+    def test_note_reaches_the_review_page(self):
+        key = self.pair()
+        cap = self.capture(key, self.loan, self.building, 'note', {'text': 'Back wall has cracks'},
+                           'note-1').json()['capture']
+        self.assertEqual(cap['status'], 'imported')
+        page = self.hub.get(reverse('field_hub:review', args=[self.loan.pk]))
+        self.assertContains(page, 'Back wall has cracks')
+
+    def test_review_page_is_not_open_to_unrelated_officers(self):
+        other = User.objects.create_user(username='fld_other', password='pass', phone_number='0911000066',
+                                         role='loan_officer')
+        c = Client()
+        c.force_login(other)
+        self.assertEqual(c.get(reverse('field_hub:review', args=[self.loan.pk])).status_code, 404)
+
+
+class FieldApiSplitTests(PhoneMixin, LinkTestBase):
+    def setUp(self):
+        super().setUp()
+        self.officer = User.objects.create_user(username='fld_split', password='pass',
+                                                phone_number='0911000055', role='loan_officer')
+        self.loan, self.building = make_loan(self.officer, self.branch, code='LR-FLD-SPL')
+
+    def test_phone_on_the_front_and_import_on_the_core(self):
+        from frontlink.client import FrontClient  # noqa: F401  (transport set in LinkTestBase)
+
+        with self.core():
+            device, key = dev.create_device(self.officer, name='Split phone')
+        self.cycle()  # phone list → front
+        with self.front():
+            self.assertTrue(DeviceKey.objects.filter(device_id=device.pk).exists())
+            self.assertEqual(self.phone('POST', 'pair/', key).status_code, 200)
+        self.cycle()  # activation → core, which queues the visit list
+        device.refresh_from_db()
+        self.assertEqual(device.status, FieldDevice.ST_ACTIVE)
+        self.cycle()  # visit list → front
+        with self.front():
+            visits = self.phone('GET', 'visits/', key).json()['visits']
+            self.assertEqual(visits[0]['loan_code'], 'LR-FLD-SPL')
+            raw = jpeg()
+            body = {'photo': {'size': len(raw), 'sha256': hashlib.sha256(raw).hexdigest(), 'name': 'a.jpg'}}
+            cap = self.capture(key, self.loan, self.building, 'photo', {'photo_type': 'front', **SITE}, 'p1',
+                               **body).json()['capture']
+            done = self.phone('PUT', f'captures/{cap["id"]}/photo/', key, raw=raw, query='offset=0').json()
+            self.assertEqual(done['capture']['status'], 'queued')  # waits for the core
+            site = self.capture(key, self.loan, self.building, 'site', SITE, 's1').json()['capture']
+        self.cycle()  # core collects and imports
+        self.assertEqual(BuildingImage.objects.filter(building=self.building).count(), 1)
+        self.building.refresh_from_db()
+        self.assertIsNotNone(self.building.site_gps_lat)
+        with self.front():
+            states = self.phone('GET', 'captures/', key, query=f'ids={cap["id"]},{site["id"]}').json()['captures']
+            self.assertEqual({s['status'] for s in states}, {'imported'})
+            self.assertFalse(FieldCapture.objects.get(pk=cap['id']).photo)  # front copy gone
+            far = self.capture(key, self.loan, self.building, 'site', FAR, 's2').json()['capture']
+        self.cycle()
+        review = FieldReview.objects.get(field='site_gps')
+        with self.front():
+            self.assertEqual(self.phone('GET', f'captures/{far["id"]}/', key).json()['capture']['status'], 'review')
+        from fieldapi.importer import decide
+
+        with self.core():
+            self.assertIsNone(decide(review, accept=False, user=self.officer))
+        self.cycle()
+        with self.front():
+            state = self.phone('GET', f'captures/{far["id"]}/', key).json()['capture']
+            self.assertEqual(state['status'], 'imported')
+            self.assertIn('1 kept', state['detail'])
+        self.assertEqual(CaptureImport.objects.count(), 3)
+
+        with self.core():
+            dev.revoke(device, by=self.officer, reason='Lost')
+        self.cycle()
+        with self.front():
+            self.assertEqual(self.phone('GET', 'me/', key).status_code, 401)
+
+    def test_core_has_no_phone_api_and_front_has_no_hub_pages(self):
+        with self.core():
+            self.assertEqual(Client().get(API + 'me/').status_code, 404)
+        with self.front():
+            self.assertEqual(Client().get('/hub/field/devices/').status_code, 404)

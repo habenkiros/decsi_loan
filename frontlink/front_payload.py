@@ -105,4 +105,10 @@ def item_payload(item) -> Dict[str, Any]:
         if app is None:
             return {'missing': True}
         return submit_payload(app)
+    if item.kind == 'field.capture':
+        from fieldapi.front_side import capture_payload
+        from fieldapi.models import FieldCapture
+
+        capture = FieldCapture.objects.select_related('device').filter(pk=item.ref).first()
+        return capture_payload(capture) if capture is not None else {'missing': True}
     return dict(item.payload or {})

@@ -1,0 +1,122 @@
+"""
+Core: each paired user's open field visits, sent to the front.
+
+A loan is on the list while the user may edit its collateral and it is not yet
+submitted (locked). Only what the officer needs on site is sent; a loan drops off
+(and its data leaves the front) once its collateral is submitted.
+"""
+
+from __future__ import annotations
+
+from typing import Any, Dict, List
+
+from django.contrib.auth import get_user_model
+
+from fieldapi.spec import DETAIL_FIELDS, forms_spec
+from frontlink.serial import jsonable
+
+MAX_LOANS = 200
+
+
+def _gps(obj):
+    if obj.site_gps_lat is None or obj.site_gps_lon is None:
+        return None
+    return {'lat': str(obj.site_gps_lat), 'lon': str(obj.site_gps_lon),
+            'accuracy_m': str(obj.site_gps_accuracy_m) if obj.site_gps_accuracy_m is not None else ''}
+
+
+def _values(obj, kind):
+    return {name: jsonable(getattr(obj, name)) for name in DETAIL_FIELDS[kind]}
+
+
+def _item(kind, obj, label, photos, min_photos):
+    return {'kind': kind, 'id': obj.pk, 'label': label, 'site_gps': _gps(obj),
+            'values': _values(obj, kind), 'photos': photos, 'min_photos': min_photos}
+
+
+def loans_for(user):
+    from collateral.governance import collateral_is_locked
+    from collateral.views import _collateral_eligible_loans, _user_can_edit_loan_collateral
+
+    out = []
+    qs = (
+        _collateral_eligible_loans(user)
+        .select_related('branch', 'collateral')
+        .order_by('-id')[:MAX_LOANS * 3]
+    )
+    for loan in qs:
+        if len(out) >= MAX_LOANS:
+            break
+        if collateral_is_locked(loan) or not _user_can_edit_loan_collateral(user, loan):
+            continue
+        out.append(loan)
+    return out
+
+
+def build(user) -> Dict[str, Any]:
+    from collateral.models import (
+        Building, BuildingImage, LandValuation, LandValuationImage, OtherCollateralItem,
+        OtherCollateralItemImage,
+    )
+    from collateral.policy import get_collateral_policy
+
+    policy = get_collateral_policy()
+    visits: List[Dict[str, Any]] = []
+    for loan in loans_for(user):
+        items = []
+        for b in Building.objects.filter(loan_request=loan).order_by('id'):
+            items.append(_item('building', b, b.name or f'Building {b.pk}',
+                               BuildingImage.objects.filter(building=b).count(), policy.min_images_per_building))
+        land = LandValuation.objects.filter(loan_request=loan).first()
+        if land is not None:
+            items.append(_item('land', land, 'Land',
+                               LandValuationImage.objects.filter(land_valuation=land).count(),
+                               policy.min_images_per_land))
+        for o in OtherCollateralItem.objects.filter(loan_request=loan).order_by('id'):
+            items.append(_item('other', o, o.name or f'Item {o.pk}',
+                               OtherCollateralItemImage.objects.filter(item=o).count(),
+                               policy.min_images_per_other_item))
+        if not items:
+            continue
+        visits.append({
+            'loan_id': loan.pk,
+            'loan_code': loan.loan_request_id,
+            'applicant': loan.applicant_name,
+            'branch': getattr(loan.branch, 'name', '') or '',
+            'collateral_type': getattr(loan.collateral, 'name', '') or '',
+            'items': items,
+        })
+    return jsonable({
+        'user_ref': user.pk,
+        'visits': visits,
+        'forms': forms_spec(),
+        'gps_weak_threshold_m': str(policy.gps_accuracy_weak_threshold_m),
+    })
+
+
+def publish_for(user, *, force: bool = False) -> bool:
+    from fieldapi.bridge import MSG_WORKLIST, publish
+    from fieldapi.hashing import changed
+
+    payload = build(user)
+    if not changed(f'field.worklist:{user.pk}', payload, force=force):
+        return False
+    publish(MSG_WORKLIST, payload, dedupe_key=f'field.worklist:{user.pk}')
+    return True
+
+
+def publish_all() -> int:
+    """Refresh lists for everyone with a live phone."""
+    from fieldapi.models import FieldDevice
+
+    user_ids = set(
+        FieldDevice.objects.exclude(status=FieldDevice.ST_REVOKED).values_list('user_id', flat=True)
+    )
+    sent = 0
+    for user in get_user_model().objects.filter(pk__in=user_ids, is_active=True):
+        if any(d.live for d in user.field_devices.all()):
+            try:
+                sent += int(publish_for(user))
+            except Exception:
+                continue
+    return sent

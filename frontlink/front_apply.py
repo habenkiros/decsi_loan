@@ -135,6 +135,14 @@ def apply_result(item, *, ok: bool, permanent: bool, result: Dict[str, Any], err
         if not ok:
             _notify(app, _('Withdrawal not possible'), error or _('Contact your branch.'))
 
+    if item.kind == 'field.capture':
+        from fieldapi.front_side import apply_capture_result
+        from fieldapi.models import FieldCapture
+
+        capture = FieldCapture.objects.select_for_update().filter(pk=item.ref).first()
+        if capture is not None:
+            apply_capture_result(capture, ok=ok, permanent=permanent, result=result, error=error)
+
     item.status = FrontOutbox.ST_DONE if ok else FrontOutbox.ST_FAILED
     item.result = result if item.kind == FrontOutbox.KIND_RPC else {}
     item.error = (error or '')[:2000]
@@ -160,6 +168,9 @@ def apply_message(message_id: str, kind: str, payload: Dict[str, Any]) -> bool:
             _apply_notice(payload)
         elif kind == CoreOutbox.KIND_SNAPSHOT:
             _apply_snapshot(payload)
+        elif kind.startswith('field.'):
+            from fieldapi.front_side import apply_message as apply_field_message
+            apply_field_message(kind, payload)
         else:
             raise ValueError(f'Unknown message kind {kind!r}')
         AppliedMessage.objects.create(message_id=message_id, kind=kind)

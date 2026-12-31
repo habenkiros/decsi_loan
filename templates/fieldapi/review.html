@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Field data – {{ loan_request.loan_request_id }}{% endblock %}
+{% block content %}
+<style>.fr-cur{color:#555}.fr-new{color:#0b4f8a;font-weight:600}.fr-note{white-space:pre-wrap}</style>
+<p><a href="{{ summary_url }}">← Collateral summary</a></p>
+<h1>Field data from phones</h1>
+<p>Loan <strong>{{ loan_request.loan_request_id }}</strong> – {{ loan_request.applicant_name }}</p>
+<p class="help">Blank values and photos from the field app go straight in. A value that differs from what CreditNexa
+  already holds (or a site GPS more than 30 m away) waits here: accept the field value or keep the current one.</p>
+
+{% if pending %}
+<form method="post">{% csrf_token %}
+<table class="table">
+  <thead><tr>{% if can_decide %}<th><input type="checkbox" onclick="document.querySelectorAll('.fr-pick').forEach(c=>c.checked=this.checked)" aria-label="Select all"></th>{% endif %}
+    <th>Item</th><th>What</th><th>In CreditNexa</th><th>From the field</th><th>Sent by</th></tr></thead>
+  <tbody>
+  {% for r in pending %}
+  <tr>
+    {% if can_decide %}<td><input class="fr-pick" type="checkbox" name="review" value="{{ r.pk }}" aria-label="Select {{ r.label }}"></td>{% endif %}
+    <td>{{ r.subject_label }}</td>
+    <td>{{ r.label }}</td>
+    {% if r.is_note %}<td colspan="2" class="fr-note">{{ r.proposed_value }}</td>
+    {% else %}<td class="fr-cur">{{ r.current_value }}</td><td class="fr-new">{{ r.proposed_value }}</td>{% endif %}
+    <td>{{ r.captured_by.get_full_name|default:r.captured_by.username }}<br><small>{{ r.captured_at|default:r.created_at|date:"d M Y H:i" }}</small></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if can_decide %}
+<div style="display:flex;gap:0.5rem;">
+  <button class="btn btn-green" name="decision" value="accept">Accept field value (notes: mark seen)</button>
+  <button class="btn btn-gray" name="decision" value="keep">Keep CreditNexa value</button>
+</div>
+{% else %}<p class="help">You can read this collateral but not decide.</p>{% endif %}
+</form>
+{% else %}
+<div class="lw-panel">Nothing waiting.</div>
+{% endif %}
+
+{% if decided %}
+<h3>Decided</h3>
+<table class="table"><thead><tr><th>When</th><th>Item</th><th>What</th><th>Decision</th><th>By</th></tr></thead><tbody>
+{% for r in decided %}<tr><td>{{ r.decided_at|date:"d M H:i" }}</td><td>{{ r.subject_label }}</td><td>{{ r.label }}</td>
+<td>{{ r.get_status_display }}{% if not r.is_note %}: {% if r.status == 'accepted' %}{{ r.proposed_value }}{% else %}{{ r.current_value }}{% endif %}{% endif %}</td>
+<td>{{ r.decided_by.get_full_name|default:r.decided_by.username }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+
+{% if imports %}
+<h3>Received from phones</h3>
+<table class="table"><thead><tr><th>When</th><th>By</th><th>Kind</th><th>Item</th><th>Outcome</th></tr></thead><tbody>
+{% for c in imports %}<tr><td>{{ c.created_at|date:"d M H:i" }}</td><td>{{ c.user.get_full_name|default:c.user.username }}</td>
+<td>{{ c.kind|capfirst }}</td><td>{{ c.subject_kind|capfirst }} {{ c.subject_id|default:"" }}</td>
+<td>{% if c.outcome == 'refused' %}Refused: {% elif c.outcome == 'review' %}Waiting for review: {% endif %}{{ c.detail }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% endblock %}

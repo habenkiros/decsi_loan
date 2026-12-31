@@ -1,0 +1,4 @@
+{% if count %}<div class="lw-panel" style="border-left:4px solid #e0a800;margin:0.6rem 0;">
+  <strong>Field data waiting for review:</strong> {{ count }} item{{ count|pluralize }} sent from the field app.
+  <a class="btn btn-blue" style="margin-left:0.5rem;" href="{{ url }}">Review field data</a>
+</div>{% endif %}

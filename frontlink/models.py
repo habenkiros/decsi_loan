@@ -24,6 +24,8 @@ class FrontOutbox(models.Model):
         (KIND_SUBMIT, 'Submitted application'),
         (KIND_WITHDRAW, 'Withdrawal request'),
         (KIND_RPC, 'Lookup'),
+        ('field.capture', 'Field capture from a phone'),
+        ('field.activated', 'Phone paired'),
     ]
 
     ST_PENDING = 'pending'
@@ -67,6 +69,9 @@ class CoreOutbox(models.Model):
         (KIND_REFERENCE, 'Reference data and settings'),
         (KIND_NOTICE, 'Message to an applicant'),
         (KIND_SNAPSHOT, 'Application status'),
+        ('field.devices', 'Field phones'),
+        ('field.worklist', 'Field visit list'),
+        ('field.status', 'Field capture outcome'),
     ]
 
     ST_PENDING = 'pending'

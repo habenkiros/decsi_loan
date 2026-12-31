@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     'group_lending',
     'branch_queue',
     'frontlink',
+    'fieldapi',
 ]
 
 MIDDLEWARE = [
@@ -180,6 +181,12 @@ FRONTLINK_ALLOWED_IPS = os.getenv('FRONTLINK_ALLOWED_IPS', '').strip()
 FRONTLINK_MAX_SKEW = int(os.getenv('FRONTLINK_MAX_SKEW', '300') or '300')
 FRONTLINK_LOOKUP_WAIT = float(os.getenv('FRONTLINK_LOOKUP_WAIT', '12') or '12')
 FRONTLINK_DRAFT_RETENTION_DAYS = int(os.getenv('FRONTLINK_DRAFT_RETENTION_DAYS', '90') or '90')
+
+# Field API (collateral capture from phones; served by the front, or by this server when role=all)
+FIELD_DEVICE_DAYS = int(os.getenv('FIELD_DEVICE_DAYS', '90') or '90')
+FIELD_GPS_REVIEW_M = float(os.getenv('FIELD_GPS_REVIEW_M', '30') or '30')
+FIELD_PHOTO_MAX_MB = int(os.getenv('FIELD_PHOTO_MAX_MB', '15') or '15')
+FIELD_CAPTURE_RETENTION_DAYS = int(os.getenv('FIELD_CAPTURE_RETENTION_DAYS', '30') or '30')
 
 # Password validation
 # https://docs.djangoproject.com/en/3.2/ref/settings/#auth-password-validators

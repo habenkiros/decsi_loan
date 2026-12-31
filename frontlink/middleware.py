@@ -16,7 +16,7 @@ from django.urls import Resolver404, resolve
 
 from frontlink import roles
 
-FRONT_NAMESPACES = {'applicant_portal', 'frontlink'}
+FRONT_NAMESPACES = {'applicant_portal', 'frontlink', 'fieldapi'}
 FRONT_URL_NAMES = {'healthz', 'favicon', 'product_license_status', 'legacy_applicant_portal'}
 CORE_NOT_HERE = {'adopay_webhook'}
 
@@ -48,8 +48,8 @@ class RoleGateMiddleware:
                 raise Http404()
             return self.get_response(request)
         # core
-        if namespace == 'frontlink':
-            raise Http404()
+        if namespace in ('frontlink', 'fieldapi'):
+            raise Http404()  # phones talk to the front
         if namespace == 'applicant_portal':
             if match.url_name in CORE_NOT_HERE or not public_url():
                 raise Http404()

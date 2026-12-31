@@ -10,6 +10,7 @@
 }
 </style>
 <h2>Collateral summary</h2>
+{% load field_review %}{% field_review_banner loan_request %}
 <p>Loan: <strong>{{ loan_request.loan_request_id }}</strong> – {{ loan_request.applicant_name }} &nbsp; (Collateral type: {{ loan_request.collateral.name }})</p>
 <p class="list-actions" style="margin:0.75rem 0;">
     {% if loan_request.collateral.uses_building %}

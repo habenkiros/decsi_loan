@@ -167,13 +167,18 @@ def file(request):
     from frontlink.front_payload import file_for_key
 
     item = FrontOutbox.objects.filter(
-        pk=request.GET.get('item') or None, kind=FrontOutbox.KIND_SUBMIT,
+        pk=request.GET.get('item') or None, kind__in=(FrontOutbox.KIND_SUBMIT, 'field.capture'),
         status=FrontOutbox.ST_LEASED,
     ).first()
     if item is None:
         return JsonResponse({'ok': False, 'error': 'No such collected item.'}, status=404)
-    app = OnlineApplication.objects.filter(public_id=item.ref).first()
-    field_file = file_for_key(app, request.GET.get('key') or '') if app else None
+    if item.kind == 'field.capture':
+        from fieldapi.front_side import capture_file
+
+        field_file = capture_file(item.ref) if request.GET.get('key') == f'capture:{item.ref}' else None
+    else:
+        app = OnlineApplication.objects.filter(public_id=item.ref).first()
+        field_file = file_for_key(app, request.GET.get('key') or '') if app else None
     if field_file is None:
         return JsonResponse({'ok': False, 'error': 'No such file.'}, status=404)
     field_file.open('rb')

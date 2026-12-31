@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}My field phones{% endblock %}
+{% block content %}
+<style>.fd-qr svg{width:15rem;height:15rem;background:#fff;padding:0.4rem;border-radius:6px}.fd-key{font-family:monospace;word-break:break-all;background:#f4f7f5;padding:0.4rem 0.6rem;border-radius:6px}.fd-st-active{color:#155724}.fd-st-revoked,.fd-st-expired,.fd-st-unused{color:#7a7a7a}</style>
+<h1>My field phones</h1>
+<p class="help">
+  A paired phone sends collateral field visits (site GPS, details, photos, notes) to CreditNexa, even when it was
+  offline on site. Pair each phone once: it gets its own key, valid for {{ days }} days. Your password never goes to
+  the phone. Lost a phone? Revoke it here; it is refused within a minute.
+</p>
+
+{% if new %}
+<div class="lw-panel" style="border-left:4px solid #2e7d32;">
+  <h3 style="margin-top:0;">Scan this with the CreditNexa field app on “{{ new.device.name }}”</h3>
+  <div style="display:flex;gap:1.2rem;flex-wrap:wrap;align-items:flex-start;">
+    <div class="fd-qr">{{ new.qr|safe }}</div>
+    <div style="max-width:34rem;">
+      <p><strong>Use it within 15 minutes.</strong> It is shown only now; leaving this page hides it for good.</p>
+      <p>No camera? Type these into the app:</p>
+      <p>Address<br><span class="fd-key">{{ new.url }}</span></p>
+      <p>Key<br><span class="fd-key">{{ new.key }}</span></p>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{% if can_pair %}
+<form method="post" class="lw-panel" style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:end;">{% csrf_token %}
+  <input type="hidden" name="action" value="add">
+  <label>Phone name<br><input type="text" name="name" maxlength="80" placeholder="e.g. Samsung A14 (work)" required></label>
+  <button class="btn btn-green">Pair a phone</button>
+  <small>Up to {{ max_live }} phones at a time.</small>
+</form>
+{% endif %}
+
+<table class="table">
+  <thead><tr><th>Phone</th><th>State</th><th>Paired</th><th>Last seen</th><th>Key valid until</th><th></th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+  <tr>
+    <td>{{ d.name }}</td>
+    <td class="fd-st-{{ d.state }}">{% if d.state == 'pending' %}Waiting for the phone{% elif d.state == 'active' %}Active{% elif d.state == 'revoked' %}Revoked{% if d.revoke_reason %}: {{ d.revoke_reason }}{% endif %}{% elif d.state == 'expired' %}Expired{% else %}Not used in time{% endif %}</td>
+    <td>{{ d.activated_at|date:"d M Y H:i"|default:"—" }}</td>
+    <td>{% if d.last_seen_at %}{{ d.last_seen_at|timesince }} ago{% else %}—{% endif %}</td>
+    <td>{{ d.expires_at|date:"d M Y" }}</td>
+    <td>{% if d.state == 'active' or d.state == 'pending' %}
+      <form method="post" action="{% url 'field_hub:revoke' d.pk %}" onsubmit="return confirm('Revoke {{ d.name|escapejs }}? It will stop sending field data.');">{% csrf_token %}
+        <input type="hidden" name="reason" value="Revoked by owner">
+        <button class="btn btn-gray">Revoke</button></form>{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6">No phones yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if can_manage_all %}<p><a href="{% url 'field_hub:all_devices' %}">All field phones (admin)</a></p>{% endif %}
+{% endblock %}

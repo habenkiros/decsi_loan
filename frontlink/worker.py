@@ -107,6 +107,18 @@ def periodic(state_cache: Dict[str, object]) -> None:
             sweep_snapshots()
         except Exception:
             logger.exception('Front status sweep failed')
+    if _due(state_cache, 'field_devices_at', REFERENCE_EVERY, now):
+        try:
+            from fieldapi.devices import publish_devices
+            publish_devices()
+        except Exception:
+            logger.exception('Field phone list refresh failed')
+    if _due(state_cache, 'field_worklists_at', SWEEP_EVERY, now):
+        try:
+            from fieldapi.worklist import publish_all
+            publish_all()
+        except Exception:
+            logger.exception('Field visit list refresh failed')
 
 
 def _record(ok: bool, error: str = '') -> None:
