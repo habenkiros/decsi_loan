@@ -52,7 +52,9 @@ keyAlias=creditnexa-field
 keyPassword=…
 ```
 
-Build: `flutter build apk --release`. Without `key.properties` the release build uses the debug key,
+Build: `flutter build apk --release --split-per-abi --target-platform android-arm,android-arm64`
+(one APK per CPU type, each under 20 MB). For a test Hub on plain http (office LAN), build with
+`CN_ALLOW_HTTP=1` in the environment; never publish that build to production. Without `key.properties` the release build uses the debug key,
 which is only for testing.
 
 ## Publish an update
@@ -60,10 +62,10 @@ which is only for testing.
 Raise `version:` in `pubspec.yaml` (the number after `+` must go up), build the release APK, then:
 
 ```bash
-scripts/publish_release.sh build/app/outputs/flutter-apk/app-release.apk
+scripts/publish_release.sh "What changed"
 ```
 
-It copies the APK to `../field_app_dist/` with `latest.json`. That folder is mounted into the web
+It copies both APKs (arm64 for most phones, 32-bit for older ones) to `../field_app_dist/` with `latest.json`. That folder is mounted into the web
 container (`docker-compose.prod.yml` and `docker-compose.front.yml`); copy it to the server that phones
 reach (the front, or the single server). Phones see it under **Settings → Check for updates**.
 

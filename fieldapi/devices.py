@@ -86,20 +86,40 @@ def revoke(device: FieldDevice, *, by, reason: str = '') -> None:
     publish_devices()
 
 
-def api_base_url() -> str:
+_LOOPBACK = {'localhost', '127.0.0.1', '::1', '0.0.0.0'}
+
+
+def api_base_url(request=None) -> str:
+    """Where phones reach the field API. A loopback address is useless to a phone, so on a
+    test machine (SITE_URL=http://localhost...) the address the Hub was opened with is used."""
+    from urllib.parse import urlsplit
+
     from frontlink import roles
 
     if roles.is_core():
         base = (getattr(settings, 'FRONTLINK_PUBLIC_URL', '') or getattr(settings, 'FRONTLINK_URL', '') or '')
     else:
         base = getattr(settings, 'SITE_URL', '') or ''
-    return base.strip().rstrip('/')
+    base = base.strip().rstrip('/')
+    if request is not None and not roles.is_core():
+        host = (urlsplit(base).hostname or '') if base else ''
+        if not base or host in _LOOPBACK:
+            base = request.build_absolute_uri('/').rstrip('/')
+    return base
 
 
-def pairing_payload(key: str) -> str:
-    """What the QR code holds: where to connect and the device key."""
-    return json.dumps({'v': 1, 'app': 'creditnexa-field', 'url': api_base_url() + '/field/api/v1/', 'key': key},
-                      separators=(',', ':'))
+def pairing_payload(key: str, request=None) -> str:
+    """Old QR form (JSON); the app still reads it."""
+    return json.dumps({'v': 1, 'app': 'creditnexa-field', 'url': api_base_url(request) + '/field/api/v1/',
+                       'key': key}, separators=(',', ':'))
+
+
+def setup_url(key: str, request=None) -> str:
+    """What the QR code holds: the setup page, with the key in the #fragment (never sent to a server).
+    The phone's camera opens it to download the app and connect; the app's own scanner reads it too."""
+    from urllib.parse import quote
+
+    return f'{api_base_url(request)}/field/api/v1/setup/#k={quote(key, safe="")}'
 
 
 def qr_svg(text: str) -> str:

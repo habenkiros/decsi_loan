@@ -1,4 +1,8 @@
+import 'dart:ui';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
@@ -29,8 +33,32 @@ void callbackDispatcher() {
   });
 }
 
+/// The setup page's "Connect this phone" link (creditnexa-field://pair?...), from MainActivity.
+const _links = MethodChannel('creditnexa-field');
+
+Future<void> _takeLink(Session session) async {
+  try {
+    final link = await _links.invokeMethod<String>('takeLink');
+    if (link != null) session.offer(link);
+  } catch (_) {}
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // A fault in one screen must not take the app down: log it, show a short message instead.
+  PlatformDispatcher.instance.onError = (error, stack) {
+    debugPrint('Unhandled: $error\n$stack');
+    return true;
+  };
+  if (kReleaseMode) {
+    ErrorWidget.builder = (details) => const Material(
+          child: Center(
+              child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Text('This part of the screen could not be shown. Go back and try again.',
+                      textAlign: TextAlign.center))),
+        );
+  }
   final prefs = await SharedPreferences.getInstance();
   L.current.value = prefs.getString('lang') ?? 'en';
   final session = Session(await SqliteStore.open());
@@ -42,6 +70,10 @@ Future<void> main() async {
         constraints: Constraints(networkType: NetworkType.connected),
         existingWorkPolicy: ExistingPeriodicWorkPolicy.keep);
   } catch (_) {}
+  _links.setMethodCallHandler((call) async {
+    if (call.method == 'link') await _takeLink(session);
+  });
+  await _takeLink(session);
   runApp(FieldApp(session));
 }
 
@@ -91,7 +123,9 @@ class _LockGateState extends State<LockGate> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _auth.isDeviceSupported().then((v) => setState(() => _hasLock = v));
+    _auth.isDeviceSupported().then((v) {
+      if (mounted) setState(() => _hasLock = v);
+    }, onError: (_) {});
     widget.session.startTimer();
   }
 

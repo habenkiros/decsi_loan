@@ -315,44 +315,99 @@ def capture_photo(request, capture_id):
 
 # --------------------------------------------------------------------------- app updates
 
-def _release():
-    """latest.json in FIELD_APP_DIR: {"version_code", "version_name", "file", "sha256", "notes", "min_version_code"}."""
+#: CPU builds of the app. Most phones are arm64; older or "Go" phones need the 32-bit one.
+ABIS = ('arm64', 'arm32')
+
+
+def _release(abi: str = 'arm64'):
+    """latest.json in FIELD_APP_DIR.
+
+    {"version_code", "version_name", "min_version_code", "notes",
+     "file", "sha256"                 (arm64, the main build)
+     "file_arm32", "sha256_arm32"}    (optional 32-bit build)
+    """
     folder = getattr(settings, 'FIELD_APP_DIR', '') or ''
     try:
         with open(os.path.join(folder, 'latest.json'), encoding='utf-8') as fh:
             data = json.load(fh)
     except (OSError, ValueError):
         return None, ''
-    name = os.path.basename(str(data.get('file') or ''))
+    if not isinstance(data, dict):
+        return None, ''
+    key = 'file' if abi == 'arm64' else f'file_{abi}'
+    name = os.path.basename(str(data.get(key) or ''))
     path = os.path.join(folder, name)
     if not name.endswith('.apk') or not os.path.isfile(path):
         return None, ''
     return data, path
 
 
+def _builds(request) -> list[dict]:
+    out = []
+    for abi in ABIS:
+        data, path = _release(abi)
+        if data is None:
+            continue
+        url = request.build_absolute_uri(reverse('fieldapi:app_download'))
+        out.append({
+            'abi': abi, 'path': path, 'size': os.path.getsize(path),
+            'sha256': str(data.get('sha256' if abi == 'arm64' else f'sha256_{abi}') or ''),
+            'url': url if abi == 'arm64' else f'{url}?abi={abi}',
+        })
+    return out
+
+
 def app_latest(request):
     """Newest field app (no key needed: the pairing screen checks too)."""
     if roles.is_core():
         raise Http404()
-    data, path = _release()
-    if data is None:
+    data, _ = _release()
+    builds = _builds(request)
+    if data is None or not builds:
         return JsonResponse({'ok': True, 'available': False})
-    return JsonResponse({
+    main = builds[0]
+    out = {
         'ok': True, 'available': True,
         'version_code': int(data.get('version_code') or 0), 'version_name': str(data.get('version_name') or ''),
-        'min_version_code': int(data.get('min_version_code') or 0), 'sha256': str(data.get('sha256') or ''),
-        'size': os.path.getsize(path), 'notes': str(data.get('notes') or '')[:2000],
-        'download_url': request.build_absolute_uri(reverse('fieldapi:app_download')),
-    })
+        'min_version_code': int(data.get('min_version_code') or 0), 'sha256': main['sha256'],
+        'size': main['size'], 'notes': str(data.get('notes') or '')[:2000],
+        'download_url': main['url'],
+    }
+    for b in builds[1:]:
+        out[f'download_url_{b["abi"]}'] = b['url']
+        out[f'size_{b["abi"]}'] = b['size']
+        out[f'sha256_{b["abi"]}'] = b['sha256']
+    return JsonResponse(out)
 
 
 def app_download(request):
     if roles.is_core():
         raise Http404()
-    data, path = _release()
+    abi = request.GET.get('abi') or 'arm64'
+    if abi not in ABIS:
+        raise Http404()
+    data, path = _release(abi)
     if data is None:
         raise Http404()
     from django.http import FileResponse
 
     return FileResponse(open(path, 'rb'), as_attachment=True, filename=os.path.basename(path),
                         content_type='application/vnd.android.package-archive')
+
+
+def setup(request):
+    """What the phone's own camera opens from the pairing QR code: download the app, then connect it.
+
+    The key travels in the URL fragment (#k=...), which browsers never send to the server; the page's
+    script hands it to the app through a creditnexa-field:// link.
+    """
+    if roles.is_core():
+        raise Http404()
+    from django.shortcuts import render
+
+    data, _ = _release()
+    builds = _builds(request)
+    api_url = request.build_absolute_uri(reverse('fieldapi:pair')).rsplit('pair/', 1)[0]
+    return render(request, 'fieldapi/setup.html', {
+        'builds': builds, 'version': str((data or {}).get('version_name') or ''), 'api_url': api_url,
+    })

@@ -4,17 +4,42 @@ import 'package:geolocator/geolocator.dart';
 import '../device.dart';
 import '../l10n.dart';
 import '../models.dart';
+import '../photos.dart';
 import '../progress.dart';
 import '../session.dart';
 import 'common.dart';
 import 'details_screen.dart';
 import 'site_screen.dart';
 
-class ItemScreen extends StatelessWidget {
+class ItemScreen extends StatefulWidget {
   const ItemScreen(this.session, this.item, {super.key});
 
   final Session session;
   final FieldItem item;
+
+  @override
+  State<ItemScreen> createState() => _ItemScreenState();
+}
+
+class _ItemScreenState extends State<ItemScreen> {
+  bool _busy = false; // a photo or note is being taken: ignore more taps
+
+  Session get session => widget.session;
+
+  /// Always the item as on the latest visit list, not the copy this screen was opened with.
+  FieldItem get item => session.current(widget.item);
+
+  Future<void> _once(Future<void> Function() action) async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (mounted) toast(context, L.of(context).t('failed', {'why': '$e'}));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +47,7 @@ class ItemScreen extends StatelessWidget {
     return ListenableBuilder(
       listenable: session,
       builder: (context, _) {
+        final item = this.item;
         final mine = session.captures.where((c) => c.subjectKind == item.kind && c.subjectId == item.id).toList()
           ..sort((a, b) => b.capturedAt.compareTo(a.capturedAt));
         final p = progressFor(item, session.captures, session.list.fetchedAt);
@@ -37,19 +63,29 @@ class ItemScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Wrap(spacing: 8, runSpacing: 8, children: [
                 FilledButton.icon(
-                    onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => SiteScreen(session, item))),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => SiteScreen(session, item))),
                     icon: const Icon(Icons.my_location),
                     label: Text(l.t('mark_site'))),
                 FilledButton.icon(
-                    onPressed: () => _photo(context), icon: const Icon(Icons.photo_camera), label: Text(l.t('take_photo'))),
+                    onPressed: _busy ? null : () => _once(() => _photo(context)),
+                    icon: _busy
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                        : const Icon(Icons.photo_camera),
+                    label: Text(l.t('take_photo'))),
                 OutlinedButton.icon(
-                    onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => DetailsScreen(session, item))),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.push(
+                            context, MaterialPageRoute(builder: (_) => DetailsScreen(session, item))),
                     icon: const Icon(Icons.edit_note),
                     label: Text(l.t('fill_details'))),
                 OutlinedButton.icon(
-                    onPressed: () => _note(context), icon: const Icon(Icons.sticky_note_2), label: Text(l.t('add_note'))),
+                    onPressed: _busy ? null : () => _once(() => _note(context)),
+                    icon: const Icon(Icons.sticky_note_2),
+                    label: Text(l.t('add_note'))),
               ]),
             ),
             if (mine.isNotEmpty) ...[
@@ -104,32 +140,43 @@ class ItemScreen extends StatelessWidget {
       if (note == null) return;
       fields.addAll({'weak_ack': true, 'attestation_note': note});
     }
-    final photo = await takePhoto();
-    if (photo == null || !context.mounted) return;
-    await session.add(item: item, kind: 'photo', fields: fields, photoPath: photo.path,
-        photoSize: photo.size, photoSha256: photo.sha256);
-    if (context.mounted) toast(context, l.t('saved'));
+    final saved = await capturePhoto(session, item, fields);
+    if (saved && context.mounted) toast(context, l.t('saved'));
   }
 
   Future<String?> _attest(BuildContext context, Position? pos) {
     final l = L.of(context);
     final ctl = TextEditingController();
+    var tried = false;
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(pos == null ? l.t('waiting_fix') : l.t('gps_weak', {'m': session.list.weakGpsThreshold.round()})),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(l.t('weak_ack')),
-          TextField(controller: ctl, decoration: InputDecoration(hintText: l.t('weak_note')), maxLines: 3),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('cancel'))),
-          FilledButton(
-              onPressed: () {
-                if (ctl.text.trim().length >= 10) Navigator.pop(ctx, ctl.text.trim());
-              },
-              child: Text(l.t('save'))),
-        ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setInner) => AlertDialog(
+          title: Text(pos == null ? l.t('waiting_fix') : l.t('gps_weak', {'m': session.list.weakGpsThreshold.round()})),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(l.t('weak_ack')),
+            TextField(
+                controller: ctl,
+                maxLines: 3,
+                onChanged: (_) => setInner(() {}),
+                decoration: InputDecoration(
+                    hintText: l.t('weak_note'),
+                    helperText: l.t('note_min', {'n': ctl.text.trim().length}),
+                    errorText: tried && ctl.text.trim().length < 10 ? l.t('note_min', {'n': ctl.text.trim().length}) : null)),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('cancel'))),
+            FilledButton(
+                onPressed: () {
+                  if (ctl.text.trim().length >= 10) {
+                    Navigator.pop(ctx, ctl.text.trim());
+                  } else {
+                    setInner(() => tried = true);
+                  }
+                },
+                child: Text(l.t('save'))),
+          ],
+        ),
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -24,7 +26,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
-    PackageInfo.fromPlatform().then((i) => setState(() => _version = '${i.version} (${i.buildNumber})'));
+    PackageInfo.fromPlatform().then((i) {
+      if (mounted) setState(() => _version = '${i.version} (${i.buildNumber})');
+    });
   }
 
   Future<void> _check() async {
@@ -36,7 +40,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final mine = int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 0;
       if (!mounted) return;
       if (info['available'] == true && (info['version_code'] as int) > mine) {
-        setState(() => _update = '${info['download_url']}');
+        // A 32-bit phone (Platform.version ends with "android_arm") needs the 32-bit build.
+        final arm32 = Platform.version.contains('"android_arm"') && info['download_url_arm32'] != null;
+        setState(() => _update = '${info[arm32 ? 'download_url_arm32' : 'download_url']}');
         toast(context, l.t('update_available', {'v': info['version_name']}));
       } else {
         toast(context, l.t('up_to_date'));

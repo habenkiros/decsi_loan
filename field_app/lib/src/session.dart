@@ -44,6 +44,7 @@ class Session extends ChangeNotifier {
   String? keyProblem; // set when CreditNexa refuses the key (revoked/expired)
   bool offline = false;
   bool busy = false;
+  Pairing? offered; // from the setup page's "Connect this phone" link, waiting to be used
   Timer? _timer;
 
   bool get paired => pairing != null && keyProblem == null;
@@ -84,6 +85,7 @@ class Session extends ChangeNotifier {
     await prefs.setString('expires_at', '${(res['device'] ?? {})['expires_at'] ?? ''}');
     await prefs.remove('key_problem');
     pairing = p;
+    offered = null;
     keyProblem = null;
     me = {'user': name, 'expires_at': prefs.getString('expires_at')};
     _connect();
@@ -129,6 +131,42 @@ class Session extends ChangeNotifier {
     if (r.keyRejected) await _keyRejected(r.error ?? '');
     captures = await store.captures();
     notifyListeners();
+  }
+
+  /// A creditnexa-field://pair link (or scanned setup link) arrived.
+  void offer(String link) {
+    final p = Pairing.parse(link);
+    if (p == null) return;
+    if (paired && pairing?.key == p.key) return; // already connected with it
+    offered = p;
+    notifyListeners();
+  }
+
+  /// The item as on the latest visit list (screens opened earlier hold an older copy).
+  FieldItem current(FieldItem item) => find(item.kind, item.id) ?? item;
+
+  FieldItem? find(String kind, int id) {
+    for (final v in list.visits) {
+      for (final i in v.items) {
+        if (i.kind == kind && i.id == id) return i;
+      }
+    }
+    return null;
+  }
+
+  /// CreditNexa's values with what this phone sent since (or has not sent yet) on top,
+  /// so the form shows what the officer last saved.
+  Map<String, dynamic> latestValues(FieldItem item) {
+    final values = Map<String, dynamic>.from(current(item).values);
+    final mine = captures
+        .where((c) => c.subjectKind == item.kind && c.subjectId == item.id && c.kind == 'details')
+        .where((c) => c.status != Status.refused && (!c.finished || c.updatedAt.isAfter(list.fetchedAt)))
+        .toList()
+      ..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+    for (final c in mine) {
+      values.addAll(c.fields);
+    }
+    return values;
   }
 
   /// Loans that left the list (submitted, reassigned): drop their finished captures.

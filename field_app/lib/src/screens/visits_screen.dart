@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../l10n.dart';
+import '../api.dart';
 import '../models.dart';
+import '../photos.dart';
 import '../progress.dart';
 import '../session.dart';
 import 'common.dart';
@@ -25,6 +27,16 @@ class _VisitsScreenState extends State<VisitsScreen> {
   void initState() {
     super.initState();
     widget.session.refresh();
+    recoverLostPhoto(widget.session).then((saved) {
+      if (saved && mounted) toast(context, L.of(context).t('photo_recovered'));
+    }, onError: (_) {});
+  }
+
+  Future<void> _connect(Pairing p) async {
+    final l = L.of(context);
+    widget.session.offered = null;
+    final err = await widget.session.pair(p);
+    if (mounted) toast(context, err ?? l.t('connected'));
   }
 
   @override
@@ -56,6 +68,16 @@ class _VisitsScreenState extends State<VisitsScreen> {
           body: RefreshIndicator(
             onRefresh: s.refresh,
             child: ListView(children: [
+              if (s.offered != null)
+                MaterialBanner(content: Text(l.t('connect_offer')), leading: const Icon(Icons.link), actions: [
+                  TextButton(
+                      onPressed: () {
+                        s.offered = null;
+                        setState(() {});
+                      },
+                      child: Text(l.t('ignore'))),
+                  FilledButton(onPressed: () => _connect(s.offered!), child: Text(l.t('connect'))),
+                ]),
               if (s.offline)
                 MaterialBanner(content: Text(l.t('offline')), leading: const Icon(Icons.cloud_off), actions: [
                   TextButton(onPressed: s.refresh, child: Text(l.t('refresh'))),

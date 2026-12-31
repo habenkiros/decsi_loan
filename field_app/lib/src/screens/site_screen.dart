@@ -24,6 +24,7 @@ class _SiteScreenState extends State<SiteScreen> {
   Position? _best;
   String? _problem;
   bool _ack = false;
+  bool _saving = false;
   final _note = TextEditingController();
 
   @override
@@ -54,6 +55,8 @@ class _SiteScreenState extends State<SiteScreen> {
   bool get _weak => _best == null || _best!.accuracy > widget.session.list.weakGpsThreshold;
 
   Future<void> _save() async {
+    if (_saving) return;
+    setState(() => _saving = true);
     final b = _best!;
     final fields = <String, dynamic>{
       'lat': b.latitude.toStringAsFixed(6),
@@ -62,7 +65,15 @@ class _SiteScreenState extends State<SiteScreen> {
       if (_weak) 'weak_ack': true,
       if (_weak) 'attestation_note': _note.text.trim(),
     };
-    await widget.session.add(item: widget.item, kind: 'site', fields: fields, capturedAt: b.timestamp);
+    try {
+      await widget.session.add(item: widget.item, kind: 'site', fields: fields, capturedAt: b.timestamp);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _saving = false);
+        toast(context, L.of(context).t('failed', {'why': '$e'}));
+      }
+      return;
+    }
     if (!mounted) return;
     toast(context, L.of(context).t('saved'));
     Navigator.pop(context);
@@ -98,13 +109,20 @@ class _SiteScreenState extends State<SiteScreen> {
               controller: _note,
               maxLines: 3,
               onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(hintText: l.t('weak_note'))),
+              decoration: InputDecoration(
+                  hintText: l.t('weak_note'), helperText: l.t('note_min', {'n': _note.text.trim().length}))),
+          if (!canSave) ...[
+            const SizedBox(height: 8),
+            Text(l.t('tick_ack'), style: TextStyle(color: Colors.orange.shade900)),
+          ],
         ],
         const SizedBox(height: 20),
         FilledButton(
-            onPressed: canSave ? _save : null,
+            onPressed: canSave && !_saving ? _save : null,
             style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-            child: Text(l.t('save'))),
+            child: _saving
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                : Text(l.t('save'))),
       ]),
     );
   }

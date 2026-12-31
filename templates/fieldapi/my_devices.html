@@ -9,16 +9,22 @@
   the phone. Lost a phone? Revoke it here; it is refused within a minute.
 </p>
 
-<p><strong>Step 1:</strong> install the <a href="{{ app_url }}">CreditNexa Field app</a> (Android) on the phone.
-  <strong>Step 2:</strong> pair it below.</p>
+<p>Tap <strong>Pair a phone</strong>, then scan the code with the phone's own camera: it downloads the
+  CreditNexa Field app (Android) and connects it in one go. Already have the app? Scan the code from inside the app.
+  The app can also be downloaded from <a href="{{ app_url }}">{{ app_url }}</a> on the phone.</p>
 
 {% if new %}
 <div class="lw-panel" style="border-left:4px solid #2e7d32;">
-  <h3 style="margin-top:0;">Scan this with the CreditNexa field app on “{{ new.device.name }}”</h3>
+  <h3 style="margin-top:0;">Scan this with the camera of “{{ new.device.name }}”</h3>
   <div style="display:flex;gap:1.2rem;flex-wrap:wrap;align-items:flex-start;">
     <div class="fd-qr">{{ new.qr|safe }}</div>
     <div style="max-width:34rem;">
       <p><strong>Use it within 15 minutes.</strong> It is shown only now; leaving this page hides it for good.</p>
+      <ol style="padding-left:1.2rem;">
+        <li>Open the phone's camera and point it at the code; tap the link it shows.</li>
+        <li>Tap <strong>Download</strong> and install the app (skip if it is installed).</li>
+        <li>Back on that page, tap <strong>Connect this phone</strong>.</li>
+      </ol>
       <p>No camera? Type these into the app:</p>
       <p>Address<br><span class="fd-key">{{ new.url }}</span></p>
       <p>Key<br><span class="fd-key">{{ new.key }}</span></p>

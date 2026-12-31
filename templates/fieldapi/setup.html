@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>CreditNexa Field: set up this phone</title>
+<style>
+  body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;margin:0;background:#f4f7f5;color:#1d2a22}
+  header{background:#1F6F43;color:#fff;padding:1rem 1.2rem}
+  header h1{margin:0;font-size:1.25rem}
+  main{max-width:34rem;margin:0 auto;padding:1rem 1.2rem 3rem}
+  .step{background:#fff;border-radius:10px;padding:1rem 1.1rem;margin:0 0 1rem;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+  .step h2{margin:0 0 .4rem;font-size:1.05rem}
+  .btn{display:block;text-align:center;background:#1F6F43;color:#fff;text-decoration:none;border-radius:8px;
+       padding:.95rem 1rem;font-size:1.05rem;font-weight:600;margin:.6rem 0 .3rem;border:0;width:100%;box-sizing:border-box}
+  .btn.alt{background:#fff;color:#1F6F43;border:2px solid #1F6F43}
+  .muted{color:#5b6b61;font-size:.9rem}
+  .warn{background:#fff4e5;border-left:4px solid #b26a00;padding:.6rem .8rem;border-radius:6px}
+  details{margin-top:.5rem} summary{cursor:pointer;color:#1F6F43}
+</style>
+</head>
+<body>
+<header><h1>CreditNexa Field: set up this phone</h1></header>
+<main>
+  <div class="step">
+    <h2>1. Install the app</h2>
+    {% if builds %}
+      {% with b=builds.0 %}
+      <a class="btn" href="{{ b.url }}">Download CreditNexa Field{% if version %} {{ version }}{% endif %} ({{ b.size|filesizeformat }})</a>
+      {% endwith %}
+      <p class="muted">Open the downloaded file and tap <strong>Install</strong>. If Android asks, allow installing apps
+        from this browser. Already installed? Go to step 2.</p>
+      {% if builds|length > 1 %}
+      <details><summary>“App not installed”? Older phone</summary>
+        {% for b in builds|slice:"1:" %}
+        <a class="btn alt" href="{{ b.url }}">Download for older phones (32-bit, {{ b.size|filesizeformat }})</a>
+        {% endfor %}
+      </details>
+      {% endif %}
+    {% else %}
+      <p class="warn">The app is not published on this server yet. Ask the CreditNexa administrator.</p>
+    {% endif %}
+  </div>
+
+  <div class="step" id="connect-step">
+    <h2>2. Connect it to CreditNexa</h2>
+    <a class="btn" id="connect" href="#">Connect this phone</a>
+    <p class="muted" id="connect-help">Opens the app and connects it as you. Do this within 15 minutes of making
+      the code in CreditNexa.</p>
+  </div>
+
+  <div class="step" id="no-key" hidden>
+    <h2>2. Connect it to CreditNexa</h2>
+    <p>Sign in to CreditNexa on a computer, open <strong>My field phones</strong>, tap <strong>Pair a phone</strong>
+      and scan the code with this phone's camera.</p>
+  </div>
+</main>
+<script>
+(function () {
+  // The key is in the #fragment (never sent to the server). Keep it for this tab only, then hide it.
+  var m = /(?:^|[#&])k=([^&]+)/.exec(location.hash || '');
+  var key = m ? decodeURIComponent(m[1]) : null;
+  try {
+    if (key) sessionStorage.setItem('cnf_key', key); else key = sessionStorage.getItem('cnf_key');
+  } catch (e) {}
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  if (!key) {
+    document.getElementById('connect-step').hidden = true;
+    document.getElementById('no-key').hidden = false;
+    return;
+  }
+  document.getElementById('connect').href = 'creditnexa-field://pair?u=' +
+    encodeURIComponent('{{ api_url|escapejs }}') + '&k=' + encodeURIComponent(key);
+})();
+</script>
+</body>
+</html>

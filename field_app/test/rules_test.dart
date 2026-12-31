@@ -81,8 +81,19 @@ void main() {
   });
 
   test('pairing QR codes and typed addresses', () {
-    final p = Pairing.parse('{"v":1,"app":"creditnexa-field","url":"https://apply.decsi.test/field/api/v1/","key":"a.b"}');
-    expect((p!.baseUrl, p.key), ('https://apply.decsi.test/field/api/v1/', 'a.b'));
+    const key = '0f8b6a3e-1c2d-4e5f-8a9b-0c1d2e3f4a5b.Abc_def-GHIjklMNOpqrSTUvwx';
+    final p = Pairing.parse('{"v":1,"app":"creditnexa-field","url":"https://apply.decsi.test/field/api/v1/","key":"$key"}');
+    expect((p!.baseUrl, p.key), ('https://apply.decsi.test/field/api/v1/', key));
+    // The QR code: the setup page with the key in the fragment.
+    final q = Pairing.parse('https://apply.decsi.test/field/api/v1/setup/#k=$key');
+    expect((q!.baseUrl, q.key), ('https://apply.decsi.test/field/api/v1/', key));
+    final lan = Pairing.parse('http://10.0.0.5:8000/field/api/v1/setup/#k=$key');
+    expect(lan!.baseUrl, 'http://10.0.0.5:8000/field/api/v1/');
+    // The setup page's Connect link.
+    final c = Pairing.parse('creditnexa-field://pair?u=${Uri.encodeComponent('https://apply.decsi.test/field/api/v1/')}&k=$key');
+    expect((c!.baseUrl, c.key), ('https://apply.decsi.test/field/api/v1/', key));
+    expect(Pairing.parse('https://apply.decsi.test/field/api/v1/setup/'), isNull); // no key
+    expect(Pairing.parse('https://apply.decsi.test/field/api/v1/setup/#k=short'), isNull);
     expect(Pairing.parse('{"app":"other"}'), isNull);
     expect(Pairing.parse('not json'), isNull);
     expect(Pairing.normaliseUrl('apply.decsi.test'), 'https://apply.decsi.test/field/api/v1/');

@@ -48,6 +48,12 @@ class _PairScreenState extends State<PairScreen> {
   Widget build(BuildContext context) {
     final l = L.of(context);
     final problem = widget.session.keyProblem;
+    final offered = widget.session.offered;
+    if (offered != null && !_busy) {
+      // Opened from the setup page's "Connect this phone": connect straight away.
+      widget.session.offered = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _pair(offered));
+    }
     return Scaffold(
       appBar: AppBar(title: Text(l.t('pair_title'))),
       body: ListView(padding: const EdgeInsets.all(20), children: [
@@ -58,6 +64,7 @@ class _PairScreenState extends State<PairScreen> {
                   padding: const EdgeInsets.all(12), child: Text(l.t('not_paired', {'why': problem})))),
         Text(l.t('pair_help'), style: Theme.of(context).textTheme.bodyLarge),
         const SizedBox(height: 20),
+        if (_busy) const Padding(padding: EdgeInsets.only(bottom: 12), child: LinearProgressIndicator()),
         FilledButton.icon(
             onPressed: _busy ? null : _scan,
             icon: const Icon(Icons.qr_code_scanner),

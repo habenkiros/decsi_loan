@@ -27,14 +27,35 @@ class Pairing {
   final String baseUrl; // ends with /field/api/v1/
   final String key; // <device id>.<secret>
 
+  /// Reads any of: the setup link in the QR code (https://host/field/api/v1/setup/#k=KEY),
+  /// the setup page's Connect link (creditnexa-field://pair?u=URL&k=KEY), or the older JSON code.
   static Pairing? parse(String raw) {
+    final text = raw.trim();
     try {
-      final data = jsonDecode(raw.trim());
+      final data = jsonDecode(text);
       if (data is Map && data['app'] == 'creditnexa-field' && data['url'] is String && data['key'] is String) {
-        return Pairing(normaliseUrl(data['url'] as String), (data['key'] as String).trim());
+        return _checked(normaliseUrl(data['url'] as String), data['key'] as String);
       }
     } catch (_) {}
+    final uri = Uri.tryParse(text);
+    if (uri == null) return null;
+    if (uri.scheme == 'creditnexa-field' && uri.host == 'pair') {
+      final u = uri.queryParameters['u'] ?? '';
+      final k = uri.queryParameters['k'] ?? '';
+      if (u.isEmpty) return null;
+      return _checked(normaliseUrl(u), k);
+    }
+    if ((uri.scheme == 'https' || uri.scheme == 'http') && uri.path.contains('/field/api/v1/setup')) {
+      final k = Uri.splitQueryString(uri.fragment)['k'] ?? '';
+      final base = uri.replace(path: uri.path.substring(0, uri.path.indexOf('/field/api/v1/')), fragment: '', query: '');
+      return _checked(normaliseUrl(base.toString().replaceAll(RegExp(r'[?#]+$'), '')), k);
+    }
     return null;
+  }
+
+  static Pairing? _checked(String url, String key) {
+    final k = key.trim();
+    return RegExp(r'^[0-9a-fA-F-]{36}\.[A-Za-z0-9_\-]{16,}$').hasMatch(k) ? Pairing(url, k) : null;
   }
 
   static String normaliseUrl(String url) {

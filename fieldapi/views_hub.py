@@ -32,14 +32,14 @@ def my_devices(request):
         except ValueError as exc:
             messages.error(request, str(exc))
             return redirect('field_hub:devices')
-        payload = dev.pairing_payload(key)
-        new = {'device': device, 'key': key, 'qr': dev.qr_svg(payload), 'url': dev.api_base_url() + '/field/api/v1/'}
+        new = {'device': device, 'key': key, 'qr': dev.qr_svg(dev.setup_url(key, request)),
+               'url': dev.api_base_url(request) + '/field/api/v1/'}
     mine = list(FieldDevice.objects.filter(user=request.user).order_by('-created_at')[:30])
     return render(request, 'fieldapi/my_devices.html', {
         'devices': mine, 'new': new, 'can_pair': dev.can_pair(request.user),
         'can_manage_all': dev.can_manage_all(request.user), 'days': dev.device_days(),
         'max_live': dev.MAX_LIVE_DEVICES,
-        'app_url': dev.api_base_url() + '/field/api/v1/app/download/',
+        'app_url': dev.api_base_url(request) + '/field/api/v1/setup/',
     })
 
 

@@ -324,6 +324,38 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
             res = Client().get(API + 'app/download/')
             self.assertEqual(b''.join(res.streaming_content), b'PK-fake-apk')
 
+    def test_32_bit_build_and_setup_page(self):
+        import os
+
+        folder = tempfile.mkdtemp(prefix='fieldapp-')
+        self.addCleanup(shutil.rmtree, folder, True)
+        for name, body in (('a64.apk', b'PK-64'), ('a32.apk', b'PK-32')):
+            with open(os.path.join(folder, name), 'wb') as fh:
+                fh.write(body)
+        with open(os.path.join(folder, 'latest.json'), 'w') as fh:
+            json.dump({'version_code': 3, 'version_name': '1.1.0', 'file': 'a64.apk', 'file_arm32': 'a32.apk'}, fh)
+        with self.settings(FIELD_APP_DIR=folder):
+            info = Client().get(API + 'app/').json()
+            self.assertTrue(info['download_url_arm32'].endswith('app/download/?abi=arm32'))
+            res = Client().get(API + 'app/download/?abi=arm32')
+            self.assertEqual(b''.join(res.streaming_content), b'PK-32')
+            self.assertEqual(Client().get(API + 'app/download/?abi=x86').status_code, 404)
+            page = Client().get(API + 'setup/')
+            self.assertContains(page, 'Download CreditNexa Field 1.1.0')
+            self.assertContains(page, 'older phones')
+            self.assertContains(page, 'creditnexa-field://pair?u=')
+
+    def test_pairing_qr_is_the_setup_link_on_a_reachable_address(self):
+        from fieldapi import devices
+
+        with self.settings(SITE_URL='http://localhost:8000', ALLOWED_HOSTS=['*']):
+            res = self.hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Phone 2'},
+                                HTTP_HOST='10.1.2.3:8000')
+            self.assertEqual(res.context['new']['url'], 'http://10.1.2.3:8000/field/api/v1/')
+        with self.settings(SITE_URL='https://hub.decsi.test'):
+            link = devices.setup_url('abc.def')
+            self.assertEqual(link, 'https://hub.decsi.test/field/api/v1/setup/#k=abc.def')
+
     def test_review_page_is_not_open_to_unrelated_officers(self):
         other = User.objects.create_user(username='fld_other', password='pass', phone_number='0911000066',
                                          role='loan_officer')
