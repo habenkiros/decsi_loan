@@ -32,6 +32,14 @@ class _VisitsScreenState extends State<VisitsScreen> {
     }, onError: (_) {});
   }
 
+  Future<void> _useAddress(String url) async {
+    final l = L.of(context);
+    widget.session.offeredAddress = null;
+    setState(() {});
+    final err = await widget.session.moveTo(url);
+    if (mounted) toast(context, err ?? l.t('address_changed'));
+  }
+
   Future<void> _connect(Pairing p) async {
     final l = L.of(context);
     widget.session.offered = null;
@@ -78,8 +86,22 @@ class _VisitsScreenState extends State<VisitsScreen> {
                       child: Text(l.t('ignore'))),
                   FilledButton(onPressed: () => _connect(s.offered!), child: Text(l.t('connect'))),
                 ]),
+              if (s.offeredAddress != null)
+                MaterialBanner(
+                    content: Text(l.t('address_offer', {'url': s.offeredAddress!})),
+                    leading: const Icon(Icons.dns),
+                    actions: [
+                      TextButton(
+                          onPressed: () {
+                            s.offeredAddress = null;
+                            setState(() {});
+                          },
+                          child: Text(l.t('ignore'))),
+                      FilledButton(onPressed: () => _useAddress(s.offeredAddress!), child: Text(l.t('use_it'))),
+                    ]),
               if (s.offline)
                 MaterialBanner(content: Text(l.t('offline')), leading: const Icon(Icons.cloud_off), actions: [
+                  TextButton(onPressed: () => changeAddress(context, s), child: Text(l.t('server_address'))),
                   TextButton(onPressed: s.refresh, child: Text(l.t('refresh'))),
                 ]),
               Padding(

@@ -101,8 +101,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           title: Text(l.t('paired_as', {'name': me['user'] ?? ''})),
           subtitle: Text([
             if (expires != null) l.t('key_until', {'date': expires.toLocal().toString().substring(0, 10)}),
-            widget.session.pairing?.baseUrl ?? '',
           ].join('\n')),
+        ),
+        ListTile(
+          leading: const Icon(Icons.dns),
+          title: Text(l.t('server_address')),
+          subtitle: Text(widget.session.pairing?.baseUrl ?? ''),
+          trailing: const Icon(Icons.edit),
+          onTap: () async {
+            await changeAddress(context, widget.session);
+            if (mounted) setState(() {});
+          },
         ),
         ListTile(
           leading: const Icon(Icons.system_update),

@@ -102,6 +102,12 @@ class L {
       'connected': 'Connected to CreditNexa.',
       'photo_recovered': 'The last photo was saved after the app restarted.',
       'last_saved': 'Showing what you last saved.',
+      'server_address': 'Server address',
+      'server_address_help': 'Moved server or new PC address? Type it here. This phone keeps its key and the work not yet sent.',
+      'check_save': 'Check and save',
+      'address_changed': 'Connected to the new address.',
+      'address_offer': 'Send this phone’s work to CreditNexa at {url}? Its key and unsent work stay.',
+      'use_it': 'Use it',
     },
     'ti': {
       'app': 'ክረዲትነክሳ ፊልድ',
@@ -188,6 +194,12 @@ class L {
       'connected': 'ምስ ክረዲትነክሳ ተተኣሳሲሩ።',
       'photo_recovered': 'እቲ ናይ መወዳእታ ስእሊ ድሕሪ ኣፕ ዳግማይ ምጅማሩ ተዓቂቡ።',
       'last_saved': 'ናይ መወዳእታ ዝዓቀብካዮ የርኢ ኣሎ።',
+      'server_address': 'ኣድራሻ ሰርቨር',
+      'server_address_help': 'ሰርቨር ተቐይሩ ወይ ሓድሽ ኣድራሻ ኮምፒተር? ኣብዚ ጽሓፎ። እዚ ስልኪ መፍትሑን ገና ዘይተላእከ ስራሕን የቐምጥ።',
+      'check_save': 'ፈትሽን ዕቀብን',
+      'address_changed': 'ምስ ሓድሽ ኣድራሻ ተተኣሳሲሩ።',
+      'address_offer': 'ስራሕ እዚ ስልኪ ናብ ክረዲትነክሳ ኣብ {url} ይለኣኽ? መፍትሑን ዘይተላእከ ስራሕን ይጸንሕ።',
+      'use_it': 'ተጠቐመሉ',
     },
   };
 }

@@ -31,10 +31,11 @@ class KeyVault {
 }
 
 class Session extends ChangeNotifier {
-  Session(this.store, {this.vault = const KeyVault()});
+  Session(this.store, {this.vault = const KeyVault(), this.apiFor = FieldApi.new});
 
   final Store store;
   final KeyVault vault;
+  final FieldApi Function(String baseUrl, String key) apiFor;
   Pairing? pairing;
   FieldApi? api;
   Outbox? outbox;
@@ -45,6 +46,7 @@ class Session extends ChangeNotifier {
   bool offline = false;
   bool busy = false;
   Pairing? offered; // from the setup page's "Connect this phone" link, waiting to be used
+  String? offeredAddress; // from the setup page's "Use this address" link, waiting for the officer
   Timer? _timer;
 
   bool get paired => pairing != null && keyProblem == null;
@@ -62,13 +64,13 @@ class Session extends ChangeNotifier {
   }
 
   void _connect() {
-    api = FieldApi(pairing!.baseUrl, pairing!.key);
+    api = apiFor(pairing!.baseUrl, pairing!.key);
     outbox = Outbox(store, api!);
   }
 
   /// Returns an error message, or null when paired.
   Future<String?> pair(Pairing p) async {
-    final test = FieldApi(p.baseUrl, p.key);
+    final test = apiFor(p.baseUrl, p.key);
     Map<String, dynamic> res;
     try {
       res = await test.pair();
@@ -91,6 +93,43 @@ class Session extends ChangeNotifier {
     _connect();
     await refresh();
     return null;
+  }
+
+  /// The server moved (a new IP address on a test PC, a new domain): keep this phone's key and
+  /// its unsent work, and only change where it is sent. The new address must know this very device.
+  /// Returns an error message, or null when moved.
+  Future<String?> moveTo(String address) async {
+    final current = pairing;
+    if (current == null) return 'This phone is not paired.';
+    final typed = address.trim();
+    if (typed.isEmpty) return 'Type the address.';
+    final hasScheme = typed.startsWith('http://') || typed.startsWith('https://');
+    final candidates = hasScheme
+        ? [Pairing.normaliseUrl(typed)]
+        : [Pairing.normaliseUrl('https://$typed'), Pairing.normaliseUrl('http://$typed')];
+    String error = 'No CreditNexa at this address.';
+    for (final url in candidates) {
+      try {
+        final res = await apiFor(url, current.key).me().timeout(const Duration(seconds: 12),
+            onTimeout: () => throw ApiException(0, 'No connection to CreditNexa.'));
+        final deviceId = '${(res['device'] ?? {})['id'] ?? ''}';
+        if (deviceId.isEmpty || !current.key.startsWith('$deviceId.')) {
+          return 'This address is a different CreditNexa.';
+        }
+        final moved = Pairing(url, current.key);
+        await vault.write(moved);
+        pairing = moved;
+        keyProblem = null;
+        final prefs = await SharedPreferences.getInstance();
+        await prefs.remove('key_problem');
+        _connect();
+        unawaited(refresh());
+        return null;
+      } on ApiException catch (e) {
+        if (!e.offline) error = e.message; // reached a server: its answer says more
+      }
+    }
+    return error;
   }
 
   Future<void> _keyRejected(String why) async {
@@ -135,9 +174,23 @@ class Session extends ChangeNotifier {
 
   /// A creditnexa-field://pair link (or scanned setup link) arrived.
   void offer(String link) {
+    final uri = Uri.tryParse(link.trim());
+    if (uri != null && uri.scheme == 'creditnexa-field' && uri.host == 'address') {
+      // "Use this address": only means something to a paired phone, and only if it is a new address.
+      final u = uri.queryParameters['u'] ?? '';
+      if (u.isEmpty || !paired) return;
+      final url = Pairing.normaliseUrl(u);
+      if (url == pairing!.baseUrl) return;
+      offeredAddress = url;
+      notifyListeners();
+      return;
+    }
     final p = Pairing.parse(link);
     if (p == null) return;
-    if (paired && pairing?.key == p.key) return; // already connected with it
+    if (paired && pairing?.key == p.key) {
+      if (pairing?.baseUrl != p.baseUrl) unawaited(moveTo(p.baseUrl)); // same key, the server moved
+      return;
+    }
     offered = p;
     notifyListeners();
   }

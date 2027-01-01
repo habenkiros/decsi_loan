@@ -34,12 +34,14 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
-            <!-- "Connect this phone" on the setup page (creditnexa-field://pair?u=...&k=...). -->
+            <!-- Setup page links: "Connect this phone" (creditnexa-field://pair?u=...&k=...) and
+                 "Use this address" (creditnexa-field://address?u=...). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
                 <data android:scheme="creditnexa-field" android:host="pair"/>
+                <data android:scheme="creditnexa-field" android:host="address"/>
             </intent-filter>
         </activity>
         <!-- Don't delete the meta-data below.

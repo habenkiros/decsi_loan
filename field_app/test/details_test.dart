@@ -1,4 +1,5 @@
 // The details form: one tap saves once and closes; reopening shows what was saved.
+import 'package:creditnexa_field/src/api.dart';
 import 'package:creditnexa_field/src/models.dart';
 import 'package:creditnexa_field/src/screens/details_screen.dart';
 import 'package:creditnexa_field/src/screens/item_screen.dart';
@@ -63,5 +64,19 @@ void main() {
     s.notifyListeners();
     await tester.pump();
     expect(find.text('5 / 5'), findsOneWidget);
+  });
+
+  test('A "use this address" link waits for the officer, and only when paired', () async {
+    final s = await session();
+    final link = 'creditnexa-field://address?u=${Uri.encodeComponent('http://10.1.1.9:8000/field/api/v1/')}';
+    s.offer(link);
+    expect(s.offeredAddress, isNull); // not paired: nothing to move
+    s.pairing = Pairing('http://10.10.80.76:8000/field/api/v1/', 'k');
+    s.offer(link);
+    expect(s.offeredAddress, 'http://10.1.1.9:8000/field/api/v1/');
+    expect(s.pairing!.baseUrl, 'http://10.10.80.76:8000/field/api/v1/'); // unchanged until confirmed
+    s.offeredAddress = null;
+    s.offer('creditnexa-field://address?u=${Uri.encodeComponent('http://10.10.80.76:8000/')}');
+    expect(s.offeredAddress, isNull); // same address as now
   });
 }

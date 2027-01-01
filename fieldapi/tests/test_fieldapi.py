@@ -344,6 +344,7 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
             self.assertContains(page, 'Download CreditNexa Field 1.1.0')
             self.assertContains(page, 'older phones')
             self.assertContains(page, 'creditnexa-field://pair?u=')
+            self.assertContains(page, 'creditnexa-field://address?u=http%3A%2F%2Ftestserver%2Ffield%2Fapi%2Fv1%2F')
 
     def test_pairing_qr_is_the_setup_link_on_a_reachable_address(self):
         from fieldapi import devices

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../models.dart';
+import '../session.dart';
 
 const brandGreen = Color(0xFF1F6F43);
 
@@ -63,3 +64,54 @@ class StatusLine extends StatelessWidget {
 
 void toast(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Asks for the server's new address (for example a test PC that got a new IP) and moves there.
+Future<void> changeAddress(BuildContext context, Session session) async {
+  final l = L.of(context);
+  final current = Uri.tryParse(session.pairing?.baseUrl ?? '');
+  final ctl = TextEditingController(
+      text: current == null ? '' : '${current.scheme}://${current.host}${current.hasPort ? ':${current.port}' : ''}');
+  String? error;
+  var busy = false;
+  final moved = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setInner) => AlertDialog(
+        title: Text(l.t('server_address')),
+        content: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(l.t('server_address_help')),
+          TextField(
+              controller: ctl,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: InputDecoration(hintText: 'http://192.168.1.20:8000', errorText: error)),
+          if (busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator()),
+        ]),
+        actions: [
+          TextButton(onPressed: busy ? null : () => Navigator.pop(ctx, false), child: Text(l.t('cancel'))),
+          FilledButton(
+              onPressed: busy
+                  ? null
+                  : () async {
+                      setInner(() {
+                        busy = true;
+                        error = null;
+                      });
+                      final err = await session.moveTo(ctl.text);
+                      if (!ctx.mounted) return;
+                      if (err == null) {
+                        Navigator.pop(ctx, true);
+                      } else {
+                        setInner(() {
+                          busy = false;
+                          error = err;
+                        });
+                      }
+                    },
+              child: Text(l.t('check_save'))),
+        ],
+      ),
+    ),
+  );
+  if (moved == true && context.mounted) toast(context, l.t('address_changed'));
+}
