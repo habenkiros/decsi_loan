@@ -112,10 +112,11 @@ class _BoqScreenState extends State<BoqScreen> {
   Widget _woredaPicker(L l) {
     final geo = s.list.geo;
     if (geo == null || geo.woredas.isEmpty) {
-      return Padding(padding: const EdgeInsets.all(16), child: Text(l.t('no_catalog')));
+      return Notice(text: l.t('no_catalog'), tone: Tone.warn, icon: Icons.price_change_outlined);
     }
     DropdownButtonFormField<int> pick(String label, int? value, List<Place> places, ValueChanged<int?> on) =>
         DropdownButtonFormField<int>(
+          key: ValueKey('$label-${places.map((p) => p.id).join(',')}-$value'),
           initialValue: places.any((p) => p.id == value) ? value : null,
           isExpanded: true,
           decoration: InputDecoration(labelText: label),
@@ -123,21 +124,41 @@ class _BoqScreenState extends State<BoqScreen> {
           items: [for (final p in places) DropdownMenuItem(value: p.id, child: Text(p.name))],
           onChanged: on,
         );
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(l.t('pick_woreda'), style: Theme.of(context).textTheme.bodySmall),
-        pick(l.t('region'), _region, geo.regions, (v) => setState(() {
-              _region = v;
-              _zone = null;
-              _setCity(null);
-            })),
-        pick(l.t('zone'), _zone, geo.zonesOf(_region), (v) => setState(() {
-              _zone = v;
-              _setCity(null);
-            })),
-        pick(l.t('woreda'), _city, geo.woredasOf(_zone), (v) => setState(() => _setCity(v))),
-      ]),
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(color: brandGreenSoft, borderRadius: BorderRadius.circular(10)),
+              child: const Icon(Icons.place_outlined, color: brandGreen, size: 22),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(l.t('woreda'), style: Theme.of(context).textTheme.titleMedium),
+                Text(l.t('pick_woreda'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: inkSoft)),
+              ]),
+            ),
+          ]),
+          const SizedBox(height: 18),
+          pick(l.t('region'), _region, geo.regions, (v) => setState(() {
+                _region = v;
+                _zone = null;
+                _setCity(null);
+              })),
+          const SizedBox(height: 14),
+          pick(l.t('zone'), _zone, geo.zonesOf(_region), (v) => setState(() {
+                _zone = v;
+                _setCity(null);
+              })),
+          const SizedBox(height: 14),
+          pick(l.t('woreda'), _city, geo.woredasOf(_zone), (v) => setState(() => _setCity(v))),
+        ]),
+      ),
     );
   }
 
@@ -162,7 +183,7 @@ class _BoqScreenState extends State<BoqScreen> {
         else
           _woredaPicker(l),
         if (_city != null && _rows.isEmpty)
-          Padding(padding: const EdgeInsets.all(16), child: Text(l.t('no_catalog'))),
+          Notice(text: l.t('no_catalog'), tone: Tone.warn, icon: Icons.price_change_outlined),
         if (_rows.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),

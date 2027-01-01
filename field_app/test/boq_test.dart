@@ -23,9 +23,9 @@ Session sessionWith({int? city, Map<String, String> lines = const {}, bool geo =
   json['boq_catalog'] = {'4': catalog};
   json['boq_geo'] = geo
       ? {
-          'regions': [{'id': 1, 'name': 'Tigray'}],
-          'zones': [{'id': 2, 'name': 'Mekelle', 'region_id': 1}],
-          'cities': [{'id': 4, 'name': 'Hawelti', 'zone_id': 2}],
+          'regions': [{'id': 1, 'name': 'Tigray'}, {'id': 9, 'name': 'Amhara'}],
+          'zones': [{'id': 2, 'name': 'Mekelle', 'region_id': 1}, {'id': 8, 'name': 'Gondar', 'region_id': 9}],
+          'cities': [{'id': 4, 'name': 'Hawelti', 'zone_id': 2}, {'id': 7, 'name': 'Azezo', 'zone_id': 8}],
         }
       : null;
   final s = Session(MemoryStore());
@@ -109,5 +109,27 @@ void main() {
     await tapSave(tester);
     expect(s.captures.where((c) => c.kind == 'boq'), isEmpty);
     expect(find.byType(BoqScreen), findsOneWidget);
+  });
+
+  testWidgets('changing the region clears zone and woreda', (tester) async {
+    final s = sessionWith(geo: true);
+    final house = s.list.visits.first.items.first;
+    await tester.pumpWidget(MaterialApp(home: BoqScreen(s, house)));
+    Future<void> pick(String field, String value) async {
+      await tester.tap(find.widgetWithText(DropdownButtonFormField<int>, field));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(value).last);
+      await tester.pumpAndSettle();
+    }
+
+    await pick('Region', 'Tigray');
+    await pick('Zone', 'Mekelle');
+    await pick('Woreda', 'Hawelti');
+    expect(find.byKey(const Key('qty-sub_sub_work:6')), findsOneWidget);
+    await pick('Region', 'Amhara');
+    expect(find.text('Mekelle'), findsNothing);
+    expect(find.text('Hawelti'), findsNothing);
+    expect(find.byKey(const Key('qty-sub_sub_work:6')), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }

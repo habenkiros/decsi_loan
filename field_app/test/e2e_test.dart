@@ -1,12 +1,18 @@
 // End-to-end against a running CreditNexa (single-server mode), using the app's own API client and outbox.
 //
 //   CN_E2E_URL=http://localhost:8000/field/api/v1/ CN_E2E_KEY=<key from My field phones>
-//   CN_E2E_PHOTO=/path/to/photo-over-512KB.jpg flutter test test/e2e_test.dart
+//   CN_E2E_PHOTO=/path/to/photo-over-512KB.jpg [CN_E2E_LOAN=<loan id>] flutter test test/e2e_test.dart
+//
+// Covers: hello/server_id, pairing, the visit list, site GPS, details, a photo resumed after a lost
+// signal, a note, and the bill of quantities (woreda, a new line, then a changed quantity for review).
 //
 // Skipped when CN_E2E_URL is not set.
 import 'dart:io';
 
+import 'dart:convert';
+
 import 'package:creditnexa_field/src/api.dart';
+import 'package:creditnexa_field/src/boq.dart';
 import 'package:creditnexa_field/src/models.dart';
 import 'package:creditnexa_field/src/outbox.dart';
 import 'package:creditnexa_field/src/store.dart';
@@ -35,15 +41,20 @@ void main() {
   final url = Platform.environment['CN_E2E_URL'];
   final key = Platform.environment['CN_E2E_KEY'] ?? '';
   final photoPath = Platform.environment['CN_E2E_PHOTO'] ?? '';
+  final loanId = int.tryParse(Platform.environment['CN_E2E_LOAN'] ?? '');
 
   test('pair, list, send site + details + photo (with a resume) to CreditNexa', () async {
     final flaky = FlakyClient(1);
     final api = FieldApi(url!, key, client: flaky);
     final me = await api.pair();
     expect(me['ok'], isTrue);
+    final hello = jsonDecode((await http.get(Uri.parse('${url}hello/'))).body) as Map;
+    expect(hello['app'], 'creditnexa-field');
+    expect(me['server_id'], hello['server_id']);
     final list = WorkList(await api.visits(), DateTime.now());
     expect(list.visits, isNotEmpty, reason: 'the test officer needs an open field visit');
-    final item = list.visits.first.items.firstWhere((i) => i.kind == 'building');
+    final visit = list.visits.firstWhere((v) => loanId == null || v.loanId == loanId);
+    final item = visit.items.firstWhere((i) => i.kind == 'building');
     final store = MemoryStore();
     final outbox = Outbox(store, api);
     Capture make(String kind, Map<String, dynamic> fields, {int size = 0, String sha = ''}) => Capture(
@@ -73,7 +84,28 @@ void main() {
         '\nphoto: ${photo.status} ${photo.detail}');
 
     final after = WorkList(await api.visits(), DateTime.now());
-    final again = after.visits.first.items.firstWhere((i) => i.id == item.id && i.kind == 'building');
-    expect(again.photos, item.photos + 1);
+    FieldItem fresh(WorkList l) =>
+        [for (final v in l.visits) ...v.items].firstWhere((i) => i.id == item.id && i.kind == 'building');
+    expect(fresh(after).photos, item.photos + 1);
+
+    // A note for the engineer.
+    final note = await store.insert(make('note', {'text': 'E2E: cracks on the north wall'}));
+    await outbox.run();
+    expect(note.status, Status.imported, reason: note.detail);
+
+    // BOQ: the woreda (picked on the phone when CreditNexa has none), a new line, then a change.
+    final city = item.cityId ?? list.geo!.woredas.firstWhere((w) => list.catalog(w.id).isNotEmpty).id;
+    final rows = list.catalog(city);
+    expect(rows, isNotEmpty, reason: 'the woreda needs unit prices');
+    final boq1 = await store.insert(make('boq', {'city': item.cityId == null ? '$city' : '', 'lines': {rows.first.key: '3'}}));
+    await outbox.run();
+    expect(boq1.status, Status.imported, reason: boq1.detail);
+    final withBoq = fresh(WorkList(await api.visits(), DateTime.now()));
+    expect(withBoq.cityId, city);
+    expect(sameQty(withBoq.boqLines[rows.first.key] ?? '', '3'), isTrue);
+    final boq2 = await store.insert(make('boq', {'city': '', 'lines': {rows.first.key: '5'}}));
+    await outbox.run();
+    expect(boq2.status, Status.review, reason: boq2.detail);
+    stderr.writeln('note: ${note.detail}\nboq: ${boq1.detail}\nboq change: ${boq2.detail}');
   }, skip: url == null ? 'CN_E2E_URL not set' : false, timeout: const Timeout(Duration(minutes: 3)));
 }

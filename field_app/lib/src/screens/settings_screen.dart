@@ -86,49 +86,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final expires = DateTime.tryParse('${me['expires_at'] ?? ''}');
     return Scaffold(
       appBar: AppBar(title: Text(l.t('settings'))),
-      body: ListView(children: [
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(l.t('language')),
-          trailing: SegmentedButton<String>(
-            segments: const [ButtonSegment(value: 'ti', label: Text('ትግ')), ButtonSegment(value: 'en', label: Text('EN'))],
-            selected: {L.current.value},
-            onSelectionChanged: (s) => _language(s.first),
+      body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
+        Card(
+            child: Column(children: [
+          ListTile(
+            leading: const Icon(Icons.language),
+            title: Text(l.t('language')),
+            trailing: SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'ti', label: Text('ትግ')),
+                ButtonSegment(value: 'en', label: Text('EN'))
+              ],
+              selected: {L.current.value},
+              onSelectionChanged: (s) => _language(s.first),
+            ),
           ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.phone_android),
-          title: Text(l.t('paired_as', {'name': me['user'] ?? ''})),
-          subtitle: Text([
-            if (expires != null) l.t('key_until', {'date': expires.toLocal().toString().substring(0, 10)}),
-          ].join('\n')),
-        ),
-        ListTile(
-          leading: const Icon(Icons.dns),
-          title: Text(l.t('server_address')),
-          subtitle: Text(widget.session.pairing?.baseUrl ?? ''),
-          trailing: const Icon(Icons.edit),
-          onTap: () async {
-            await changeAddress(context, widget.session);
-            if (mounted) setState(() {});
-          },
-        ),
-        ListTile(
-          leading: const Icon(Icons.system_update),
-          title: Text(l.t('check_update')),
-          subtitle: Text(_version),
-          onTap: _check,
-          trailing: _update == null
-              ? null
-              : FilledButton(
-                  onPressed: () => launchUrl(Uri.parse(_update!), mode: LaunchMode.externalApplication),
-                  child: Text(l.t('download'))),
-        ),
-        const Divider(),
-        ListTile(
-          leading: const Icon(Icons.delete_forever, color: Colors.red),
-          title: Text(l.t('wipe'), style: const TextStyle(color: Colors.red)),
-          onTap: _wipe,
+          ListTile(
+            leading: const Icon(Icons.phone_android),
+            title: Text(l.t('paired_as', {'name': me['user'] ?? ''})),
+            subtitle: Text([
+              if (expires != null) l.t('key_until', {'date': expires.toLocal().toString().substring(0, 10)}),
+            ].join('\n')),
+          ),
+          ListTile(
+            leading: const Icon(Icons.dns),
+            title: Text(l.t('server_address')),
+            subtitle: Text(widget.session.pairing?.baseUrl ?? ''),
+            trailing: const Icon(Icons.edit),
+            onTap: () async {
+              await changeAddress(context, widget.session);
+              if (mounted) setState(() {});
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.system_update),
+            title: Text(l.t('check_update')),
+            subtitle: Text(_version),
+            onTap: _check,
+            trailing: _update == null
+                ? null
+                : FilledButton(
+                    onPressed: () => launchUrl(Uri.parse(_update!), mode: LaunchMode.externalApplication),
+                    child: Text(l.t('download'))),
+          ),
+        ])),
+        const SizedBox(height: 8),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.delete_forever_outlined, color: Color(0xFFB3261E)),
+            title: Text(l.t('wipe'), style: const TextStyle(color: Color(0xFFB3261E), fontWeight: FontWeight.w600)),
+            onTap: _wipe,
+          ),
         ),
       ]),
     );

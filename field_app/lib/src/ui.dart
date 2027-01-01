@@ -195,7 +195,7 @@ class ActionTile extends StatelessWidget {
               Text(title, maxLines: 2, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(status.isEmpty ? '—' : status,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(color: done ? brandGreen : inkSoft)),
             ]),
