@@ -100,6 +100,44 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
         return key
 
     # ------------------------------------------------------------------ devices
+    def test_localhost_hub_gets_a_phone_address_typed_or_learned(self):
+        from fieldapi.models import FieldSetting
+
+        hub = Client(HTTP_HOST='localhost:8000')
+        hub.force_login(self.officer)
+        with self.settings(SITE_URL='http://localhost:8000'):
+            page = hub.get(reverse('field_hub:devices'))
+            self.assertContains(page, 'Phones cannot reach')
+            self.assertContains(hub.post(reverse('field_hub:devices'), {'action': 'address', 'address': '127.0.0.1:8000'},
+                                         follow=True), 'only works on the computer itself')
+            hub.post(reverse('field_hub:devices'), {'action': 'address', 'address': '192.168.7.20:8000'})
+            self.assertEqual(dev.api_base_url(hub.get('/').wsgi_request), 'http://192.168.7.20:8000')
+            res = hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Tablet'})
+            self.assertEqual(res.context['new']['url'], 'http://192.168.7.20:8000/field/api/v1/')
+            # A phone later reaches the Hub on a new address: QR codes follow it.
+            FieldSetting.objects.filter(key='phone_address').update(updated_at=timezone.now() - timedelta(hours=1))
+            Client(HTTP_HOST='10.5.5.9:8000').get(API + 'hello/')
+            self.assertEqual(dev.api_base_url(hub.get('/').wsgi_request), 'http://10.5.5.9:8000')
+        with self.settings(SITE_URL='https://loans.example.org'):
+            self.assertNotContains(hub.get(reverse('field_hub:devices')), 'Address for phones')
+            self.assertEqual(hub.post(reverse('field_hub:devices'), {'action': 'address', 'address': '1.2.3.4'}).status_code, 404)
+
+    def test_hello_names_this_server_without_a_key_and_me_repeats_it(self):
+        res = Client().get(API + 'hello/')
+        self.assertEqual(res.status_code, 200)
+        data = res.json()
+        self.assertEqual(data['app'], 'creditnexa-field')
+        self.assertEqual(len(data['server_id']), 20)
+        self.assertNotIn(data['server_id'], self.settings_secret())  # derived, never the secret itself
+        key = self.pair()
+        self.assertEqual(self.phone('GET', 'me/', key).json()['server_id'], data['server_id'])
+        with self.settings(SECRET_KEY='another-server-secret-key-for-test'):
+            self.assertNotEqual(Client().get(API + 'hello/').json()['server_id'], data['server_id'])
+
+    def settings_secret(self):
+        from django.conf import settings
+        return settings.SECRET_KEY
+
     def test_pair_then_visits_list_the_open_field_work(self):
         res = self.hub.post(reverse('field_hub:devices'), {'action': 'add', 'name': 'Work phone'})
         key = res.context['new']['key']
@@ -228,6 +266,98 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
         self.assertEqual(res.status_code, 400)
         cap = self.capture(key, self.loan, self.building, 'details', {'condition': 'nonsense'},
                            'det-y').json()['capture']
+        self.assertEqual(cap['status'], 'refused')
+
+    # ------------------------------------------------------------------ BOQ
+    def boq_catalog(self):
+        from collateral.models import MainWork, SubSubWork, SubWork, SubWorkUnitPrice
+        from loans.models import City, Region, Zone
+
+        zone = Zone.objects.create(region=Region.objects.create(name='BOQ Region'), name='BOQ Zone')
+        self.woreda = City.objects.create(zone=zone, name='BOQ Woreda')
+        self.other_woreda = City.objects.create(zone=zone, name='No Price Woreda')
+        sw = SubWork.objects.create(main_work=MainWork.objects.create(name='Structure'), name='Columns')
+        self.column = SubSubWork.objects.create(sub_work=sw, name='RC column', unit_measure='m3')
+        self.slab = SubSubWork.objects.create(sub_work=sw, name='RC slab', unit_measure='m3')
+        SubWorkUnitPrice.objects.create(sub_sub_work=self.column, city=self.woreda, unit_price=Decimal('9200'))
+        SubWorkUnitPrice.objects.create(sub_sub_work=self.slab, city=self.woreda, unit_price=Decimal('8800'))
+        return f'sub_sub_work:{self.column.pk}', f'sub_sub_work:{self.slab.pk}'
+
+    def test_boq_in_the_list_then_new_lines_priced_from_the_catalog(self):
+        from collateral.models import BuildingValuation
+
+        col, slab = self.boq_catalog()
+        key = self.pair()
+        data = self.phone('GET', 'visits/', key).json()
+        house = data['visits'][0]['items'][0]
+        self.assertEqual(house['boq'], {'city_id': None, 'city_name': '', 'lines': {}, 'total': '0'})
+        self.assertEqual([r['key'] for r in data['boq_catalog'][str(self.woreda.pk)]], [col, slab])
+        self.assertNotIn(str(self.other_woreda.pk), data['boq_catalog'])           # no prices, not sent
+        self.assertEqual([c['id'] for c in data['boq_geo']['cities']], [self.woreda.pk])
+
+        res = self.capture(key, self.loan, self.building, 'boq',
+                           {'city': self.woreda.pk, 'lines': {col: '2.5', slab: '0'}}, 'boq-1')
+        cap = res.json()['capture']
+        self.assertEqual(cap['status'], 'imported', cap['detail'])
+        self.building.refresh_from_db()
+        self.assertEqual(self.building.city_id, self.woreda.pk)
+        row = BuildingValuation.objects.get(building=self.building)
+        self.assertEqual((row.sub_sub_work_id, row.quantity, row.unit_price, row.quantity_entered_by),
+                         (self.column.pk, Decimal('2.5'), Decimal('9200'), self.officer))
+        house = self.phone('GET', 'visits/', key).json()['visits'][0]['items'][0]
+        self.assertEqual(house['boq']['lines'], {col: '2.5000'})
+        self.assertEqual(house['boq']['city_name'], 'BOQ Woreda')
+
+    def test_boq_changed_quantity_waits_for_review_and_accept_applies_it(self):
+        from collateral.models import BuildingValuation
+
+        col, slab = self.boq_catalog()
+        self.building.city = self.woreda
+        self.building.save()
+        BuildingValuation.objects.create(building=self.building, sub_sub_work=self.column,
+                                         quantity=Decimal('2'), unit_price=Decimal('9200'))
+        key = self.pair()
+        cap = self.capture(key, self.loan, self.building, 'boq',
+                           {'city': '', 'lines': {col: '3', slab: '1'}}, 'boq-2').json()['capture']
+        self.assertEqual(cap['status'], 'review')
+        self.assertEqual(BuildingValuation.objects.get(sub_sub_work=self.column).quantity, Decimal('2'))
+        self.assertEqual(BuildingValuation.objects.get(sub_sub_work=self.slab).quantity, Decimal('1'))  # new: added
+        review = FieldReview.objects.get(field=f'boq:{col}')
+        self.assertEqual((review.current_value, review.proposed_value), ('2', '3'))
+        self.assertIn('RC column', review.label)
+        self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'accept'})
+        self.assertEqual(BuildingValuation.objects.get(sub_sub_work=self.column).quantity, Decimal('3'))
+
+        # A removal also waits, and accepting it deletes the line.
+        self.capture(key, self.loan, self.building, 'boq', {'lines': {slab: '0'}}, 'boq-3')
+        review = FieldReview.objects.get(field=f'boq:{slab}', status=FieldReview.ST_PENDING)
+        self.assertEqual(review.proposed_value, 'Remove line')
+        self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'accept'})
+        self.assertFalse(BuildingValuation.objects.filter(sub_sub_work=self.slab).exists())
+
+    def test_boq_refusals(self):
+        col, _slab = self.boq_catalog()
+        key = self.pair()
+        # Front checks the shape.
+        self.assertEqual(self.capture(key, self.loan, self.building, 'boq', {'lines': {'unit_price': '5'}},
+                                      'boq-x').status_code, 400)
+        self.assertEqual(self.capture(key, self.loan, self.building, 'boq', {'lines': {col: '-1'}},
+                                      'boq-y').status_code, 400)
+        # No woreda anywhere: refused (prices depend on it).
+        cap = self.capture(key, self.loan, self.building, 'boq', {'lines': {col: '1'}}, 'boq-z').json()['capture']
+        self.assertEqual(cap['status'], 'refused')
+        self.assertIn('woreda', cap['detail'])
+        # A woreda with no price for the line: refused, and the woreda is not kept either.
+        cap = self.capture(key, self.loan, self.building, 'boq', {'city': self.other_woreda.pk, 'lines': {col: '1'}},
+                           'boq-w').json()['capture']
+        self.assertEqual(cap['status'], 'refused')
+        self.building.refresh_from_db()
+        self.assertIsNone(self.building.city_id)
+        # The woreda changed in CreditNexa since the phone's list: refused.
+        self.building.city = self.woreda
+        self.building.save()
+        cap = self.capture(key, self.loan, self.building, 'boq', {'city': self.other_woreda.pk, 'lines': {col: '1'}},
+                           'boq-v').json()['capture']
         self.assertEqual(cap['status'], 'refused')
 
     # ------------------------------------------------------------------ photos

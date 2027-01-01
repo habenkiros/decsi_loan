@@ -1,7 +1,8 @@
 """
 What a phone may capture per collateral item, taken from the Hub's own models
 (names, labels, choice lists), so the app and the importer always agree.
-The bill of quantities and pricing are office work and are not captured here.
+Buildings also carry their bill of quantities: the phone enters quantities only; unit prices
+always come from CreditNexa's catalog for the building's woreda.
 """
 
 from __future__ import annotations
@@ -11,6 +12,10 @@ from typing import Any, Dict, List
 from django.db import models
 
 SUBJECT_KINDS = ('building', 'land', 'other')
+
+# A BOQ line is a catalog work item: "sub_work:<id>" or "sub_sub_work:<id>".
+BOQ_KEY_RE = r'^(sub_work|sub_sub_work):[0-9]{1,9}$'
+MAX_BOQ_LINES = 500
 
 DETAIL_FIELDS = {
     'building': ('construction_type', 'floors', 'structure_class', 'age_years', 'condition',

@@ -89,23 +89,103 @@ def revoke(device: FieldDevice, *, by, reason: str = '') -> None:
 _LOOPBACK = {'localhost', '127.0.0.1', '::1', '0.0.0.0'}
 
 
-def api_base_url(request=None) -> str:
-    """Where phones reach the field API. A loopback address is useless to a phone, so on a
-    test machine (SITE_URL=http://localhost...) the address the Hub was opened with is used."""
+def is_loopback(host: str) -> bool:
+    host = (host or '').strip('[]').lower()
+    return host in _LOOPBACK or host.startswith('127.') or host.endswith('.localhost')
+
+
+def _host_of(url: str) -> str:
     from urllib.parse import urlsplit
 
+    return urlsplit(url).hostname or '' if url else ''
+
+
+def _configured_base() -> str:
     from frontlink import roles
 
     if roles.is_core():
         base = (getattr(settings, 'FRONTLINK_PUBLIC_URL', '') or getattr(settings, 'FRONTLINK_URL', '') or '')
     else:
         base = getattr(settings, 'SITE_URL', '') or ''
-    base = base.strip().rstrip('/')
-    if request is not None and not roles.is_core():
-        host = (urlsplit(base).hostname or '') if base else ''
-        if not base or host in _LOOPBACK:
-            base = request.build_absolute_uri('/').rstrip('/')
-    return base
+    return base.strip().rstrip('/')
+
+
+def address_editable() -> bool:
+    """The phone address can be set in the Hub only on a test machine (SITE_URL empty or localhost).
+    A real server's address comes from SITE_URL."""
+    from frontlink import roles
+
+    return not roles.is_core() and is_loopback(_host_of(_configured_base()) or 'localhost')
+
+
+def _stored_address() -> str:
+    """The newer of: the address typed on My field phones, and the last address phones reached us on."""
+    from fieldapi.models import FieldSetting
+
+    row = FieldSetting.objects.filter(key__in=('phone_address', 'seen_address')).order_by('-updated_at').first()
+    return row.value if row else ''
+
+
+def set_phone_address(text: str) -> str:
+    """Save the address phones use (test machine). Returns an error message, or ''."""
+    from urllib.parse import urlsplit
+
+    from fieldapi.models import FieldSetting
+
+    text = (text or '').strip().rstrip('/')
+    if not text:
+        return 'Type the computer\'s address, for example 192.168.1.20:8000.'
+    if '://' not in text:
+        text = 'http://' + text
+    parts = urlsplit(text)
+    try:
+        port = parts.port
+    except ValueError:
+        return 'The port is not a number.'
+    if parts.scheme not in ('http', 'https') or not parts.hostname:
+        return 'That is not an address, for example 192.168.1.20:8000.'
+    if is_loopback(parts.hostname):
+        return f'"{parts.hostname}" only works on the computer itself. Use its Wi-Fi address (for example 192.168.1.20).'
+    value = f'{parts.scheme}://{parts.hostname}' + (f':{port}' if port else '')
+    FieldSetting.objects.update_or_create(key='phone_address', defaults={'value': value})
+    return ''
+
+
+def remember_seen_address(request) -> None:
+    """A phone reached us: keep that address for the QR codes made on a "localhost" Hub."""
+    from django.core.cache import cache
+
+    from fieldapi.models import FieldSetting
+
+    if not address_editable():
+        return
+    try:
+        base = request.build_absolute_uri('/').rstrip('/')
+    except Exception:
+        return
+    if is_loopback(_host_of(base)) or cache.get('fieldapi:seen_address') == base:
+        return
+    FieldSetting.objects.update_or_create(key='seen_address', defaults={'value': base})
+    cache.set('fieldapi:seen_address', base, 600)
+
+
+def api_base_url(request=None) -> str:
+    """Where phones reach the field API. A loopback address is useless to a phone, so on a test
+    machine (SITE_URL=http://localhost...) it is, in order: the address the Hub was opened with,
+    else the address typed on My field phones or last used by a phone (the newer)."""
+    from frontlink import roles
+
+    base = _configured_base()
+    if roles.is_core() or not is_loopback(_host_of(base) or 'localhost'):
+        return base
+    opened = request.build_absolute_uri('/').rstrip('/') if request is not None else ''
+    if opened and not is_loopback(_host_of(opened)):
+        return opened
+    return _stored_address() or opened or base
+
+
+def phones_cannot_reach(request=None) -> bool:
+    return is_loopback(_host_of(api_base_url(request)) or 'localhost')
 
 
 def pairing_payload(key: str, request=None) -> str:

@@ -1,5 +1,7 @@
 // The paired phone: its key (in Android's keystore), the local store, and sending.
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -7,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import 'api.dart';
+import 'discovery.dart' as discovery;
 import 'models.dart';
 import 'outbox.dart';
 import 'store.dart';
@@ -31,11 +34,20 @@ class KeyVault {
 }
 
 class Session extends ChangeNotifier {
-  Session(this.store, {this.vault = const KeyVault(), this.apiFor = FieldApi.new});
+  Session(this.store,
+      {this.vault = const KeyVault(),
+      this.apiFor = FieldApi.new,
+      this.hello = helloProbe,
+      this.localIps = discovery.localIPv4});
 
   final Store store;
   final KeyVault vault;
   final FieldApi Function(String baseUrl, String key) apiFor;
+  final discovery.HelloProbe hello; // GET …/hello/ → server_id, for finding CreditNexa on Wi-Fi
+  final Future<List<String>> Function() localIps;
+  String serverId = ''; // which CreditNexa this phone is paired with (public, from me/pair)
+  bool searching = false; // looking for CreditNexa on the Wi-Fi after its address stopped answering
+  DateTime? _lastSearch;
   Pairing? pairing;
   FieldApi? api;
   Outbox? outbox;
@@ -57,6 +69,7 @@ class Session extends ChangeNotifier {
     final prefs = await SharedPreferences.getInstance();
     me = {'user': prefs.getString('user_name') ?? '', 'expires_at': prefs.getString('expires_at') ?? ''};
     keyProblem = prefs.getString('key_problem');
+    serverId = prefs.getString('server_id') ?? '';
     if (pairing != null) _connect();
     list = await store.workList();
     captures = await store.captures();
@@ -69,13 +82,26 @@ class Session extends ChangeNotifier {
   }
 
   /// Returns an error message, or null when paired.
+  /// An address the phone cannot reach ("localhost" from a QR made on the computer itself, or an
+  /// old IP) is not the end: the phone looks on its Wi-Fi for CreditNexa and pairs with the one
+  /// that accepts this key.
   Future<String?> pair(Pairing p) async {
-    final test = apiFor(p.baseUrl, p.key);
     Map<String, dynamic> res;
+    final host = Uri.tryParse(p.baseUrl)?.host ?? '';
     try {
-      res = await test.pair();
+      if (discovery.isLoopback(host)) throw ApiException(0, 'No connection to CreditNexa.');
+      res = await apiFor(p.baseUrl, p.key).pair();
     } on ApiException catch (e) {
-      return e.message;
+      if (!e.offline) return e.message;
+      final found = await _pairOnWifi(p);
+      if (found == null) {
+        return discovery.isLoopback(host)
+            ? 'The code has the address "$host", which only works on the computer itself, and CreditNexa '
+                'was not found on this Wi-Fi. Connect the phone to the same Wi-Fi as the computer and try '
+                'again, or type the computer\'s address (for example 192.168.1.20:8000).'
+            : e.message;
+      }
+      (p, res) = found;
     }
     final prefs = await SharedPreferences.getInstance();
     final name = '${(res['user'] ?? {})['name'] ?? ''}';
@@ -86,6 +112,7 @@ class Session extends ChangeNotifier {
     await prefs.setString('user_name', name);
     await prefs.setString('expires_at', '${(res['device'] ?? {})['expires_at'] ?? ''}');
     await prefs.remove('key_problem');
+    await _rememberServer(res);
     pairing = p;
     offered = null;
     keyProblem = null;
@@ -122,6 +149,7 @@ class Session extends ChangeNotifier {
         keyProblem = null;
         final prefs = await SharedPreferences.getInstance();
         await prefs.remove('key_problem');
+        await _rememberServer(res);
         _connect();
         unawaited(refresh());
         return null;
@@ -130,6 +158,56 @@ class Session extends ChangeNotifier {
       }
     }
     return error;
+  }
+
+  Future<(Pairing, Map<String, dynamic>)?> _pairOnWifi(Pairing p) async {
+    searching = true;
+    notifyListeners();
+    try {
+      final bases = await discovery.discoverAll(
+          current: Uri.parse(p.baseUrl), localIps: await localIps(), probe: hello);
+      for (final base in bases) {
+        try {
+          final res = await apiFor(base, p.key).pair();
+          return (Pairing(base, p.key), res);
+        } on ApiException catch (_) {
+          continue; // another CreditNexa, or this key is not for it
+        }
+      }
+      return null;
+    } finally {
+      searching = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _rememberServer(Map<String, dynamic> res) async {
+    final id = '${res['server_id'] ?? ''}';
+    if (id.isEmpty || id == serverId) return;
+    serverId = id;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('server_id', id);
+  }
+
+  /// The saved address does not answer: look on the phone's Wi-Fi for the same CreditNexa
+  /// (same server_id) and move there. At most once every 2 minutes. Returns true when moved.
+  Future<bool> findServer({bool force = false}) async {
+    final current = pairing;
+    if (current == null || serverId.isEmpty || searching || keyProblem != null) return false;
+    final now = DateTime.now();
+    if (!force && _lastSearch != null && now.difference(_lastSearch!) < const Duration(minutes: 2)) return false;
+    _lastSearch = now;
+    searching = true;
+    notifyListeners();
+    try {
+      final found = await discovery.discover(
+          current: Uri.parse(current.baseUrl), serverId: serverId, localIps: await localIps(), probe: hello);
+      if (found == null || found == current.baseUrl) return false;
+      return await moveTo(found) == null;
+    } finally {
+      searching = false;
+      notifyListeners();
+    }
   }
 
   Future<void> _keyRejected(String why) async {
@@ -142,6 +220,7 @@ class Session extends ChangeNotifier {
   /// Download the visit list, then send and follow captures.
   Future<void> refresh() async {
     if (api == null || busy) return;
+    var moved = false;
     busy = true;
     notifyListeners();
     try {
@@ -151,16 +230,23 @@ class Session extends ChangeNotifier {
         await store.saveWorkList(list);
         await _forgetClosedLoans();
         offline = false;
+        if (serverId.isEmpty) {
+          try {
+            await _rememberServer(await api!.me()); // phones paired before server_id existed
+          } on ApiException catch (_) {}
+        }
       } on ApiException catch (e) {
         offline = e.offline;
         if (e.keyRejected) await _keyRejected(e.message);
+        moved = e.offline && await findServer(); // CreditNexa has a new address on this Wi-Fi
       }
-      await sync();
+      if (!moved) await sync();
     } finally {
       busy = false;
       captures = await store.captures();
       notifyListeners();
     }
+    if (moved) await refresh(); // again, from the new address
   }
 
   Future<void> sync() async {
@@ -220,6 +306,26 @@ class Session extends ChangeNotifier {
       values.addAll(c.fields);
     }
     return values;
+  }
+
+  /// The building's woreda and quantities: CreditNexa's, with what this phone saved since on top.
+  ({int? city, Map<String, String> lines}) latestBoq(FieldItem item) {
+    final hub = current(item);
+    final json = Map<String, dynamic>.from(hub.json['boq'] ?? {});
+    int? city = json['city_id'] as int?;
+    final lines = {for (final e in Map<String, dynamic>.from(json['lines'] ?? {}).entries) e.key: '${e.value}'};
+    final mine = captures
+        .where((c) => c.subjectKind == item.kind && c.subjectId == item.id && c.kind == 'boq')
+        .where((c) => c.status != Status.refused && (!c.finished || c.updatedAt.isAfter(list.fetchedAt)))
+        .toList()
+      ..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
+    for (final c in mine) {
+      city ??= int.tryParse('${c.fields['city'] ?? ''}');
+      for (final e in Map<String, dynamic>.from(c.fields['lines'] ?? {}).entries) {
+        lines[e.key] = '${e.value}';
+      }
+    }
+    return (city: city, lines: lines);
   }
 
   /// Loans that left the list (submitted, reassigned): drop their finished captures.
@@ -286,4 +392,22 @@ class Session extends ChangeNotifier {
   }
 
   void stopTimer() => _timer?.cancel();
+}
+
+/// GET …/hello/ with a short timeout; the server_id when it is CreditNexa, else null.
+Future<String?> helloProbe(Uri url) async {
+  final client = HttpClient()..connectionTimeout = const Duration(milliseconds: 1500);
+  try {
+    final req = await client.getUrl(url).timeout(const Duration(milliseconds: 2000));
+    final res = await req.close().timeout(const Duration(milliseconds: 2500));
+    if (res.statusCode != 200) return null;
+    final body = await res.transform(utf8.decoder).join().timeout(const Duration(milliseconds: 2500));
+    final data = jsonDecode(body);
+    if (data is Map && data['app'] == 'creditnexa-field') return '${data['server_id'] ?? ''}';
+    return null;
+  } catch (_) {
+    return null;
+  } finally {
+    client.close(force: true);
+  }
 }

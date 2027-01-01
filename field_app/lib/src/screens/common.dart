@@ -4,7 +4,8 @@ import '../l10n.dart';
 import '../models.dart';
 import '../session.dart';
 
-const brandGreen = Color(0xFF1F6F43);
+export '../theme.dart';
+export '../ui.dart';
 
 String ago(BuildContext context, DateTime when) {
   final d = DateTime.now().difference(when);
@@ -44,15 +45,20 @@ class StatusLine extends StatelessWidget {
       'site' => l.t('site_gps'),
       'photo' => '${l.t('photos')}${c.photoType.isNotEmpty ? ' · ${c.photoType}' : ''}',
       'details' => l.t('details'),
+      'boq' => l.t('boq'),
       _ => l.t('note'),
     };
     final progress = c.status == Status.receiving && c.photoSize > 0
         ? ' ${(100 * c.received / c.photoSize).round()}%'
         : '';
     return ListTile(
-      dense: true,
-      leading: Icon(statusIcon(c.status), color: statusColor(c.status)),
-      title: Text(kind),
+      leading: Container(
+        width: 38,
+        height: 38,
+        decoration: BoxDecoration(color: statusColor(c.status).withValues(alpha: 0.12), shape: BoxShape.circle),
+        child: Icon(statusIcon(c.status), color: statusColor(c.status), size: 20),
+      ),
+      title: Text(kind, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text([
         '${l.t('st_${c.status}')}$progress',
         if (c.detail.isNotEmpty) c.detail,

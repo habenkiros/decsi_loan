@@ -10,6 +10,10 @@ Rules
   * Real differences never overwrite: a detail that differs, or a site GPS more
     than FIELD_GPS_REVIEW_M (30 m) from the recorded one, waits in FieldReview
     for the engineer / officer to accept or keep.
+  * Bill of quantities (buildings): a line CreditNexa does not have yet is added,
+    priced from the catalog for the building's woreda (the phone never sets prices);
+    a quantity that differs from CreditNexa's, or a removal, waits for review.
+    A building with no woreda takes the one picked on the phone.
 
 Returns the link's outcome tuple (ok, permanent, result, error);
 result = {'status': 'imported' | 'review', 'detail': ...}.
@@ -158,7 +162,8 @@ def _import(item, p, fetch) -> Outcome:
             raise Transient('The photo arrived damaged (checksum differs); trying again.')
     with transaction.atomic():
         loan, kind, subject = _loan_and_subject(p, user)
-        handler = {'site': _site, 'details': _details, 'photo': _photo, 'note': _note}.get(p.get('kind'))
+        handler = {'site': _site, 'details': _details, 'photo': _photo, 'note': _note,
+                   'boq': _boq}.get(p.get('kind'))
         if handler is None:
             raise Refused('Unknown capture kind.')
         status, detail, applied, reviews, photo_id = handler(p, kind, subject, user, photo_bytes)
@@ -359,6 +364,141 @@ def _content_type(raw: bytes) -> str:
     return 'image/jpeg'
 
 
+def boq_line_label(key) -> str:
+    """'Structure → Columns → RC column C25 (m³)' for a catalog key."""
+    from collateral.models import SubSubWork, SubWork
+
+    kind, _, pk = str(key).partition(':')
+    obj = (SubSubWork if kind == 'sub_sub_work' else SubWork).objects.filter(pk=pk).first() if pk.isdigit() else None
+    if obj is None:
+        return str(key)
+    parts = [obj.name]
+    parent = getattr(obj, 'sub_work', None) or getattr(obj, 'main_work', None)
+    while parent is not None:
+        parts.insert(0, parent.name)
+        parent = getattr(parent, 'sub_work', None) or getattr(parent, 'main_work', None)
+    measure = getattr(obj, 'unit_measure', '') or ''
+    return ' → '.join(parts) + (f' ({measure})' if measure else '')
+
+
+def _boq_work(key):
+    from collateral.models import SubSubWork, SubWork
+
+    kind, _, pk = str(key).partition(':')
+    if not pk.isdigit():
+        return None, None
+    if kind == 'sub_sub_work':
+        return None, SubSubWork.objects.filter(pk=int(pk)).first()
+    if kind == 'sub_work':
+        return SubWork.objects.filter(pk=int(pk)).first(), None
+    return None, None
+
+
+def boq_rows_by_key(building):
+    from collateral.models import BuildingValuation
+
+    out = {}
+    for row in BuildingValuation.objects.filter(building=building):
+        if row.sub_sub_work_id:
+            out[f'sub_sub_work:{row.sub_sub_work_id}'] = row
+        elif row.sub_work_id:
+            out[f'sub_work:{row.sub_work_id}'] = row
+    return out
+
+
+def set_boq_line(building, key, qty, user) -> None:
+    """Add, change or (qty 0) remove one BOQ line, priced from the catalog. Raises Refused."""
+    from collateral.field_utils import get_unit_price_for_building
+    from collateral.models import BuildingValuation
+
+    existing = boq_rows_by_key(building).get(key)
+    if qty <= 0:
+        if existing is not None:
+            existing.delete()
+        return
+    sub_work, sub_sub_work = _boq_work(key)
+    if sub_work is None and sub_sub_work is None:
+        raise Refused(f'{key}: this work item no longer exists.')
+    unit_price = get_unit_price_for_building(building, sub_work=sub_work, sub_sub_work=sub_sub_work)
+    if unit_price is None:
+        raise Refused(f'{boq_line_label(key)}: no unit price for this woreda in CreditNexa.')
+    row = existing or BuildingValuation(building=building, sub_work=sub_work, sub_sub_work=sub_sub_work)
+    row.quantity = qty
+    row.unit_price = unit_price
+    row.quantity_entered_by = user
+    row.save()
+
+
+def _boq_qty(raw):
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        qty = Decimal(str(raw)).quantize(Decimal('0.0001'))
+    except (InvalidOperation, TypeError, ValueError):
+        raise Refused('Quantities must be numbers.')
+    if qty < 0:
+        raise Refused('Quantities cannot be negative.')
+    return qty
+
+
+def _plain(d) -> str:
+    """12.5000 → '12.5', 100 → '100'."""
+    return format(d.normalize(), 'f') if d else '0'
+
+
+def _boq(p, kind, subject, user, _photo):
+    from collateral.field_utils import apply_building_city
+    from collateral.governance import log_collateral_event
+
+    if kind != 'building':
+        raise Refused('A bill of quantities is for buildings only.')
+    fields = p.get('fields') or {}
+    city = fields.get('city')
+    applied: List[str] = []
+    if not subject.city_id:
+        if city in (None, ''):
+            raise Refused('Pick the woreda first: unit prices depend on it.')
+        if not apply_building_city(subject, city):
+            raise Refused('That woreda is not in CreditNexa.')
+        applied.append('city')
+    elif city not in (None, '') and str(city) != str(subject.city_id):
+        raise Refused(f'The woreda of this building is now {subject.city.name} in CreditNexa: '
+                      'refresh the list and enter the quantities again.')
+    existing = boq_rows_by_key(subject)
+    reviews: List[FieldReview] = []
+    added = 0
+    for key, raw in (fields.get('lines') or {}).items():
+        qty = _boq_qty(raw)
+        row = existing.get(key)
+        if row is None:
+            if qty > 0:
+                set_boq_line(subject, key, qty, user)
+                added += 1
+            continue
+        if row.quantity == qty:
+            continue
+        reviews.append(FieldReview(
+            field=f'boq:{key}'[:40], label=('BOQ · ' + boq_line_label(key))[:80],
+            current_value=_plain(row.quantity), proposed_value=_plain(qty) if qty > 0 else 'Remove line',
+            proposed={'key': key, 'quantity': _plain(qty)},
+        ))
+    if added:
+        applied.append(f'boq:{added}')
+        log_collateral_event(subject.loan_request, 'boq_saved', user=user, subject_type='Building',
+                             subject_id=subject.pk, payload={'rows_saved': added, 'source': 'field_app'})
+    parts = []
+    if 'city' in applied:
+        parts.append(f'woreda set to {subject.city.name}')
+    if added:
+        parts.append(f'{added} BOQ line(s) added')
+    if reviews:
+        parts.append(f'{len(reviews)} quantity(ies) differ from CreditNexa and wait for review')
+    if not parts:
+        parts.append('Same as CreditNexa already')
+    text = '; '.join(parts) + '.'
+    return ('review' if reviews else 'imported'), text[0].upper() + text[1:], applied, reviews, None
+
+
 def _note(p, kind, subject, user, _photo):
     text = str((p.get('fields') or {}).get('text') or '').strip()[:4000]
     if not text:
@@ -432,6 +572,14 @@ def decide(review: FieldReview, *, accept: bool, user) -> Optional[str]:
                 ok, err = apply_site_gps_to_instance(subject, review.proposed.get('post') or {}, user=user)
                 if err or not ok:
                     return err or 'Site GPS could not be saved.'
+            elif review.field.startswith('boq:'):
+                try:
+                    set_boq_line(subject, review.proposed.get('key'),
+                                 _boq_qty(review.proposed.get('quantity')), user)
+                except Refused as exc:
+                    return str(exc)
+                log_collateral_event(loan, 'boq_saved', user=user, subject_type='Building',
+                                     subject_id=subject.pk, payload={'rows_saved': 1, 'source': 'field_review'})
             else:
                 try:
                     _f, value = clean_detail(subject, review.field, review.proposed.get('value'))

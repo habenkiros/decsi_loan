@@ -5,6 +5,7 @@ Core (the Hub, source of truth):
   FieldDevice     a phone paired by a staff member
   FieldReview     a field value that differs from the Hub, waiting for a decision
   CaptureImport   what the core did with each capture (audit, idempotency)
+  FieldSetting    small values, e.g. the address phones use when SITE_URL is localhost
 
 Front (where phones connect; on a single server these live beside the Hub):
   DeviceKey       the front's copy of a device: key hash and status only
@@ -116,6 +117,12 @@ class FieldReview(models.Model):
         return self.field == 'note'
 
 
+class FieldSetting(models.Model):
+    key = models.CharField(max_length=40, unique=True)
+    value = models.CharField(max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
 class CaptureImport(models.Model):
     capture_id = models.UUIDField(unique=True)
     device = models.ForeignKey(FieldDevice, on_delete=models.SET_NULL, null=True, blank=True)
@@ -164,7 +171,8 @@ class FieldCapture(models.Model):
     KIND_DETAILS = 'details'
     KIND_PHOTO = 'photo'
     KIND_NOTE = 'note'
-    KINDS = (KIND_SITE, KIND_DETAILS, KIND_PHOTO, KIND_NOTE)
+    KIND_BOQ = 'boq'  # building quantities: {"city": <woreda id or "">, "lines": {"sub_work:5": "12.5", …}}
+    KINDS = (KIND_SITE, KIND_DETAILS, KIND_PHOTO, KIND_NOTE, KIND_BOQ)
 
     ST_RECEIVING = 'receiving'  # photo bytes still arriving
     ST_QUEUED = 'queued'        # complete here, waiting for CreditNexa

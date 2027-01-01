@@ -88,7 +88,7 @@ class FieldApp extends StatelessWidget {
         builder: (context, lang, _) => MaterialApp(
           title: 'CreditNexa Field',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorSchemeSeed: brandGreen, useMaterial3: true),
+          theme: fieldTheme(),
           home: LockGate(
             session: session,
             child: ListenableBuilder(

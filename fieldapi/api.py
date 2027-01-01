@@ -3,6 +3,7 @@ Field API v1 — what the phone app talks to (on the front; on a single server, 
 
 Every call sends ``Authorization: Device <key>`` (the key from the Hub's pairing QR code).
 
+  GET  /field/api/v1/hello/                  no key: which CreditNexa this is (server_id), for finding it on Wi-Fi
   POST /field/api/v1/pair/                   first use of a new key (within 15 minutes)
   GET  /field/api/v1/me/                     who this phone belongs to
   GET  /field/api/v1/visits/                 open field visits + the forms to fill
@@ -42,7 +43,9 @@ from django.views.decorators.csrf import csrf_exempt
 
 from fieldapi import front_side
 from fieldapi.models import FieldCapture
-from fieldapi.spec import DETAIL_FIELDS, SUBJECT_KINDS
+import re
+
+from fieldapi.spec import BOQ_KEY_RE, DETAIL_FIELDS, MAX_BOQ_LINES, SUBJECT_KINDS
 from frontlink import roles
 from frontlink.serial import to_datetime
 
@@ -87,13 +90,37 @@ def device_endpoint(*, require_active=True):
                 device.last_seen_at = now
                 device.save(update_fields=['last_seen_at', 'updated_at'])
             request.field_device = device
+            from fieldapi.devices import remember_seen_address
+
+            remember_seen_address(request)
             return view(request, *args, **kwargs)
         return wrapper
     return deco
 
 
+def server_id() -> str:
+    """A fixed, public name for this CreditNexa server (derived from SECRET_KEY, reveals nothing).
+    A phone remembers it when it pairs, so when the server's address changes (a test PC on a new IP)
+    it can search its Wi-Fi network and recognise this server before sending its key anywhere."""
+    return hashlib.sha256(f'creditnexa-field-server:{settings.SECRET_KEY}'.encode()).hexdigest()[:20]
+
+
+@csrf_exempt
+def hello(request):
+    """No key needed: 'is this CreditNexa, and which one?' (GET /field/api/v1/hello/)."""
+    if roles.is_core():
+        raise Http404()
+    from fieldapi.devices import remember_seen_address
+
+    remember_seen_address(request)
+    response = JsonResponse({'ok': True, 'app': 'creditnexa-field', 'server_id': server_id(),
+                             'api_version': API_VERSION})
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 def _me(device):
-    return {'ok': True, 'api_version': API_VERSION, 'device': {
+    return {'ok': True, 'api_version': API_VERSION, 'server_id': server_id(), 'device': {
         'id': str(device.device_id), 'name': device.name, 'expires_at': device.expires_at.isoformat(),
     }, 'user': {'name': device.user_name, 'role': device.user_role}}
 
@@ -158,6 +185,22 @@ def _clean_fields(kind, subject_kind, fields):
             return None, 'No details sent.'
     if kind == FieldCapture.KIND_NOTE and not str(fields.get('text') or '').strip():
         return None, 'A note needs text.'
+    if kind == FieldCapture.KIND_BOQ:
+        if subject_kind != 'building':
+            return None, 'A bill of quantities is for buildings only.'
+        lines, city = fields.get('lines'), fields.get('city')
+        if not isinstance(lines, dict) or not lines:
+            return None, 'No quantities sent.'
+        if len(lines) > MAX_BOQ_LINES:
+            return None, f'At most {MAX_BOQ_LINES} lines at a time.'
+        for key, qty in lines.items():
+            if not re.match(BOQ_KEY_RE, str(key)):
+                return None, f'Not a work item: {str(key)[:40]}.'
+            if _num(qty, 0, 10 ** 9) is None:
+                return None, 'Quantities must be numbers of 0 or more.'
+        if city not in (None, '') and _num(city, 1, 10 ** 9) is None:
+            return None, 'city must be a woreda id.'
+        return fields, ''
     for k, v in fields.items():
         if isinstance(v, str) and len(v) > 4000:
             return None, f'{k} is too long.'
@@ -193,7 +236,7 @@ def captures(request):
     kind = body.get('kind')
     subject_kind = body.get('subject_kind')
     if kind not in FieldCapture.KINDS:
-        return _error('kind must be site, details, photo or note.')
+        return _error('kind must be site, details, photo, note or boq.')
     if subject_kind not in SUBJECT_KINDS:
         return _error('subject_kind must be building, land or other.')
     try:

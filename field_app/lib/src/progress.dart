@@ -5,7 +5,7 @@ import 'models.dart';
 class Check {
   Check(this.key, this.ok, this.detail);
 
-  final String key; // site_gps / photos / photo_types / details
+  final String key; // site_gps / photos / photo_types / details / boq
   final bool ok;
   final String detail;
 }
@@ -51,6 +51,11 @@ Progress progressFor(FieldItem item, List<Capture> captures, DateTime listFetche
   final detailsSent = item.values.values.any((v) => v != null && '$v'.isNotEmpty) ||
       counted.any((c) => c.kind == 'details');
   checks.add(Check('details', detailsSent, ''));
+  if (item.kind == 'building') {
+    final lines = Map<String, dynamic>.from((item.json['boq'] ?? {})['lines'] ?? {});
+    final boqOk = lines.isNotEmpty || counted.any((c) => c.kind == 'boq');
+    checks.add(Check('boq', boqOk, ''));
+  }
 
   return Progress(
     checks,

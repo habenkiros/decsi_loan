@@ -32,6 +32,15 @@ class _VisitsScreenState extends State<VisitsScreen> {
     }, onError: (_) {});
   }
 
+  Future<void> _findServer() async {
+    final s = widget.session;
+    final messenger = ScaffoldMessenger.of(context);
+    final text = L.of(context).t('server_not_found');
+    if (!await s.findServer(force: true) && mounted) {
+      messenger.showSnackBar(SnackBar(content: Text(text)));
+    }
+  }
+
   Future<void> _useAddress(String url) async {
     final l = L.of(context);
     widget.session.offeredAddress = null;
@@ -61,23 +70,48 @@ class _VisitsScreenState extends State<VisitsScreen> {
         final updated = s.list.fetchedAt.year < 2000
             ? l.t('never_updated')
             : l.t('updated', {'when': ago(context, s.list.fetchedAt)});
+        final allItems = [for (final v in s.list.visits) ...v.items];
+        final ready = allItems.where((i) => progressFor(i, s.captures, s.list.fetchedAt).done).length;
         return Scaffold(
-          appBar: AppBar(title: Text(l.t('visits')), actions: [
-            IconButton(
-                tooltip: l.t('outbox'),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OutboxScreen(s))),
-                icon: Badge(
-                    isLabelVisible: s.waiting > 0, label: Text('${s.waiting}'), child: const Icon(Icons.outbox))),
-            IconButton(
-                tooltip: l.t('settings'),
-                onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(s))),
-                icon: const Icon(Icons.settings)),
-          ]),
+          appBar: AppBar(
+            titleSpacing: 16,
+            title: Row(children: [
+              ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset('assets/logo.png', height: 30, width: 30, fit: BoxFit.cover)),
+              const SizedBox(width: 10),
+              Text(l.t('visits')),
+            ]),
+            actions: [
+              IconButton(
+                  tooltip: l.t('outbox'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => OutboxScreen(s))),
+                  icon: Badge(
+                      isLabelVisible: s.waiting > 0,
+                      backgroundColor: brandGold,
+                      label: Text('${s.waiting}'),
+                      child: const Icon(Icons.outbox_outlined))),
+              IconButton(
+                  tooltip: l.t('settings'),
+                  onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => SettingsScreen(s))),
+                  icon: const Icon(Icons.settings_outlined)),
+              const SizedBox(width: 4),
+            ],
+          ),
           body: RefreshIndicator(
             onRefresh: s.refresh,
-            child: ListView(children: [
+            child: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+              _Summary(
+                name: '${s.me['user'] ?? ''}',
+                loans: s.list.visits.length,
+                ready: ready,
+                items: allItems.length,
+                waiting: s.waiting,
+                status: updated,
+                busy: s.busy,
+              ),
               if (s.offered != null)
-                MaterialBanner(content: Text(l.t('connect_offer')), leading: const Icon(Icons.link), actions: [
+                Notice(text: l.t('connect_offer'), icon: Icons.link, actions: [
                   TextButton(
                       onPressed: () {
                         s.offered = null;
@@ -87,42 +121,104 @@ class _VisitsScreenState extends State<VisitsScreen> {
                   FilledButton(onPressed: () => _connect(s.offered!), child: Text(l.t('connect'))),
                 ]),
               if (s.offeredAddress != null)
-                MaterialBanner(
-                    content: Text(l.t('address_offer', {'url': s.offeredAddress!})),
-                    leading: const Icon(Icons.dns),
-                    actions: [
-                      TextButton(
-                          onPressed: () {
-                            s.offeredAddress = null;
-                            setState(() {});
-                          },
-                          child: Text(l.t('ignore'))),
-                      FilledButton(onPressed: () => _useAddress(s.offeredAddress!), child: Text(l.t('use_it'))),
-                    ]),
-              if (s.offline)
-                MaterialBanner(content: Text(l.t('offline')), leading: const Icon(Icons.cloud_off), actions: [
+                Notice(text: l.t('address_offer', {'url': s.offeredAddress!}), icon: Icons.dns_outlined, actions: [
+                  TextButton(
+                      onPressed: () {
+                        s.offeredAddress = null;
+                        setState(() {});
+                      },
+                      child: Text(l.t('ignore'))),
+                  FilledButton(onPressed: () => _useAddress(s.offeredAddress!), child: Text(l.t('use_it'))),
+                ]),
+              if (s.searching)
+                Notice(text: l.t('searching_server'), tone: Tone.busy)
+              else if (s.offline)
+                Notice(text: l.t('offline'), tone: Tone.warn, icon: Icons.cloud_off_outlined, actions: [
+                  if (s.serverId.isNotEmpty) TextButton(onPressed: _findServer, child: Text(l.t('find_server'))),
                   TextButton(onPressed: () => changeAddress(context, s), child: Text(l.t('server_address'))),
                   TextButton(onPressed: s.refresh, child: Text(l.t('refresh'))),
                 ]),
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
                 child: TextField(
-                    decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l.t('search')),
+                    decoration: InputDecoration(
+                        prefixIcon: const Icon(Icons.search),
+                        hintText: l.t('search'),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                        enabledBorder:
+                            OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none)),
                     onChanged: (v) => setState(() => _q = v)),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                child: Text(
-                    '$updated · ${s.waiting > 0 ? l.t('waiting_n', {'n': s.waiting}) : l.t('all_sent')}'
-                    '${s.busy ? ' …' : ''}',
-                    style: Theme.of(context).textTheme.bodySmall),
-              ),
-              if (visits.isEmpty) Padding(padding: const EdgeInsets.all(24), child: Text(l.t('no_visits'))),
+              if (visits.isEmpty)
+                EmptyState(
+                    icon: q.isEmpty ? Icons.assignment_turned_in_outlined : Icons.search_off,
+                    text: q.isEmpty ? l.t('no_visits') : l.t('no_match'))
+              else
+                SectionTitle(visits.length == 1 ? l.t('loans_1') : l.t('loans_n', {'n': visits.length})),
               for (final v in visits) _VisitCard(s, v),
             ]),
           ),
         );
       },
+    );
+  }
+}
+
+/// Greeting and today's picture: loans, items ready, what waits to be sent.
+class _Summary extends StatelessWidget {
+  const _Summary({
+    required this.name,
+    required this.loans,
+    required this.ready,
+    required this.items,
+    required this.waiting,
+    required this.status,
+    required this.busy,
+  });
+
+  final String name;
+  final int loans, ready, items, waiting;
+  final String status;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final first = name.trim().split(' ').first;
+    Widget stat(String value, String label) => Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(value, style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w800)),
+            Text(label, style: const TextStyle(color: Color(0xFFCFE6D8), fontSize: 12.5)),
+          ]),
+        );
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+            colors: [brandGreen, brandGreenDark], begin: Alignment.topLeft, end: Alignment.bottomRight),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(first.isEmpty ? l.t('hello') : l.t('hello_name', {'name': first}),
+            style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 14),
+        Row(children: [
+          stat('$loans', l.t('stat_loans')),
+          stat('$ready/$items', l.t('stat_ready')),
+          stat('$waiting', l.t('stat_waiting')),
+        ]),
+        const SizedBox(height: 12),
+        Row(children: [
+          Icon(waiting > 0 ? Icons.cloud_upload_outlined : Icons.cloud_done_outlined,
+              color: const Color(0xFFCFE6D8), size: 16),
+          const SizedBox(width: 6),
+          Expanded(
+              child: Text(status, style: const TextStyle(color: Color(0xFFCFE6D8), fontSize: 12.5))),
+          if (busy)
+            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+        ]),
+      ]),
     );
   }
 }
@@ -135,13 +231,28 @@ class _VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final initials = visit.applicant.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join();
     return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        ListTile(
-          title: Text('${visit.loanCode} · ${visit.applicant}'),
-          subtitle: Text([visit.branch, visit.collateralType].where((x) => x.isNotEmpty).join(' · ')),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+          child: Row(children: [
+            CircleAvatar(
+                radius: 22,
+                backgroundColor: brandGreenSoft,
+                child: Text(initials.toUpperCase(), style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w800))),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(visit.applicant, style: Theme.of(context).textTheme.titleMedium),
+                Text([visit.loanCode, visit.branch].where((x) => x.isNotEmpty).join(' · '),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: inkSoft)),
+              ]),
+            ),
+            if (visit.collateralType.isNotEmpty) Pill(visit.collateralType),
+          ]),
         ),
+        const Divider(),
         for (final item in visit.items) _ItemRow(session, item),
       ]),
     );
@@ -159,20 +270,43 @@ class _ItemRow extends StatelessWidget {
     final p = progressFor(item, session.captures, session.list.fetchedAt);
     final photos = p.checks.firstWhere((c) => c.key == 'photos');
     final gps = p.checks.firstWhere((c) => c.key == 'site_gps');
+    final boq = p.checks.where((c) => c.key == 'boq').firstOrNull;
     final l = L.of(context);
-    return ListTile(
-      leading: Icon(p.done ? Icons.check_circle : Icons.radio_button_unchecked,
-          color: p.done ? brandGreen : Colors.grey),
-      title: Text(item.label),
-      subtitle: Text([
-        '${l.t('site_gps')} ${gps.ok ? '✓' : '✗'}',
-        '${l.t('photos')} ${photos.detail}',
-        if (p.waitingOnPhone > 0) l.t('waiting_n', {'n': p.waitingOnPhone}),
-        if (p.inReview > 0) '${p.inReview} ${l.t('st_review').toLowerCase()}',
-        if (p.refused > 0) '${p.refused} ${l.t('st_refused').toLowerCase()}',
-      ].join(' · ')),
-      trailing: const Icon(Icons.chevron_right),
+    final icon = switch (item.kind) {
+      'building' => Icons.home_work_outlined,
+      'land' => Icons.landscape_outlined,
+      _ => Icons.local_shipping_outlined,
+    };
+    return InkWell(
       onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => ItemScreen(session, item))),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+        child: Row(children: [
+          Ring(done: p.okCount, total: p.checks.length),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(icon, size: 16, color: inkSoft),
+                const SizedBox(width: 6),
+                Expanded(child: Text(item.label, style: const TextStyle(fontWeight: FontWeight.w600))),
+              ]),
+              const SizedBox(height: 6),
+              Wrap(spacing: 6, runSpacing: 6, children: [
+                gps.ok ? Pill.ok(l.t('gps_short')) : Pill.todo(l.t('gps_short'), icon: Icons.location_off_outlined),
+                photos.ok
+                    ? Pill.ok('${l.t('photos')} ${photos.detail}')
+                    : Pill.todo('${l.t('photos')} ${photos.detail}', icon: Icons.photo_camera_outlined),
+                if (boq != null) boq.ok ? Pill.ok(l.t('boq')) : Pill.todo(l.t('boq'), icon: Icons.calculate_outlined),
+                if (p.waitingOnPhone > 0) Pill.warn(l.t('waiting_n', {'n': p.waitingOnPhone}), icon: Icons.schedule),
+                if (p.inReview > 0) Pill.warn('${p.inReview} ${l.t('st_review').toLowerCase()}', icon: Icons.rate_review_outlined),
+                if (p.refused > 0) Pill.bad('${p.refused} ${l.t('st_refused').toLowerCase()}', icon: Icons.block),
+              ]),
+            ]),
+          ),
+          const Icon(Icons.chevron_right, color: Color(0xFFB5C2BA)),
+        ]),
+      ),
     );
   }
 }

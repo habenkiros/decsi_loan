@@ -8,6 +8,7 @@ submitted (locked). Only what the officer needs on site is sent; a loan drops of
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import Any, Dict, List
 
 from django.contrib.auth import get_user_model
@@ -36,6 +37,42 @@ def _item(kind, obj, label, images, min_photos, required_types=()):
             'values': _values(obj, kind), 'photos': images.count(), 'min_photos': min_photos,
             'photo_types_present': present,
             'required_photo_types': [t for t in required_types]}
+
+
+def _boq(building) -> Dict[str, Any]:
+    """The building's woreda and the quantities CreditNexa already has (key → quantity)."""
+    from collateral.models import BuildingValuation
+
+    lines = {}
+    total = Decimal('0')
+    for v in BuildingValuation.objects.filter(building=building):
+        key = f'sub_sub_work:{v.sub_sub_work_id}' if v.sub_sub_work_id else (
+            f'sub_work:{v.sub_work_id}' if v.sub_work_id else '')
+        if key and v.quantity is not None:
+            lines[key] = jsonable(v.quantity)
+            total += (v.quantity or Decimal('0')) * (v.unit_price or Decimal('0'))
+    return {'city_id': building.city_id, 'city_name': getattr(building.city, 'name', '') or '',
+            'lines': lines, 'total': jsonable(total)}
+
+
+def boq_catalogs(city_ids, *, all_cities: bool) -> Dict[str, Any]:
+    """Priced work items per woreda, for the woredas of the user's buildings
+    (every woreda with prices when a building still has none, so it can be picked on site)."""
+    from collateral.field_utils import build_geo_catalog, build_unit_price_catalog
+
+    catalog = build_unit_price_catalog()
+    if not all_cities:
+        wanted = {str(c) for c in city_ids if c}
+        catalog = {k: v for k, v in catalog.items() if k in wanted}
+        return {'catalog': catalog, 'geo': None}
+    geo = build_geo_catalog()
+    priced = {int(k) for k in catalog}
+    geo['cities'] = [c for c in geo['cities'] if c['id'] in priced]
+    zones = {c['zone_id'] for c in geo['cities']}
+    geo['zones'] = [z for z in geo['zones'] if z['id'] in zones]
+    regions = {z['region_id'] for z in geo['zones']}
+    geo['regions'] = [r for r in geo['regions'] if r['id'] in regions]
+    return {'catalog': catalog, 'geo': geo}
 
 
 def loans_for(user):
@@ -69,11 +106,16 @@ def build(user) -> Dict[str, Any]:
     policy = get_collateral_policy()
     movable_types = [t for t, _l in REQUIRED_MOVABLE_PHOTO_TYPES] if policy.require_movable_photo_types else []
     visits: List[Dict[str, Any]] = []
+    city_ids, building_without_city = set(), False
     for loan in loans_for(user):
         items = []
-        for b in Building.objects.filter(loan_request=loan).order_by('id'):
-            items.append(_item('building', b, b.name or f'Building {b.pk}',
-                               BuildingImage.objects.filter(building=b), policy.min_images_per_building))
+        for b in Building.objects.filter(loan_request=loan).select_related('city').order_by('id'):
+            row = _item('building', b, b.name or f'Building {b.pk}',
+                        BuildingImage.objects.filter(building=b), policy.min_images_per_building)
+            row['boq'] = _boq(b)
+            city_ids.add(b.city_id)
+            building_without_city = building_without_city or not b.city_id
+            items.append(row)
         land = LandValuation.objects.filter(loan_request=loan).first()
         if land is not None:
             items.append(_item('land', land, 'Land',
@@ -93,10 +135,13 @@ def build(user) -> Dict[str, Any]:
             'collateral_type': getattr(loan.collateral, 'name', '') or '',
             'items': items,
         })
+    boq = boq_catalogs(city_ids, all_cities=building_without_city) if city_ids else {'catalog': {}, 'geo': None}
     return jsonable({
         'user_ref': user.pk,
         'visits': visits,
         'forms': forms_spec(),
+        'boq_catalog': boq['catalog'],
+        'boq_geo': boq['geo'],
         'gps_weak_threshold_m': str(policy.gps_accuracy_weak_threshold_m),
     })
 

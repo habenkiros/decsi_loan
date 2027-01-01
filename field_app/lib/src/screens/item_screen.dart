@@ -8,6 +8,7 @@ import '../photos.dart';
 import '../progress.dart';
 import '../session.dart';
 import 'common.dart';
+import 'boq_screen.dart';
 import 'details_screen.dart';
 import 'site_screen.dart';
 
@@ -51,54 +52,115 @@ class _ItemScreenState extends State<ItemScreen> {
         final mine = session.captures.where((c) => c.subjectKind == item.kind && c.subjectId == item.id).toList()
           ..sort((a, b) => b.capturedAt.compareTo(a.capturedAt));
         final p = progressFor(item, session.captures, session.list.fetchedAt);
+        Check? check(String key) => p.checks.where((c) => c.key == key).firstOrNull;
+        final gps = check('site_gps')!, photos = check('photos')!, details = check('details')!;
+        final types = check('photo_types'), boq = check('boq');
+        String gpsStatus() =>
+            gps.detail == 'in CreditNexa' ? l.t('in_creditnexa') : (gps.ok ? l.t('on_phone') : l.t('not_yet'));
+        final photoStatus = [
+          photos.detail,
+          if (types != null && !types.ok) l.t('missing', {'what': types.detail.replaceAll(',', ', ')}),
+        ].join(' · ');
+        void open(Widget screen) => Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+        final tiles = <Widget>[
+          ActionTile(
+              icon: Icons.my_location,
+              title: l.t('mark_site'),
+              status: gpsStatus(),
+              done: gps.ok,
+              onTap: _busy ? null : () => open(SiteScreen(session, item))),
+          ActionTile(
+              icon: Icons.photo_camera_outlined,
+              title: l.t('take_photo'),
+              status: photoStatus,
+              done: photos.ok && (types?.ok ?? true),
+              busy: _busy,
+              onTap: _busy ? null : () => _once(() => _photo(context))),
+          ActionTile(
+              icon: Icons.edit_note,
+              title: l.t('fill_details'),
+              status: details.ok ? l.t('done') : l.t('not_yet'),
+              done: details.ok,
+              onTap: _busy ? null : () => open(DetailsScreen(session, item))),
+          if (boq != null)
+            ActionTile(
+                key: const Key('open-boq'),
+                icon: Icons.calculate_outlined,
+                title: l.t('boq'),
+                status: boq.ok ? l.t('done') : l.t('not_yet'),
+                done: boq.ok,
+                onTap: _busy ? null : () => open(BoqScreen(session, item))),
+          ActionTile(
+              icon: Icons.sticky_note_2_outlined,
+              title: l.t('add_note'),
+              status: l.t('optional'),
+              onTap: _busy ? null : () => _once(() => _note(context))),
+        ];
         return Scaffold(
           appBar: AppBar(title: Text(item.label)),
-          body: ListView(padding: const EdgeInsets.only(bottom: 24), children: [
-            ListTile(
-                title: Text('${item.loan.loanCode} · ${item.loan.applicant}'),
-                subtitle: Text(item.loan.branch)),
-            for (final c in p.checks) _CheckRow(c),
-            const Divider(),
+          body: ListView(padding: const EdgeInsets.only(bottom: 32), children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(children: [
+                  Ring(done: p.okCount, total: p.checks.length, size: 58),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(item.loan.applicant, style: Theme.of(context).textTheme.titleMedium),
+                      Text([item.loan.loanCode, item.loan.branch].where((x) => x.isNotEmpty).join(' · '),
+                          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: inkSoft)),
+                      const SizedBox(height: 6),
+                      Text(p.done ? l.t('item_ready') : l.t('steps_done', {'n': p.okCount, 'of': p.checks.length}),
+                          style: TextStyle(color: p.done ? brandGreen : inkSoft, fontWeight: FontWeight.w600)),
+                    ]),
+                  ),
+                ]),
+              ),
+            ),
+            SectionTitle(l.t('on_site')),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: Wrap(spacing: 8, runSpacing: 8, children: [
-                FilledButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => SiteScreen(session, item))),
-                    icon: const Icon(Icons.my_location),
-                    label: Text(l.t('mark_site'))),
-                FilledButton.icon(
-                    onPressed: _busy ? null : () => _once(() => _photo(context)),
-                    icon: _busy
-                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Icon(Icons.photo_camera),
-                    label: Text(l.t('take_photo'))),
-                OutlinedButton.icon(
-                    onPressed: _busy
-                        ? null
-                        : () => Navigator.push(
-                            context, MaterialPageRoute(builder: (_) => DetailsScreen(session, item))),
-                    icon: const Icon(Icons.edit_note),
-                    label: Text(l.t('fill_details'))),
-                OutlinedButton.icon(
-                    onPressed: _busy ? null : () => _once(() => _note(context)),
-                    icon: const Icon(Icons.sticky_note_2),
-                    label: Text(l.t('add_note'))),
-              ]),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: LayoutBuilder(builder: (context, box) {
+                final perRow = box.maxWidth > 560 ? 3 : 2;
+                return Column(children: [
+                  for (var i = 0; i < tiles.length; i += perRow)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: IntrinsicHeight(
+                        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          for (var j = i; j < i + perRow; j++) ...[
+                            if (j > i) const SizedBox(width: 10),
+                            Expanded(child: j < tiles.length ? tiles[j] : const SizedBox()),
+                          ],
+                        ]),
+                      ),
+                    ),
+                ]);
+              }),
             ),
             if (mine.isNotEmpty) ...[
-              const Divider(),
-              ListTile(title: Text(l.t('captures')), subtitle: Text(l.t('retry_hint'))),
-              for (final c in mine)
-                Dismissible(
-                  key: ValueKey(c.clientUid),
-                  direction: c.finished ? DismissDirection.endToStart : DismissDirection.none,
-                  onDismissed: (_) => session.remove(c),
-                  background: Container(color: Colors.red.shade100),
-                  child: StatusLine(c),
-                ),
+              SectionTitle(l.t('captures')),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 6),
+                child: Text(l.t('retry_hint'), style: Theme.of(context).textTheme.bodySmall?.copyWith(color: inkSoft)),
+              ),
+              Card(
+                child: Column(children: [
+                  for (final c in mine)
+                    Dismissible(
+                      key: ValueKey(c.clientUid),
+                      direction: c.finished ? DismissDirection.endToStart : DismissDirection.none,
+                      onDismissed: (_) => session.remove(c),
+                      background: Container(
+                          color: dangerSoft,
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
+                          child: const Icon(Icons.delete_outline, color: Color(0xFFB3261E))),
+                      child: StatusLine(c),
+                    ),
+                ]),
+              ),
             ],
           ]),
         );
@@ -198,27 +260,5 @@ class _ItemScreenState extends State<ItemScreen> {
     if (text == null || text.isEmpty) return;
     await session.add(item: item, kind: 'note', fields: {'text': text});
     if (context.mounted) toast(context, l.t('saved'));
-  }
-}
-
-class _CheckRow extends StatelessWidget {
-  const _CheckRow(this.check);
-
-  final Check check;
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L.of(context);
-    final detail = switch (check.key) {
-      'site_gps' => check.detail == 'in CreditNexa' ? l.t('in_creditnexa') : (check.ok ? l.t('on_phone') : ''),
-      'photo_types' => check.ok ? '' : l.t('missing', {'what': check.detail.replaceAll(',', ', ')}),
-      _ => check.detail,
-    };
-    return ListTile(
-      dense: true,
-      leading: Icon(check.ok ? Icons.check_circle : Icons.cancel, color: check.ok ? brandGreen : Colors.red.shade300),
-      title: Text(l.t(check.key)),
-      trailing: Text(detail),
-    );
   }
 }

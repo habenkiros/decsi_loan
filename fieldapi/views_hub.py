@@ -26,6 +26,16 @@ def my_devices(request):
     if not (dev.can_pair(request.user) or dev.can_manage_all(request.user)):
         raise Http404()
     new = None
+    if request.method == 'POST' and request.POST.get('action') == 'address':
+        if not dev.address_editable():
+            raise Http404()
+        error = dev.set_phone_address(request.POST.get('address') or '')
+        if error:
+            messages.error(request, error)
+        else:
+            messages.success(request, f'Phones now use {dev.api_base_url(request)}. Pair the phone again if a '
+                                      'code was shown before.')
+        return redirect('field_hub:devices')
     if request.method == 'POST' and request.POST.get('action') == 'add':
         try:
             device, key = dev.create_device(request.user, name=request.POST.get('name') or '')
@@ -40,6 +50,9 @@ def my_devices(request):
         'can_manage_all': dev.can_manage_all(request.user), 'days': dev.device_days(),
         'max_live': dev.MAX_LIVE_DEVICES,
         'app_url': dev.api_base_url(request) + '/field/api/v1/setup/',
+        'phone_base': dev.api_base_url(request),
+        'unreachable': dev.phones_cannot_reach(request),
+        'address_editable': dev.address_editable(),
     })
 
 

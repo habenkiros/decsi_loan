@@ -13,6 +13,26 @@
   CreditNexa Field app (Android) and connects it in one go. Already have the app? Scan the code from inside the app.
   The app can also be downloaded from <a href="{{ app_url }}">{{ app_url }}</a> on the phone.</p>
 
+{% if address_editable %}
+<form method="post" class="lw-panel" style="border-left:4px solid {% if unreachable %}#c62828{% else %}#1F6F43{% endif %};display:flex;gap:0.6rem;flex-wrap:wrap;align-items:end;">{% csrf_token %}
+  <input type="hidden" name="action" value="address">
+  <div style="flex:1 1 20rem;">
+    {% if unreachable %}
+    <strong>Phones cannot reach “{{ phone_base }}”.</strong> “localhost” is this computer's name for itself.
+    Type the computer's Wi-Fi address (on the computer run <code>hostname -I</code> on Linux, or
+    <code>ipconfig</code> on Windows), or open CreditNexa with that address instead of localhost.
+    {% else %}
+    <strong>Phones connect to</strong> <code>{{ phone_base }}</code>. If the computer moved to another Wi-Fi, type
+    its new address (<code>hostname -I</code> on Linux, <code>ipconfig</code> on Windows). Paired phones find the
+    computer on the same Wi-Fi by themselves, and this address follows the last one a phone used.
+    {% endif %}
+  </div>
+  <label>Address for phones<br><input type="text" name="address" placeholder="192.168.1.20:8000" required
+    value="{% if not unreachable %}{{ phone_base|cut:'http://'|cut:'https://' }}{% endif %}"></label>
+  <button class="btn btn-green">Save address</button>
+</form>
+{% endif %}
+
 {% if new %}
 <div class="lw-panel" style="border-left:4px solid #2e7d32;">
   <h3 style="margin-top:0;">Scan this with the camera of “{{ new.device.name }}”</h3>

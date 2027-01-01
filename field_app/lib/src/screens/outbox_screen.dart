@@ -29,17 +29,22 @@ class OutboxScreen extends StatelessWidget {
                   icon: const Icon(Icons.send),
                   label: Text(l.t('send_now')))
               : null,
-          body: ListView(children: [
-            if (session.offline) ListTile(leading: const Icon(Icons.cloud_off), title: Text(l.t('offline'))),
-            ListTile(
-                title: Text(session.waiting > 0 ? l.t('waiting_n', {'n': session.waiting}) : l.t('all_sent'))),
+          body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
+            if (session.offline) Notice(text: l.t('offline'), tone: Tone.warn, icon: Icons.cloud_off_outlined),
+            if (rows.isEmpty)
+              EmptyState(icon: Icons.cloud_done_outlined, text: l.t('all_sent'))
+            else
+              SectionTitle(session.waiting > 0 ? l.t('waiting_n', {'n': session.waiting}) : l.t('all_sent')),
             for (final c in rows)
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Text(c.label, style: Theme.of(context).textTheme.labelMedium)),
-                StatusLine(c),
-              ]),
+              Card(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Text(c.label,
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(color: inkSoft))),
+                  StatusLine(c),
+                ]),
+              ),
           ]),
         );
       },
