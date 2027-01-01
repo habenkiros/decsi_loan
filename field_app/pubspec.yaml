@@ -1,7 +1,7 @@
 name: creditnexa_field
 description: CreditNexa Field — collateral field visits for DECSI loan officers and engineers.
 publish_to: 'none'
-version: 1.0.3+4
+version: 1.0.4+5
 
 environment:
   sdk: '>=3.4.0 <4.0.0'

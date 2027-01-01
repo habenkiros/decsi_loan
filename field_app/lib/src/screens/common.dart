@@ -46,11 +46,11 @@ class StatusLine extends StatelessWidget {
       'photo' => '${l.t('photos')}${c.photoType.isNotEmpty ? ' · ${c.photoType}' : ''}',
       'details' => l.t('details'),
       'boq' => l.t('boq'),
+      'value' => l.t('value'),
       _ => l.t('note'),
     };
-    final progress = c.status == Status.receiving && c.photoSize > 0
-        ? ' ${(100 * c.received / c.photoSize).round()}%'
-        : '';
+    final progress =
+        c.status == Status.receiving && c.photoSize > 0 ? ' ${(100 * c.received / c.photoSize).round()}%' : '';
     return ListTile(
       leading: Container(
         width: 38,
@@ -68,8 +68,10 @@ class StatusLine extends StatelessWidget {
   }
 }
 
-void toast(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+/// A short message; a new one replaces the one showing (no queue of repeats after quick taps).
+void toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(text)));
 
 /// Asks for the server's new address (for example a test PC that got a new IP) and moves there.
 Future<void> changeAddress(BuildContext context, Session session) async {

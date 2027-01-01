@@ -7,10 +7,13 @@ import '../models.dart';
 import '../photos.dart';
 import '../progress.dart';
 import '../session.dart';
+import '../boq.dart' show money;
+import '../value.dart';
 import 'common.dart';
 import 'boq_screen.dart';
 import 'details_screen.dart';
 import 'site_screen.dart';
+import 'value_screen.dart';
 
 class ItemScreen extends StatefulWidget {
   const ItemScreen(this.session, this.item, {super.key});
@@ -54,7 +57,9 @@ class _ItemScreenState extends State<ItemScreen> {
         final p = progressFor(item, session.captures, session.list.fetchedAt);
         Check? check(String key) => p.checks.where((c) => c.key == key).firstOrNull;
         final gps = check('site_gps')!, photos = check('photos')!, details = check('details')!;
-        final types = check('photo_types'), boq = check('boq');
+        final types = check('photo_types'), boq = check('boq'), value = check('value');
+        final worth =
+            value == null ? null : valueOf(item.kind, latestValue(item, session.captures, session.list.fetchedAt));
         String gpsStatus() =>
             gps.detail == 'in CreditNexa' ? l.t('in_creditnexa') : (gps.ok ? l.t('on_phone') : l.t('not_yet'));
         final photoStatus = [
@@ -90,6 +95,14 @@ class _ItemScreenState extends State<ItemScreen> {
                 status: boq.ok ? l.t('done') : l.t('not_yet'),
                 done: boq.ok,
                 onTap: _busy ? null : () => open(BoqScreen(session, item))),
+          if (value != null)
+            ActionTile(
+                key: const Key('open-value'),
+                icon: Icons.payments_outlined,
+                title: l.t('value'),
+                status: worth != null ? 'ETB ${money(worth)}' : l.t('not_yet'),
+                done: value.ok,
+                onTap: _busy ? null : () => open(ValueScreen(session, item))),
           ActionTile(
               icon: Icons.sticky_note_2_outlined,
               title: l.t('add_note'),
@@ -193,8 +206,11 @@ class _ItemScreenState extends State<ItemScreen> {
     if (!context.mounted) return;
     final fields = <String, dynamic>{'photo_type': type};
     if (pos != null) {
-      fields.addAll({'lat': pos.latitude.toStringAsFixed(6), 'lon': pos.longitude.toStringAsFixed(6),
-        'accuracy_m': pos.accuracy.toStringAsFixed(1)});
+      fields.addAll({
+        'lat': pos.latitude.toStringAsFixed(6),
+        'lon': pos.longitude.toStringAsFixed(6),
+        'accuracy_m': pos.accuracy.toStringAsFixed(1)
+      });
     }
     final weak = pos == null || pos.accuracy > session.list.weakGpsThreshold;
     if (weak && item.kind != 'other') {
@@ -224,7 +240,8 @@ class _ItemScreenState extends State<ItemScreen> {
                 decoration: InputDecoration(
                     hintText: l.t('weak_note'),
                     helperText: l.t('note_min', {'n': ctl.text.trim().length}),
-                    errorText: tried && ctl.text.trim().length < 10 ? l.t('note_min', {'n': ctl.text.trim().length}) : null)),
+                    errorText:
+                        tried && ctl.text.trim().length < 10 ? l.t('note_min', {'n': ctl.text.trim().length}) : null)),
           ]),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.t('cancel'))),

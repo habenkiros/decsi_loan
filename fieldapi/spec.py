@@ -17,6 +17,15 @@ SUBJECT_KINDS = ('building', 'land', 'other')
 BOQ_KEY_RE = r'^(sub_work|sub_sub_work):[0-9]{1,9}$'
 MAX_BOQ_LINES = 500
 
+# The value the officer sets on site: land price per m² (times the size) and a movable item's estimate.
+# Buildings get theirs from the BOQ. Kept apart from DETAIL_FIELDS: the app shows them on a value screen
+# with the suggested price and coverage, and a land price far from the suggestion needs a reason.
+VALUE_FIELDS = {
+    'land': ('land_size_sqm', 'unit_price_per_sqm'),
+    'other': ('estimated_value',),
+}
+MAX_VALUE = 10 ** 15
+
 DETAIL_FIELDS = {
     'building': ('construction_type', 'floors', 'structure_class', 'age_years', 'condition',
                  'location_grade', 'kebele_or_site', 'owner_name', 'title_or_parcel_ref'),

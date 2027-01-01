@@ -45,7 +45,7 @@ from fieldapi import front_side
 from fieldapi.models import FieldCapture
 import re
 
-from fieldapi.spec import BOQ_KEY_RE, DETAIL_FIELDS, MAX_BOQ_LINES, SUBJECT_KINDS
+from fieldapi.spec import BOQ_KEY_RE, DETAIL_FIELDS, MAX_BOQ_LINES, MAX_VALUE, SUBJECT_KINDS, VALUE_FIELDS
 from frontlink import roles
 from frontlink.serial import to_datetime
 
@@ -200,6 +200,22 @@ def _clean_fields(kind, subject_kind, fields):
                 return None, 'Quantities must be numbers of 0 or more.'
         if city not in (None, '') and _num(city, 1, 10 ** 9) is None:
             return None, 'city must be a woreda id.'
+        return fields, ''
+    if kind == FieldCapture.KIND_VALUE:
+        if subject_kind not in VALUE_FIELDS:
+            return None, 'Buildings get their value from the bill of quantities.'
+        allowed = set(VALUE_FIELDS[subject_kind]) | ({'reason'} if subject_kind == 'land' else set())
+        unknown = sorted(set(fields) - allowed)
+        if unknown:
+            return None, f'Not a {subject_kind} value: {", ".join(unknown)}.'
+        sent = [k for k in VALUE_FIELDS[subject_kind] if fields.get(k) not in (None, '')]
+        if not sent:
+            return None, 'No value sent.'
+        for k in sent:
+            if _num(fields[k], 0, MAX_VALUE) is None:
+                return None, 'Values must be numbers of 0 or more.'
+        if len(str(fields.get('reason') or '')) > 300:
+            return None, 'The reason is too long (300 characters at most).'
         return fields, ''
     for k, v in fields.items():
         if isinstance(v, str) and len(v) > 4000:

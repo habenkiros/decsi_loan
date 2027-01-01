@@ -32,7 +32,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from fieldapi.models import CaptureImport, FieldDevice, FieldReview
-from fieldapi.spec import DETAIL_FIELDS, image_model, subject_model
+from fieldapi.spec import DETAIL_FIELDS, VALUE_FIELDS, image_model, subject_model
 from frontlink.serial import jsonable, to_datetime
 
 logger = logging.getLogger(__name__)
@@ -163,7 +163,7 @@ def _import(item, p, fetch) -> Outcome:
     with transaction.atomic():
         loan, kind, subject = _loan_and_subject(p, user)
         handler = {'site': _site, 'details': _details, 'photo': _photo, 'note': _note,
-                   'boq': _boq}.get(p.get('kind'))
+                   'boq': _boq, 'value': _value}.get(p.get('kind'))
         if handler is None:
             raise Refused('Unknown capture kind.')
         status, detail, applied, reviews, photo_id = handler(p, kind, subject, user, photo_bytes)
@@ -308,13 +308,13 @@ def _details(p, kind, subject, user, _photo):
     return ('review' if reviews else 'imported'), '; '.join(parts) + '.', applied, reviews, None
 
 
-def after_detail_change(kind, subject, user):
+def after_detail_change(kind, subject, user, reason: str = ''):
     """Keep the valuation method record in step, as the Hub's own forms do."""
     if kind == 'land':
         from collateral.valuation_method import record_land, suggest_land_price
 
         record_land(subject, user=user, suggestion=suggest_land_price(subject.loan_request),
-                    override_reason='Field app')
+                    override_reason=f'Field app: {reason}' if reason else 'Field app')
     elif kind == 'other':
         from collateral.valuation_method import record_movable
 
@@ -499,6 +499,60 @@ def _boq(p, kind, subject, user, _photo):
     return ('review' if reviews else 'imported'), text[0].upper() + text[1:], applied, reviews, None
 
 
+def _check_land_price(subject, price, reason) -> None:
+    """The Hub's own rule: a price per m² far from the suggested one needs a reason."""
+    from collateral.valuation_method import override_needed, suggest_land_price
+
+    suggested = suggest_land_price(subject.loan_request).get('value')
+    if override_needed(suggested, price) and len(reason) < 5:
+        raise Refused(f'The price per m² differs from the suggested {suggested:,.2f} ETB by more than policy '
+                      'allows: say why and send it again.')
+
+
+def _value(p, kind, subject, user, _photo):
+    if kind not in VALUE_FIELDS:
+        raise Refused('Buildings get their value from the bill of quantities.')
+    fields = p.get('fields') or {}
+    reason = str(fields.get('reason') or '').strip()[:300]
+    applied: List[str] = []
+    reviews: List[FieldReview] = []
+    for name in VALUE_FIELDS[kind]:
+        raw = fields.get(name)
+        if raw in (None, ''):
+            continue
+        f, value = clean_detail(subject, name, raw)
+        if name == 'unit_price_per_sqm':
+            _check_land_price(subject, value, reason)
+        current = getattr(subject, name)
+        # A movable item starts at 0: that is "not valued yet", not a value to protect.
+        if current in (None, '') or (name == 'estimated_value' and not current):
+            setattr(subject, name, value)
+            applied.append(name)
+        elif current != value:
+            show = (lambda v: _plain(v)) if name == 'land_size_sqm' else (lambda v: f'{v:,.2f}')
+            shown = show(value)
+            if reason and name == 'unit_price_per_sqm':
+                shown = f'{shown} (reason: {reason})'
+            reviews.append(FieldReview(
+                field=name, label=('Value · ' + str(f.verbose_name).capitalize())[:80],
+                current_value=show(current), proposed_value=shown,
+                proposed={'value': jsonable(value), 'reason': reason},
+            ))
+    if applied:
+        subject.save()
+        after_detail_change(kind, subject, user, reason=reason)
+    parts = []
+    if applied:
+        total = subject.total_value if kind == 'land' else subject.estimated_value
+        parts.append(f'value set ({total:,.2f} ETB)' if total else f'{len(applied)} filled in')
+    if reviews:
+        parts.append(f'{len(reviews)} differ from CreditNexa and wait for review')
+    if not parts:
+        parts.append('Same as CreditNexa already')
+    text = '; '.join(parts) + '.'
+    return ('review' if reviews else 'imported'), text[0].upper() + text[1:], applied, reviews, None
+
+
 def _note(p, kind, subject, user, _photo):
     text = str((p.get('fields') or {}).get('text') or '').strip()[:4000]
     if not text:
@@ -587,7 +641,8 @@ def decide(review: FieldReview, *, accept: bool, user) -> Optional[str]:
                     return str(exc)
                 setattr(subject, review.field, value)
                 subject.save()
-                after_detail_change(review.subject_kind, subject, user)
+                after_detail_change(review.subject_kind, subject, user,
+                                    reason=str(review.proposed.get('reason') or ''))
             review.status = FieldReview.ST_ACCEPTED
         review.decided_by = user
         review.decided_at = timezone.now()

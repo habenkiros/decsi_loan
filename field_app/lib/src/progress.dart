@@ -5,7 +5,7 @@ import 'models.dart';
 class Check {
   Check(this.key, this.ok, this.detail);
 
-  final String key; // site_gps / photos / photo_types / details / boq
+  final String key; // site_gps / photos / photo_types / details / boq / value
   final bool ok;
   final String detail;
 }
@@ -48,13 +48,21 @@ Progress progressFor(FieldItem item, List<Capture> captures, DateTime listFetche
     final missing = item.requiredTypes.where((t) => !have.contains(t)).toList();
     checks.add(Check('photo_types', missing.isEmpty, missing.join(',')));
   }
-  final detailsSent = item.values.values.any((v) => v != null && '$v'.isNotEmpty) ||
-      counted.any((c) => c.kind == 'details');
+  final detailsSent =
+      item.values.values.any((v) => v != null && '$v'.isNotEmpty) || counted.any((c) => c.kind == 'details');
   checks.add(Check('details', detailsSent, ''));
   if (item.kind == 'building') {
     final lines = Map<String, dynamic>.from((item.json['boq'] ?? {})['lines'] ?? {});
     final boqOk = lines.isNotEmpty || counted.any((c) => c.kind == 'boq');
     checks.add(Check('boq', boqOk, ''));
+  }
+  // Only when CreditNexa sends values (an older server has no value step).
+  if ((item.kind == 'land' || item.kind == 'other') && item.json['value'] != null) {
+    final v = Map<String, dynamic>.from(item.json['value'] ?? {});
+    final hubOk = item.kind == 'land'
+        ? '${v['price_per_sqm'] ?? ''}'.isNotEmpty && '${v['size_sqm'] ?? ''}'.isNotEmpty
+        : '${v['estimated'] ?? ''}'.isNotEmpty;
+    checks.add(Check('value', hubOk || counted.any((c) => c.kind == 'value'), ''));
   }
 
   return Progress(

@@ -6,6 +6,7 @@ import '../models.dart';
 import '../photos.dart';
 import '../progress.dart';
 import '../session.dart';
+import '../value.dart';
 import 'common.dart';
 import 'item_screen.dart';
 import 'outbox_screen.dart';
@@ -144,7 +145,8 @@ class _VisitsScreenState extends State<VisitsScreen> {
                     decoration: InputDecoration(
                         prefixIcon: const Icon(Icons.search),
                         hintText: l.t('search'),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
+                        border:
+                            OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none),
                         enabledBorder:
                             OutlineInputBorder(borderRadius: BorderRadius.circular(28), borderSide: BorderSide.none)),
                     onChanged: (v) => setState(() => _q = v)),
@@ -213,10 +215,10 @@ class _Summary extends StatelessWidget {
           Icon(waiting > 0 ? Icons.cloud_upload_outlined : Icons.cloud_done_outlined,
               color: const Color(0xFFCFE6D8), size: 16),
           const SizedBox(width: 6),
-          Expanded(
-              child: Text(status, style: const TextStyle(color: Color(0xFFCFE6D8), fontSize: 12.5))),
+          Expanded(child: Text(status, style: const TextStyle(color: Color(0xFFCFE6D8), fontSize: 12.5))),
           if (busy)
-            const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
+            const SizedBox(
+                width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)),
         ]),
       ]),
     );
@@ -231,7 +233,8 @@ class _VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final initials = visit.applicant.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join();
+    final initials =
+        visit.applicant.trim().split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w[0]).join();
     return Card(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Padding(
@@ -240,7 +243,8 @@ class _VisitCard extends StatelessWidget {
             CircleAvatar(
                 radius: 22,
                 backgroundColor: brandGreenSoft,
-                child: Text(initials.toUpperCase(), style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w800))),
+                child: Text(initials.toUpperCase(),
+                    style: const TextStyle(color: brandGreen, fontWeight: FontWeight.w800))),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -254,6 +258,42 @@ class _VisitCard extends StatelessWidget {
         ),
         const Divider(),
         for (final item in visit.items) _ItemRow(session, item),
+        if (_cover(session, visit) case final cov?)
+          Padding(padding: const EdgeInsets.fromLTRB(14, 0, 14, 12), child: _CoverLine(cov)),
+      ]),
+    );
+  }
+}
+
+Coverage? _cover(Session session, Visit visit) {
+  final cov = coverageOf(visit, session.captures, session.list.fetchedAt);
+  return (cov == null || cov.pct == null) ? null : cov;
+}
+
+/// One line on the loan card: "Covered 165% · min 100%".
+class _CoverLine extends StatelessWidget {
+  const _CoverLine(this.cov);
+
+  final Coverage cov;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L.of(context);
+    final ok = cov.enough;
+    final color = ok ? brandGreen : const Color(0xFFB26A00);
+    return Container(
+      key: const Key('loan-coverage'),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: ok ? brandGreenSoft : warnSoft, borderRadius: BorderRadius.circular(10)),
+      child: Row(children: [
+        Icon(ok ? Icons.verified_outlined : Icons.warning_amber_rounded, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(l.t('covered', {'pct': cov.pct!.toStringAsFixed(0)}),
+              style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+        ),
+        Text(l.t('min_cover', {'pct': cov.minPct.toStringAsFixed(0)}),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: inkSoft)),
       ]),
     );
   }
@@ -271,6 +311,7 @@ class _ItemRow extends StatelessWidget {
     final photos = p.checks.firstWhere((c) => c.key == 'photos');
     final gps = p.checks.firstWhere((c) => c.key == 'site_gps');
     final boq = p.checks.where((c) => c.key == 'boq').firstOrNull;
+    final value = p.checks.where((c) => c.key == 'value').firstOrNull;
     final l = L.of(context);
     final icon = switch (item.kind) {
       'building' => Icons.home_work_outlined,
@@ -298,8 +339,11 @@ class _ItemRow extends StatelessWidget {
                     ? Pill.ok('${l.t('photos')} ${photos.detail}')
                     : Pill.todo('${l.t('photos')} ${photos.detail}', icon: Icons.photo_camera_outlined),
                 if (boq != null) boq.ok ? Pill.ok(l.t('boq')) : Pill.todo(l.t('boq'), icon: Icons.calculate_outlined),
+                if (value != null)
+                  value.ok ? Pill.ok(l.t('value')) : Pill.todo(l.t('value'), icon: Icons.payments_outlined),
                 if (p.waitingOnPhone > 0) Pill.warn(l.t('waiting_n', {'n': p.waitingOnPhone}), icon: Icons.schedule),
-                if (p.inReview > 0) Pill.warn('${p.inReview} ${l.t('st_review').toLowerCase()}', icon: Icons.rate_review_outlined),
+                if (p.inReview > 0)
+                  Pill.warn('${p.inReview} ${l.t('st_review').toLowerCase()}', icon: Icons.rate_review_outlined),
                 if (p.refused > 0) Pill.bad('${p.refused} ${l.t('st_refused').toLowerCase()}', icon: Icons.block),
               ]),
             ]),

@@ -15,6 +15,7 @@ import tempfile
 from datetime import timedelta
 from decimal import Decimal
 from io import BytesIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -334,6 +335,94 @@ class FieldApiSingleServerTests(PhoneMixin, TestCase):
         self.assertEqual(review.proposed_value, 'Remove line')
         self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'accept'})
         self.assertFalse(BuildingValuation.objects.filter(sub_sub_work=self.slab).exists())
+
+    # ------------------------------------------------------------------ values
+    def value_items(self):
+        """Make this loan mixed collateral with a plot and a pickup; returns (land, pickup)."""
+        from collateral.models import LandValuation, OtherCollateralItem
+
+        self.loan.collateral.kind = 'mixed'
+        self.loan.collateral.save()
+        land = LandValuation.objects.create(loan_request=self.loan)
+        pickup = OtherCollateralItem.objects.create(loan_request=self.loan, name='Pickup')
+        return land, pickup
+
+    def send_value(self, key, subject_kind, subject, fields, uid):
+        body = {'client_uid': uid, 'loan_id': self.loan.pk, 'subject_kind': subject_kind,
+                'subject_id': subject.pk, 'kind': 'value', 'fields': fields,
+                'captured_at': timezone.now().isoformat()}
+        return self.phone('POST', 'captures/', key, body)
+
+    def test_land_and_vehicle_values_then_coverage_in_the_list(self):
+        from collateral.models import CollateralValuationRecord
+
+        land, pickup = self.value_items()
+        key = self.pair()
+        visit = self.phone('GET', 'visits/', key).json()['visits'][0]
+        by_kind = {i['kind']: i for i in visit['items']}
+        self.assertEqual(by_kind['land']['value']['price_per_sqm'], '')
+        self.assertEqual(by_kind['land']['value']['suggested']['confidence'], 'none')
+        self.assertEqual(by_kind['other']['value'], {'estimated': ''})
+        self.assertEqual((visit['coverage']['amount'], visit['coverage']['total'], visit['coverage']['min_pct']),
+                         ('200000.00', '0.00', '100.0'))
+
+        cap = self.send_value(key, 'land', land, {'land_size_sqm': '200', 'unit_price_per_sqm': '900'},
+                              'val-1').json()['capture']
+        self.assertEqual(cap['status'], 'imported', cap['detail'])
+        self.assertIn('180,000.00', cap['detail'])
+        cap = self.send_value(key, 'other', pickup, {'estimated_value': '150000'}, 'val-2').json()['capture']
+        self.assertEqual(cap['status'], 'imported', cap['detail'])
+        land.refresh_from_db()
+        pickup.refresh_from_db()
+        self.assertEqual((land.total_value, pickup.estimated_value), (Decimal('180000'), Decimal('150000')))
+        self.assertEqual(CollateralValuationRecord.objects.filter(loan_request=self.loan).count(), 2)
+
+        visit = self.phone('GET', 'visits/', key).json()['visits'][0]
+        cov = visit['coverage']
+        self.assertEqual((cov['land'], cov['other'], cov['total'], cov['pct']),
+                         ('180000.00', '150000.00', '330000.00', '165.0'))
+        land_item = next(i for i in visit['items'] if i['kind'] == 'land')
+        self.assertEqual(land_item['value']['total'], '180000.00')
+
+    def test_changed_value_waits_for_review_and_a_far_price_needs_a_reason(self):
+        from collateral.models import LandValuation
+
+        land, pickup = self.value_items()
+        land.land_size_sqm, land.unit_price_per_sqm = Decimal('200'), Decimal('900')
+        land.save()
+        pickup.estimated_value = Decimal('150000')
+        pickup.save()
+        key = self.pair()
+        cap = self.send_value(key, 'other', pickup, {'estimated_value': '120000'}, 'val-3').json()['capture']
+        self.assertEqual(cap['status'], 'review')
+        review = FieldReview.objects.get(field='estimated_value')
+        self.assertEqual((review.current_value, review.proposed_value), ('150,000.00', '120,000.00'))
+        self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'accept'})
+        pickup.refresh_from_db()
+        self.assertEqual(pickup.estimated_value, Decimal('120000'))
+
+        # With a suggested price from past accepted valuations, a price far from it needs a reason.
+        suggestion = {'value': Decimal('1000'), 'comparable_count': 5, 'confidence': 'good', 'note': ''}
+        with mock.patch('collateral.valuation_method.suggest_land_price', return_value=suggestion):
+            cap = self.send_value(key, 'land', land, {'unit_price_per_sqm': '2000'}, 'val-4').json()['capture']
+            self.assertEqual(cap['status'], 'refused')
+            self.assertIn('say why', cap['detail'])
+            cap = self.send_value(key, 'land', land, {'unit_price_per_sqm': '2000', 'reason': 'Main road plot'},
+                                  'val-5').json()['capture']
+        self.assertEqual(cap['status'], 'review')
+        review = FieldReview.objects.get(field='unit_price_per_sqm')
+        self.assertEqual(review.proposed_value, '2,000.00 (reason: Main road plot)')
+        self.hub.post(reverse('field_hub:review', args=[self.loan.pk]), {'review': [review.pk], 'decision': 'accept'})
+        self.assertEqual(LandValuation.objects.get(pk=land.pk).unit_price_per_sqm, Decimal('2000'))
+
+    def test_value_refusals(self):
+        land, _pickup = self.value_items()
+        key = self.pair()
+        self.assertEqual(self.capture(key, self.loan, self.building, 'value', {'estimated_value': '5'},
+                                      'val-b').status_code, 400)                      # buildings: BOQ
+        self.assertEqual(self.send_value(key, 'land', land, {'estimated_value': '5'}, 'val-c').status_code, 400)
+        self.assertEqual(self.send_value(key, 'land', land, {'unit_price_per_sqm': '-3'}, 'val-d').status_code, 400)
+        self.assertEqual(self.send_value(key, 'land', land, {}, 'val-e').status_code, 400)
 
     def test_boq_refusals(self):
         col, _slab = self.boq_catalog()

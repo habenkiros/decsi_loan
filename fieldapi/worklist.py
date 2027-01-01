@@ -55,6 +55,46 @@ def _boq(building) -> Dict[str, Any]:
             'lines': lines, 'total': jsonable(total)}
 
 
+def _money(v) -> str:
+    return format((v or Decimal('0')).quantize(Decimal('0.01')), 'f')
+
+
+def _land_value(land, suggestion, tolerance_pct) -> Dict[str, Any]:
+    return {
+        'size_sqm': jsonable(land.land_size_sqm) if land.land_size_sqm is not None else '',
+        'price_per_sqm': jsonable(land.unit_price_per_sqm) if land.unit_price_per_sqm is not None else '',
+        'total': _money(land.total_value),
+        'suggested': {
+            'value': _money(suggestion['value']) if suggestion.get('value') else '',
+            'confidence': suggestion.get('confidence') or 'none',
+            'count': suggestion.get('comparable_count') or 0,
+            'note': suggestion.get('note') or '',
+        },
+        'tolerance_pct': tolerance_pct,
+    }
+
+
+def _coverage(loan, policy) -> Dict[str, Any]:
+    """Collateral counted for this loan (as the Hub's submit check counts it) against the amount asked."""
+    from loans.collateral_kind import compute_engine_totals
+
+    t = compute_engine_totals(loan)
+    engines = t['engines']
+    amount = loan.amount_requested or Decimal('0')
+    total = t['grand_total'] or Decimal('0')
+    return {
+        'amount': _money(amount),
+        'total': _money(total),
+        'pct': format((total / amount * 100).quantize(Decimal('0.1')), 'f') if amount > 0 else '',
+        'min_pct': format((Decimal(str(policy.min_coverage_ratio or 1)) * 100).quantize(Decimal('0.1')), 'f'),
+        # Parts the app may recount with values not yet sent; only kinds this loan counts.
+        'buildings': _money(t['total_buildings']) if engines['building'] else None,
+        'land': _money(t['land_value']) if engines['land'] else None,
+        'other': _money(t['total_other']) if engines['movable'] else None,
+        'livestock': _money(t['total_livestock']) if engines['livestock'] else None,
+    }
+
+
 def boq_catalogs(city_ids, *, all_cities: bool) -> Dict[str, Any]:
     """Priced work items per woreda, for the woredas of the user's buildings
     (every woreda with prices when a building still has none, so it can be picked on site)."""
@@ -100,6 +140,7 @@ def build(user) -> Dict[str, Any]:
         OtherCollateralItemImage,
     )
     from collateral.policy import get_collateral_policy
+    from collateral.valuation_method import suggest_land_price
 
     from collateral.constants import REQUIRED_MOVABLE_PHOTO_TYPES
 
@@ -118,13 +159,15 @@ def build(user) -> Dict[str, Any]:
             items.append(row)
         land = LandValuation.objects.filter(loan_request=loan).first()
         if land is not None:
-            items.append(_item('land', land, 'Land',
-                               LandValuationImage.objects.filter(land_valuation=land),
-                               policy.min_images_per_land))
+            row = _item('land', land, 'Land', LandValuationImage.objects.filter(land_valuation=land),
+                        policy.min_images_per_land)
+            row['value'] = _land_value(land, suggest_land_price(loan), policy.valuation_override_tolerance_pct)
+            items.append(row)
         for o in OtherCollateralItem.objects.filter(loan_request=loan).order_by('id'):
-            items.append(_item('other', o, o.name or f'Item {o.pk}',
-                               OtherCollateralItemImage.objects.filter(item=o),
-                               policy.min_images_per_other_item, movable_types))
+            row = _item('other', o, o.name or f'Item {o.pk}', OtherCollateralItemImage.objects.filter(item=o),
+                        policy.min_images_per_other_item, movable_types)
+            row['value'] = {'estimated': _money(o.estimated_value) if o.estimated_value else ''}
+            items.append(row)
         if not items:
             continue
         visits.append({
@@ -134,6 +177,7 @@ def build(user) -> Dict[str, Any]:
             'branch': getattr(loan.branch, 'name', '') or '',
             'collateral_type': getattr(loan.collateral, 'name', '') or '',
             'items': items,
+            'coverage': _coverage(loan, policy),
         })
     boq = boq_catalogs(city_ids, all_cities=building_without_city) if city_ids else {'catalog': {}, 'geo': None}
     return jsonable({

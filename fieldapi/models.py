@@ -172,7 +172,9 @@ class FieldCapture(models.Model):
     KIND_PHOTO = 'photo'
     KIND_NOTE = 'note'
     KIND_BOQ = 'boq'  # building quantities: {"city": <woreda id or "">, "lines": {"sub_work:5": "12.5", …}}
-    KINDS = (KIND_SITE, KIND_DETAILS, KIND_PHOTO, KIND_NOTE, KIND_BOQ)
+    # Value on site: land {"land_size_sqm", "unit_price_per_sqm", "reason"}; movable {"estimated_value"}.
+    KIND_VALUE = 'value'
+    KINDS = (KIND_SITE, KIND_DETAILS, KIND_PHOTO, KIND_NOTE, KIND_BOQ, KIND_VALUE)
 
     ST_RECEIVING = 'receiving'  # photo bytes still arriving
     ST_QUEUED = 'queued'        # complete here, waiting for CreditNexa
