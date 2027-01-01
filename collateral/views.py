@@ -47,7 +47,7 @@ from .field_utils import (
     save_field_visit_photo,
     save_land_field_photo,
     save_other_field_photo,
-    build_offline_estimation_pack,
+    build_estimation_pack,
 )
 from .governance import block_if_collateral_locked, log_collateral_event
 from .valuation_method import (
@@ -282,6 +282,18 @@ def _view_locked(request, loan_request) -> bool:
 
 @login_required
 @user_passes_test(_can_access_collateral)
+def _field_app_links(request):
+    """Where field staff get the CreditNexa Field app (None for roles that cannot pair a phone)."""
+    from fieldapi import devices as field_devices
+
+    if not field_devices.can_pair(request.user):
+        return None
+    return {
+        'setup_url': field_devices.api_base_url(request) + '/field/api/v1/setup/',
+        'devices_url': reverse('field_hub:devices'),
+    }
+
+
 def dashboard(request):
     """List loan requests eligible for collateral (queue_approved or Approved); link to their collateral. Branch managers see only their branch."""
     if getattr(request.user, 'role', None) == 'engineering_head' and allows_engineering_team():
@@ -321,6 +333,7 @@ def dashboard(request):
         'stage_filter': stage_filter,
         'query': q or '',
         'is_engineer': is_engineer,
+        'field_app': _field_app_links(request),
         'is_loan_officer': is_loan_officer,
         'querystring': page_querystring(request),
     })
@@ -1122,7 +1135,7 @@ def field_visit(request, building_id, step=1):
         'map_data': map_data,
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
-        'estimation_pack': build_offline_estimation_pack(loan_request),
+        'estimation_pack': build_estimation_pack(loan_request),
     })
 
 
@@ -1202,7 +1215,7 @@ def land_field_visit(request, loan_request_id, step=1):
         'map_data': map_data,
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
-        'estimation_pack': build_offline_estimation_pack(loan_request),
+        'estimation_pack': build_estimation_pack(loan_request),
     })
 
 
@@ -1285,7 +1298,7 @@ def other_field_visit(request, item_id, step=1):
         'image_rows': image_rows,
         'max_photo_distance_m': pctx['max_photo_distance_m'],
         'required_photo_type_status': required_photo_type_status,
-        'estimation_pack': build_offline_estimation_pack(loan_request),
+        'estimation_pack': build_estimation_pack(loan_request),
     })
 
 
@@ -1643,7 +1656,7 @@ def summary(request, loan_request_id):
         'building_map_sections': building_map_sections,
         'land_map_section': land_map_section,
         'other_map_sections': other_map_sections,
-        'estimation_pack': build_offline_estimation_pack(loan_request),
+        'estimation_pack': build_estimation_pack(loan_request),
     })
 
 

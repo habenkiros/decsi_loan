@@ -4,10 +4,10 @@
   Phones only allow GPS and the camera on secure (<code>https://</code>) pages.
   <div class="field-secure-actions">
     <a class="field-btn field-btn-primary" id="field-secure-open" href="#">Open the secure page</a>
-    <a class="field-btn field-btn-secondary" href="{% url 'collateral:offline_setup' %}">Set up this phone</a>
+    <a class="field-btn field-btn-secondary" href="{% url 'field_hub:devices' %}">Use the CreditNexa Field app</a>
   </div>
-  <small>First time on this phone? Use “Set up this phone” to install the DECSI certificate once,
-  then open the secure page. On the office laptop, <code>http://localhost:8000</code> also works.</small>
+  <small>On a phone or tablet, use the CreditNexa Field app: it has GPS and the camera and works without
+  signal. On the office laptop, <code>http://localhost:8000</code> also works.</small>
 </div>
 
 <div id="field-webcam-panel" class="field-webcam-panel" hidden>

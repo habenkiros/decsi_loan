@@ -1,10 +1,11 @@
 /**
- * Offline collateral estimation: live BOQ/land totals, coverage, drafts, geo fallback.
+ * Live collateral estimate on the field visit pages: BOQ catalog per woreda, line and
+ * building totals, land and other-asset totals, and loan coverage as the officer types.
+ * Data: the estimation pack (json_script #collateral-estimation-data); page details in
+ * window.COLLATERAL_ESTIMATE {visitKind, subjectId, loanRequestId}.
  */
 (function (global) {
   'use strict';
-
-  var draftTimer = null;
 
   function $(id) { return document.getElementById(id); }
 
@@ -29,13 +30,7 @@
     }
   }
 
-  function cfg() { return global.COLLATERAL_OFFLINE || {}; }
-
-  function draftKey(kind, subjectId) {
-    var c = cfg();
-    var sid = subjectId != null ? subjectId : c.subjectId;
-    return 'est:' + kind + ':' + (c.loanRequestId || '0') + ':' + (sid || '0');
-  }
+  function cfg() { return global.COLLATERAL_ESTIMATE || {}; }
 
   function packGeo(pack) {
     return (pack && pack.geo) || null;
@@ -220,14 +215,7 @@
     var boqCity = $('boq-city');
     if (!step1City && !boqCity && !$('boq-form')) return;
 
-    function persistCity(cityId) {
-      if (global.CollateralOfflineDB && cfg().visitKind === 'building') {
-        CollateralOfflineDB.saveDraft(draftKey('city'), { city: cityId || '' });
-      }
-    }
-
     function apply(cityId) {
-      persistCity(cityId);
       if ($('boq-form')) rebuildBoqForm(pack, cityId);
     }
 
@@ -254,13 +242,7 @@
         }
         apply(cid);
       };
-      if (global.CollateralOfflineDB) {
-        CollateralOfflineDB.getDraft(draftKey('city')).then(function (fields) {
-          finish((fields && fields.city) || startCity);
-        }).catch(function () { finish(startCity); });
-      } else {
-        finish(startCity);
-      }
+      finish(startCity);
     } else if ($('boq-form')) {
       var loadCity = function (cid) {
         if (cid && catalogForCity(pack, cid).length) {
@@ -271,13 +253,7 @@
         var b = currentBuilding(pack);
         if (b && b.city_id && catalogForCity(pack, b.city_id).length) apply(b.city_id);
       };
-      if (global.CollateralOfflineDB) {
-        CollateralOfflineDB.getDraft(draftKey('city')).then(function (fields) {
-          loadCity(fields && fields.city);
-        }).catch(function () { loadCity(null); });
-      } else {
-        loadCity(null);
-      }
+      loadCity(null);
     }
   }
 
@@ -293,15 +269,15 @@
   }
 
   function setCoverage(grand, pack) {
-    var el = $('offline-coverage-line');
+    var el = $('live-coverage-line');
     if (el && pack) el.innerHTML = coverageHtml(grand, pack);
     var amount = num(pack && pack.amount_requested);
     var pct = amount ? (grand / amount) * 100 : null;
-    ['offline-summary-grand', 'offline-coverage-grand', 'offline-footer-grand'].forEach(function (id) {
+    ['live-summary-grand', 'live-coverage-grand', 'live-footer-grand'].forEach(function (id) {
       var grandEl = $(id);
       if (grandEl) grandEl.textContent = money(grand);
     });
-    ['offline-summary-coverage', 'offline-coverage-pct'].forEach(function (id) {
+    ['live-summary-coverage', 'live-coverage-pct'].forEach(function (id) {
       var covEl = $(id);
       if (covEl && pct != null) covEl.textContent = pct.toFixed(1) + '%';
     });
@@ -373,7 +349,7 @@
 
   function paintBoqTruth(building, fields, pack) {
     var result = boqFromFields(building, fields);
-    var totalEl = $('offline-building-total');
+    var totalEl = $('live-building-total');
     if (totalEl) totalEl.textContent = money(result.total);
     var span = building ? document.querySelector('[data-live-building-total="' + building.id + '"]') : null;
     if (span) span.textContent = money(result.total);
@@ -386,40 +362,6 @@
     );
     setCoverage(liveGrand(pack, building ? { building: { id: building.id, total: result.total } } : {}), pack);
     return result;
-  }
-
-  function saveBoqDraft() {
-    if (!global.CollateralOfflineDB) return;
-    var form = $('boq-form');
-    if (!form) return;
-    var fields = {};
-    form.querySelectorAll('input[name^="quantity_"]').forEach(function (inp) {
-      fields[inp.name] = inp.value;
-    });
-    CollateralOfflineDB.saveDraft(draftKey('boq'), fields);
-  }
-
-  function applyQuantityFields(fields) {
-    if (!fields) return;
-    Object.keys(fields).forEach(function (name) {
-      if (name.indexOf('quantity_') !== 0) return;
-      var inp = document.querySelector('#boq-form [name="' + name + '"]');
-      if (inp && fields[name] != null && String(fields[name]) !== '') {
-        inp.value = fields[name];
-      }
-    });
-  }
-
-  function latestQueueFields(rows, kind, subjectId) {
-    var latest = null;
-    var sid = Number(subjectId);
-    (rows || []).forEach(function (row) {
-      if (row.kind !== kind) return;
-      if (subjectId != null && Number(row.subject_id) !== sid && kind !== 'asset_site') return;
-      if (kind === 'asset_site' && subjectId != null && Number(row.subject_id) !== sid && cfg().visitKind !== 'land') return;
-      latest = row;
-    });
-    return latest && latest.fields ? latest.fields : null;
   }
 
   function recalcBoq(pack) {
@@ -460,25 +402,12 @@
     if (!form) return;
     form.addEventListener('input', function () {
       recalcBoq(pack);
-      if (draftTimer) clearTimeout(draftTimer);
-      draftTimer = setTimeout(saveBoqDraft, 250);
     });
     var search = $('boq-search');
     if (search) search.addEventListener('input', filterBoqRows);
     var entered = $('boq-entered-only');
     if (entered) entered.addEventListener('change', filterBoqRows);
-
-    var restore = Promise.resolve();
-    if (global.CollateralOfflineDB) {
-      restore = CollateralOfflineDB.getDraft(draftKey('boq')).then(function (fields) {
-        applyQuantityFields(fields);
-        return CollateralOfflineDB.listPending();
-      }).then(function (rows) {
-        var queued = latestQueueFields(rows, 'boq', cfg().subjectId);
-        if (queued) applyQuantityFields(queued);
-      }).catch(function () { /* drafts optional */ });
-    }
-    restore.then(function () { recalcBoq(pack); });
+    recalcBoq(pack);
   }
 
   function resolveLandTotal(pack, fields) {
@@ -493,7 +422,7 @@
   function bindLand(pack) {
     var sizeEl = $('id_land_size_sqm');
     var priceEl = $('id_unit_price_per_sqm');
-    var totalEl = $('offline-land-total');
+    var totalEl = $('live-land-total');
     if (!sizeEl && !totalEl) return;
 
     function fieldsFromForm() {
@@ -510,40 +439,17 @@
       if (totalEl) totalEl.textContent = total ? money(total) : (pack.land && pack.land.total_value ? money(num(pack.land.total_value)) : '—');
       if (total) setCoverage(liveGrand(pack, { land: total }), pack);
       else setCoverage(liveGrand(pack, {}), pack);
-      if (global.CollateralOfflineDB && sizeEl) {
-        CollateralOfflineDB.saveDraft(draftKey('land'), used || fieldsFromForm());
-      }
     }
 
     if (sizeEl) sizeEl.addEventListener('input', function () { paint(fieldsFromForm()); });
     if (priceEl) priceEl.addEventListener('input', function () { paint(fieldsFromForm()); });
 
-    if (global.CollateralOfflineDB) {
-      var landId = (pack.land && pack.land.id) || cfg().subjectId;
-      CollateralOfflineDB.getDraft(draftKey('land', landId)).then(function (fields) {
-        if (fields) {
-          if (sizeEl && fields.land_size_sqm) sizeEl.value = fields.land_size_sqm;
-          if (priceEl && fields.unit_price_per_sqm) priceEl.value = fields.unit_price_per_sqm;
-        }
-        return CollateralOfflineDB.listPending();
-      }).then(function (rows) {
-        var queued = latestQueueFields(rows, 'asset_site', landId);
-        if (queued) {
-          if (sizeEl && queued.land_size_sqm) sizeEl.value = queued.land_size_sqm;
-          if (priceEl && queued.unit_price_per_sqm) priceEl.value = queued.unit_price_per_sqm;
-          paint(queued);
-        } else {
-          paint(fieldsFromForm());
-        }
-      }).catch(function () { paint(fieldsFromForm()); });
-    } else {
-      paint(fieldsFromForm());
-    }
+    paint(fieldsFromForm());
   }
 
   function bindOther(pack) {
     var valEl = $('id_estimated_value');
-    var totalEl = $('offline-other-total');
+    var totalEl = $('live-other-total');
     if (!valEl && !totalEl) return;
 
     function paint() {
@@ -551,110 +457,17 @@
       if (totalEl && valEl) totalEl.textContent = value ? money(value) : (totalEl.textContent || '—');
       var itemId = Number(cfg().subjectId);
       setCoverage(liveGrand(pack, { other: { id: itemId, total: value } }), pack);
-      if (global.CollateralOfflineDB && valEl) {
-        CollateralOfflineDB.saveDraft(draftKey('other'), { estimated_value: valEl.value });
-      }
     }
 
     if (valEl) valEl.addEventListener('input', paint);
-    if (global.CollateralOfflineDB) {
-      CollateralOfflineDB.getDraft(draftKey('other')).then(function (fields) {
-        if (fields && valEl && fields.estimated_value) valEl.value = fields.estimated_value;
-        paint();
-      }).catch(paint);
-    } else {
-      paint();
-    }
-  }
-
-  function loadLocalState(pack) {
-    var loanId = Number((pack && pack.loan_request_id) || cfg().loanRequestId || 0);
-    var empty = { buildings: {}, land: null, others: {} };
-    if (!pack || !global.CollateralOfflineDB) return Promise.resolve(empty);
-
-    var buildingDrafts = (pack.buildings || []).map(function (b) {
-      return CollateralOfflineDB.getDraft('est:boq:' + loanId + ':' + b.id).then(function (d) {
-        return { id: b.id, draft: d, building: b };
-      }).catch(function () { return { id: b.id, draft: null, building: b }; });
-    });
-    var landDraft = pack.land
-      ? CollateralOfflineDB.getDraft('est:land:' + loanId + ':' + pack.land.id).catch(function () { return null; })
-      : Promise.resolve(null);
-    var otherDrafts = (pack.other_items || []).map(function (it) {
-      return CollateralOfflineDB.getDraft('est:other:' + loanId + ':' + it.id).then(function (d) {
-        return { id: it.id, draft: d };
-      }).catch(function () { return { id: it.id, draft: null }; });
-    });
-
-    return Promise.all([
-      Promise.all(buildingDrafts),
-      landDraft,
-      Promise.all(otherDrafts),
-      CollateralOfflineDB.listPending().catch(function () { return []; }),
-    ]).then(function (parts) {
-      var buildings = {};
-      parts[0].forEach(function (row) {
-        var fields = row.draft;
-        (parts[3] || []).forEach(function (q) {
-          if (q.kind === 'boq' && Number(q.subject_id) === Number(row.id) && q.fields) fields = q.fields;
-        });
-        buildings[row.id] = boqFromFields(row.building, fields).total;
-      });
-      var landFields = parts[1];
-      (parts[3] || []).forEach(function (q) {
-        if (q.kind === 'asset_site' && pack.land && Number(q.subject_id) === Number(pack.land.id) && q.fields) {
-          landFields = q.fields;
-        }
-      });
-      var others = {};
-      parts[2].forEach(function (row) {
-        var val = row.draft && row.draft.estimated_value;
-        (parts[3] || []).forEach(function (q) {
-          if (q.kind === 'asset_site' && Number(q.subject_id) === Number(row.id) && q.fields && q.fields.estimated_value) {
-            val = q.fields.estimated_value;
-          }
-        });
-        if (val != null && val !== '') others[row.id] = num(val);
-      });
-      return {
-        buildings: buildings,
-        land: landFields ? resolveLandTotal(pack, landFields) : null,
-        others: others,
-      };
-    });
+    paint();
   }
 
   function paintReview(pack) {
     var visit = cfg().visitKind;
     if (visit === 'building' && !$('boq-form')) {
-      var b = currentBuilding(pack);
-      var apply = function (fields) {
-        paintBoqTruth(b, fields, pack);
-      };
-      if (!global.CollateralOfflineDB) { apply(null); return; }
-      CollateralOfflineDB.getDraft(draftKey('boq')).then(function (fields) {
-        return CollateralOfflineDB.listPending().then(function (rows) {
-          var queued = latestQueueFields(rows, 'boq', cfg().subjectId);
-          apply(queued || fields);
-        });
-      }).catch(function () { apply(null); });
+      paintBoqTruth(currentBuilding(pack), null, pack);
     }
-  }
-
-  function paintSummary(pack) {
-    if (!$('offline-summary-grand') && !$('offline-coverage-grand')) return;
-    loadLocalState(pack).then(function (state) {
-      Object.keys(state.buildings || {}).forEach(function (id) {
-        var span = document.querySelector('[data-live-building-total="' + id + '"]');
-        if (span) span.textContent = money(state.buildings[id]);
-      });
-      var grand = liveGrand(pack, {
-        buildings: state.buildings,
-        land: state.land,
-        others: state.others,
-      });
-      setCoverage(grand, pack);
-    }).catch(function () { /* keep server totals */ });
   }
 
   function boot() {
@@ -665,10 +478,9 @@
     bindLand(pack);
     bindOther(pack);
     paintReview(pack);
-    paintSummary(pack);
   }
 
-  global.CollateralOfflineEstimate = {
+  global.CollateralEstimate = {
     fillZones: fillZones,
     fillCities: fillCities,
     parsePack: parsePack,

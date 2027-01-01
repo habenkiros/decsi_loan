@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -128,11 +127,3 @@ class CollateralEditAccessTests(TestCase):
             self.assertEqual(r.status_code, 404, u.username)
             r = self.client.get(reverse('collateral:dossier_json', args=[self.loan.pk]))
             self.assertEqual(r.status_code, 404, u.username)
-
-    def test_offline_sync_refuses_read_only_roles(self):
-        self.client.force_login(self.board)
-        r = self.client.post(reverse('collateral:offline_sync'), data=json.dumps({
-            'kind': 'building_site', 'loan_request_id': self.loan.pk, 'visit_kind': 'building',
-            'subject_id': self.building.pk, 'fields': {'name': 'offline change'},
-        }), content_type='application/json')
-        self.assertEqual(r.status_code, 403)

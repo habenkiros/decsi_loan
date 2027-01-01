@@ -123,10 +123,10 @@ class BrowserExifTests(TestCase):
 
 
 class SecureBannerTests(TestCase):
-    def test_banner_links_setup_and_carries_port(self):
+    def test_banner_points_to_the_field_app_and_carries_port(self):
         html = render_to_string('collateral/_field_capture_helpers.html', {'field_https_port': '443'})
         self.assertIn('data-https-port="443"', html)
-        self.assertIn('/collateral/offline/setup/', html)
+        self.assertIn('/hub/field/devices/', html)
         self.assertIn('id="field-secure-open"', html)
 
     @override_settings(FIELD_HTTPS_PORT='9443')

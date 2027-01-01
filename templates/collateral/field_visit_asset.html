@@ -12,7 +12,6 @@
     <p class="sub">{{ visit_subject }} · {{ loan_request.applicant_name }}</p>
   </div>
 
-  {% include "collateral/_offline_bar.html" %}
   {% include "collateral/_field_capture_helpers.html" %}
 
   {% if locked %}
@@ -54,9 +53,9 @@
         {% if land_form.override_reason.errors %}<span class="field-error" style="color:#c62828;display:block;">{{ land_form.override_reason.errors|join:" " }}</span>{% endif %}
         <span class="help">Only needed when your price is far from the suggestion.</span></p>
       {% endif %}
-      <p class="field-boq-estimate-bar" id="offline-estimate-bar">
-        Land estimate: <strong id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</strong>
-        <span class="help" id="offline-coverage-line"></span>
+      <p class="field-boq-estimate-bar" id="live-estimate-bar">
+        Land estimate: <strong id="live-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</strong>
+        <span class="help" id="live-coverage-line"></span>
       </p>
       <p><label for="id_notes">Notes</label><br>
         <textarea name="notes" id="id_notes" class="field-input-lg" rows="3" {% if locked %}disabled{% endif %}>{{ land_form.notes.value|default:land.notes|default:'' }}</textarea></p>
@@ -95,8 +94,8 @@
       <p><label for="id_estimated_value">Estimated value</label><br>
         <input type="text" name="estimated_value" id="id_estimated_value" class="field-input-lg" inputmode="decimal" required
                value="{{ item_form.estimated_value.value|default:item.estimated_value }}" {% if locked %}disabled{% endif %}></p>
-      <p class="field-boq-estimate-bar" id="offline-estimate-bar">
-        <span class="help" id="offline-coverage-line"></span>
+      <p class="field-boq-estimate-bar" id="live-estimate-bar">
+        <span class="help" id="live-coverage-line"></span>
       </p>
       <p><label for="id_notes">Notes</label><br>
         <textarea name="notes" id="id_notes" class="field-input-lg" rows="2" {% if locked %}disabled{% endif %}>{{ item_form.notes.value|default:item.notes|default:'' }}</textarea></p>
@@ -211,11 +210,11 @@
     {% endif %}
     {% include "collateral/_collateral_location_map.html" with map_id="asset-review-map" map_config_id="asset-review-map-data" map_data=map_data map_title="Collateral location verification" %}
     {% if visit_kind == 'land' %}
-    <p><strong>Land total: <span id="offline-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</span></strong></p>
-    <p class="help" id="offline-coverage-line"></p>
+    <p><strong>Land total: <span id="live-land-total">{% if land.total_value %}{{ land.total_value|floatformat:"2g" }}{% else %}—{% endif %}</span></strong></p>
+    <p class="help" id="live-coverage-line"></p>
     {% elif visit_kind == 'other' %}
-    <p><strong>Estimated value: <span id="offline-other-total">{{ item.estimated_value|floatformat:"2g" }}</span></strong></p>
-    <p class="help" id="offline-coverage-line"></p>
+    <p><strong>Estimated value: <span id="live-other-total">{{ item.estimated_value|floatformat:"2g" }}</span></strong></p>
+    <p class="help" id="live-coverage-line"></p>
     {% endif %}
     <ul class="field-checklist">
       {% for check in readiness.checks %}
@@ -273,9 +272,9 @@ window.COLLATERAL_GPS_OPTIONAL = {% if visit_kind == 'other' %}true{% else %}fal
 {% endif %}
 <script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
 {% if visit_kind == 'land' %}
-{% include "collateral/_offline_scripts.html" with visit_kind="land" subject_id=land.id subject_type="LandValuation" %}
+{% include "collateral/_estimate_scripts.html" with visit_kind="land" subject_id=land.id %}
 {% else %}
-{% include "collateral/_offline_scripts.html" with visit_kind="other" subject_id=item.id subject_type="OtherCollateralItem" %}
+{% include "collateral/_estimate_scripts.html" with visit_kind="other" subject_id=item.id %}
 {% endif %}
 {% if visit_kind == 'land' and step == 1 %}{% include "collateral/_valuation_use_suggestion_js.html" %}{% endif %}
 {% endblock %}

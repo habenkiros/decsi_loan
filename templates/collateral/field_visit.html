@@ -12,7 +12,6 @@
     <p class="sub">{{ loan_request.loan_request_id }} · {{ loan_request.applicant_name }}</p>
   </div>
 
-  {% include "collateral/_offline_bar.html" %}
   {% include "collateral/_field_capture_helpers.html" %}
 
   {% if locked %}
@@ -93,7 +92,7 @@
   <div class="field-card">
     <h3>Step 2 — BOQ quantities</h3>
     {% if not building_has_city %}
-    <p class="help" id="boq-offline-city-hint">No woreda on this building yet. Pick one to load catalog prices — this works after <em>Download for offline</em>.</p>
+    <p class="help" id="boq-city-hint">No woreda on this building yet. Pick one to load catalog prices.</p>
     <p>
       <select id="boq-region" class="field-input-lg" {% if locked %}disabled{% endif %}>
         <option value="">—— Region ——</option>
@@ -110,15 +109,15 @@
       </select>
     </p>
     {% else %}
-    <p>Enter measured quantities. Unit prices come from the catalog for <strong>{{ building.city.name }}</strong> and stay on this device after <em>Download for offline</em>.</p>
+    <p>Enter measured quantities. Unit prices come from the catalog for <strong>{{ building.city.name }}</strong>.</p>
     {% endif %}
     <div class="field-boq-toolbar">
       <input type="search" id="boq-search" class="field-input-lg" placeholder="Search catalog…" autocomplete="off">
       <label class="field-boq-filter"><input type="checkbox" id="boq-entered-only"> Entered only</label>
     </div>
-    <div class="field-boq-estimate-bar" id="offline-estimate-bar">
-      <div>Building estimate: <strong id="offline-building-total">{{ readiness.building_total|floatformat:"2g" }}</strong></div>
-      <div class="help" id="offline-coverage-line"></div>
+    <div class="field-boq-estimate-bar" id="live-estimate-bar">
+      <div>Building estimate: <strong id="live-building-total">{{ readiness.building_total|floatformat:"2g" }}</strong></div>
+      <div class="help" id="live-coverage-line"></div>
     </div>
     <form method="post" id="boq-form">
       {% csrf_token %}
@@ -210,8 +209,8 @@
   <div class="field-card">
     <h3>Step 4 — Review</h3>
     {% include "collateral/_collateral_location_map.html" with map_id="field-visit-review-map" map_config_id="field-visit-review-map-data" map_data=map_data map_title="Collateral location verification" %}
-    <p><strong>Building total: <span id="offline-building-total">{{ readiness.building_total|floatformat:"2g" }}</span></strong></p>
-    <p class="help" id="offline-coverage-line"></p>
+    <p><strong>Building total: <span id="live-building-total">{{ readiness.building_total|floatformat:"2g" }}</span></strong></p>
+    <p class="help" id="live-coverage-line"></p>
     <ul class="field-checklist">
       {% for check in readiness.checks %}
       <li data-check-key="{{ check.key }}">
@@ -262,7 +261,7 @@
 <script>window.COLLATERAL_GPS_WEAK_M = {{ gps_weak_threshold_m|default:100 }};</script>
 {% if step == 1 %}<script>window.COLLATERAL_SITE_MAP_ID = 'field-visit-map';</script>{% endif %}
 <script src="{% static 'js/collateral_field.js' %}?v=field-photo-4"></script>
-{% include "collateral/_offline_scripts.html" with visit_kind="building" subject_id=building.id subject_type="Building" %}
+{% include "collateral/_estimate_scripts.html" with visit_kind="building" subject_id=building.id %}
 {% if step == 1 %}
 <script>
 (function() {
@@ -274,18 +273,10 @@
   var currentZoneId = {% if building.city %}{{ building.city.zone_id }}{% else %}null{% endif %};
   var currentCityId = {% if building.city %}{{ building.city_id }}{% else %}null{% endif %};
 
-  function loadFromGeo(regionId, zoneIdToSelect, thenCities) {
-    if (!(window.CollateralOfflineEstimate && CollateralOfflineEstimate.fillZones)) return false;
-    return CollateralOfflineEstimate.fillZones(regionId, zoneSelect, citySelect, zoneIdToSelect, thenCities);
-  }
   function loadZones(regionId) {
     zoneSelect.innerHTML = '<option value="">—— Zone ——</option>';
     citySelect.innerHTML = '<option value="">—— City / Woreda ——</option>';
     if (!regionId) return;
-    if (!navigator.onLine && loadFromGeo(regionId, currentZoneId, currentCityId)) {
-      if (currentZoneId) { loadCities(currentZoneId); currentZoneId = null; }
-      return;
-    }
     fetch(zonesUrl + (zonesUrl.indexOf('?') >= 0 ? '&' : '?') + 'region_id=' + regionId, { credentials: 'same-origin' })
       .then(function(r) { return r.json(); })
       .then(function(zones) {
@@ -298,19 +289,11 @@
         });
         if (currentZoneId) { loadCities(currentZoneId); currentZoneId = null; }
       })
-      .catch(function () {
-        loadFromGeo(regionId, currentZoneId, currentCityId);
-        if (currentZoneId) { loadCities(currentZoneId); currentZoneId = null; }
-      });
+      .catch(function () {});
   }
   function loadCities(zoneId) {
     citySelect.innerHTML = '<option value="">—— City / Woreda ——</option>';
     if (!zoneId) return;
-    if (!navigator.onLine && window.CollateralOfflineEstimate && CollateralOfflineEstimate.fillCities) {
-      CollateralOfflineEstimate.fillCities(zoneId, citySelect, currentCityId);
-      currentCityId = null;
-      return;
-    }
     fetch(citiesUrl + (citiesUrl.indexOf('?') >= 0 ? '&' : '?') + 'zone_id=' + zoneId, { credentials: 'same-origin' })
       .then(function(r) { return r.json(); })
       .then(function(cities) {
@@ -323,12 +306,7 @@
         });
         currentCityId = null;
       })
-      .catch(function () {
-        if (window.CollateralOfflineEstimate && CollateralOfflineEstimate.fillCities) {
-          CollateralOfflineEstimate.fillCities(zoneId, citySelect, currentCityId);
-        }
-        currentCityId = null;
-      });
+      .catch(function () { currentCityId = null; });
   }
   if (regionSelect) regionSelect.addEventListener('change', function() { loadZones(this.value); });
   if (zoneSelect) zoneSelect.addEventListener('change', function() { loadCities(this.value); });

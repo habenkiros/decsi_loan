@@ -1,0 +1,13 @@
+{% load static %}
+{# Live estimate on the field visit and summary pages (BOQ per woreda, totals, coverage). #}
+<script>
+window.COLLATERAL_ESTIMATE = {
+  loanRequestId: {{ loan_request.id|default:'null' }},
+  visitKind: "{{ visit_kind|default:''|escapejs }}",
+  subjectId: {% if subject_id %}{{ subject_id }}{% else %}null{% endif %}
+};
+</script>
+{% if estimation_pack %}
+{{ estimation_pack|json_script:"collateral-estimation-data" }}
+{% endif %}
+<script src="{% static 'js/collateral_estimate.js' %}"></script>

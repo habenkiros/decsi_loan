@@ -323,47 +323,8 @@
       });
       container.title = (container.title || '') + ' Tap the map or drag the pin to the exact spot.';
     }
-    addOfflineTilesControl(map, data);
     setTimeout(function () { map.invalidateSize(); }, 200);
     return maps[mapKey];
-  }
-
-  /* ---------- Map for offline use ----------
-   * Tiles the officer has looked at are kept by the offline app's service worker.
-   * This button asks it to fetch the area around the site (about 400 m, zoom 14–18,
-   * street and satellite) while there is signal, so the map still shows in the field.
-   * "Download for offline" does the same for every site of the loan.
-   */
-  function addOfflineTilesControl(map, data) {
-    var site = null;
-    (data.markers || []).forEach(function (m) { if (m.kind === 'site' && m.lat != null && m.lon != null) site = m; });
-    var sw = global.navigator && global.navigator.serviceWorker;
-    if (!site || !sw || !sw.controller || !global.L || !global.L.Control) return;
-    var Ctl = global.L.Control.extend({
-      options: { position: 'bottomleft' },
-      onAdd: function () {
-        var box = global.L.DomUtil.create('div', 'leaflet-bar collateral-map-offline');
-        var btn = global.L.DomUtil.create('button', 'collateral-map-offline-btn', box);
-        btn.type = 'button';
-        btn.textContent = 'Save map for offline';
-        btn.title = 'Keep the map around this site on the phone, for use without signal';
-        global.L.DomEvent.disableClickPropagation(box);
-        global.L.DomEvent.on(btn, 'click', function () {
-          if (!sw.controller) return;
-          btn.disabled = true;
-          btn.textContent = 'Saving map…';
-          var channel = new MessageChannel();
-          channel.port1.onmessage = function (ev) {
-            var r = ev.data || {};
-            btn.disabled = false;
-            btn.textContent = r.saved ? ('Map saved (' + r.saved + ' tiles)') : 'Could not save — try with signal';
-          };
-          sw.controller.postMessage({ type: 'CACHE_AREA', points: [{ lat: Number(site.lat), lon: Number(site.lon) }] }, [channel.port2]);
-        });
-        return box;
-      },
-    });
-    new Ctl().addTo(map);
   }
 
   /* ---------- Google Maps backend ---------- */

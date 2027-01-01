@@ -586,6 +586,3 @@ html[data-theme="dark"] .field-secure-banner {
 .field-photo-flag--warn { background:#fff4e5; color:#8a4b00; border:1px solid #f6d7a7; }
 .field-photo-taken { display:block; margin-top:2px; font-size:0.75rem; color:#5d6b63; }
 
-.collateral-map-offline { background:#fff; }
-.collateral-map-offline-btn { border:0; background:#fff; color:#0a5c2e; font:600 12px/1.2 inherit; font-family:inherit; padding:6px 10px; cursor:pointer; }
-.collateral-map-offline-btn:disabled { color:#5d6b63; cursor:default; }

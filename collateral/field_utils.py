@@ -692,8 +692,8 @@ def _json_dec(val) -> Optional[str]:
     return str(val)
 
 
-def build_offline_geo_catalog() -> Dict[str, Any]:
-    """Region → zone → woreda tree so field officers can pick location with no network."""
+def build_geo_catalog() -> Dict[str, Any]:
+    """Region → zone → woreda tree for the woreda picker on the field visit BOQ step."""
     from loans.models import City, Region, Zone
 
     return {
@@ -729,7 +729,7 @@ def apply_building_city(building, city_id) -> bool:
     return True
 
 
-def build_offline_unit_price_catalog() -> Dict[str, Any]:
+def build_unit_price_catalog() -> Dict[str, Any]:
     """All woreda unit-price catalogs so BOQ can swap prices without a network."""
     from collateral.models import SubSubWork, SubWorkUnitPrice
     from collateral.views import _build_work_items_flat, _get_work_item_ids_with_unit_price
@@ -790,7 +790,7 @@ def build_offline_unit_price_catalog() -> Dict[str, Any]:
 
 
 def serialize_building_boq(building) -> Dict[str, Any]:
-    """Catalog + quantities + line totals for one building (offline calculator)."""
+    """Catalog + quantities + line totals for one building (live BOQ estimate)."""
     from collateral.models import BuildingValuation
     from collateral.views import _build_work_items_flat, _get_work_item_ids_with_unit_price
 
@@ -837,8 +837,8 @@ def serialize_building_boq(building) -> Dict[str, Any]:
     }
 
 
-def build_offline_estimation_pack(loan) -> Dict[str, Any]:
-    """Snapshot used by the tablet PWA to estimate collateral with no network."""
+def build_estimation_pack(loan) -> Dict[str, Any]:
+    """Data for the live estimate on the field visit and summary pages (collateral_estimate.js)."""
     from collateral.models import Building, LandValuation, OtherCollateralItem
     from collateral.policy import get_collateral_policy
     from loans.services.appraisal_prefill import compute_collateral_totals
@@ -897,6 +897,6 @@ def build_offline_estimation_pack(loan) -> Dict[str, Any]:
         'buildings': buildings,
         'land': land_payload,
         'other_items': other_items,
-        'geo': build_offline_geo_catalog(),
-        'unit_prices_by_city': build_offline_unit_price_catalog(),
+        'geo': build_geo_catalog(),
+        'unit_prices_by_city': build_unit_price_catalog(),
     }

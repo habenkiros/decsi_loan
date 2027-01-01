@@ -3,21 +3,13 @@ from . import views
 from . import tier1_views
 from . import tier2_views
 from . import tier3_views
-from . import offline_views
+from . import sw_retire
 from . import livestock_views
 from . import aftercare_views
 
 app_name = 'collateral'
 urlpatterns = [
-    path('sw.js', offline_views.collateral_service_worker, name='offline_sw'),
-    path('offline/manifest.webmanifest', offline_views.collateral_offline_manifest, name='offline_manifest'),
-    path('offline/bundle/<int:loan_request_id>/', offline_views.offline_loan_bundle, name='offline_bundle'),
-    path('offline/sync/', offline_views.offline_sync_item, name='offline_sync'),
-    path('offline/ping/', offline_views.offline_ping, name='offline_ping'),
-    path('offline/shell/', offline_views.offline_shell, name='offline_shell'),
-    path('offline/setup/', offline_views.offline_phone_setup, name='offline_setup'),
-    path('offline/ca.crt', offline_views.offline_ca_certificate, name='offline_ca'),
-    path('field-checklist/', offline_views.field_tablet_checklist, name='field_checklist'),
+    path('sw.js', sw_retire.retired_service_worker, name='offline_sw'),
 
     path('', views.dashboard, name='dashboard'),
     path('loan/<int:loan_request_id>/livestock/', livestock_views.livestock_list, name='livestock_list'),

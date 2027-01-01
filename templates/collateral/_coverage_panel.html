@@ -5,10 +5,10 @@
   <p>
     <strong>Loan requested:</strong> {{ coverage.amount_requested|floatformat:"2g" }}
     &nbsp;|&nbsp;
-    <strong>Collateral total:</strong> <span id="offline-coverage-grand">{{ coverage.grand_total|floatformat:"2g" }}</span>
+    <strong>Collateral total:</strong> <span id="live-coverage-grand">{{ coverage.grand_total|floatformat:"2g" }}</span>
     {% if coverage.coverage_pct %}
     &nbsp;|&nbsp;
-    <strong>Coverage:</strong> <span id="offline-coverage-pct">{{ coverage.coverage_pct }}%</span>
+    <strong>Coverage:</strong> <span id="live-coverage-pct">{{ coverage.coverage_pct }}%</span>
     {% endif %}
   </p>
   {% if coverage.immovable or coverage.moveable %}

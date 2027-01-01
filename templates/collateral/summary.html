@@ -58,8 +58,8 @@
 <div class="summary-action-strip">
   <div style="display:flex; flex-wrap:wrap; gap:0.75rem 1.25rem; align-items:center; justify-content:space-between;">
     <div>
-      <strong>Grand total:</strong> <span id="offline-summary-grand">{{ grand_total|floatformat:"2g" }}</span>
-      {% if coverage and coverage.coverage_pct %} · Coverage <strong id="offline-summary-coverage">{{ coverage.coverage_pct }}%</strong>{% endif %}
+      <strong>Grand total:</strong> <span id="live-summary-grand">{{ grand_total|floatformat:"2g" }}</span>
+      {% if coverage and coverage.coverage_pct %} · Coverage <strong id="live-summary-coverage">{{ coverage.coverage_pct }}%</strong>{% endif %}
       {% if loan_request.collateral_submitted_at %}
       <br><small>Submitted {{ loan_request.collateral_submitted_at|date:"SHORT_DATETIME_FORMAT" }}
         {% if loan_request.collateral_engineering_status == 'pending_review' %} — Pending engineering QA{% endif %}
@@ -165,9 +165,7 @@
   </p>
 </details>
 
-{% load static %}
-{% include "collateral/_offline_bar.html" %}
-{% include "collateral/_offline_scripts.html" with visit_kind="" subject_id="" subject_type="" %}
+{% include "collateral/_estimate_scripts.html" with visit_kind="" subject_id="" %}
 
 {% if building_map_sections or land_map_section or other_map_sections %}
 {% load static %}
@@ -254,7 +252,7 @@
 <p><strong>Total (other collateral): {{ total_other|floatformat:"2g" }}</strong></p>
 {% endif %}
 
-<p><strong>Grand total (collateral): <span id="offline-footer-grand">{{ grand_total|floatformat:"2g" }}</span></strong></p>
+<p><strong>Grand total (collateral): <span id="live-footer-grand">{{ grand_total|floatformat:"2g" }}</span></strong></p>
 
 {% if loan_request.collateral_submitted_at %}
 <p>
